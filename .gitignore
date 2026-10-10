@@ -22,3 +22,5 @@ test-results/
 .pytest_cache/
 var/
 *.tsbuildinfo
+.coverage
+.coverage.*
