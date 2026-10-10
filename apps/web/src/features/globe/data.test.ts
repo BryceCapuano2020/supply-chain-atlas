@@ -344,11 +344,36 @@ describe('buildGlobeData: focus', () => {
     expect(focus?.lon).toBeCloseTo(expected.lon, 6);
   });
 
-  it('centres on all places when nothing is active', () => {
-    const { focus, points } = buildGlobeData(testBikeBundle, NONE);
-    const expected = centroidByVectors(sphere(points));
-    expect(focus?.lat).toBeCloseTo(expected.lat, 6);
-    expect(focus?.lon).toBeCloseTo(expected.lon, 6);
+  it('does not frame the globe when nothing is active', () => {
+    expect(buildGlobeData(testBikeBundle, NONE).focus).toBeNull();
+  });
+
+  it('keeps the default view when the view is switched to default', () => {
+    const { focus } = buildGlobeData(testBikeBundle, {
+      ...NONE,
+      activePlaceIds: ['pl-assembly', 'pl-plant'],
+      view: 'default',
+    });
+    expect(focus).toBeNull();
+  });
+
+  it('centres on the mass of the active places at a wide view when asked for the hemisphere', () => {
+    const { focus } = buildGlobeData(testBikeBundle, {
+      ...NONE,
+      activePlaceIds: ['pl-assembly', 'pl-plant'],
+      view: 'hemisphere',
+    });
+    expect(focus).not.toBeNull();
+    expect(focus?.altitude).toBeCloseTo(1.9, 6);
+  });
+
+  it('gives the focus an altitude that frames the active places', () => {
+    const { focus } = buildGlobeData(testBikeBundle, {
+      ...NONE,
+      activePlaceIds: ['pl-assembly', 'pl-plant'],
+    });
+    expect(focus?.altitude).toBeGreaterThanOrEqual(1.8);
+    expect(focus?.altitude).toBeLessThanOrEqual(3);
   });
 
   it('is null when the bundle has no places', () => {
@@ -375,3 +400,54 @@ function centroidByVectors(points: readonly { lat: number; lon: number }[]) {
     lon: (Math.atan2(y, x) * 180) / Math.PI,
   };
 }
+
+describe('buildGlobeData: arc kinds, context edges and possible paths', () => {
+  it('labels bundle lines cited or probable, by their tier', () => {
+    const { arcs } = buildGlobeData(testBikeBundle, NONE);
+    expect(arcs.length).toBeGreaterThan(0);
+    for (const arc of arcs) {
+      expect(arc.kind).toBe(arc.tier);
+    }
+  });
+
+  it('draws no line for a context-only relationship, since it is not a supply link (E3)', () => {
+    const withContext = bundleWith({
+      edges: testBikeBundle.edges.map((edge) =>
+        edge.id === 'e-material-frame' ? { ...edge, relationship: 'made_from_context' } : edge,
+      ),
+    });
+    const { arcs } = buildGlobeData(withContext, NONE);
+    expect(arcs.some((arc) => arc.id === 'e-material-frame')).toBe(false);
+  });
+
+  it('draws a possible path from each named upstream place to the purchase place', () => {
+    const { arcs } = buildGlobeData(testBikeBundle, {
+      ...NONE,
+      activeNodeIds: ['frame'],
+      possibleFromPlaceIds: ['pl-plant', 'pl-mill'],
+    });
+    // The plant to purchase line is already a bundle line (frame to bike), so it is not repeated.
+    const possible = arcs.filter((arc) => arc.kind === 'possible');
+    expect(possible.map((arc) => arc.id)).toEqual(['possible:pl-mill']);
+    expect(possible[0]?.to).toEqual({ lat: 37.7749, lon: -122.4194 });
+    expect(possible[0]?.tier).toBe('probable');
+    expect(possible[0]?.active).toBe(true);
+    const plantToPurchase = arcs.filter(
+      (arc) => arc.from.lat === 22.5431 && arc.to.lat === 37.7749,
+    );
+    expect(plantToPurchase.map((arc) => arc.kind)).toEqual(['cited']);
+  });
+
+  it('never draws a possible path from the purchase place to itself', () => {
+    const { arcs } = buildGlobeData(testBikeBundle, {
+      ...NONE,
+      possibleFromPlaceIds: ['pl-assembly'],
+    });
+    expect(arcs.some((arc) => arc.kind === 'possible')).toBe(false);
+  });
+
+  it('draws no possible paths unless upstream places are named', () => {
+    const { arcs } = buildGlobeData(testBikeBundle, NONE);
+    expect(arcs.some((arc) => arc.kind === 'possible')).toBe(false);
+  });
+});

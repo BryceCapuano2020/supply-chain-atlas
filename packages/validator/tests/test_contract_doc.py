@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import re
 from pathlib import Path
 
@@ -11,19 +12,42 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 CONTRACT = REPO_ROOT / "docs" / "CONTRACT.md"
 PACKAGE = Path(__file__).resolve().parents[1] / "src" / "scv_validator"
 
-EMITTED_CODE = re.compile(r'\.add\(\s*"([a-z_]+)"|non_empty_refs\(\s*findings,\s*"([a-z_]+)"')
 APPENDIX_ROW = re.compile(r"^\|\s*`([a-z_]+)`\s*\|\s*([^|]+?)\s*\|\s*$", re.MULTILINE)
+CODE = re.compile(r"[a-z_]+")
 
 
 def _contract_text() -> str:
     return CONTRACT.read_text(encoding="utf-8")
 
 
+def _literal(node: ast.expr) -> str | None:
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value if CODE.fullmatch(node.value) else None
+    return None
+
+
+def _code_of(call: ast.Call) -> str | None:
+    """The finding code a call emits: findings.add("code", ...), check_text(f, p, v, "code"),
+    or non_empty_refs(f, "code", ...). Other calls, and codes passed in as variables, are not
+    counted; the rules here pass literals."""
+    func = call.func
+    if isinstance(func, ast.Attribute) and func.attr == "add" and call.args:
+        return _literal(call.args[0])
+    if isinstance(func, ast.Name) and func.id == "check_text" and len(call.args) >= 4:
+        return _literal(call.args[3])
+    if isinstance(func, ast.Name) and func.id == "non_empty_refs" and len(call.args) >= 2:
+        return _literal(call.args[1])
+    return None
+
+
 def _emitted_codes() -> list[str]:
     codes: list[str] = []
     for source in sorted(PACKAGE.glob("*.py")):
-        for match in EMITTED_CODE.finditer(source.read_text(encoding="utf-8")):
-            codes.append(match.group(1) or match.group(2))
+        for node in ast.walk(ast.parse(source.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Call):
+                code = _code_of(node)
+                if code is not None:
+                    codes.append(code)
     return codes
 
 

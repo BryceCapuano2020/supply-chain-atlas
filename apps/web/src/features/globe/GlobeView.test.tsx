@@ -124,7 +124,6 @@ describe('GlobeView without WebGL', () => {
     expect(screen.getByText('Test Alloy Mill to Test Frame Plant').parentElement).toHaveTextContent(
       'Probable',
     );
-    expect(screen.getByText(/Dashed: probable, typical for the industry/)).toBeInTheDocument();
   });
 });
 
@@ -159,7 +158,7 @@ describe('GlobeView with WebGL', () => {
   it('pans to a new focus over 1.2 seconds', async () => {
     withWebGL();
     const { rerender } = render(
-      <GlobeView points={data.points} arcs={data.arcs} focus={data.focus} />,
+      <GlobeView points={data.points} arcs={data.arcs} focus={{ lat: 37.7749, lon: -122.4194 }} />,
     );
     await screen.findByTestId('globe-stub');
 
@@ -186,7 +185,7 @@ describe('GlobeView with WebGL', () => {
 
   it('does not auto-rotate while a place is focused', async () => {
     withWebGL();
-    render(<GlobeView points={data.points} arcs={data.arcs} focus={data.focus} />);
+    render(<GlobeView points={data.points} arcs={data.arcs} focus={{ lat: 0, lon: 0 }} />);
     await screen.findByTestId('globe-stub');
     expect(stub.controls.autoRotate).toBe(false);
   });
@@ -235,7 +234,7 @@ describe('GlobeView with WebGL', () => {
     await act(async () => {
       await Promise.resolve();
     });
-    expect(handle.current?.project(0, 0)).toEqual({ x: 240, y: 240, visible: true });
+    expect(handle.current?.project(0, 0)).toEqual({ x: 240, y: 240, visible: true, facing: 1 });
   });
 
   it('reports null from project when there is no globe to project onto', () => {

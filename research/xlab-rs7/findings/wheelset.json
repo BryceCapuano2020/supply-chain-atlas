@@ -1,0 +1,622 @@
+{
+  "sources": [
+    {
+      "id": "whl-src-xds-company",
+      "title": "X-LAB company page",
+      "publisher": "X-LAB (XDS)",
+      "url": "https://xds.co/pages/company",
+      "kind": "manufacturer",
+      "retrieved_at": "2026-10-10T07:32:48.428045Z"
+    },
+    {
+      "id": "whl-src-enve",
+      "title": "Touring ENVE - The Factory",
+      "publisher": "Slowtwitch",
+      "url": "https://www.slowtwitch.com/industry/touring-enve-the-factory/",
+      "kind": "reportage",
+      "retrieved_at": "2026-10-10T07:32:51.384072Z"
+    },
+    {
+      "id": "whl-src-parktool",
+      "title": "How to Build a Wheel",
+      "publisher": "Park Tool",
+      "url": "https://www.parktool.com/blog/repair-help/how-to-build-a-wheel",
+      "kind": "industry_reporting",
+      "retrieved_at": "2026-10-10T07:34:48.412313Z"
+    },
+    {
+      "id": "whl-src-bikeradar",
+      "title": "Workshop: How to lace a wheel",
+      "publisher": "BikeRadar",
+      "url": "https://www.bikeradar.com/advice/workshop/workshop-how-to-lace-a-wheel",
+      "kind": "industry_reporting",
+      "retrieved_at": "2026-10-10T07:34:49.738689Z"
+    },
+    {
+      "id": "whl-src-worldstainless",
+      "title": "Stainless steel melt shop production increases by 2.1% in 2025",
+      "publisher": "World Stainless Association",
+      "url": "https://worldstainless.org/media/press-releases/stainless-steel-melt-shop-production-increases-by-2-1-in-2025/",
+      "kind": "industry_data",
+      "retrieved_at": "2026-10-10T07:35:07.711775Z"
+    }
+  ],
+  "snapshots": [
+    {
+      "id": "whl-s-branta-roof",
+      "source_id": "branta",
+      "original_url": "https://xds.co/en-intl/pages/branta",
+      "capture_method": "direct_http",
+      "retrieved_at": "2026-10-10T07:31:38.891709Z",
+      "content": "Born from XDS’ manufacturing scale with decades of technical depth, Branta brings Tier 1 supplier rigor under the same roof for parts other brands have to source externally.",
+      "sha256": "97dbf1fc6937291c93cc261ef7b14a6cbb7a26b77a6ecf38d5b27d1036d8e188",
+      "raw_text_path": "research/xlab-rs7/raw/whl-branta-page-9eab820d36a19603.txt"
+    },
+    {
+      "id": "whl-s-branta-wheels",
+      "source_id": "branta",
+      "original_url": "https://xds.co/en-intl/pages/branta",
+      "capture_method": "direct_http",
+      "retrieved_at": "2026-10-10T07:31:38.891709Z",
+      "content": "Branta builds wheelsets, cranksets, integrated power meter systems, electric motors, suspensions, software, and much more.",
+      "sha256": "1fee8ad72bc30e841f774e3a5fcea1fffe082bf37e2e647c6ddf13de1c4cef58",
+      "raw_text_path": "research/xlab-rs7/raw/whl-branta-page-9eab820d36a19603.txt"
+    },
+    {
+      "id": "whl-s-branta-ulr-rim",
+      "source_id": "branta",
+      "original_url": "https://xds.co/en-intl/pages/branta",
+      "capture_method": "direct_http",
+      "retrieved_at": "2026-10-10T07:31:38.891709Z",
+      "content": "T800/T1100 High Modulus Carbon",
+      "sha256": "b017e664817e7ccbebc3562c22eb8e383013d894707aaf863d30d235767a1086",
+      "raw_text_path": "research/xlab-rs7/raw/whl-branta-page-9eab820d36a19603.txt"
+    },
+    {
+      "id": "whl-s-xds-volume",
+      "source_id": "whl-src-xds-company",
+      "original_url": "https://xds.co/pages/company",
+      "capture_method": "direct_http",
+      "retrieved_at": "2026-10-10T07:32:48.428045Z",
+      "content": "XDS designs, engineers, and manufactures over eight million bicycles each year entirely in-house.",
+      "sha256": "afcbcba1e0172bdb67bcab7ae31a37283871d618f48e37f8bc3b99161d4e0a4e",
+      "raw_text_path": "research/xlab-rs7/raw/whl-xds-company-89cfc89e92892da1.txt"
+    },
+    {
+      "id": "whl-s-xds-factories",
+      "source_id": "whl-src-xds-company",
+      "original_url": "https://xds.co/pages/company",
+      "capture_method": "direct_http",
+      "retrieved_at": "2026-10-10T07:32:48.428045Z",
+      "content": "50\nCountries\n5\nGlobal Factories",
+      "sha256": "b16ae00a698817c9201ebf3511cc2595f3002b8c80c9fdbb1f92bd6ce559f33f",
+      "raw_text_path": "research/xlab-rs7/raw/whl-xds-company-89cfc89e92892da1.txt"
+    },
+    {
+      "id": "whl-s-xlab-us-wheelset",
+      "source_id": "xlab",
+      "original_url": "https://xds.co/products/rs7",
+      "capture_method": "direct_http",
+      "retrieved_at": "2026-10-10T07:31:56.389328Z",
+      "content": "Branta C45 Base Carbon Wheelset, Stainless Steel Spokes",
+      "sha256": "48874672c63dc37836ed103fb46f06f2dac2dd0dae1e63876f8c930f950a409e",
+      "raw_text_path": "research/xlab-rs7/raw/whl-xlab-rs7-us-8d5955ebad3560d5.txt"
+    },
+    {
+      "id": "whl-s-xlab-us-warranty",
+      "source_id": "xlab",
+      "original_url": "https://xds.co/products/rs7",
+      "capture_method": "direct_http",
+      "retrieved_at": "2026-10-10T07:31:56.389328Z",
+      "content": "X-LAB frames and Branta carbon-rim wheels are backed by lifetime warranty coverage.",
+      "sha256": "ab90c600f3e115c5c7768415c7a48cae5e34108fbe1300ed1695b84f3bc8d87a",
+      "raw_text_path": "research/xlab-rs7/raw/whl-xlab-rs7-us-8d5955ebad3560d5.txt"
+    },
+    {
+      "id": "whl-s-wss-press",
+      "source_id": "whl-src-worldstainless",
+      "original_url": "https://worldstainless.org/media/press-releases/stainless-steel-melt-shop-production-increases-by-2-1-in-2025/",
+      "capture_method": "direct_http",
+      "retrieved_at": "2026-10-10T07:35:07.711775Z",
+      "content": "The world stainless association has released figures for the year 2025, showing the total stainless steel melt shop production was 64.2 million tonnes, an increase of 2.1% compared to 2024.",
+      "sha256": "2fad6cf12729c5182a40b460439d218958b9ea6a57c596b5a3a47e2410a138fa",
+      "raw_text_path": "research/xlab-rs7/raw/whl-worldstainless-2025-2eb61f37198b3a3e.txt"
+    },
+    {
+      "id": "whl-s-wss-china-row",
+      "source_id": "whl-src-worldstainless",
+      "original_url": "https://worldstainless.org/media/press-releases/stainless-steel-melt-shop-production-increases-by-2-1-in-2025/",
+      "capture_method": "direct_http",
+      "retrieved_at": "2026-10-10T07:35:07.711775Z",
+      "content": "China10 36610 60139 44140 8682.33.6",
+      "sha256": "eeeb6cf5bc85f2eb5e5d3bfa2eecd6202ebc0c0da55006fc32176c3d3eaf62a6",
+      "raw_text_path": "research/xlab-rs7/raw/whl-worldstainless-2025-2eb61f37198b3a3e.txt"
+    },
+    {
+      "id": "whl-s-wss-total-row",
+      "source_id": "whl-src-worldstainless",
+      "original_url": "https://worldstainless.org/media/press-releases/stainless-steel-melt-shop-production-increases-by-2-1-in-2025/",
+      "capture_method": "direct_http",
+      "retrieved_at": "2026-10-10T07:35:07.711775Z",
+      "content": "Total16 19816 33062 82164 1570.82.1",
+      "sha256": "7b7491774bacfabe817da99fd8bda52c84127f1360a29380f94d326cbba6accc",
+      "raw_text_path": "research/xlab-rs7/raw/whl-worldstainless-2025-2eb61f37198b3a3e.txt"
+    },
+    {
+      "id": "whl-s-enve-sanding",
+      "source_id": "whl-src-enve",
+      "original_url": "https://www.slowtwitch.com/industry/touring-enve-the-factory/",
+      "capture_method": "direct_http",
+      "retrieved_at": "2026-10-10T07:32:51.384072Z",
+      "content": "Carbon rims are finished in a different room, where this robot performs sanding duties.",
+      "sha256": "7706307d2700e58ca6fee6e8c1788fe7950cf62c24ea7ccb68977d5393272f6e",
+      "raw_text_path": "research/xlab-rs7/raw/whl-enve-factory-234060a430839805.txt"
+    },
+    {
+      "id": "whl-s-bike-dark-art",
+      "source_id": "whl-src-bikeradar",
+      "original_url": "https://www.bikeradar.com/advice/workshop/workshop-how-to-lace-a-wheel",
+      "capture_method": "direct_http",
+      "retrieved_at": "2026-10-10T07:34:49.738689Z",
+      "content": "Wheel building is considered something of a dark art, so we’re breaking it down into two parts: lacing them, then tensioning and truing them.",
+      "sha256": "95f965ef9dc1bfb2d0608a8b290c13918656439783cdf1254bd9c8825ee10cb8",
+      "raw_text_path": "research/xlab-rs7/raw/whl-bikeradar-lace-4dd754d76e22c637.txt"
+    },
+    {
+      "id": "whl-s-bike-nipples",
+      "source_id": "whl-src-bikeradar",
+      "original_url": "https://www.bikeradar.com/advice/workshop/workshop-how-to-lace-a-wheel",
+      "capture_method": "direct_http",
+      "retrieved_at": "2026-10-10T07:34:49.738689Z",
+      "content": "Thread the nipples on a couple of turns to hold it all in place.",
+      "sha256": "5fac5985f5dd19eb03de3a416fd7285c21375f18d9e2d938d517204f70b20ddd",
+      "raw_text_path": "research/xlab-rs7/raw/whl-bikeradar-lace-4dd754d76e22c637.txt"
+    },
+    {
+      "id": "whl-s-park-tension",
+      "source_id": "whl-src-parktool",
+      "original_url": "https://www.parktool.com/blog/repair-help/how-to-build-a-wheel",
+      "capture_method": "direct_http",
+      "retrieved_at": "2026-10-10T07:34:48.412313Z",
+      "content": "The wheel is laced, but the spokes are still loose. The next objective is to evenly draw up tension in the wheel. To start, zero out the spoke nipples. Tighten each nipple just to the point where you no longer see any threads. Using a nipple driver such as the ND-1 will make this process a lot easier — otherwise, use a spoke wrench. If you are struggling to zero out the spoke nipples, it may mean your spokes are too short and you may need to re-assess your wheel build.",
+      "sha256": "d7c41cf57df815c06d3a45ebd96f25aab73058cfd20b8c8797178c029358d2ae",
+      "raw_text_path": "research/xlab-rs7/raw/whl-parktool-wheel-4e7a3db431721143.txt"
+    },
+    {
+      "id": "whl-s-park-truing",
+      "source_id": "whl-src-parktool",
+      "original_url": "https://www.parktool.com/blog/repair-help/how-to-build-a-wheel",
+      "capture_method": "direct_http",
+      "retrieved_at": "2026-10-10T07:34:48.412313Z",
+      "content": "In addition to adding tension, you will likely also need to make corrections to the lateral truing, radial truing, and dishing of our wheel, which will also add tension to the wheel and bring us closer to our end goal.",
+      "sha256": "d4e59826310b311c9c92289ed5a07ad3e328117683dde12ec854541a064923d7",
+      "raw_text_path": "research/xlab-rs7/raw/whl-parktool-wheel-4e7a3db431721143.txt"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "whl-carbon-rim",
+      "label": "Carbon-fibre rim (fibre grade not published)",
+      "kind": "material",
+      "category": "rim_material",
+      "chain_tier": 3,
+      "claim_ids": [
+        "whl-c-warranty-carbon-rim"
+      ]
+    },
+    {
+      "id": "whl-stainless-spoke-wire",
+      "label": "Stainless-steel spoke wire",
+      "kind": "material",
+      "category": "spoke_material",
+      "chain_tier": 3,
+      "claim_ids": [
+        "whl-c-stainless-china-share"
+      ]
+    }
+  ],
+  "claims": [
+    {
+      "id": "whl-c-branta-roof",
+      "subject_id": "branta",
+      "predicate": "in_house_scope",
+      "value": "X-LAB says Branta builds wheelsets and brings Tier 1 supplier rigor 'under the same roof' (marketing wording; no factory named)",
+      "statement": "X-LAB's Branta page says Branta builds wheelsets and brings Tier 1 supplier rigor 'under the same roof' to parts other brands source externally. This is marketing wording. The page names no factory, plant or subcontractor for the wheelsets.",
+      "status": "manufacturer_claim",
+      "scope": "company_context",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "branta",
+          "snapshot_id": "whl-s-branta-wheels",
+          "locator": "X-LAB Branta page, 'The Art and Science of In-House Componentry' section (captured text line 172)",
+          "quote": "Branta builds wheelsets"
+        },
+        {
+          "source_id": "branta",
+          "snapshot_id": "whl-s-branta-roof",
+          "locator": "X-LAB Branta page, 'The Branta Advantage Belongs to X-LAB' section (captured text line 170)",
+          "quote": "Branta brings Tier 1 supplier rigor under the same roof"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "whl-c-xds-volume",
+      "subject_id": "xds",
+      "predicate": "manufacturing_scale",
+      "value": "X-LAB says XDS makes over eight million bicycles a year in-house",
+      "statement": "X-LAB's company page says XDS designs, engineers and manufactures over eight million bicycles a year entirely in-house. This is a company-wide statement and does not locate any wheelset.",
+      "status": "manufacturer_claim",
+      "scope": "company_context",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "whl-src-xds-company",
+          "snapshot_id": "whl-s-xds-volume",
+          "locator": "X-LAB company page, 'Welcome to X-LAB' paragraph (captured text line 170)",
+          "quote": "XDS designs, engineers, and manufactures over eight million bicycles each year entirely in-house"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "whl-c-xds-factories",
+      "subject_id": "xds",
+      "predicate": "factory_count",
+      "value": "X-LAB company page lists 5 global factories",
+      "statement": "X-LAB's company page gives a count of five global factories but names no locations, so it cannot place the Branta wheelset within that network.",
+      "status": "manufacturer_claim",
+      "scope": "company_context",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "whl-src-xds-company",
+          "snapshot_id": "whl-s-xds-factories",
+          "locator": "X-LAB company page, statistics block; the value 5 sits directly above the label 'Global Factories'",
+          "quote": "5\nGlobal Factories"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "whl-c-xlab-us-wheelset",
+      "subject_id": "wheelset",
+      "predicate": "published_spec",
+      "value": "Branta C45 Base carbon wheelset with stainless-steel spokes (X-LAB US specification)",
+      "statement": "X-LAB's US RS7 specification lists a Branta C45 Base carbon wheelset with stainless-steel spokes. This is a published-build statement for the US specification. It is not confirmed for the owner's unit, and the 2026 X-LAB catalog lists a Branta C50 Base with steel spokes instead.",
+      "status": "manufacturer_claim",
+      "scope": "published_build",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "xlab",
+          "snapshot_id": "whl-s-xlab-us-wheelset",
+          "locator": "X-LAB US RS7 specifications, WHEELSET row (captured text lines 611-612)",
+          "quote": "Branta C45 Base Carbon Wheelset, Stainless Steel Spokes"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": [
+        "catalog-wheel"
+      ]
+    },
+    {
+      "id": "whl-c-warranty-carbon-rim",
+      "subject_id": "whl-carbon-rim",
+      "predicate": "rim_type",
+      "value": "Branta wheels are described as carbon-rim wheels under lifetime warranty",
+      "statement": "X-LAB's US RS7 page says Branta carbon-rim wheels are backed by lifetime warranty coverage. This describes the Branta wheel line in general. It names no rim fibre grade, resin or plant.",
+      "status": "manufacturer_claim",
+      "scope": "company_context",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "xlab",
+          "snapshot_id": "whl-s-xlab-us-warranty",
+          "locator": "X-LAB US RS7 page, Lifetime Frame & Wheel Warranty block (captured text line 1010)",
+          "quote": "Branta carbon-rim wheels are backed by lifetime warranty coverage"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "whl-c-ulr-rim-fibre",
+      "subject_id": "branta",
+      "predicate": "rim_material_other_model",
+      "value": "Branta ULR (a different model) lists a T800/T1100 high-modulus carbon rim",
+      "statement": "X-LAB's Branta page lists T800/T1100 high-modulus carbon as the rim material of the Branta ULR. The ULR is a different model from the RS7's C45 Base and does not describe this bike's rim.",
+      "status": "manufacturer_claim",
+      "scope": "other_units",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "branta",
+          "snapshot_id": "whl-s-branta-ulr-rim",
+          "locator": "X-LAB Branta page, Branta ULR specification block, Rim Material field (captured text lines 185-186)",
+          "quote": "T800/T1100 High Modulus Carbon"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "whl-c-stainless-china-share",
+      "subject_id": "whl-stainless-spoke-wire",
+      "predicate": "production_share",
+      "value": "China produced about 64% of 2025 stainless melt-shop output (calculated from the table)",
+      "statement": "World Stainless reports 64.2 million tonnes of stainless melt-shop output in 2025. Its table gives China's 2025 figure as 40 868 thousand tonnes against a 2025 total of 64 157 thousand tonnes, about 64% by calculation. The China figure is read from a merged table row. This is all stainless steel, not spoke wire, and it says nothing about which spoke or wheel maker buys it.",
+      "status": "industry_typical",
+      "scope": "industry_context",
+      "tier": "probable",
+      "citations": [
+        {
+          "source_id": "whl-src-worldstainless",
+          "snapshot_id": "whl-s-wss-press",
+          "locator": "World Stainless press release, 27 February 2026, first body paragraph (captured text line 51)",
+          "quote": "the total stainless steel melt shop production was 64.2 million tonnes"
+        },
+        {
+          "source_id": "whl-src-worldstainless",
+          "snapshot_id": "whl-s-wss-china-row",
+          "locator": "World Stainless melt-shop production table, China row (captured text line 58)",
+          "quote": "China10 36610 60139 44140 8682.33.6"
+        },
+        {
+          "source_id": "whl-src-worldstainless",
+          "snapshot_id": "whl-s-wss-total-row",
+          "locator": "World Stainless melt-shop production table, Total row (captured text line 62)",
+          "quote": "Total16 19816 33062 82164 1570.82.1"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "whl-c-step-finish",
+      "subject_id": "wheelset",
+      "predicate": "process_step_finish",
+      "value": "Carbon rims are finished in a separate room, where a robot sands each rim edge (one US rim maker, 2019 tour)",
+      "statement": "In a December 2019 factory tour, one US rim maker described finishing carbon rims in a separate room, where a robot sands each rim edge. This is one maker's example of the finishing step. It is not a description of Branta's process.",
+      "status": "industry_typical",
+      "scope": "industry_context",
+      "tier": "probable",
+      "citations": [
+        {
+          "source_id": "whl-src-enve",
+          "snapshot_id": "whl-s-enve-sanding",
+          "locator": "Slowtwitch factory tour dated December 18, 2019, finishing section (captured text line 40)",
+          "quote": "Carbon rims are finished in a different room, where this robot performs sanding duties"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "whl-c-step-lacing",
+      "subject_id": "wheelset",
+      "predicate": "process_step_lacing",
+      "value": "Spokes are laced into the rim eyelets and each nipple is threaded on a couple of turns (general workshop guide)",
+      "statement": "A general workshop guide (BikeRadar, published 5 November 2008) describes laying the spokes into the rim eyelets, then threading the nipples on a couple of turns to hold the lacing. This is general wheel-building practice, not a Branta or factory method.",
+      "status": "industry_typical",
+      "scope": "industry_context",
+      "tier": "probable",
+      "citations": [
+        {
+          "source_id": "whl-src-bikeradar",
+          "snapshot_id": "whl-s-bike-nipples",
+          "locator": "BikeRadar lacing guide, lacing step (captured text line 56)",
+          "quote": "Thread the nipples on a couple of turns to hold it all in place"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "whl-c-step-truing",
+      "subject_id": "wheelset",
+      "predicate": "process_step_truing",
+      "value": "Wheel is tensioned evenly, then lateral truing, radial truing and dishing are corrected (general build guides)",
+      "statement": "Park Tool's general build guide (1 July 2021) describes drawing up tension evenly, then correcting lateral truing, radial truing and dishing. BikeRadar's general guide (5 November 2008) splits wheel building into lacing, then tensioning and truing. This is general practice, not a Branta method.",
+      "status": "industry_typical",
+      "scope": "industry_context",
+      "tier": "probable",
+      "citations": [
+        {
+          "source_id": "whl-src-parktool",
+          "snapshot_id": "whl-s-park-tension",
+          "locator": "Park Tool build guide, Wheel Tensioning section (captured text line 139)",
+          "quote": "The wheel is laced, but the spokes are still loose. The next objective is to evenly draw up tension in the wheel"
+        },
+        {
+          "source_id": "whl-src-parktool",
+          "snapshot_id": "whl-s-park-truing",
+          "locator": "Park Tool build guide, closing tensioning paragraph (captured text line 146)",
+          "quote": "lateral truing, radial truing, and dishing of our wheel"
+        },
+        {
+          "source_id": "whl-src-bikeradar",
+          "snapshot_id": "whl-s-bike-dark-art",
+          "locator": "BikeRadar lacing guide, introduction (captured text line 43)",
+          "quote": "lacing them, then tensioning and truing them"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    }
+  ],
+  "edges": [
+    {
+      "id": "whl-e-branta-wheelset",
+      "source": "branta",
+      "target": "wheelset",
+      "relationship": "makes",
+      "claim_ids": [
+        "whl-c-branta-roof",
+        "whl-c-xlab-us-wheelset"
+      ]
+    },
+    {
+      "id": "whl-e-rim-wheelset",
+      "source": "whl-carbon-rim",
+      "target": "wheelset",
+      "relationship": "material_for",
+      "claim_ids": [
+        "whl-c-warranty-carbon-rim",
+        "whl-c-xlab-us-wheelset"
+      ]
+    },
+    {
+      "id": "whl-e-spokes-wheelset",
+      "source": "whl-stainless-spoke-wire",
+      "target": "wheelset",
+      "relationship": "material_for",
+      "claim_ids": [
+        "whl-c-xlab-us-wheelset"
+      ]
+    }
+  ],
+  "places": [
+    {
+      "id": "whl-china",
+      "label": "China · national stainless melt-shop output (industry context)",
+      "lat": 35.8617,
+      "lon": 104.1954,
+      "country": "CN",
+      "precision": "country",
+      "role": "industry_context",
+      "claim_ids": [
+        "whl-c-stainless-china-share"
+      ],
+      "node_ids": [
+        "whl-stainless-spoke-wire"
+      ],
+      "coordinate_note": "Country marker at the approximate centre of China, not a spoke, hub or Branta factory location. It marks national stainless output, which is world context and not the origin of this wheelset's spokes."
+    }
+  ],
+  "processes": [
+    {
+      "id": "whl-proc-1-finish",
+      "node_id": "wheelset",
+      "order": 1,
+      "title": "Finishing and sanding: how one US rim maker described it in a 2019 factory tour",
+      "summary": "In a December 2019 factory tour, one US rim maker described finishing carbon rims in a separate room, where a robot sands each rim edge. This is one maker's example, not a Branta description.",
+      "place_id": null,
+      "claim_ids": [
+        "whl-c-step-finish"
+      ]
+    },
+    {
+      "id": "whl-proc-2-lacing",
+      "node_id": "wheelset",
+      "order": 2,
+      "title": "Wheel lacing as described in a general workshop guide",
+      "summary": "A general workshop guide lays the spokes into the rim eyelets and threads each nipple on a couple of turns to hold the lacing. Factory lacing is not captured.",
+      "place_id": null,
+      "claim_ids": [
+        "whl-c-step-lacing"
+      ]
+    },
+    {
+      "id": "whl-proc-3-truing",
+      "node_id": "wheelset",
+      "order": 3,
+      "title": "Tensioning and truing as described in a general workshop guide",
+      "summary": "General build guides describe drawing up the spoke tension evenly, then correcting lateral truing, radial truing and dishing. Factory tensioning and truing are not captured.",
+      "place_id": null,
+      "claim_ids": [
+        "whl-c-step-truing"
+      ]
+    }
+  ],
+  "routes": [],
+  "gaps": [
+    {
+      "id": "whl-gap-spoke-brand",
+      "title": "Spoke brand on the Branta wheels",
+      "description": "No captured X-LAB, Branta or retailer source names the spoke maker for the C45 Base or the C50 Base.",
+      "node_ids": [
+        "wheelset",
+        "branta",
+        "whl-stainless-spoke-wire"
+      ]
+    },
+    {
+      "id": "whl-gap-hub",
+      "title": "Hub maker, hub body and bearings",
+      "description": "No captured source describes the hub of the C45 Base: its hub maker, hub body material and bearing supplier are not published.",
+      "node_ids": [
+        "wheelset",
+        "branta"
+      ]
+    },
+    {
+      "id": "whl-gap-rim-plant",
+      "title": "Where Branta carbon rims are made",
+      "description": "X-LAB says XDS has five global factories but names no locations. No captured source places a Branta rim, or the owner's wheelset, in a plant, city or production line.",
+      "node_ids": [
+        "wheelset",
+        "branta",
+        "xds"
+      ]
+    },
+    {
+      "id": "whl-gap-resin",
+      "title": "Fibre grade and resin of the C45 Base rim",
+      "description": "The C45 Base rim's fibre grade and resin system are not published. The resin statements captured come from rim makers, not from X-LAB or Branta.",
+      "node_ids": [
+        "whl-carbon-rim",
+        "wheelset"
+      ]
+    },
+    {
+      "id": "whl-gap-steel-origin",
+      "title": "Origin of the stainless spoke wire",
+      "description": "No captured source gives the mill, country or wire supplier for the stainless spokes. The stainless production figures describe national totals, not the origin of this spoke wire.",
+      "node_ids": [
+        "whl-stainless-spoke-wire",
+        "wheelset"
+      ]
+    },
+    {
+      "id": "whl-gap-industry-rim",
+      "title": "Industry share of carbon rim production",
+      "description": "No captured government or industry source says where most bicycle carbon rims are made. The rim process steps come from one or two rim makers, not from an industry survey.",
+      "node_ids": [
+        "wheelset"
+      ]
+    },
+    {
+      "id": "whl-gap-build-steps",
+      "title": "Factory build steps for this wheel",
+      "description": "The build steps for the Branta wheel are not documented. The steps shown come from one US rim maker's 2019 factory tour and from general workshop guides, not from X-LAB or Branta.",
+      "node_ids": [
+        "wheelset",
+        "branta"
+      ]
+    },
+    {
+      "id": "whl-gap-route",
+      "title": "Wheelset route to bike assembly and store",
+      "description": "No source ties this wheelset to a supplier shipment, port, carrier, assembly site or store work order, so no route is drawn.",
+      "node_ids": [
+        "wheelset",
+        "bike",
+        "sports_basement"
+      ]
+    },
+    {
+      "id": "whl-gap-c45-c50",
+      "title": "Which wheelset the owner's bike has",
+      "description": "X-LAB's US specification and the Sports Basement listing name the C45 Base with stainless-steel spokes. The 2026 X-LAB catalog names the C50 Base with steel spokes. No captured source says which of these is on the owner's unit.",
+      "node_ids": [
+        "wheelset",
+        "bike"
+      ]
+    }
+  ]
+}

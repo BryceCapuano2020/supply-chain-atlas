@@ -1,10 +1,13 @@
 export { GlobeView, type GlobeViewProps } from './GlobeView';
 export {
   buildGlobeData,
+  type ArcKind,
   type GlobeArc,
   type GlobeData,
+  type GlobeFocus,
   type GlobeOptions,
   type GlobePoint,
+  type GlobeViewMode,
 } from './data';
 export {
   destinationPoint,

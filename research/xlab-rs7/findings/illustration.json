@@ -1,0 +1,235 @@
+{
+  "asset": "illustration.svg",
+  "view_box": [
+    1400,
+    800
+  ],
+  "parts": [
+    {
+      "node_id": "wheelset",
+      "group_id": "part-wheelset-rear",
+      "explode": {
+        "dx": -225.0,
+        "dy": 0.0
+      }
+    },
+    {
+      "node_id": "tires",
+      "group_id": "part-tires-rear",
+      "explode": {
+        "dx": -260.0,
+        "dy": 0.0
+      }
+    },
+    {
+      "node_id": "rotors",
+      "group_id": "part-rotors-rear",
+      "explode": {
+        "dx": -255.0,
+        "dy": 0.0
+      }
+    },
+    {
+      "node_id": "cassette",
+      "group_id": "part-cassette",
+      "explode": {
+        "dx": -285.0,
+        "dy": 0.0
+      }
+    },
+    {
+      "node_id": "brakes",
+      "group_id": "part-brakes-rear",
+      "explode": {
+        "dx": -55.0,
+        "dy": 0.0
+      }
+    },
+    {
+      "node_id": "wheelset",
+      "group_id": "part-wheelset-front",
+      "explode": {
+        "dx": 235.0,
+        "dy": 0.0
+      }
+    },
+    {
+      "node_id": "tires",
+      "group_id": "part-tires-front",
+      "explode": {
+        "dx": 265.0,
+        "dy": 0.0
+      }
+    },
+    {
+      "node_id": "rotors",
+      "group_id": "part-rotors-front",
+      "explode": {
+        "dx": 265.0,
+        "dy": 0.0
+      }
+    },
+    {
+      "node_id": "brakes",
+      "group_id": "part-brakes-front",
+      "explode": {
+        "dx": 50.0,
+        "dy": -150.0
+      }
+    },
+    {
+      "node_id": "frame",
+      "group_id": "part-frame",
+      "explode": {
+        "dx": 0.0,
+        "dy": 0.0
+      }
+    },
+    {
+      "node_id": "fork",
+      "group_id": "part-fork",
+      "explode": {
+        "dx": 50.0,
+        "dy": 100.0
+      }
+    },
+    {
+      "node_id": "seatpost",
+      "group_id": "part-seatpost",
+      "explode": {
+        "dx": 0.0,
+        "dy": -55.0
+      }
+    },
+    {
+      "node_id": "saddle",
+      "group_id": "part-saddle",
+      "explode": {
+        "dx": 0.0,
+        "dy": -100.0
+      }
+    },
+    {
+      "node_id": "bottom_bracket",
+      "group_id": "part-bottom_bracket",
+      "explode": {
+        "dx": 75.0,
+        "dy": 200.0
+      }
+    },
+    {
+      "node_id": "crankset",
+      "group_id": "part-crankset",
+      "explode": {
+        "dx": 75.0,
+        "dy": 200.0
+      }
+    },
+    {
+      "node_id": "chain",
+      "group_id": "part-chain",
+      "explode": {
+        "dx": -100.0,
+        "dy": 215.0
+      }
+    },
+    {
+      "node_id": "rear_derailleur",
+      "group_id": "part-rear_derailleur",
+      "explode": {
+        "dx": -22.5,
+        "dy": 0.0
+      }
+    },
+    {
+      "node_id": "front_derailleur",
+      "group_id": "part-front_derailleur",
+      "explode": {
+        "dx": -224.5,
+        "dy": 90.0
+      }
+    },
+    {
+      "node_id": "cockpit",
+      "group_id": "part-cockpit",
+      "explode": {
+        "dx": 60.0,
+        "dy": -80.0
+      }
+    },
+    {
+      "node_id": "shifters",
+      "group_id": "part-shifters",
+      "explode": {
+        "dx": 100.0,
+        "dy": -115.0
+      }
+    }
+  ],
+  "hotspots": {
+    "frame": {
+      "x": 54.2,
+      "y": 49.6
+    },
+    "fork": {
+      "x": 64.9,
+      "y": 49.2
+    },
+    "cockpit": {
+      "x": 66.9,
+      "y": 31.2
+    },
+    "seatpost": {
+      "x": 40.4,
+      "y": 26.2
+    },
+    "rear_derailleur": {
+      "x": 31.2,
+      "y": 63.0
+    },
+    "front_derailleur": {
+      "x": 45.7,
+      "y": 57.2
+    },
+    "shifters": {
+      "x": 65.4,
+      "y": 26.4
+    },
+    "brakes": {
+      "x": 66.5,
+      "y": 54.7
+    },
+    "cassette": {
+      "x": 32.4,
+      "y": 59.5
+    },
+    "crankset": {
+      "x": 48.9,
+      "y": 67.5
+    },
+    "bottom_bracket": {
+      "x": 46.9,
+      "y": 63.9
+    },
+    "rotors": {
+      "x": 67.6,
+      "y": 59.5
+    },
+    "chain": {
+      "x": 39.0,
+      "y": 67.9
+    },
+    "wheelset": {
+      "x": 74.5,
+      "y": 45.0
+    },
+    "tires": {
+      "x": 25.0,
+      "y": 44.1
+    },
+    "saddle": {
+      "x": 39.7,
+      "y": 20.7
+    }
+  }
+}

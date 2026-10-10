@@ -68,14 +68,21 @@ UNKNOWN_TERMS = (
     "not confirmed",
     "unclear",
 )
+# Words that make an owner_unit claim an origin assertion (see owner_origin_scope).
 ORIGIN_TERMS = (
     "origin",
     "manufactur",
     "factory",
-    "assembly",
-    "assembled",
+    "assembl",
     "plant",
     "made in",
-    "country of",
+    "made by",
+    "built in",
+    "built by",
+    "produced",
+    "production",
+    "sourced",
+    "shipped from",
+    "country",
 )
 MAX_SNAPSHOT_CHARS = 20_000

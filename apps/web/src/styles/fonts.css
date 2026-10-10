@@ -1,0 +1,9 @@
+/*
+ * Self-hosted fonts. Nothing is fetched from a third-party host, so the CSP in index.html
+ * can stay at 'self'. Every face uses font-display: swap (set by the packages).
+ */
+@import '@fontsource-variable/newsreader/opsz.css';
+@import '@fontsource-variable/newsreader/opsz-italic.css';
+@import '@fontsource-variable/dm-sans/wght.css';
+@import '@fontsource/dm-mono/400.css';
+@import '@fontsource/dm-mono/500.css';

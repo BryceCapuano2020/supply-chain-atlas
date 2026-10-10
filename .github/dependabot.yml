@@ -1,9 +1,13 @@
 version: 2
 updates:
+  # Covers the workspace root and apps/web, which the root package.json lists under "workspaces".
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
+    commit-message:
+      prefix: chore(deps)
+    labels: [dependencies]
     groups:
       minor-and-patch:
         patterns: ["*"]
@@ -13,15 +17,22 @@ updates:
     directory: /packages/validator
     schedule:
       interval: weekly
+    commit-message:
+      prefix: chore(deps)
+    labels: [dependencies]
     groups:
       minor-and-patch:
         patterns: ["*"]
         update-types: [minor, patch]
 
+  # Action pins are full commit SHAs with a "# vX.Y.Z" comment. Dependabot rewrites both together.
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    commit-message:
+      prefix: ci(deps)
+    labels: [dependencies, ci]
     groups:
       minor-and-patch:
         patterns: ["*"]

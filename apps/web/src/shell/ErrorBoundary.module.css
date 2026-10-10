@@ -1,0 +1,49 @@
+.panel {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: var(--space-12) var(--gutter);
+  border-top: var(--rule);
+}
+
+.label {
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-accent-text);
+}
+
+.title {
+  margin-top: var(--space-2);
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.detail {
+  margin-top: var(--space-3);
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.button {
+  margin-top: var(--space-6);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-ink);
+  border-radius: 0;
+  background: var(--color-panel);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--color-accent-light);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}

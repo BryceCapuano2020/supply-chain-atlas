@@ -1,0 +1,1129 @@
+{
+  "sources": [
+    {
+      "id": "frm-xds-tech",
+      "title": "Technology",
+      "publisher": "XDS (X-LAB parent)",
+      "url": "https://xds.co/pages/technology",
+      "kind": "manufacturer",
+      "retrieved_at": "2026-10-10T07:32:41.852744Z"
+    },
+    {
+      "id": "frm-toray-capacity",
+      "title": "Production Capacity",
+      "publisher": "Toray Industries",
+      "url": "https://www.toray.com/ir/management/man_010.html",
+      "kind": "manufacturer",
+      "retrieved_at": "2026-10-10T07:32:44.096938Z"
+    },
+    {
+      "id": "frm-cma-about",
+      "title": "About Us",
+      "publisher": "Toray Composite Materials America (CMA)",
+      "url": "https://www.toraycma.com/?p=623",
+      "kind": "manufacturer",
+      "retrieved_at": "2026-10-10T07:32:44.782946Z"
+    },
+    {
+      "id": "frm-cma-products",
+      "title": "Carbon Fiber products",
+      "publisher": "Toray Composite Materials America (CMA)",
+      "url": "https://www.toraycma.com/products/carbon-fiber/",
+      "kind": "manufacturer",
+      "retrieved_at": "2026-10-10T07:34:12.403265Z"
+    },
+    {
+      "id": "frm-cma-terms",
+      "title": "Carbon Fiber Terminology",
+      "publisher": "Toray Composite Materials America (CMA)",
+      "url": "https://www.toraycma.com/resources/carbon-fiber-terminology/",
+      "kind": "manufacturer",
+      "retrieved_at": "2026-10-10T07:34:11.343258Z"
+    },
+    {
+      "id": "frm-torayca-manual",
+      "title": "TORAYCA Carbon Fiber technical manual (revision 4/2020)",
+      "publisher": "Toray Composite Materials America (CMA)",
+      "url": "https://www.toraycma.com/wp-content/uploads/Torayca-Technical-Manual_4-28-2020.pdf",
+      "kind": "manufacturer",
+      "retrieved_at": "2026-10-10T07:32:45.914134Z"
+    },
+    {
+      "id": "frm-nal",
+      "title": "Polyacrylonitrile based carbon fiber manufacturing technology",
+      "publisher": "National Aerospace Laboratories (NAL), India",
+      "url": "https://nal.res.in/en/technology/polyacrylonitrile-based-carbon-fiber-manufacturing-technology",
+      "kind": "government",
+      "retrieved_at": "2026-10-10T07:34:12.598765Z"
+    },
+    {
+      "id": "frm-sznews",
+      "title": "Guangming-made bicycle to appear at Paris Olympics",
+      "publisher": "Shenzhen News (深圳新闻网)",
+      "url": "https://www.sznews.com/news/content/2024-07/23/content_31099704.htm",
+      "kind": "reportage",
+      "retrieved_at": "2026-10-10T07:32:46.138753Z"
+    },
+    {
+      "id": "frm-catalog-2026",
+      "title": "X-LAB Catalogue 2026",
+      "publisher": "Sports-W distributor catalogue",
+      "url": "https://sports-w.com/catalog/xlab_2026.pdf?vs=20260522",
+      "kind": "manufacturer_catalog",
+      "retrieved_at": "2026-10-10T07:32:47.572829Z"
+    },
+    {
+      "id": "frm-cdc",
+      "title": "Project Approved by CDC November 2023",
+      "publisher": "Council for the Development of Cambodia (list hosted by IBC Cambodia)",
+      "url": "https://ibccambodia.com/wp-content/uploads/2023/11/Projects-approved-by-CDC_November-2023.pdf",
+      "kind": "regulatory_mirror",
+      "retrieved_at": "2026-10-10T07:33:52.619558Z"
+    },
+    {
+      "id": "frm-atsdr",
+      "title": "Toxicological Profile for Acrylonitrile, chapter 5 (production and use)",
+      "publisher": "ATSDR, US CDC",
+      "url": "https://www.atsdr.cdc.gov/toxprofiles/tp125-c5.pdf",
+      "kind": "government",
+      "retrieved_at": "2026-10-10T07:33:51.245001Z"
+    },
+    {
+      "id": "frm-cw-ata",
+      "title": "ATA 2025 global carbon fiber composites market report documents record demand",
+      "publisher": "CompositesWorld",
+      "url": "https://www.compositesworld.com/news/ata-2025-global-carbon-fiber-composites-market-report-documents-record-demand",
+      "kind": "industry_reporting",
+      "retrieved_at": "2026-10-10T07:33:51.791989Z"
+    }
+  ],
+  "snapshots": [
+    {
+      "id": "frm-snap-xds-final",
+      "source_id": "frm-xds-tech",
+      "original_url": "https://xds.co/pages/technology",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:32:41.852744Z",
+      "content": "We control the entire manufacturing process: from aerospace-grade carbon fiber and robotic welding to final paint and inspection.",
+      "sha256": "5dd0a91799013711c8a81494b07d60ed6ede2ce9e4f4d59d8c12bdd990b6b442",
+      "raw_text_path": "research/xlab-rs7/raw/frm-xds-tech-082231c98e8c5b30.txt"
+    },
+    {
+      "id": "frm-snap-xds-layup",
+      "source_id": "frm-xds-tech",
+      "original_url": "https://xds.co/pages/technology",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:32:41.852744Z",
+      "content": "From carbon layup to final torque check, every frame is engineered in-house",
+      "sha256": "17ec1175a9b3323327ba7fb312874a8fee230fbdd3c17fab9a54c75dce9cfe6f",
+      "raw_text_path": "research/xlab-rs7/raw/frm-xds-tech-082231c98e8c5b30.txt"
+    },
+    {
+      "id": "frm-snap-xds-mold",
+      "source_id": "frm-xds-tech",
+      "original_url": "https://xds.co/pages/technology",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:32:41.852744Z",
+      "content": "we mold, cure, align, and test in-house",
+      "sha256": "6c7b75bd3960b65adf9d898ce2ce45a79d30e8a5dcb44dd21947687bbf5ec0b4",
+      "raw_text_path": "research/xlab-rs7/raw/frm-xds-tech-082231c98e8c5b30.txt"
+    },
+    {
+      "id": "frm-snap-toray-ehime",
+      "source_id": "frm-toray-capacity",
+      "original_url": "https://www.toray.com/ir/management/man_010.html",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:32:44.096938Z",
+      "content": "TORAYCA™\nRegular Tow Carbon Fiber\nJapan\nEhime\n8,970",
+      "sha256": "7c74d2f1a79ca3b18c3072efb59a1305537d9d8dad8c9e820a1e184d39b5c7b3",
+      "raw_text_path": "research/xlab-rs7/raw/frm-toray-capacity-1047f50dad6ec9ef.txt"
+    },
+    {
+      "id": "frm-snap-cma-decatur",
+      "source_id": "frm-cma-about",
+      "original_url": "https://www.toraycma.com/?p=623",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:32:44.782946Z",
+      "content": "Now known as Toray Composite Materials America, Inc (CMA Decatur), our Alabama plant operates production lines from precursor to carbon fiber and has a diverse base of customers in aerospace, defense, industrial and automotive.",
+      "sha256": "d7ba8d71de0cfe375e410255f46e0dd90006bbad81337e6de61856667b9a0ff9",
+      "raw_text_path": "research/xlab-rs7/raw/frm-toray-cma-page-c6009a28564afd87.txt"
+    },
+    {
+      "id": "frm-snap-cma-spartanburg",
+      "source_id": "frm-cma-about",
+      "original_url": "https://www.toraycma.com/?p=623",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:32:44.782946Z",
+      "content": "Toray CMA’s plant in Spartanburg, SC is an integrated facility producing precursor, carbon fiber, and prepreg in a single manufacturing facility.",
+      "sha256": "847d7fd9bb4cbe6edeed00fb8613f0fc35caa4104f69591b255afc67d1349b1d",
+      "raw_text_path": "research/xlab-rs7/raw/frm-toray-cma-page-c6009a28564afd87.txt"
+    },
+    {
+      "id": "frm-snap-cma-group",
+      "source_id": "frm-cma-about",
+      "original_url": "https://www.toraycma.com/?p=623",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:32:44.782946Z",
+      "content": "Toray Group USA",
+      "sha256": "c0a9d4c536920f6bbeb1cdeadde805fd721f23a58745c2becb680b16577c8c48",
+      "raw_text_path": "research/xlab-rs7/raw/frm-toray-cma-page-c6009a28564afd87.txt"
+    },
+    {
+      "id": "frm-snap-t700",
+      "source_id": "frm-cma-products",
+      "original_url": "https://www.toraycma.com/products/carbon-fiber/",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:34:12.403265Z",
+      "content": "T700S – An industry standard fiber for high strength and standard modulus, with outstanding processing characteristics for filament winding, weaving and prepregging.",
+      "sha256": "bc96edf7b36425a07464556950f662f73c62b99dc2ef50e5078c1c699bb23aad",
+      "raw_text_path": "research/xlab-rs7/raw/frm-cma-products-696914c98d4a56a7.txt"
+    },
+    {
+      "id": "frm-snap-t800",
+      "source_id": "frm-cma-products",
+      "original_url": "https://www.toraycma.com/products/carbon-fiber/",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:34:12.403265Z",
+      "content": "T800H – An intermediate modulus, high tensile strength fiber, with high level and balance composite properties. Designed and developed to meet the weight saving demands of aircraft applications.",
+      "sha256": "6ecb676966afc5bd7b4b460468ccd9b2921e931d63e11627e6145d2e558cf53a",
+      "raw_text_path": "research/xlab-rs7/raw/frm-cma-products-696914c98d4a56a7.txt"
+    },
+    {
+      "id": "frm-snap-term-precursor",
+      "source_id": "frm-cma-terms",
+      "original_url": "https://www.toraycma.com/resources/carbon-fiber-terminology/",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:34:11.343258Z",
+      "content": "Raw material for carbon fiber. In case of PAN-based carbon fibers, polyacrylonitrile fiber is the precursor. Pitch-based carbon fibers use petroleum or coal tar-based precursors.",
+      "sha256": "ac1f590dafedca58335d4f986c58bd792fe1d0af3a7823c65dd82cb1e9bd0efa",
+      "raw_text_path": "research/xlab-rs7/raw/frm-cma-terms-10e410e5d7c4880c.txt"
+    },
+    {
+      "id": "frm-snap-term-oxidation",
+      "source_id": "frm-cma-terms",
+      "original_url": "https://www.toraycma.com/resources/carbon-fiber-terminology/",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:34:11.343258Z",
+      "content": "The thermal process whereby the PAN precursor is converted into a cross-linked, thermoset material that is capable of maintaining its shape during the carbonization process.",
+      "sha256": "c5171c47e0981f1d4ad86b89f2fab6d67b12d56c09bf06d7379663bd201438be",
+      "raw_text_path": "research/xlab-rs7/raw/frm-cma-terms-10e410e5d7c4880c.txt"
+    },
+    {
+      "id": "frm-snap-term-carbonization",
+      "source_id": "frm-cma-terms",
+      "original_url": "https://www.toraycma.com/resources/carbon-fiber-terminology/",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:34:11.343258Z",
+      "content": "The thermal process whereby stabilized (oxidized) PAN or pitch fibers are heated to a temperature of 1200 – 1500°C, in order to develop the ultimate strength and modulus of the fibers.",
+      "sha256": "758e02e84b6298736666c37fe974e1cb4b7f1a3553e6387e09adf784f99d890a",
+      "raw_text_path": "research/xlab-rs7/raw/frm-cma-terms-10e410e5d7c4880c.txt"
+    },
+    {
+      "id": "frm-snap-manual-surface",
+      "source_id": "frm-torayca-manual",
+      "original_url": "https://www.toraycma.com/wp-content/uploads/Torayca-Technical-Manual_4-28-2020.pdf",
+      "capture_method": "direct_http_capture_pypdf_text",
+      "retrieved_at": "2026-10-10T07:32:45.914134Z",
+      "content": "TORAYCA® fibers are surface treated to enhance the adhesion properties with resin \nsystems in a process known as oxidation.  Oxygen atoms are chemically added to the \nsurface of the fiber to increase the bonding characteristics.",
+      "sha256": "dc3da810cebffe07229a455e9b887fbb44e70264105171f7431e68887da1513e",
+      "raw_text_path": "research/xlab-rs7/raw/frm-torayca-manual-a15b10c2b0514107.txt"
+    },
+    {
+      "id": "frm-snap-manual-sizing",
+      "source_id": "frm-torayca-manual",
+      "original_url": "https://www.toraycma.com/wp-content/uploads/Torayca-Technical-Manual_4-28-2020.pdf",
+      "capture_method": "direct_http_capture_pypdf_text",
+      "retrieved_at": "2026-10-10T07:32:45.914134Z",
+      "content": "TORAYCA® fibers are treated with various sizing agents to enhance the handleability and \nbonding characteristics with various resin systems.  Below are the sizing types developed",
+      "sha256": "6564d91595ef2c28451796c112f4a3716c1f58f2d71130b4aa9cd2cfefeb8d32",
+      "raw_text_path": "research/xlab-rs7/raw/frm-torayca-manual-a15b10c2b0514107.txt"
+    },
+    {
+      "id": "frm-snap-nal-spin",
+      "source_id": "frm-nal",
+      "original_url": "https://nal.res.in/en/technology/polyacrylonitrile-based-carbon-fiber-manufacturing-technology",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:34:12.598765Z",
+      "content": "Wet spinning of PAN precursor fiber (3k/6k/12k, 0.8-1.2 denier per filament) including post spinning process operations.\nHeat treatment of PAN precursor to carbon fiber including stabilization, low & high temperature carbonization, surface treatment, sizing and winding.",
+      "sha256": "7768778aabbeffd0f8c0a20783b3cf29910bf9be8b793a147c54640559c0a9b7",
+      "raw_text_path": "research/xlab-rs7/raw/frm-nal-pan-f6a5e087e1427ed4.txt"
+    },
+    {
+      "id": "frm-snap-sznews-gm",
+      "source_id": "frm-sznews",
+      "original_url": "https://www.sznews.com/news/content/2024-07/23/content_31099704.htm",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:32:46.138753Z",
+      "content": "在自行车整车制造领域，光明区拥有国内自行车行业龙头喜德盛。",
+      "sha256": "fb52ef6add4035eb5d37394d99d05d8a679f70bda7efcc4452cfa169b6e972bc",
+      "raw_text_path": "research/xlab-rs7/raw/frm-sznews-gm-c6b9d069935efbbe.txt"
+    },
+    {
+      "id": "frm-snap-catalog-t1100",
+      "source_id": "frm-catalog-2026",
+      "original_url": "https://sports-w.com/catalog/xlab_2026.pdf?vs=20260522",
+      "capture_method": "direct_http_capture_pypdf_text",
+      "retrieved_at": "2026-10-10T07:32:47.572829Z",
+      "content": "WEIGHT:\nXDS carbon frameset with Toray T1100 Full bike 6.8 kg (Size L)",
+      "sha256": "917bda0064bfc01ef0a6157c40300ff81c5f2b9361abc8561dd915c71bc711dd",
+      "raw_text_path": "research/xlab-rs7/raw/frm-catalog-2026-0b304c32bbcec49e.txt"
+    },
+    {
+      "id": "frm-snap-cdc-xds",
+      "source_id": "frm-cdc",
+      "original_url": "https://ibccambodia.com/wp-content/uploads/2023/11/Projects-approved-by-CDC_November-2023.pdf",
+      "capture_method": "direct_http_capture_pypdf_text",
+      "retrieved_at": "2026-10-10T07:33:52.619558Z",
+      "content": "15 XDS Bicycle (Cambodia) \nCo., Ltd.  \nSavay Rieng Bicycle Installation Investment \nProject",
+      "sha256": "a4499c65f188e1219254a1884baa8fe67d84e2020d184a6991067a3e14632e8c",
+      "raw_text_path": "research/xlab-rs7/raw/frm-cdc-nov2023-6fdd4b1baae2338b.txt"
+    },
+    {
+      "id": "frm-snap-atsdr-ammox",
+      "source_id": "frm-atsdr",
+      "original_url": "https://www.atsdr.cdc.gov/toxprofiles/tp125-c5.pdf",
+      "capture_method": "direct_http_capture_pypdf_text",
+      "retrieved_at": "2026-10-10T07:33:51.245001Z",
+      "content": "Acrylonitrile is produced commercially by the process of propylene ammoxidation, in which propylene, \nammonia, and air are reacted in a fluidized bed in the presence of a catalyst (EPA 1984, 1985).",
+      "sha256": "d4b6f1af4da38ddfc550f2a0dd78e1f1beb4d4b818c9dec5dd54ea75c60c8878",
+      "raw_text_path": "research/xlab-rs7/raw/frm-atsdr-acn-1dcbee846eb9f3f8.txt"
+    },
+    {
+      "id": "frm-snap-atsdr-asia",
+      "source_id": "frm-atsdr",
+      "original_url": "https://www.atsdr.cdc.gov/toxprofiles/tp125-c5.pdf",
+      "capture_method": "direct_http_capture_pypdf_text",
+      "retrieved_at": "2026-10-10T07:33:51.245001Z",
+      "content": "The majority of the world’s \nproduction of acrylonitrile has shifted to the Asia Pacific, accounting for an estimated 58.1% of the \nproduction capacity, in comparison to 22.8% production capacity in North America (Brazdil 2012).",
+      "sha256": "850d57da1978ee0d2420b0ed5e3ff5bb8f5e8c06435ad2a79fac2ef21940ea0a",
+      "raw_text_path": "research/xlab-rs7/raw/frm-atsdr-acn-1dcbee846eb9f3f8.txt"
+    },
+    {
+      "id": "frm-snap-atsdr-use",
+      "source_id": "frm-atsdr",
+      "original_url": "https://www.atsdr.cdc.gov/toxprofiles/tp125-c5.pdf",
+      "capture_method": "direct_http_capture_pypdf_text",
+      "retrieved_at": "2026-10-10T07:33:51.245001Z",
+      "content": "U.S. commercial use of acrylonitrile is 42% for acrylic fibers, 34% for ABS resins, 8% for adiponitrile, \n7% for acrylamide, 3% for nitrile rubber, and 2% for carbon fiber or other uses (Brazdil 2012).",
+      "sha256": "66fbd9f7f407ac74d7dca6229ba24beff04623c3c9a1e5aa405ee4f9189975a3",
+      "raw_text_path": "research/xlab-rs7/raw/frm-atsdr-acn-1dcbee846eb9f3f8.txt"
+    },
+    {
+      "id": "frm-snap-cw-china",
+      "source_id": "frm-cw-ata",
+      "original_url": "https://www.compositesworld.com/news/ata-2025-global-carbon-fiber-composites-market-report-documents-record-demand",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:33:51.791989Z",
+      "content": "China’s operational carbon fiber capacity reached 171,080 metric tons — 52.5% of the global total of 326,080 metric tons — the first time China has exceeded half of worldwide capacity.",
+      "sha256": "12b0370e186a77cb8ec2f268a09fc0f6cbf1270324fcca5becc4500bb52ec3dc",
+      "raw_text_path": "research/xlab-rs7/raw/frm-cw-ata2025-351d9b1ff3b10045.txt"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "frm-carbon-fibre",
+      "label": "PAN-based carbon fibre (T700 / T800 class)",
+      "kind": "material",
+      "category": "carbon_fibre",
+      "chain_tier": 3,
+      "claim_ids": [
+        "frm-term-oxidation",
+        "frm-term-carbonization",
+        "frm-surface-sizing",
+        "frm-cma-grades",
+        "frm-toray-fibre-brand",
+        "frm-cf-china"
+      ]
+    },
+    {
+      "id": "frm-pan-precursor",
+      "label": "PAN precursor fibre (polyacrylonitrile)",
+      "kind": "material",
+      "category": "precursor",
+      "chain_tier": 3,
+      "claim_ids": [
+        "frm-term-precursor",
+        "frm-nal-spin"
+      ]
+    },
+    {
+      "id": "frm-acrylonitrile",
+      "label": "Acrylonitrile monomer",
+      "kind": "material",
+      "category": "feedstock",
+      "chain_tier": 3,
+      "claim_ids": [
+        "frm-acn-ammox",
+        "frm-acn-asia",
+        "frm-acn-use"
+      ]
+    },
+    {
+      "id": "frm-toray-ehime",
+      "label": "Toray Ehime complex, Japan",
+      "kind": "facility",
+      "category": "fibre_plant",
+      "chain_tier": 3,
+      "claim_ids": [
+        "frm-ehime-capacity"
+      ]
+    },
+    {
+      "id": "frm-toray-decatur",
+      "label": "CMA Decatur, Alabama (Toray Composite Materials America)",
+      "kind": "facility",
+      "category": "fibre_plant",
+      "chain_tier": 3,
+      "claim_ids": [
+        "frm-cma-decatur"
+      ]
+    },
+    {
+      "id": "frm-toray-spartanburg",
+      "label": "CMA Spartanburg, South Carolina",
+      "kind": "facility",
+      "category": "fibre_and_prepreg_plant",
+      "chain_tier": 3,
+      "claim_ids": [
+        "frm-cma-spartanburg"
+      ]
+    },
+    {
+      "id": "frm-xds-guangming",
+      "label": "XDS maker presence, Guangming district (Shenzhen)",
+      "kind": "facility",
+      "category": "bicycle_manufacturing_district",
+      "chain_tier": 2,
+      "claim_ids": [
+        "frm-sznews-guangming"
+      ]
+    }
+  ],
+  "claims": [
+    {
+      "id": "frm-term-precursor",
+      "subject_id": "frm-pan-precursor",
+      "predicate": "precursor_definition",
+      "value": "Toray's glossary: PAN-based carbon fibre uses polyacrylonitrile fibre as its precursor",
+      "statement": "Toray CMA's carbon fibre terminology glossary says polyacrylonitrile fibre is the precursor for PAN-based carbon fibre. This is a general industry definition, not a statement about this frame's fibre.",
+      "status": "industry_typical",
+      "scope": "industry_context",
+      "tier": "probable",
+      "citations": [
+        {
+          "source_id": "frm-cma-terms",
+          "snapshot_id": "frm-snap-term-precursor",
+          "locator": "Carbon Fiber Terminology, entry 'Precursor' (page text lines 92-93)",
+          "quote": "In case of PAN-based carbon fibers, polyacrylonitrile fiber is the precursor."
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "frm-term-oxidation",
+      "subject_id": "frm-carbon-fibre",
+      "predicate": "process_definition",
+      "value": "General definition: oxidation (stabilisation) turns the PAN precursor into a cross-linked thermoset",
+      "statement": "General definition: Toray CMA's glossary describes oxidation (stabilisation) as the process that converts the PAN precursor into a cross-linked thermoset that keeps its shape during carbonisation. This is industry chemistry, not a description of this frame's fibre.",
+      "status": "industry_typical",
+      "scope": "industry_context",
+      "tier": "probable",
+      "citations": [
+        {
+          "source_id": "frm-cma-terms",
+          "snapshot_id": "frm-snap-term-oxidation",
+          "locator": "Carbon Fiber Terminology, entry 'Oxidation (Stabilization)' (page text lines 88-89)",
+          "quote": "The thermal process whereby the PAN precursor is converted into a cross-linked, thermoset material"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "frm-term-carbonization",
+      "subject_id": "frm-carbon-fibre",
+      "predicate": "process_definition",
+      "value": "General definition: carbonisation of stabilised PAN or pitch fibre at 1200 to 1500 °C",
+      "statement": "Toray CMA's glossary defines carbonisation of stabilised PAN or pitch fibre at about 1200 to 1500 °C. This is a general definition, not the temperature used for this frame's fibre.",
+      "status": "industry_typical",
+      "scope": "industry_context",
+      "tier": "probable",
+      "citations": [
+        {
+          "source_id": "frm-cma-terms",
+          "snapshot_id": "frm-snap-term-carbonization",
+          "locator": "Carbon Fiber Terminology, entry 'Carbonization' (page text lines 70-71)",
+          "quote": "are heated to a temperature of 1200 – 1500°C"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "frm-surface-sizing",
+      "subject_id": "frm-carbon-fibre",
+      "predicate": "process_step",
+      "value": "TORAYCA fibre is surface treated for resin adhesion (the manual calls this oxidation) and sized",
+      "statement": "Toray's TORAYCA technical manual, revision 4/2020, says TORAYCA fibres are surface treated to improve adhesion to resin systems and treated with sizing agents for handling and bonding. The manual uses 'oxidation' for the surface treatment, while the glossary uses it for PAN stabilisation. This is product-line information, not a statement about this frame.",
+      "status": "manufacturer_claim",
+      "scope": "company_context",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "frm-torayca-manual",
+          "snapshot_id": "frm-snap-manual-surface",
+          "locator": "TORAYCA manual, surface treatment section (PDF page 12)",
+          "quote": "TORAYCA® fibers are surface treated to enhance the adhesion properties with resin"
+        },
+        {
+          "source_id": "frm-torayca-manual",
+          "snapshot_id": "frm-snap-manual-sizing",
+          "locator": "TORAYCA manual, sizing section (PDF page 11)",
+          "quote": "treated with various sizing agents to enhance the handleability and"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "frm-cma-grades",
+      "subject_id": "frm-carbon-fibre",
+      "predicate": "grade_description",
+      "value": "T700S is an industry-standard standard-modulus fibre; T800H is an intermediate-modulus aircraft fibre",
+      "statement": "Toray CMA's product page describes T700S as an industry-standard, standard-modulus fibre and T800H as an intermediate-modulus fibre designed for aircraft weight saving. These are grade descriptions, not evidence of which grade this frame uses.",
+      "status": "manufacturer_claim",
+      "scope": "company_context",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "frm-cma-products",
+          "snapshot_id": "frm-snap-t700",
+          "locator": "Carbon fiber products page, T700S entry (page text line 92)",
+          "quote": "T700S – An industry standard fiber for high strength and standard modulus"
+        },
+        {
+          "source_id": "frm-cma-products",
+          "snapshot_id": "frm-snap-t800",
+          "locator": "Carbon fiber products page, T800H entry (page text line 126)",
+          "quote": "T800H – An intermediate modulus, high tensile strength fiber"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "frm-toray-fibre-brand",
+      "subject_id": "frm-carbon-fibre",
+      "predicate": "fibre_brand_named",
+      "value": "Toray T-700 (Sports Basement) and Toray T800 (X-LAB US) are named for the XDS carbon frame",
+      "statement": "Sports Basement's RS7 listing names 'XDS Carbon Frame, Toray T-700', and X-LAB's US RS7 specification names Toray T800 for the carbon frame. Both name Toray fibre grades in published builds; neither says which Toray plant made the fibre for this bike.",
+      "status": "documented",
+      "scope": "published_build",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "sb",
+          "snapshot_id": "sb-frame",
+          "locator": "Sports Basement RS7 components table, Frame row (raw line 1817)",
+          "quote": "XDS Carbon Frame, Toray T-700"
+        },
+        {
+          "source_id": "xlab",
+          "snapshot_id": "xlab-frame",
+          "locator": "X-LAB US RS7 specifications, Frame row (raw line 585)",
+          "quote": "Toray T800"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "frm-acn-ammox",
+      "subject_id": "frm-acrylonitrile",
+      "predicate": "production_process",
+      "value": "Acrylonitrile is made commercially by propylene ammoxidation",
+      "statement": "The US ATSDR acrylonitrile profile says acrylonitrile is produced commercially by propylene ammoxidation, with propylene, ammonia and air reacted over a catalyst in a fluidised bed. This describes the industry process, not a specific plant.",
+      "status": "industry_typical",
+      "scope": "industry_context",
+      "tier": "probable",
+      "citations": [
+        {
+          "source_id": "frm-atsdr",
+          "snapshot_id": "frm-snap-atsdr-ammox",
+          "locator": "ATSDR section 5.2.1 Production (text line 98)",
+          "quote": "Acrylonitrile is produced commercially by the process of propylene ammoxidation"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "frm-acn-asia",
+      "subject_id": "frm-acrylonitrile",
+      "predicate": "production_geography",
+      "value": "Asia Pacific about 58.1% of acrylonitrile capacity (2012 estimate)",
+      "statement": "ATSDR, citing a 2012 source, estimates that Asia Pacific holds about 58.1% of acrylonitrile production capacity and North America 22.8%. This is a regional estimate more than a decade old, not a plant location.",
+      "status": "industry_typical",
+      "scope": "industry_context",
+      "tier": "probable",
+      "citations": [
+        {
+          "source_id": "frm-atsdr",
+          "snapshot_id": "frm-snap-atsdr-asia",
+          "locator": "ATSDR section 5.2.1 Production (text line 102)",
+          "quote": "has shifted to the Asia Pacific, accounting for an estimated 58.1%"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "frm-acn-use",
+      "subject_id": "frm-acrylonitrile",
+      "predicate": "end_use_share",
+      "value": "Carbon fibre or other uses took about 2% of US acrylonitrile use (2012 figure)",
+      "statement": "ATSDR, citing Brazdil (2012), gives US commercial use of acrylonitrile as 2% for carbon fibre or other uses. This is a US-level figure from 2012. It does not show which supplier makes the precursor for this frame.",
+      "status": "industry_typical",
+      "scope": "industry_context",
+      "tier": "probable",
+      "citations": [
+        {
+          "source_id": "frm-atsdr",
+          "snapshot_id": "frm-snap-atsdr-use",
+          "locator": "ATSDR chapter 5, U.S. commercial use paragraph (text lines 218-219)",
+          "quote": "2% for carbon fiber or other uses (Brazdil 2012)"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "frm-nal-spin",
+      "subject_id": "frm-pan-precursor",
+      "predicate": "process_route",
+      "value": "Wet spinning is one published pilot-scale route to PAN precursor fibre",
+      "statement": "India's National Aerospace Laboratories (NAL) describes its pilot-scale PAN carbon fibre technology, listed as TRL 6 and not available in the market: wet spinning of PAN precursor fibre, then stabilisation, carbonisation, surface treatment, sizing and winding. It is one published route, not Toray's or XDS's process.",
+      "status": "industry_typical",
+      "scope": "industry_context",
+      "tier": "probable",
+      "citations": [
+        {
+          "source_id": "frm-nal",
+          "snapshot_id": "frm-snap-nal-spin",
+          "locator": "Technology description, process list (page text lines 35-36)",
+          "quote": "Wet spinning of PAN precursor fiber"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "frm-cf-china",
+      "subject_id": "frm-carbon-fibre",
+      "predicate": "capacity_share",
+      "value": "China held 52.5% of global carbon fibre capacity in 2025 (all grades)",
+      "statement": "An industry market report (ATA, reported by CompositesWorld) puts China's operational carbon fibre capacity at 52.5% of the 2025 global total, counting all carbon fibre grades rather than only the T700 or T800 class. This is a country-level industry estimate, not a fact about this frame.",
+      "status": "industry_typical",
+      "scope": "industry_context",
+      "tier": "probable",
+      "citations": [
+        {
+          "source_id": "frm-cw-ata",
+          "snapshot_id": "frm-snap-cw-china",
+          "locator": "Supply-side paragraph of the article (text line 579)",
+          "quote": "China’s operational carbon fiber capacity reached 171,080 metric tons — 52.5% of the global total of 326,080 metric tons"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "frm-ehime-capacity",
+      "subject_id": "frm-toray-ehime",
+      "predicate": "production_capacity_listing",
+      "value": "Toray's capacity table (as of end of March 2026) lists 8,970 t/yr of TORAYCA regular-tow fibre at Ehime, Japan",
+      "statement": "Toray's production-capacity page, dated 'As of end of March 2026', lists its Ehime, Japan plant with 8,970 tons per year of TORAYCA regular-tow carbon fibre. This is company capacity data. It does not show that Ehime supplied this frame's fibre.",
+      "status": "manufacturer_claim",
+      "scope": "company_context",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "frm-toray-capacity",
+          "snapshot_id": "frm-snap-toray-ehime",
+          "locator": "Toray Production Capacity page, Carbon Fibers table, Regular Tow row (page text lines 322-326)",
+          "quote": "Regular Tow Carbon Fiber\nJapan\nEhime\n8,970"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "frm-cma-decatur",
+      "subject_id": "frm-toray-decatur",
+      "predicate": "production_scope",
+      "value": "The Decatur, Alabama plant (CMA) runs production lines from precursor to carbon fibre",
+      "statement": "Toray Composite Materials America's About Us page (undated; captured 10 October 2026) says its Decatur, Alabama plant, now named CMA Decatur, operates production lines from precursor to carbon fibre. It does not say which lot or grade is in this frame.",
+      "status": "manufacturer_claim",
+      "scope": "company_context",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "frm-cma-about",
+          "snapshot_id": "frm-snap-cma-decatur",
+          "locator": "CMA About Us page, history paragraph on Decatur",
+          "quote": "our Alabama plant operates production lines from precursor to carbon fiber"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "frm-cma-spartanburg",
+      "subject_id": "frm-toray-spartanburg",
+      "predicate": "production_scope",
+      "value": "The Spartanburg, South Carolina plant is an integrated precursor, carbon fibre and prepreg facility",
+      "statement": "Toray Composite Materials America's About Us page (undated; captured 10 October 2026) says its plant in Spartanburg, SC is an integrated facility producing precursor, carbon fibre and prepreg. This is a company description, not evidence that any RS7 frame used its output.",
+      "status": "manufacturer_claim",
+      "scope": "company_context",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "frm-cma-about",
+          "snapshot_id": "frm-snap-cma-spartanburg",
+          "locator": "CMA About Us page, history paragraph on Spartanburg",
+          "quote": "is an integrated facility producing precursor, carbon fiber, and prepreg in a single manufacturing facility"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "frm-cma-group",
+      "subject_id": "toray",
+      "predicate": "group_name",
+      "value": "Toray Composite Materials America names itself with a 'Toray Group USA' link",
+      "statement": "The Toray Composite Materials America About Us page (undated; captured 10 October 2026) names the company Toray Composite Materials America, Inc. and links to 'Toray Group USA'. The page does not give an ownership structure, so this links the plants to the Toray name, not to a verified parent.",
+      "status": "manufacturer_claim",
+      "scope": "company_context",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "frm-cma-about",
+          "snapshot_id": "frm-snap-cma-group",
+          "locator": "Site navigation on the About Us page (text line 59)",
+          "quote": "Toray Group USA"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "frm-xds-process-merged",
+      "subject_id": "xds",
+      "predicate": "manufacturing_claim",
+      "value": "XDS says it controls frame manufacture from carbon fibre to paint and inspection, and moulds, cures, aligns and tests in-house",
+      "statement": "XDS's technology page, which is general marketing for all XDS frame ranges (it also mentions aluminium and magnesium stock), says XDS controls manufacturing from aerospace-grade carbon fibre to final paint and inspection, that every frame is engineered in-house from carbon layup to final torque check, and that it molds, cures, aligns and tests in-house. It does not name the fibre supplier, the resin or any factory, and it does not describe RS7 production.",
+      "status": "manufacturer_claim",
+      "scope": "company_context",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "frm-xds-tech",
+          "snapshot_id": "frm-snap-xds-final",
+          "locator": "Our Technology, 'From Raw Materials to Finished Bikes' (extracted text line 177)",
+          "quote": "from aerospace-grade carbon fiber and robotic welding to final paint and inspection"
+        },
+        {
+          "source_id": "frm-xds-tech",
+          "snapshot_id": "frm-snap-xds-layup",
+          "locator": "Our Technology, intro paragraph (extracted text line 172)",
+          "quote": "From carbon layup to final torque check, every frame is engineered in-house"
+        },
+        {
+          "source_id": "frm-xds-tech",
+          "snapshot_id": "frm-snap-xds-mold",
+          "locator": "Our Technology, 'From Raw Materials to Finished Bikes' (extracted text line 178)",
+          "quote": "we mold, cure, align, and test in-house"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "frm-sznews-guangming",
+      "subject_id": "frm-xds-guangming",
+      "predicate": "district_presence",
+      "value": "Guangming district has Xidesheng, a leading domestic bicycle maker, which an FCC filing names as XDS's applicant",
+      "statement": "A 2024 Shenzhen News report says Guangming district has Xidesheng (喜德盛), which it calls the domestic leader in complete-bicycle manufacturing. An FCC filing mirror names Shenzhen Xidesheng Bicycle Co., Ltd. as applicant for an XDS power meter. Together these tie XDS, through the Xidesheng name, to Guangming district at district level only. This is not a factory address, and it does not show that this RS7 frame is made there.",
+      "status": "documented",
+      "scope": "company_context",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "frm-sznews",
+          "snapshot_id": "frm-snap-sznews-gm",
+          "locator": "Article body, paragraph 2 (text line 11)",
+          "quote": "光明区拥有国内自行车行业龙头喜德盛"
+        },
+        {
+          "source_id": "fcc",
+          "snapshot_id": "fcc-applicant",
+          "locator": "Applicant (line 15)",
+          "quote": "Shenzhen Xidesheng Bicycle Co., Ltd."
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "frm-cdc-cambodia",
+      "subject_id": "xds_cambodia",
+      "predicate": "investment_approval",
+      "value": "Nov 2023 CDC list approves an XDS Bicycle (Cambodia) bicycle-installation project in Svay Rieng",
+      "statement": "A Cambodian Council for the Development of Cambodia approval list (November 2023), hosted by a third-party mirror (IBC Cambodia), names XDS Bicycle (Cambodia) Co., Ltd. for a bicycle-installation investment project in Savay Rieng, as spelled in the list. It does not say that frames or carbon parts are made there.",
+      "status": "documented",
+      "scope": "company_context",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "frm-cdc",
+          "snapshot_id": "frm-snap-cdc-xds",
+          "locator": "Approval list, row 15 (PDF page 2)",
+          "quote": "XDS Bicycle (Cambodia)"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "frm-catalog-t1100",
+      "subject_id": "xds",
+      "predicate": "catalogue_frame_variant",
+      "value": "The 2026 X-LAB catalogue lists an XDS carbon frameset with Toray T1100 on its AD9 page",
+      "statement": "The 2026 X-LAB catalogue (Sports-W distributor copy) lists an XDS carbon frameset with Toray T1100 on the AD9 product page, with a full-bike weight of 6.8 kg (size L). AD9 is a different model, so this shows a T1100 frameset in XDS's range, not a specification for the RS7 frame.",
+      "status": "manufacturer_claim",
+      "scope": "other_units",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "frm-catalog-2026",
+          "snapshot_id": "frm-snap-catalog-t1100",
+          "locator": "Catalogue PDF page 4, AD9 product page, weight field (text lines 85-86)",
+          "quote": "XDS carbon frameset with Toray T1100"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    }
+  ],
+  "edges": [
+    {
+      "id": "frm-e-ehime-toray",
+      "source": "frm-toray-ehime",
+      "target": "toray",
+      "relationship": "operates_site",
+      "claim_ids": [
+        "frm-ehime-capacity"
+      ]
+    },
+    {
+      "id": "frm-e-decatur-toray",
+      "source": "frm-toray-decatur",
+      "target": "toray",
+      "relationship": "operates_site",
+      "claim_ids": [
+        "frm-cma-decatur",
+        "frm-cma-group"
+      ]
+    },
+    {
+      "id": "frm-e-spart-toray",
+      "source": "frm-toray-spartanburg",
+      "target": "toray",
+      "relationship": "operates_site",
+      "claim_ids": [
+        "frm-cma-spartanburg",
+        "frm-cma-group"
+      ]
+    },
+    {
+      "id": "frm-e-xds-guangming",
+      "source": "frm-xds-guangming",
+      "target": "xds",
+      "relationship": "operates_site",
+      "claim_ids": [
+        "frm-sznews-guangming"
+      ]
+    },
+    {
+      "id": "frm-e-toray-cf",
+      "source": "toray",
+      "target": "frm-carbon-fibre",
+      "relationship": "named_material_brand",
+      "claim_ids": [
+        "frm-toray-fibre-brand"
+      ]
+    },
+    {
+      "id": "frm-e-pan-cf",
+      "source": "frm-pan-precursor",
+      "target": "frm-carbon-fibre",
+      "relationship": "made_from",
+      "claim_ids": [
+        "frm-term-precursor",
+        "frm-nal-spin"
+      ]
+    },
+    {
+      "id": "frm-e-acn-pan",
+      "source": "frm-acrylonitrile",
+      "target": "frm-pan-precursor",
+      "relationship": "made_from",
+      "claim_ids": [
+        "frm-acn-use"
+      ]
+    },
+    {
+      "id": "frm-e-cf-frame",
+      "source": "frm-carbon-fibre",
+      "target": "frame",
+      "relationship": "made_from",
+      "claim_ids": [
+        "sb-frame",
+        "xlab-frame-grade"
+      ]
+    },
+    {
+      "id": "frm-e-xds-frame",
+      "source": "xds",
+      "target": "frame",
+      "relationship": "made_by",
+      "claim_ids": [
+        "sb-frame",
+        "frm-xds-process-merged"
+      ]
+    }
+  ],
+  "places": [
+    {
+      "id": "frm-ehime",
+      "label": "Ehime Prefecture, Japan · Toray Ehime complex",
+      "lat": 33.84,
+      "lon": 132.77,
+      "country": "JP",
+      "precision": "city",
+      "role": "fibre_plant_region",
+      "claim_ids": [
+        "frm-ehime-capacity"
+      ],
+      "node_ids": [
+        "frm-toray-ehime"
+      ],
+      "coordinate_note": "Approximate marker near the Ehime complex, placed from general geography (not from a captured source); not the plant gate."
+    },
+    {
+      "id": "frm-decatur",
+      "label": "Decatur, Alabama · CMA Decatur",
+      "lat": 34.6059,
+      "lon": -86.9833,
+      "country": "US",
+      "precision": "city",
+      "role": "fibre_plant_city",
+      "claim_ids": [
+        "frm-cma-decatur"
+      ],
+      "node_ids": [
+        "frm-toray-decatur"
+      ],
+      "coordinate_note": "Approximate city-centre marker from general geography (not from a captured source); not the plant gate. The TORAYCA manual gives the plant address as Decatur, Alabama 35601."
+    },
+    {
+      "id": "frm-spartanburg",
+      "label": "Spartanburg, South Carolina · CMA",
+      "lat": 34.9496,
+      "lon": -81.932,
+      "country": "US",
+      "precision": "city",
+      "role": "fibre_and_prepreg_city",
+      "claim_ids": [
+        "frm-cma-spartanburg"
+      ],
+      "node_ids": [
+        "frm-toray-spartanburg"
+      ],
+      "coordinate_note": "Approximate city-centre marker for Spartanburg, from general geography (not from a captured source). Not the plant gate: the TORAYCA manual (revision 4/2020) lists the Spartanburg plant at Moore, SC 29369."
+    },
+    {
+      "id": "frm-guangming",
+      "label": "Guangming district, Shenzhen · XDS maker presence",
+      "lat": 22.755,
+      "lon": 113.931,
+      "country": "CN",
+      "precision": "district",
+      "role": "bicycle_manufacturing_district",
+      "claim_ids": [
+        "frm-sznews-guangming"
+      ],
+      "node_ids": [
+        "frm-xds-guangming"
+      ],
+      "coordinate_note": "Approximate district-centre marker from general geography (not from a captured source); district-level press context only, not a factory coordinate."
+    }
+  ],
+  "processes": [
+    {
+      "id": "frm-proc-precursor",
+      "node_id": "frm-pan-precursor",
+      "order": 1,
+      "title": "Spin PAN precursor fibre (one pilot-scale route)",
+      "summary": "Polyacrylonitrile fibre is the precursor for PAN-based carbon fibre (Toray glossary definition). NAL, a pilot-scale programme not in commercial supply, describes wet spinning as one route. No captured source gives Toray's route.",
+      "place_id": null,
+      "claim_ids": [
+        "frm-term-precursor",
+        "frm-nal-spin"
+      ]
+    },
+    {
+      "id": "frm-proc-stabilise",
+      "node_id": "frm-carbon-fibre",
+      "order": 1,
+      "title": "Stabilise (oxidise) the precursor",
+      "summary": "Generic PAN process (Toray glossary definition): the precursor becomes a cross-linked thermoset that holds its shape through carbonisation.",
+      "place_id": null,
+      "claim_ids": [
+        "frm-term-oxidation"
+      ]
+    },
+    {
+      "id": "frm-proc-carbonise",
+      "node_id": "frm-carbon-fibre",
+      "order": 2,
+      "title": "Carbonise (generic temperature range)",
+      "summary": "Toray glossary definition: stabilised PAN or pitch fibre is heated to about 1200 to 1500 °C to develop strength and modulus. This is not the temperature used for this frame's fibre.",
+      "place_id": null,
+      "claim_ids": [
+        "frm-term-carbonization"
+      ]
+    },
+    {
+      "id": "frm-proc-surface",
+      "node_id": "frm-carbon-fibre",
+      "order": 3,
+      "title": "Surface treat and size (TORAYCA product line)",
+      "summary": "Per Toray's TORAYCA manual (revision 4/2020), fibre is surface treated for resin adhesion (the manual calls this oxidation) and sized. This is product-line practice, not confirmed for this frame.",
+      "place_id": null,
+      "claim_ids": [
+        "frm-surface-sizing"
+      ]
+    },
+    {
+      "id": "frm-proc-layup-cure",
+      "node_id": "frame",
+      "order": 1,
+      "title": "XDS in-house frame process (company-wide, not RS7-specific)",
+      "summary": "XDS says every frame is laid up, moulded, cured and aligned in-house. No factory or line is named for this RS7.",
+      "place_id": null,
+      "claim_ids": [
+        "frm-xds-process-merged",
+        "xds-process"
+      ]
+    },
+    {
+      "id": "frm-proc-finish",
+      "node_id": "frame",
+      "order": 2,
+      "title": "Torque check, paint and inspection (company-wide)",
+      "summary": "XDS says frames get a final torque check and go to final paint and inspection, as part of its in-house process. No factory or line is named.",
+      "place_id": null,
+      "claim_ids": [
+        "frm-xds-process-merged"
+      ]
+    }
+  ],
+  "routes": [],
+  "gaps": [
+    {
+      "id": "frm-gap-frame-site",
+      "title": "Which factory built this RS7 frame?",
+      "description": "No captured source ties this RS7 frame to a specific factory. XDS describes in-house production without naming a site. The Shenzhen News report places Xidesheng, which an FCC filing names as applicant for an XDS power meter, in Guangming district at district level only. No captured source places this frame in Guangming, Shenzhen or Cambodia.",
+      "node_ids": [
+        "frame",
+        "xds",
+        "frm-xds-guangming",
+        "xds_cambodia"
+      ]
+    },
+    {
+      "id": "frm-gap-fibre-lot",
+      "title": "Which Toray plant and lot made this frame's fibre?",
+      "description": "No lot code has been recorded for this bike, and no frame label, batch or invoice has been checked. Toray's TORAYCA manual has a lot-code legend for place of manufacture (Alabama, South Carolina, Japan, France and South Korea), so each of those plants remains possible.",
+      "node_ids": [
+        "frame",
+        "toray",
+        "frm-carbon-fibre",
+        "frm-toray-ehime",
+        "frm-toray-decatur",
+        "frm-toray-spartanburg"
+      ]
+    },
+    {
+      "id": "frm-gap-grade",
+      "title": "Frame fibre grade is inconsistent across pages",
+      "description": "The Sports Basement listing says Toray T-700, the X-LAB US specification says Toray T800, and a 2026 catalogue lists a Toray T1100 frameset on a different model, the AD9. The listings conflict as published builds and do not show which grade this bike's frame uses.",
+      "node_ids": [
+        "frame",
+        "frm-carbon-fibre"
+      ]
+    },
+    {
+      "id": "frm-gap-resin",
+      "title": "Resin system and prepreg source for XDS frames",
+      "description": "No captured XDS or Toray source names the resin in this frame or says whether XDS buys prepreg or makes its own. Toray's sizing types include epoxy among other resin systems, but that describes fibre sizing, not this frame's matrix.",
+      "node_ids": [
+        "frame",
+        "xds"
+      ]
+    },
+    {
+      "id": "frm-gap-acrylonitrile-supplier",
+      "title": "Acrylonitrile and PAN precursor suppliers",
+      "description": "No source names the acrylonitrile producer that feeds Toray's PAN precursor. ATSDR lists three companies that reported acrylonitrile manufacturing under EPA's 2019 chemical data reporting, at four US sites, and says that list is not exhaustive. None is linked to Toray or XDS here.",
+      "node_ids": [
+        "frm-acrylonitrile",
+        "frm-pan-precursor",
+        "toray"
+      ]
+    },
+    {
+      "id": "frm-gap-transport",
+      "title": "Transport mode, port and carrier for the frame",
+      "description": "No source in this study links this frame or bike to a vessel, port, truck, warehouse or carrier. Transport statistics from UNCTAD and the US Bureau of Transportation Statistics could not be read, so no shipping statistic is cited.",
+      "node_ids": [
+        "frame",
+        "bike",
+        "frm-toray-ehime",
+        "frm-xds-guangming"
+      ]
+    },
+    {
+      "id": "frm-gap-cambodia-frame",
+      "title": "Whether Cambodia builds XDS carbon frames",
+      "description": "A Cambodian approval list (November 2023) names an XDS bicycle-installation project in Svay Rieng. XDS's technology page mentions a 450-acre production hub without naming its location. No captured source says the Cambodian plant builds carbon frames.",
+      "node_ids": [
+        "xds_cambodia",
+        "xds",
+        "frame"
+      ]
+    },
+    {
+      "id": "frm-gap-share-beyond-china",
+      "title": "Carbon fibre capacity shares beyond China (2025)",
+      "description": "The only 2025 country-level share found is China's 52.5%. No 2025 or 2026 source for Japan's or the US's share was captured, so Toray's country mix is not quantified here.",
+      "node_ids": [
+        "frm-carbon-fibre",
+        "toray"
+      ]
+    }
+  ]
+}

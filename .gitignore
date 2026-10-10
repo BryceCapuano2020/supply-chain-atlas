@@ -1,17 +1,32 @@
 __pycache__/
 *.pyc
 .DS_Store
-.env
 .venv/
 runtime/
-research/
 verification/
 node_modules/
 *.sqlite3
 *.sqlite3-shm
 *.sqlite3-wal
 
-# build output
+# Local agent prompts. These were ignored only by the old research/ rule, which matched agents/research/.
+/agents/
+
+# Research. Full publisher captures stay private. Curated findings are tracked.
+research/**/raw/
+research/**/legacy/
+research/**/captures.jsonl
+
+# Environment files. Commit only the example.
+.env
+.env.*
+!.env.example
+
+# logs
+*.log
+npm-debug.log*
+
+# build output and tool caches
 dist/
 coverage/
 .vite/
@@ -24,3 +39,6 @@ var/
 *.tsbuildinfo
 .coverage
 .coverage.*
+
+# temporary index export written by .githooks/pre-commit (removed on exit)
+.scv-precommit.*/

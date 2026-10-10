@@ -7,7 +7,7 @@ import type { JourneyStep } from './buildJourney';
 import { JourneyCaption } from './JourneyCaption';
 
 const steps = buildJourney(testBikeBundle);
-const PROBABLE_LABEL = 'Probable: typical for the industry, not confirmed for this bike';
+const PROBABLE_LABEL = 'Probable: typical for the industry, not confirmed for this product';
 
 function stepAt(id: string): JourneyStep {
   const step = steps.find((item) => item.id === id);
@@ -30,13 +30,14 @@ function renderCaption(step: JourneyStep, index = 2, onOpenEvidence = vi.fn()) {
 }
 
 describe('JourneyCaption', () => {
-  it('shows the counter, eyebrow, serif title and body paragraphs', () => {
+  it('shows the counter, eyebrow, serif title and the first two body paragraphs', () => {
     renderCaption(stepAt('part-frame'), 2);
 
     expect(screen.getByText('03 / 06')).toBeInTheDocument();
     expect(screen.getByText('Part 1 of 2')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Frame' })).toBeInTheDocument();
-    for (const paragraph of stepAt('part-frame').body) {
+    // The caption shows at most two statements; the evidence drawer has the rest.
+    for (const paragraph of stepAt('part-frame').body.slice(0, 2)) {
       expect(screen.getByText(paragraph)).toBeInTheDocument();
     }
   });
@@ -122,7 +123,7 @@ describe('JourneyCaption', () => {
       />,
     );
 
-    expect(screen.getByRole('heading', { name: 'Aluminium alloy' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Frame' })).toBeInTheDocument();
     expect(screen.getByText('04 / 06')).toBeInTheDocument();
     expect(screen.getByText(PROBABLE_LABEL)).toBeInTheDocument();
   });

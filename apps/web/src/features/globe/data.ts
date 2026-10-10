@@ -1,5 +1,7 @@
 import type { Bundle, Claim, Place, RouteLeg, Tier } from '../../contract/types';
-import { type GeoPosition, sphereCentroid } from './geo';
+import { isContextRelationship } from '../journey/supply';
+import { fitView } from './fit';
+import { sphereCentroid } from './geo';
 
 export interface GlobePoint {
   id: string;
@@ -11,24 +13,50 @@ export interface GlobePoint {
   precision: string;
 }
 
+/**
+ * `cited` and `probable` lines come from the bundle. `possible` is derived here: a faint dotted
+ * hairline from an upstream place to where the product was bought, meaning "if it came from
+ * here, it travelled about this far". It is not a recorded shipment (E2).
+ */
+export type ArcKind = 'cited' | 'probable' | 'possible';
+
 export interface GlobeArc {
   id: string;
   from: { lat: number; lon: number };
   to: { lat: number; lon: number };
   tier: Tier;
+  kind: ArcKind;
   active: boolean;
 }
+
+export interface GlobeFocus {
+  lat: number;
+  lon: number;
+  /** Camera distance above the surface in globe radii. Defaults to the scene's focus altitude. */
+  altitude?: number;
+}
+
+export type GlobeViewMode = 'frame' | 'hemisphere' | 'default';
+
+const HEMISPHERE_ALTITUDE = 1.9;
 
 export interface GlobeOptions {
   activeNodeIds: readonly string[];
   activePlaceIds: readonly string[];
   activeRouteIds: readonly string[];
+  /** Places to draw possible paths from, normally the upstream places of the active part. */
+  possibleFromPlaceIds?: readonly string[];
+  /**
+   * `frame` fits the active places, `hemisphere` centres on their mass at a wide view, and
+   * `default` keeps the default view with no focus. Defaults to `frame`.
+   */
+  view?: GlobeViewMode;
 }
 
 export interface GlobeData {
   points: GlobePoint[];
   arcs: GlobeArc[];
-  focus: GeoPosition | null;
+  focus: GlobeFocus | null;
 }
 
 const PRECISION_RANK = new Map<string, number>([
@@ -105,6 +133,7 @@ function dedupeArcs(candidates: readonly ArcCandidate[]): GlobeArc[] {
         from: { lat: from.lat, lon: from.lon },
         to: { lat: to.lat, lon: to.lon },
         tier: candidate.tier,
+        kind: candidate.tier,
         active: candidate.active,
       });
       continue;
@@ -114,10 +143,76 @@ function dedupeArcs(candidates: readonly ArcCandidate[]): GlobeArc[] {
       ...existing,
       id: upgrade ? candidate.id : existing.id,
       tier: upgrade ? 'cited' : existing.tier,
+      kind: upgrade ? 'cited' : existing.kind,
       active: existing.active || candidate.active,
     });
   }
   return [...byKey.values()];
+}
+
+/** The place where the product was bought: the first place that lists a product node. */
+function purchasePlace(bundle: Bundle): Place | undefined {
+  const productIds = new Set(
+    bundle.nodes.filter((node) => node.kind === 'product').map((n) => n.id),
+  );
+  return bundle.places.find((place) => place.node_ids.some((id) => productIds.has(id)));
+}
+
+/**
+ * Derived `possible` arcs: from each located place given, to the purchase place. Places that
+ * share the purchase place's coordinates are skipped, as are coordinates already drawn. An arc
+ * is active when its start place is an active point.
+ */
+function possibleArcs(
+  from: readonly Place[],
+  to: Place | undefined,
+  taken: ReadonlySet<string>,
+  activePointIds: ReadonlySet<string>,
+): GlobeArc[] {
+  if (to === undefined) {
+    return [];
+  }
+  const arcs: GlobeArc[] = [];
+  const seen = new Set<string>(taken);
+  for (const place of from) {
+    if (place.lat === to.lat && place.lon === to.lon) {
+      continue;
+    }
+    const key = `${place.lat},${place.lon}>${to.lat},${to.lon}`;
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    arcs.push({
+      id: `possible:${place.id}`,
+      from: { lat: place.lat, lon: place.lon },
+      to: { lat: to.lat, lon: to.lon },
+      tier: 'probable',
+      kind: 'possible',
+      active: activePointIds.has(place.id),
+    });
+  }
+  return arcs;
+}
+
+/** The view for the active points. Upstream places come first and the purchase place last. */
+function focusFor(
+  points: readonly GlobePoint[],
+  purchaseId: string | undefined,
+  mode: GlobeViewMode,
+): GlobeFocus | null {
+  const active = points
+    .filter((point) => point.active)
+    .sort((a, b) => Number(a.id === purchaseId) - Number(b.id === purchaseId));
+  if (mode === 'default' || active.length === 0) {
+    return null;
+  }
+  if (mode === 'hemisphere') {
+    const centre = sphereCentroid(active.map((point) => ({ lat: point.lat, lon: point.lon })));
+    return centre ? { lat: centre.lat, lon: centre.lon, altitude: HEMISPHERE_ALTITUDE } : null;
+  }
+  const fit = fitView(active.map((point) => ({ lat: point.lat, lon: point.lon })));
+  return fit ? { lat: fit.lat, lon: fit.lon, altitude: fit.altitude } : null;
 }
 
 /**
@@ -125,8 +220,12 @@ function dedupeArcs(candidates: readonly ArcCandidate[]): GlobeArc[] {
  *
  * Arcs come from `bundle.routes`, plus one per edge whose source and target nodes both have a
  * place (the most precise place of each node). `source` is upstream, `target` downstream.
+ * Context-only relationships (E3) are not supply links, so they never draw an arc.
  * A point or arc is active when the selection names it, or when it touches an active node or
  * route. Points at the ends of an active arc are active too, so the chain reads end to end.
+ *
+ * The focus frames the active points, upstream first and the purchase place last, and drops
+ * points from the end only when they cannot fit on the near side of the globe.
  */
 export function buildGlobeData(bundle: Bundle, opts: GlobeOptions): GlobeData {
   const claims = new Map<string, Claim>(bundle.claims.map((claim) => [claim.id, claim]));
@@ -152,6 +251,9 @@ export function buildGlobeData(bundle: Bundle, opts: GlobeOptions): GlobeData {
     });
   }
   for (const edge of bundle.edges) {
+    if (isContextRelationship(edge.relationship)) {
+      continue;
+    }
     const from = primary.get(edge.source);
     const to = primary.get(edge.target);
     if (from === undefined || to === undefined) {
@@ -187,8 +289,18 @@ export function buildGlobeData(bundle: Bundle, opts: GlobeOptions): GlobeData {
     precision: place.precision,
   }));
 
-  const activePoints = points.filter((point) => point.active);
-  const focus = sphereCentroid(activePoints.length > 0 ? activePoints : points);
+  const arcs = dedupeArcs(candidates);
+  const purchase = purchasePlace(bundle);
+  const fromPlaces = (opts.possibleFromPlaceIds ?? []).flatMap((id) => {
+    const place = places.get(id);
+    return place === undefined || place.id === purchase?.id ? [] : [place];
+  });
+  const taken = new Set(
+    arcs.map((arc) => `${arc.from.lat},${arc.from.lon}>${arc.to.lat},${arc.to.lon}`),
+  );
+  const activePointIds = new Set(points.filter((point) => point.active).map((point) => point.id));
+  const possible = possibleArcs(fromPlaces, purchase, taken, activePointIds);
 
-  return { points, arcs: dedupeArcs(candidates), focus };
+  const focus = focusFor(points, purchase?.id, opts.view ?? 'frame');
+  return { points, arcs: [...arcs, ...possible], focus };
 }

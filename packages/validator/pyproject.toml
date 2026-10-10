@@ -27,8 +27,15 @@ target-version = "py311"
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM"]
 
+[tool.ruff.lint.per-file-ignores]
+# Generated SVG path data and single-letter geometry names.
+"**/scripts/illustrations/*.py" = ["E501", "E741"]
+
+# The two repository scripts the validator owns use the same rules as the package. Ruff cannot
+# discover this file from outside this directory, so it is run with --config; docs/CONTRACT.md
+# gives the exact commands. Mypy reads these paths relative to this file.
 [tool.mypy]
-files = ["src", "tests"]
+files = ["src", "tests", "../../scripts/capture_source.py", "../../scripts/audit_captures.py"]
 mypy_path = "src"
 strict = true
 

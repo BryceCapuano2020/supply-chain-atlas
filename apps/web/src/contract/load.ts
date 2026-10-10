@@ -1,23 +1,36 @@
-import { parseBundle, parseIndex, BundleParseError, type IndexEntry } from './schema';
+import { ID_PATTERN, parseBundle, parseIndex, BundleParseError, type IndexEntry } from './schema';
 import type { Bundle } from './types';
+import { validateBundle } from './validate';
 
-export type BundleLoadErrorKind = 'network' | 'not_found' | 'invalid';
+/**
+ * network: the request never completed. not_found: a 404, or a 200 that is not JSON (a static
+ * host's fallback page). server: any other HTTP error, with the status. invalid: the JSON does
+ * not satisfy the contract or the integrity checks.
+ */
+export type BundleLoadErrorKind = 'network' | 'not_found' | 'server' | 'invalid';
 
 export class BundleLoadError extends Error {
   readonly kind: BundleLoadErrorKind;
   readonly url: string;
+  readonly status: number | undefined;
 
   constructor(
     kind: BundleLoadErrorKind,
     url: string,
     message: string,
-    options?: { cause?: unknown },
+    options?: { cause?: unknown; status?: number },
   ) {
-    super(message, options);
+    super(message, options?.cause === undefined ? undefined : { cause: options.cause });
     this.name = 'BundleLoadError';
     this.kind = kind;
     this.url = url;
+    this.status = options?.status;
   }
+}
+
+/** True when `id` is safe to use as a product folder name and URL segment. */
+export function isValidProductId(id: string): boolean {
+  return ID_PATTERN.test(id);
 }
 
 function productUrl(baseUrl: string, path: string): string {
@@ -25,31 +38,58 @@ function productUrl(baseUrl: string, path: string): string {
   return `${base}products/${path}`;
 }
 
-async function fetchJson(url: string): Promise<unknown> {
+function isJsonContentType(contentType: string | null): boolean {
+  if (contentType === null) {
+    return false;
+  }
+  const mediaType = contentType.split(';', 1)[0]?.trim().toLowerCase() ?? '';
+  return mediaType === 'application/json' || mediaType.endsWith('+json');
+}
+
+async function fetchJson(url: string, signal?: AbortSignal): Promise<unknown> {
   let response: Response;
   try {
-    response = await fetch(url);
+    response = await (signal === undefined ? fetch(url) : fetch(url, { signal }));
   } catch (cause) {
+    if (isAbort(cause)) {
+      throw cause;
+    }
     throw new BundleLoadError('network', url, `Could not reach ${url}`, { cause });
   }
 
   if (response.status === 404) {
-    throw new BundleLoadError('not_found', url, `Not found: ${url}`);
+    throw new BundleLoadError('not_found', url, `Not found: ${url}`, { status: 404 });
   }
   if (!response.ok) {
-    throw new BundleLoadError('network', url, `Request failed (${response.status}) for ${url}`);
+    throw new BundleLoadError('server', url, `Request failed (${response.status}) for ${url}`, {
+      status: response.status,
+    });
+  }
+  // A static host often answers an unknown path with its HTML fallback page and a 200.
+  if (!isJsonContentType(response.headers.get('content-type'))) {
+    throw new BundleLoadError('not_found', url, `Not found: ${url} returned a non-JSON response`);
   }
 
   try {
     return await response.json();
   } catch (cause) {
+    if (isAbort(cause)) {
+      throw cause;
+    }
     throw new BundleLoadError('invalid', url, `Response from ${url} is not valid JSON`, { cause });
   }
 }
 
-export async function loadIndex(baseUrl: string): Promise<IndexEntry[]> {
+function isAbort(error: unknown): boolean {
+  return (
+    typeof error === 'object' && error !== null && 'name' in error && error.name === 'AbortError'
+  );
+}
+
+/** Loads products/index.json. An aborted request rejects with its AbortError, unchanged. */
+export async function loadIndex(baseUrl: string, signal?: AbortSignal): Promise<IndexEntry[]> {
   const url = productUrl(baseUrl, 'index.json');
-  const json = await fetchJson(url);
+  const json = await fetchJson(url, signal);
   try {
     return parseIndex(json);
   } catch (error) {
@@ -57,9 +97,20 @@ export async function loadIndex(baseUrl: string): Promise<IndexEntry[]> {
   }
 }
 
-export async function loadBundle(baseUrl: string, id: string): Promise<Bundle> {
+/**
+ * Loads and checks one product bundle: the schema, then the integrity checks. An id that is not
+ * a valid product id is reported as not_found without a request.
+ */
+export async function loadBundle(
+  baseUrl: string,
+  id: string,
+  signal?: AbortSignal,
+): Promise<Bundle> {
+  if (!isValidProductId(id)) {
+    throw new BundleLoadError('not_found', productUrl(baseUrl, ''), `Not found: product "${id}"`);
+  }
   const url = productUrl(baseUrl, `${encodeURIComponent(id)}/bundle.json`);
-  const json = await fetchJson(url);
+  const json = await fetchJson(url, signal);
   let bundle: Bundle;
   try {
     bundle = parseBundle(json);
@@ -71,6 +122,14 @@ export async function loadBundle(baseUrl: string, id: string): Promise<Bundle> {
       'invalid',
       url,
       `Bundle at ${url} has id "${bundle.id}", expected "${id}"`,
+    );
+  }
+  const problems = validateBundle(bundle);
+  if (problems.length > 0) {
+    throw new BundleLoadError(
+      'invalid',
+      url,
+      `Invalid data from ${url} (${problems.length} problem${problems.length === 1 ? '' : 's'}):\n${problems.map((problem) => `- ${problem}`).join('\n')}`,
     );
   }
   return bundle;

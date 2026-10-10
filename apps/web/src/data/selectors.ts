@@ -25,6 +25,14 @@ export interface BundleIndex {
 
 export type ChainGroups = Record<1 | 2 | 3, BundleNode[]>;
 
+/** One step up the chain: `node` supplies the one before it through `viaEdge`. */
+export interface UpstreamStep {
+  node: BundleNode;
+  viaEdge: Edge;
+  depth: number;
+  tier: Tier;
+}
+
 export interface TierCounts {
   cited: number;
   probable: number;
@@ -45,14 +53,26 @@ function resolve<T>(ids: readonly string[], lookup: ReadonlyMap<string, T>): T[]
   return found;
 }
 
+const indexCache = new WeakMap<Bundle, BundleIndex>();
+
+/**
+ * Lookup maps for a bundle, built once per bundle object. A bundle is treated as read-only:
+ * changing its arrays after the first call returns a stale index.
+ */
 export function indexBundle(bundle: Bundle): BundleIndex {
-  return {
+  const cached = indexCache.get(bundle);
+  if (cached) {
+    return cached;
+  }
+  const index: BundleIndex = {
     nodes: byId(bundle.nodes),
     claims: byId(bundle.claims),
     sources: byId(bundle.sources),
     snapshots: byId(bundle.snapshots),
     places: byId(bundle.places),
   };
+  indexCache.set(bundle, index);
+  return index;
 }
 
 /**
@@ -108,32 +128,63 @@ export function gapsForNode(bundle: Bundle, nodeId: string): Gap[] {
   return bundle.gaps.filter((gap) => gap.node_ids.includes(nodeId));
 }
 
-/** Edges that point into `nodeId`, i.e. its direct suppliers and makers. */
+/**
+ * Edges that carry a supply link. Context relationships (for example a customs record about the
+ * same company but not this product) are not supply links and never count as one.
+ */
+export function isSupplyEdge(edge: Edge): boolean {
+  return !edge.relationship.endsWith('_context') && !edge.relationship.endsWith('_context_only');
+}
+
+/** Supply edges that point into `nodeId`, i.e. its direct suppliers and makers. */
 export function upstreamEdges(bundle: Bundle, nodeId: string): Edge[] {
-  return bundle.edges.filter((edge) => edge.target === nodeId);
+  return bundle.edges.filter((edge) => edge.target === nodeId && isSupplyEdge(edge));
 }
 
 /**
- * Ids of every node upstream of `nodeId`, nearest first, each once. An edge reads as
- * "source supplies target", so the upstream of X is every source of an edge whose target is X,
- * then recursively. The start node is never included, even on a cycle.
+ * Walks upstream from `nodeId`, nearest first, each node once. An edge reads as "source supplies
+ * target", so the upstream of X is every source of a supply edge whose target is X, then
+ * recursively. The walk never expands through a chain_tier 0 node (a finished product) other than
+ * the start node, so a product wired in the wrong direction cannot pull in its siblings. The start
+ * node is never included, even on a cycle.
  */
-function upstreamNodeIds(bundle: Bundle, nodeId: string): string[] {
+function walkUpstream(bundle: Bundle, nodeId: string): UpstreamStep[] {
+  const index = indexBundle(bundle);
   const visited = new Set<string>([nodeId]);
-  const found: string[] = [];
-  const queue = [nodeId];
+  const queue: { id: string; depth: number }[] = [{ id: nodeId, depth: 0 }];
+  const steps: UpstreamStep[] = [];
 
-  for (const current of queue) {
+  for (let head = 0; head < queue.length; head += 1) {
+    const current = queue[head];
+    if (current === undefined) {
+      break;
+    }
+    if (current.id !== nodeId && index.nodes.get(current.id)?.chain_tier === 0) {
+      continue;
+    }
     for (const edge of bundle.edges) {
-      if (edge.target !== current || visited.has(edge.source)) {
+      if (edge.target !== current.id || !isSupplyEdge(edge) || visited.has(edge.source)) {
         continue;
       }
       visited.add(edge.source);
-      queue.push(edge.source);
-      found.push(edge.source);
+      const depth = current.depth + 1;
+      queue.push({ id: edge.source, depth });
+      const node = index.nodes.get(edge.source);
+      if (node) {
+        steps.push({ node, viaEdge: edge, depth, tier: edgeTier(edge, index.claims) });
+      }
     }
   }
-  return found;
+  return steps;
+}
+
+/**
+ * The ordered upstream chain of `nodeId` for the UI: nearest first, breadth first, with the edge
+ * each node was reached through and that line's tier (D2). Follows the same rules as
+ * chainForNode.
+ */
+export function upstreamChain(bundle: Bundle, nodeId: string): UpstreamStep[] {
+  return walkUpstream(bundle, nodeId);
 }
 
 /**
@@ -141,12 +192,10 @@ function upstreamNodeIds(bundle: Bundle, nodeId: string): string[] {
  * product) or null (actors) are reached but not grouped.
  */
 export function chainForNode(bundle: Bundle, nodeId: string): ChainGroups {
-  const index = indexBundle(bundle);
   const groups: ChainGroups = { 1: [], 2: [], 3: [] };
 
-  for (const id of upstreamNodeIds(bundle, nodeId)) {
-    const node = index.nodes.get(id);
-    if (node && (node.chain_tier === 1 || node.chain_tier === 2 || node.chain_tier === 3)) {
+  for (const { node } of walkUpstream(bundle, nodeId)) {
+    if (node.chain_tier === 1 || node.chain_tier === 2 || node.chain_tier === 3) {
       groups[node.chain_tier].push(node);
     }
   }
@@ -160,8 +209,9 @@ export function chainForNode(bundle: Bundle, nodeId: string): ChainGroups {
 export function nodeTierSummary(bundle: Bundle, nodeId: string): TierCounts {
   const index = indexBundle(bundle);
   const claimIds = new Set<string>();
-  for (const id of [nodeId, ...upstreamNodeIds(bundle, nodeId)]) {
-    for (const claimId of index.nodes.get(id)?.claim_ids ?? []) {
+  const upstream = walkUpstream(bundle, nodeId).map((step) => step.node);
+  for (const node of [index.nodes.get(nodeId), ...upstream]) {
+    for (const claimId of node?.claim_ids ?? []) {
       claimIds.add(claimId);
     }
   }

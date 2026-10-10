@@ -1,13 +1,15 @@
 name: Deploy
 
+# Publishes the static site to GitHub Pages. Runs after every push to main, and on demand.
+# The gate is the full CI workflow, called on this exact commit. The build and the deploy run only on main,
+# so a manual run from another branch can run the gate but cannot publish.
+#
+# Setup that the repository settings must hold (see docs/CONTRIBUTING.md): Pages source is "GitHub Actions",
+# and the `github-pages` environment allows deployments from the `main` branch only.
+
 on:
-  # Manual for now. To publish after every green build on main, replace this
-  # trigger with:
-  #   workflow_run:
-  #     workflows: [CI]
-  #     types: [completed]
-  #     branches: [main]
-  # and add `if: github.event.workflow_run.conclusion == 'success'` to the build job.
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -18,31 +20,47 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  gate:
+    name: gate
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
   build:
     name: build
+    needs: gate
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     permissions:
       contents: read
       pages: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: npm
-      - uses: actions/configure-pages@v6
-      - run: npm ci
-      - run: npm run build
+      - name: Resolve the Pages base path
+        id: pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - run: make install-web
+      - name: Build for the Pages base path
         env:
-          SCV_BASE: /${{ github.event.repository.name }}/
-      - uses: actions/upload-pages-artifact@v5
+          # "" for a user site, "/<repo>" for a project site. vite.config.ts adds the trailing slash.
+          SCV_BASE: ${{ steps.pages.outputs.base_path }}
+        run: make build size
+      - name: Upload the Pages artifact
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: apps/web/dist
 
   deploy:
     name: deploy
     needs: build
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -53,4 +71,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

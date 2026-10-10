@@ -34,7 +34,7 @@ describe('ClaimCard', () => {
       screen.getByText('The Test Bike frame is a 6061 aluminium alloy frame.'),
     ).toBeInTheDocument();
     expect(screen.getByText('Cited')).toBeInTheDocument();
-    expect(screen.getByText(STATUS_LABEL.documented)).toBeInTheDocument();
+    expect(screen.getByText(STATUS_LABEL.manufacturer_claim)).toBeInTheDocument();
     expect(screen.getByText(SCOPE_LABEL.published_build)).toBeInTheDocument();
   });
 
@@ -97,9 +97,9 @@ describe('ClaimCard', () => {
 
   it('shows the retrieved date in UTC as a time element', () => {
     render(<ClaimCard bundle={testBikeBundle} claim={fixtureClaim('c-frame-spec')} />);
-    const time = screen.getByText('15 Jan 2026 UTC');
+    const time = screen.getByText('15 Jan 2026, 09:00 UTC');
     expect(time.tagName).toBe('TIME');
-    expect(time).toHaveAttribute('datetime', '2026-01-15');
+    expect(time).toHaveAttribute('datetime', '2026-01-15T09:00:00Z');
   });
 
   it('shows the snapshot id with a 12-character hash and copies the full hash', async () => {

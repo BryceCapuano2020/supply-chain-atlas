@@ -1,0 +1,19 @@
+{
+  "patches": [
+    {
+      "op": "set_snapshot",
+      "snapshot_id": "sb-frame",
+      "content": "XDS Carbon Frame, Toray T-700",
+      "raw_text_path": "research/xlab-rs7/raw/sports-basement-b6e83b52f13dae67.txt",
+      "reason": "The legacy snapshot held only 'T-700', which does not name the XDS maker or Toray. Extended to the full listing line (raw line 1817) so the frame edges to XDS and Toray are backed by the quote."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "sb-frame",
+      "snapshot_id": "sb-frame",
+      "locator": "Sports Basement RS7 components table, Frame row (raw line 1817 of sports-basement-b6e83b52f13dae67.txt)",
+      "quote": "XDS Carbon Frame, Toray T-700",
+      "reason": "The quote follows the extended snapshot; the old locator (line 1644) does not match the captured text."
+    }
+  ]
+}

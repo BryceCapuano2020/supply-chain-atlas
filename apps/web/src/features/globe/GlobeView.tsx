@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { GlobeArc, GlobePoint } from './data';
+import type { GlobeArc, GlobeFocus, GlobePoint } from './data';
 import { supportsWebGL } from './webgl';
 import type { GlobeHandle } from './types';
 import styles from './GlobeView.module.css';
@@ -18,7 +18,7 @@ const GlobeScene = lazy(() => import('./GlobeScene'));
 export interface GlobeViewProps {
   points: GlobePoint[];
   arcs: GlobeArc[];
-  focus: { lat: number; lon: number } | null;
+  focus: GlobeFocus | null;
   onSelectPoint?: ((id: string) => void) | undefined;
   className?: string | undefined;
 }
@@ -161,10 +161,6 @@ export const GlobeView = forwardRef<GlobeHandle, GlobeViewProps>(function GlobeV
       ) : (
         fallback
       )}
-      <figcaption className={styles.legend}>
-        Solid orange: cited. Dashed: probable, typical for the industry and not confirmed for this
-        product.
-      </figcaption>
     </figure>
   );
 });

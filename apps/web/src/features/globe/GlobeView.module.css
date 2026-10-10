@@ -5,15 +5,6 @@
   gap: var(--space-3);
 }
 
-.legend {
-  font-family: var(--font-mono);
-  font-size: var(--label-size);
-  letter-spacing: var(--label-tracking);
-  text-transform: uppercase;
-  color: var(--color-muted);
-  line-height: 1.6;
-}
-
 .srOnly {
   position: absolute;
   width: 1px;

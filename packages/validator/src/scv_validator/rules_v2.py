@@ -8,7 +8,7 @@ R5  place country is two uppercase letters        bad_country
 R6  processes                                     process_*
 R7  routes; tier is cited iff every claim is      route_*
 R8  hero_node_ids                                 hero_nodes, hero_node_unknown, hero_node_kind
-R9  illustration                                  illustration_*
+R9  illustration (asset is a plain file name)     illustration_*
 R10 edge with any probable claim avoids           probable_edge_to_firm
     actor/facility
 R11 every place lists an existing node            place_orphan
@@ -18,10 +18,12 @@ R13 probable-only place is country or region      probable_place_precision
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from scv_validator.common import (
     COUNTRY_PATTERN,
+    check_text,
     is_id,
     is_int,
     is_member,
@@ -201,6 +203,20 @@ def check_processes(ctx: Context) -> None:
                     f"Process order {order} is used more than once for node {node_id}.",
                 )
             seen_orders.add((node_id, order))
+        check_text(
+            findings,
+            f"{path}.title",
+            step.get("title"),
+            "text_not_meaningful",
+            "Process title must be non-empty text.",
+        )
+        check_text(
+            findings,
+            f"{path}.summary",
+            step.get("summary"),
+            "text_not_meaningful",
+            "Process summary must be non-empty text.",
+        )
         non_empty_refs(
             findings,
             "process_claims",
@@ -307,19 +323,18 @@ def check_hero(ctx: Context) -> None:
             )
 
 
+# Letters, digits, dot, underscore and hyphen only: no path separators, query, fragment or
+# percent-encoding, so the name means one file beside bundle.json.
+ASSET_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
+
+
 def _safe_asset(value: object) -> bool:
-    if not isinstance(value, str) or not value or value != value.strip():
-        return False
-    if "/" in value or "\\" in value:
-        return False
-    return value not in (".", "..")
+    return isinstance(value, str) and ASSET_PATTERN.fullmatch(value) is not None
 
 
 def _valid_view_box(value: object) -> bool:
     return (
-        isinstance(value, list)
-        and len(value) == 2
-        and all(is_number(v) and 0 < v < float("inf") for v in value)
+        isinstance(value, list) and len(value) == 2 and all(is_number(v) and v > 0 for v in value)
     )
 
 

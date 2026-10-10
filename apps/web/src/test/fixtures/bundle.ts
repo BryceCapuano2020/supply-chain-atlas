@@ -5,14 +5,16 @@ import type { Bundle } from '../../contract/types';
  *
  * "Test Bike", "Test Cycle Co.", "Test Frame Plant" and every URL under example.test are
  * fictional. The quotes are written for this fixture only and are not taken from any source.
- * Shared by unit and component tests; keep it a valid schema 2.0 bundle.
+ * Shared by unit and component tests. It must pass the zod schema, validateBundle and the Python
+ * integrity gate. src/test/fixtures/test-bike.bundle.json is this object as JSON, kept in sync
+ * by src/test/fixture-sync.test.ts, so CI can run the gate on that file.
  */
 export const testBikeBundle: Bundle = {
   schema_version: '2.0',
   id: 'test-bike',
   title: 'Test Bike',
   subtitle: 'A fictional bicycle used only as a test fixture',
-  researched_at: '2026-01-20',
+  researched_at: '2026-01-20T09:00:00Z',
   product_scope: 'Test Bike, model year 2026 (fictional)',
   hero_node_ids: ['frame', 'wheelset'],
   illustration: {
@@ -31,7 +33,7 @@ export const testBikeBundle: Bundle = {
       publisher: 'Test Cycle Co.',
       url: 'https://example.test/test-bike',
       kind: 'manufacturer',
-      retrieved_at: '2026-01-15',
+      retrieved_at: '2026-01-15T09:00:00Z',
     },
     {
       id: 'src-industry',
@@ -39,7 +41,7 @@ export const testBikeBundle: Bundle = {
       publisher: 'Test Industry Board',
       url: 'https://example.test/industry-data',
       kind: 'industry_data',
-      retrieved_at: '2026-01-16',
+      retrieved_at: '2026-01-16T09:00:00Z',
     },
   ],
   snapshots: [
@@ -48,7 +50,7 @@ export const testBikeBundle: Bundle = {
       source_id: 'src-brand',
       original_url: 'https://example.test/test-bike',
       capture_method: 'fixture',
-      retrieved_at: '2026-01-15',
+      retrieved_at: '2026-01-15T09:00:00Z',
       content:
         'Test Bike product page (fixture, fictional). 6061 aluminium alloy frame. Frames ship to our San Francisco assembly hall. Assembled by Test Cycle Co. Test Cycle Co. designs bicycles for testing. Frame tubes are welded at the Test Frame Plant.',
       sha256: '3b4c909498961957475a9408fede0dce94726e74ff5f2c87b980d3f2704191f6',
@@ -58,7 +60,7 @@ export const testBikeBundle: Bundle = {
       source_id: 'src-industry',
       original_url: 'https://example.test/industry-data',
       capture_method: 'fixture',
-      retrieved_at: '2026-01-16',
+      retrieved_at: '2026-01-16T09:00:00Z',
       content:
         'Test Industry Data Sheet (fixture, fictional). Road frames are commonly made from 6061 aluminium. Rims are commonly alloy or carbon.',
       sha256: 'a50caaf0098ece7fecaf03553fcb4f0f821c5e0cbb6855b1392b30ecdc5d0938',
@@ -123,7 +125,7 @@ export const testBikeBundle: Bundle = {
       predicate: 'material',
       value: '6061 aluminium alloy',
       statement: 'The Test Bike frame is a 6061 aluminium alloy frame.',
-      status: 'documented',
+      status: 'manufacturer_claim',
       scope: 'published_build',
       tier: 'cited',
       citations: [
@@ -143,7 +145,7 @@ export const testBikeBundle: Bundle = {
       predicate: 'shipped_to',
       value: 'Test Assembly Hall',
       statement: 'Frames are shipped to the Test Assembly Hall in San Francisco.',
-      status: 'documented',
+      status: 'manufacturer_claim',
       scope: 'published_build',
       tier: 'cited',
       citations: [
@@ -183,7 +185,7 @@ export const testBikeBundle: Bundle = {
       predicate: 'assembled_by',
       value: 'Test Cycle Co.',
       statement: 'The Test Bike is assembled by Test Cycle Co.',
-      status: 'documented',
+      status: 'manufacturer_claim',
       scope: 'published_build',
       tier: 'cited',
       citations: [
@@ -203,7 +205,7 @@ export const testBikeBundle: Bundle = {
       predicate: 'business',
       value: 'bicycle design',
       statement: 'Test Cycle Co. designs bicycles.',
-      status: 'documented',
+      status: 'manufacturer_claim',
       scope: 'company_context',
       tier: 'cited',
       citations: [
@@ -327,10 +329,11 @@ export const testBikeBundle: Bundle = {
       lat: 40.7128,
       lon: -74.006,
       country: 'US',
-      precision: 'city',
+      precision: 'region',
       role: 'raw_material',
       claim_ids: ['c-material-industry'],
       node_ids: ['material_aluminium'],
+      coordinate_note: 'Region-centre marker for the fixture only.',
     },
   ],
   processes: [

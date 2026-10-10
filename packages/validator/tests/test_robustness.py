@@ -219,7 +219,8 @@ def test_gap_references_are_checked() -> None:
             "claim_ids": ["ghost"],
         }
     ]
-    assert "missing_reference" in codes(bundle)
+    # Gaps hold node_ids only (contract); a claim_ids key is an unknown field (R18).
+    assert "unknown_field" in codes(bundle)
 
 
 def test_manufacturer_and_anecdote_statuses_need_their_own_source_kinds() -> None:

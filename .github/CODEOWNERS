@@ -1,0 +1,6 @@
+# Code owners. Advisory until a second reviewer exists: the ruleset requires 0 approvals (see docs/CONTRIBUTING.md).
+* @BryceCapuano2020
+
+/.github/ @BryceCapuano2020
+/data/products/ @BryceCapuano2020
+/packages/validator/ @BryceCapuano2020

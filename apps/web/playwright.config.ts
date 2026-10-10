@@ -1,17 +1,24 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const port = 4173;
-const baseURL = `http://localhost:${port}`;
+// The suite never builds. `make e2e` builds first, and CI serves the dist it downloads.
+// E2E_PORT and E2E_BASE_URL let a sub-path build run: build with SCV_BASE=/sub/ and set
+// E2E_BASE_URL=http://localhost:4173/sub/ so that the readiness check and the tests use the same base.
+const port = Number(process.env.E2E_PORT ?? 4173);
+const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${port}/`;
+const isCI = !!process.env.CI;
 
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
-  forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
-  reporter: [['list'], ['html', { open: 'never' }]],
+  forbidOnly: isCI,
+  retries: 0,
+  reporter: isCI
+    ? [['github'], ['html', { open: 'never' }]]
+    : [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL,
-    trace: 'on-first-retry',
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
   },
   projects: [
     {
@@ -20,9 +27,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npm run build && npm run preview`,
+    command: `npx --no-install vite preview --port ${port} --strictPort`,
     url: baseURL,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 });

@@ -24,20 +24,37 @@ ROOT = Path(__file__).resolve().parents[2]
 SVG_OUT = ROOT / "data/products/xlab-rs7/illustration.svg"
 JSON_OUT = ROOT / "research/xlab-rs7/findings/illustration.json"
 
-W, H = 1400, 800          # viewBox
-K = 0.5                   # viewBox units per millimetre
-CX, CY = 87.5, 488.8      # assembled bike centre in mm (maps to the viewBox centre)
+W, H = 1400, 800  # viewBox
+K = 0.5  # viewBox units per millimetre
+CX, CY = 87.5, 488.8  # assembled bike centre in mm (maps to the viewBox centre)
 
 INK, ORANGE, PAPER, GREY, LINE = "#24221e", "#b64f2c", "#f4f0e8", "#77736b", "#dcd6cb"
 # The three stroke weights, in viewBox units. Outlines and details use only these.
 # Tubes, bars and stems are strokes sized to their real diameter instead.
 HAIR, MID, HEAVY = 0.6, 1.2, 2.4
 
-NODES = ["frame", "fork", "cockpit", "seatpost", "rear_derailleur", "front_derailleur", "shifters", "brakes",
-         "cassette", "crankset", "bottom_bracket", "rotors", "chain", "wheelset", "tires", "saddle"]
+NODES = [
+    "frame",
+    "fork",
+    "cockpit",
+    "seatpost",
+    "rear_derailleur",
+    "front_derailleur",
+    "shifters",
+    "brakes",
+    "cassette",
+    "crankset",
+    "bottom_bracket",
+    "rotors",
+    "chain",
+    "wheelset",
+    "tires",
+    "saddle",
+]
 
 
 # ---- coordinate helpers --------------------------------------------------------
+
 
 def X(x):
     return W / 2 + (x - CX) * K
@@ -89,8 +106,12 @@ def bbox(pts, p=0.0):
 
 
 def merge(boxes):
-    return (min(b[0] for b in boxes), min(b[1] for b in boxes),
-            max(b[2] for b in boxes), max(b[3] for b in boxes))
+    return (
+        min(b[0] for b in boxes),
+        min(b[1] for b in boxes),
+        max(b[2] for b in boxes),
+        max(b[3] for b in boxes),
+    )
 
 
 def paint(fill, stroke=None, sw=None, dash=None):
@@ -104,6 +125,7 @@ def paint(fill, stroke=None, sw=None, dash=None):
 
 # ---- primitives (sw in viewBox units) ----------------------------------------------
 
+
 def circle(c, r, fill="none", stroke=None, sw=None, dash=None):
     p = pad(sw) if stroke else 0.0
     svg = f'<circle cx="{n(X(c[0]))}" cy="{n(Y(c[1]))}" r="{n(U(r))}"{paint(fill, stroke, sw, dash)}/>'
@@ -112,8 +134,7 @@ def circle(c, r, fill="none", stroke=None, sw=None, dash=None):
 
 def _circle_d(c, r):
     x, y, R = X(c[0]), Y(c[1]), U(r)
-    return (f"M{n(x - R)} {n(y)}a{n(R)} {n(R)} 0 1 0 {n(2 * R)} 0"
-            f"a{n(R)} {n(R)} 0 1 0 {n(-2 * R)} 0Z")
+    return f"M{n(x - R)} {n(y)}a{n(R)} {n(R)} 0 1 0 {n(2 * R)} 0a{n(R)} {n(R)} 0 1 0 {n(-2 * R)} 0Z"
 
 
 def ring(c, r_out, r_in, fill, stroke=None, sw=None):
@@ -124,14 +145,18 @@ def ring(c, r_out, r_in, fill, stroke=None, sw=None):
 
 
 def seg(a, b, stroke, sw):
-    svg = (f'<line x1="{n(X(a[0]))}" y1="{n(Y(a[1]))}" x2="{n(X(b[0]))}" y2="{n(Y(b[1]))}"'
-           f' stroke="{stroke}" stroke-width="{n(sw)}" stroke-linecap="round"/>')
+    svg = (
+        f'<line x1="{n(X(a[0]))}" y1="{n(Y(a[1]))}" x2="{n(X(b[0]))}" y2="{n(Y(b[1]))}"'
+        f' stroke="{stroke}" stroke-width="{n(sw)}" stroke-linecap="round"/>'
+    )
     return El(svg, bbox([a, b], pad(sw)))
 
 
 def poly(pts, fill, stroke=None, sw=None):
-    svg = (f'<polygon points="{" ".join(xy(q) for q in pts)}"{paint(fill, stroke, sw)}'
-           f' stroke-linejoin="round"/>')
+    svg = (
+        f'<polygon points="{" ".join(xy(q) for q in pts)}"{paint(fill, stroke, sw)}'
+        f' stroke-linejoin="round"/>'
+    )
     return El(svg, bbox(pts, pad(sw) if stroke else 0.0))
 
 
@@ -147,10 +172,12 @@ def rect_pts(c, length, width, ang):
     vx, vy = -uy, ux
     hl, hw = length / 2, width / 2
     cx, cy = c
-    return [(cx + ux * hl + vx * hw, cy + uy * hl + vy * hw),
-            (cx - ux * hl + vx * hw, cy - uy * hl + vy * hw),
-            (cx - ux * hl - vx * hw, cy - uy * hl - vy * hw),
-            (cx + ux * hl - vx * hw, cy + uy * hl - vy * hw)]
+    return [
+        (cx + ux * hl + vx * hw, cy + uy * hl + vy * hw),
+        (cx - ux * hl + vx * hw, cy - uy * hl + vy * hw),
+        (cx - ux * hl - vx * hw, cy - uy * hl - vy * hw),
+        (cx + ux * hl - vx * hw, cy + uy * hl - vy * hw),
+    ]
 
 
 def rect(c, length, width, ang, fill, stroke=None, sw=None):
@@ -165,8 +192,10 @@ def tube_layers(specs):
     """Orange tubes (a, b, width_mm) with an ink outline of weight MID."""
     halos = [seg(a, b, INK, U(w) + 2 * MID) for a, b, w in specs]
     bodies = [seg(a, b, ORANGE, U(w)) for a, b, w in specs]
-    svg = ('<g fill="none">' + "".join(e.svg for e in halos) + "</g>"
-           '<g fill="none">' + "".join(e.svg for e in bodies) + "</g>")
+    svg = (
+        '<g fill="none">' + "".join(e.svg for e in halos) + "</g>"
+        '<g fill="none">' + "".join(e.svg for e in bodies) + "</g>"
+    )
     return El(svg, merge([e.box for e in halos]))
 
 
@@ -232,10 +261,10 @@ def hull_belt(circles):
 # ---- frame geometry (mm) -----------------------------------------------------------
 
 BB = (0.0, 266.0)
-RA = (-405.0, 336.0)     # rear axle
-FA = (580.0, 336.0)      # front axle
-U_ST = (-math.cos(math.radians(73.5)), math.sin(math.radians(73.5)))   # seat tube direction
-D_HT = (-math.cos(math.radians(72.5)), math.sin(math.radians(72.5)))   # head tube direction
+RA = (-405.0, 336.0)  # rear axle
+FA = (580.0, 336.0)  # front axle
+U_ST = (-math.cos(math.radians(73.5)), math.sin(math.radians(73.5)))  # seat tube direction
+D_HT = (-math.cos(math.radians(72.5)), math.sin(math.radians(72.5)))  # head tube direction
 N_FWD = (math.sin(math.radians(72.5)), math.cos(math.radians(72.5)))
 S0 = (FA[0] - 45 * N_FWD[0], FA[1] - 45 * N_FWD[1])
 
@@ -244,16 +273,23 @@ def S(t):
     return (S0[0] + t * D_HT[0], S0[1] + t * D_HT[1])
 
 
-ST = along(BB, U_ST, 560)            # seat tube top
-TT_J = S(496)                        # top tube meets head tube
-DT_J = S(420)                        # down tube meets head tube
-SS_J = along(BB, U_ST, 500)          # seat stay meets seat tube
+ST = along(BB, U_ST, 560)  # seat tube top
+TT_J = S(496)  # top tube meets head tube
+DT_J = S(420)  # down tube meets head tube
+SS_J = along(BB, U_ST, 500)  # seat stay meets seat tube
 HT_B, HT_T = S(372), S(512)
 STEER_T = S(545)
 POST_TOP = along(BB, U_ST, 690)
-TH_REAR, TH_FRONT = 62.0, 112.0      # caliper positions around each hub, degrees
+TH_REAR, TH_FRONT = 62.0, 112.0  # caliper positions around each hub, degrees
 
-FRAME_TUBES = [(HT_B, HT_T, 42), (BB, DT_J, 46), (ST, TT_J, 36), (BB, ST, 31), (RA, SS_J, 16), (BB, RA, 20)]
+FRAME_TUBES = [
+    (HT_B, HT_T, 42),
+    (BB, DT_J, 46),
+    (ST, TT_J, 36),
+    (BB, ST, 31),
+    (RA, SS_J, 16),
+    (BB, RA, 20),
+]
 
 # ---- wheel and drivetrain constants -------------------------------------------------
 
@@ -267,12 +303,18 @@ def rd(p):
     return (-430 + (p[0] + 430) * RD_SCALE, 300 + (p[1] - 300) * RD_SCALE)
 
 
-UJ, LJ = rd((-450.0, 300.0)), rd((-440.0, 262.0))           # jockey wheels
-M_TOP, K_TOP, K_BOT, M_BOT = rd((-412.0, 330.0)), rd((-438.0, 304.0)), rd((-428.0, 284.0)), rd((-402.0, 310.0))
+UJ, LJ = rd((-450.0, 300.0)), rd((-440.0, 262.0))  # jockey wheels
+M_TOP, K_TOP, K_BOT, M_BOT = (
+    rd((-412.0, 330.0)),
+    rd((-438.0, 304.0)),
+    rd((-428.0, 284.0)),
+    rd((-402.0, 310.0)),
+)
 CHAIN_CIRCLES = [(BB, 109.0), (RA, 40.7), (UJ, 15.0), (LJ, 15.0)]
 
 
 # ---- part builders -----------------------------------------------------------------
+
 
 def hex_pts(c, r):
     return [at(c, r, 60 * k) for k in range(6)]
@@ -281,7 +323,7 @@ def hex_pts(c, r):
 def g_wheelset(c):
     els = [ring(c, R_RIM_OUT, R_RIM_IN, LINE, GREY, HAIR)]
     rf = 22.0
-    lam = math.sqrt(R_RIM_IN ** 2 - rf ** 2)
+    lam = math.sqrt(R_RIM_IN**2 - rf**2)
     for i in range(N_SPOKES):
         a = 2 * math.pi * i / N_SPOKES
         T = (c[0] + rf * math.cos(a), c[1] + rf * math.sin(a))
@@ -289,56 +331,69 @@ def g_wheelset(c):
         Q = (T[0] + lam * t[0], T[1] + lam * t[1])
         els.append(seg(T, Q, GREY, HAIR))
     # thru-axle hub: body, hex axle end, centre pin
-    els += [circle(c, 10, fill=INK), poly(hex_pts(c, 6.0), PAPER, INK, HAIR), circle(c, 2.0, fill=INK)]
+    els += [
+        circle(c, 10, fill=INK),
+        poly(hex_pts(c, 6.0), PAPER, INK, HAIR),
+        circle(c, 2.0, fill=INK),
+    ]
     return group(els)
 
 
 def g_tyre(c):
-    return group([
-        ring(c, R_TIRE_OUT, R_TIRE_IN, INK),
-        circle(c, 324, stroke=GREY, sw=HAIR),                 # sidewall line
-        rect((c[0], c[1] + 307), 22, 4.5, 90, GREY),          # valve stem at the top of the rim
-    ])
+    return group(
+        [
+            ring(c, R_TIRE_OUT, R_TIRE_IN, INK),
+            circle(c, 324, stroke=GREY, sw=HAIR),  # sidewall line
+            rect((c[0], c[1] + 307), 22, 4.5, 90, GREY),  # valve stem at the top of the rim
+        ]
+    )
 
 
 def g_rotor(c):
     els = [ring(c, 80, 68, GREY, INK, MID), circle(c, 40, stroke=GREY, sw=HAIR)]
     for k in range(6):
-        els.append(circle(at(c, 54, 30 + 60 * k), 7.5, stroke=INK, sw=HAIR))   # cut-out windows
+        els.append(circle(at(c, 54, 30 + 60 * k), 7.5, stroke=INK, sw=HAIR))  # cut-out windows
     for k in range(6):
-        els.append(circle(at(c, 24, 60 * k), 2.6, fill=INK))                    # bolt holes
+        els.append(circle(at(c, 24, 60 * k), 2.6, fill=INK))  # bolt holes
     return group(els)
 
 
 def g_cassette(c):
     els = [ring(c, r, r - 2.0, INK) for r in (22.4, 28.5, 36.7, 42.8, 50.9, 57.0)]
-    els.append(circle(c, 65.2, stroke=INK, sw=MID, dash="3 2.4"))             # lockring
-    els.append(circle(c, 17.5, fill=PAPER, stroke=INK, sw=MID))               # spider body
+    els.append(circle(c, 65.2, stroke=INK, sw=MID, dash="3 2.4"))  # lockring
+    els.append(circle(c, 17.5, fill=PAPER, stroke=INK, sw=MID))  # spider body
     return group(els)
 
 
 def g_caliper(c, th):
     cc = at(c, 84, th)
     tang = th + 90
-    return group([
-        rect(cc, 46, 24, tang, PAPER, INK, MID),
-        rect(at(c, 76, th), 30, 4, tang, INK),                # pads straddling the disc
-        circle(at(cc, 14, tang), 2.2, fill=INK),              # flat-mount bolts
-        circle(at(cc, -14, tang), 2.2, fill=INK),
-    ])
+    return group(
+        [
+            rect(cc, 46, 24, tang, PAPER, INK, MID),
+            rect(at(c, 76, th), 30, 4, tang, INK),  # pads straddling the disc
+            circle(at(cc, 14, tang), 2.2, fill=INK),  # flat-mount bolts
+            circle(at(cc, -14, tang), 2.2, fill=INK),
+        ]
+    )
 
 
 def g_frame():
-    dots = [circle(along(BB, (DT_J[0] - BB[0], DT_J[1] - BB[1]), f), 3.2, fill=INK) for f in (0.42, 0.62)]
+    dots = [
+        circle(along(BB, (DT_J[0] - BB[0], DT_J[1] - BB[1]), f), 3.2, fill=INK)
+        for f in (0.42, 0.62)
+    ]
     cups = [rect(HT_T, 50, 7, 17.5, INK), rect(HT_B, 50, 7, 17.5, INK)]
     return group([tube_layers(FRAME_TUBES)] + dots + cups)
 
 
 def g_fork():
-    return group([
-        tube_layers([(HT_T, STEER_T, 30), (S(356), S(386), 42), (S(362), FA, 24)]),
-        rect(FA, 16, 14, 0, INK),
-    ])
+    return group(
+        [
+            tube_layers([(HT_T, STEER_T, 30), (S(356), S(386), 42), (S(362), FA, 24)]),
+            rect(FA, 16, 14, 0, INK),
+        ]
+    )
 
 
 def g_seatpost():
@@ -352,19 +407,36 @@ def g_saddle():
         return (A[0] + x, A[1] + y)
 
     a, b, c_, d_, e, f, g, h, i, j, k, l, m_, o = (
-        q(-132, 4), q(-140, 20), q(-128, 34), q(-96, 36), q(50, 34), q(96, 34), q(124, 26), q(128, 12),
-        q(131, 2), q(124, -2), q(112, -2), q(-112, -2), q(-124, -2), q(-130, -1))
-    d = (f"M{xy(a)}C{xy(b)} {xy(c_)} {xy(d_)}L{xy(e)}C{xy(f)} {xy(g)} {xy(h)}"
-         f"C{xy(i)} {xy(j)} {xy(k)}L{xy(l)}C{xy(m_)} {xy(o)} {xy(a)}Z")
+        q(-132, 4),
+        q(-140, 20),
+        q(-128, 34),
+        q(-96, 36),
+        q(50, 34),
+        q(96, 34),
+        q(124, 26),
+        q(128, 12),
+        q(131, 2),
+        q(124, -2),
+        q(112, -2),
+        q(-112, -2),
+        q(-124, -2),
+        q(-130, -1),
+    )
+    d = (
+        f"M{xy(a)}C{xy(b)} {xy(c_)} {xy(d_)}L{xy(e)}C{xy(f)} {xy(g)} {xy(h)}"
+        f"C{xy(i)} {xy(j)} {xy(k)}L{xy(l)}C{xy(m_)} {xy(o)} {xy(a)}Z"
+    )
     shell_pts = [a, b, c_, d_, e, f, g, h, i, j, k, l, m_, o]
     clamp_c = (POST_TOP[0], POST_TOP[1] + 9)
-    return group([
-        rect(clamp_c, 36, 10, 0, INK),
-        seg(q(-62, -7), q(64, -7), GREY, MID),              # rails
-        seg(q(-62, -12), q(64, -12), GREY, MID),
-        path(d, shell_pts, fill=INK),
-        seg(q(-70, 27), q(40, 27), PAPER, HAIR),            # top stitch line
-    ])
+    return group(
+        [
+            rect(clamp_c, 36, 10, 0, INK),
+            seg(q(-62, -7), q(64, -7), GREY, MID),  # rails
+            seg(q(-62, -12), q(64, -12), GREY, MID),
+            path(d, shell_pts, fill=INK),
+            seg(q(-70, 27), q(40, 27), PAPER, HAIR),  # top stitch line
+        ]
+    )
 
 
 def g_bottom_bracket():
@@ -373,22 +445,31 @@ def g_bottom_bracket():
 
 def g_crankset():
     els = [
-        circle(BB, 105, stroke=INK, sw=HEAVY, dash="1.5 1.1"),   # big ring teeth
+        circle(BB, 105, stroke=INK, sw=HEAVY, dash="1.5 1.1"),  # big ring teeth
         circle(BB, 99, stroke=GREY, sw=MID),
-        circle(BB, 73, stroke=INK, sw=HAIR, dash="1.5 1.1"),     # small ring teeth
+        circle(BB, 73, stroke=INK, sw=HAIR, dash="1.5 1.1"),  # small ring teeth
         circle(BB, 68, stroke=GREY, sw=MID),
     ]
     for k in range(5):
         a = 90 + 72 * k
-        els.append(rect(at(BB, 62.5, a), 73, 9, a, GREY))         # spider arms
+        els.append(rect(at(BB, 62.5, a), 73, 9, a, GREY))  # spider arms
     els.append(circle(BB, 26, fill=GREY))
     ca = math.radians(-30)
     v = (math.cos(ca), math.sin(ca))
     nrm = (-v[1], v[0])
     E = (BB[0] + 172.5 * v[0], BB[1] + 172.5 * v[1])
-    els.append(poly([(BB[0] + 8 * nrm[0], BB[1] + 8 * nrm[1]), (E[0] + 5.5 * nrm[0], E[1] + 5.5 * nrm[1]),
-                     (E[0] - 5.5 * nrm[0], E[1] - 5.5 * nrm[1]), (BB[0] - 8 * nrm[0], BB[1] - 8 * nrm[1])], INK))
-    els.append(rect(E, 96, 16, 0, INK))                           # pedal
+    els.append(
+        poly(
+            [
+                (BB[0] + 8 * nrm[0], BB[1] + 8 * nrm[1]),
+                (E[0] + 5.5 * nrm[0], E[1] + 5.5 * nrm[1]),
+                (E[0] - 5.5 * nrm[0], E[1] - 5.5 * nrm[1]),
+                (BB[0] - 8 * nrm[0], BB[1] - 8 * nrm[1]),
+            ],
+            INK,
+        )
+    )
+    els.append(rect(E, 96, 16, 0, INK))  # pedal
     els.append(seg((E[0] - 36, E[1] + 3), (E[0] + 36, E[1] + 3), GREY, HAIR))
     els.append(circle(E, 4, fill=GREY))
     return group(els)
@@ -406,8 +487,11 @@ def g_chain():
 
 
 def g_rear_derailleur():
-    els = [seg(K_BOT, UJ, INK, U(7)), seg(K_BOT, LJ, INK, U(7)),
-           poly([M_TOP, K_TOP, K_BOT, M_BOT], PAPER, INK, MID)]
+    els = [
+        seg(K_BOT, UJ, INK, U(7)),
+        seg(K_BOT, LJ, INK, U(7)),
+        poly([M_TOP, K_TOP, K_BOT, M_BOT], PAPER, INK, MID),
+    ]
     els += [circle(q, 3.6, fill=INK) for q in (M_TOP, K_TOP, K_BOT, M_BOT)]
     for j in (UJ, LJ):
         els += [circle(j, 12.5, fill=PAPER, stroke=INK, sw=MID), circle(j, 3.0, fill=INK)]
@@ -417,35 +501,66 @@ def g_rear_derailleur():
 def g_front_derailleur():
     fc = along(BB, U_ST, 88)
     ang = math.degrees(math.atan2(U_ST[1], U_ST[0]))
-    return group([
-        seg(fc, (-32.0, 352.0), INK, U(7)),
-        rect(fc, 22, 36, ang, INK),
-        rect((-37.0, 374.0), 58, 4.5, 90, INK),
-        rect((-27.0, 374.0), 58, 4.5, 90, INK),
-        rect((-32.0, 351.0), 15, 5, 0, INK),
-    ])
+    return group(
+        [
+            seg(fc, (-32.0, 352.0), INK, U(7)),
+            rect(fc, 22, 36, ang, INK),
+            rect((-37.0, 374.0), 58, 4.5, 90, INK),
+            rect((-27.0, 374.0), 58, 4.5, 90, INK),
+            rect((-32.0, 351.0), 15, 5, 0, INK),
+        ]
+    )
 
 
 def g_cockpit():
-    bar_pts = [(478, 850), (540, 850), (568, 822), (566, 780), (564, 748), (548, 722), (522, 718), (506, 728)]
-    bar_d = ("M" + xy(bar_pts[0]) + "C" + xy(bar_pts[1]) + " " + xy(bar_pts[2]) + " " + xy(bar_pts[3])
-             + "C" + xy(bar_pts[4]) + " " + xy(bar_pts[5]) + " " + xy(bar_pts[6]) + "L" + xy(bar_pts[7]))
-    return group([
-        seg(STEER_T, (470.0, 852.0), INK, U(28)),             # steerer and stem
-        rect((484.0, 852.0), 40, 10, 90, INK),                # stem face plate
-        path(bar_d, bar_pts, stroke=INK, sw=U(18), cap=True),  # drop bar
-        rect((511.0, 851.0), 60, 19, 0, GREY, INK, HAIR),      # hoods on the bar top
-    ])
+    bar_pts = [
+        (478, 850),
+        (540, 850),
+        (568, 822),
+        (566, 780),
+        (564, 748),
+        (548, 722),
+        (522, 718),
+        (506, 728),
+    ]
+    bar_d = (
+        "M"
+        + xy(bar_pts[0])
+        + "C"
+        + xy(bar_pts[1])
+        + " "
+        + xy(bar_pts[2])
+        + " "
+        + xy(bar_pts[3])
+        + "C"
+        + xy(bar_pts[4])
+        + " "
+        + xy(bar_pts[5])
+        + " "
+        + xy(bar_pts[6])
+        + "L"
+        + xy(bar_pts[7])
+    )
+    return group(
+        [
+            seg(STEER_T, (470.0, 852.0), INK, U(28)),  # steerer and stem
+            rect((484.0, 852.0), 40, 10, 90, INK),  # stem face plate
+            path(bar_d, bar_pts, stroke=INK, sw=U(18), cap=True),  # drop bar
+            rect((511.0, 851.0), 60, 19, 0, GREY, INK, HAIR),  # hoods on the bar top
+        ]
+    )
 
 
 def g_shifters():
-    return group([
-        rect((512.0, 868.0), 60, 22, 0, PAPER, INK, MID),     # shifter body on the hood
-        seg((504.0, 866.0), (484.0, 818.0), INK, U(6)),       # brake lever
-        seg((520.0, 866.0), (546.0, 824.0), INK, U(6)),       # shift lever
-        circle((504.0, 866.0), 3.2, fill=INK),
-        circle((520.0, 866.0), 3.2, fill=INK),
-    ])
+    return group(
+        [
+            rect((512.0, 868.0), 60, 22, 0, PAPER, INK, MID),  # shifter body on the hood
+            seg((504.0, 866.0), (484.0, 818.0), INK, U(6)),  # brake lever
+            seg((520.0, 866.0), (546.0, 824.0), INK, U(6)),  # shift lever
+            circle((504.0, 866.0), 3.2, fill=INK),
+            circle((520.0, 866.0), 3.2, fill=INK),
+        ]
+    )
 
 
 # (group id, node id, builder), in drawing order (back to front)
@@ -502,16 +617,37 @@ EXPLODE_MM = {
 
 # Pairs whose exploded boxes may overlap, with the reason. Each must really overlap (checked).
 WHITELIST = {
-    ("tires-rear", "wheelset-rear"): "tyre is seated on its rim and pulled out past it, so the two annuli are concentric and their boxes overlap by design",
-    ("rotors-rear", "wheelset-rear"): "rear disc sits on the rear hub inside the rim; it is offset along the axle axis within the wheel footprint",
-    ("cassette", "wheelset-rear"): "cassette is offset along the rear axle axis within the wheel footprint",
+    (
+        "tires-rear",
+        "wheelset-rear",
+    ): "tyre is seated on its rim and pulled out past it, so the two annuli are concentric and their boxes overlap by design",
+    (
+        "rotors-rear",
+        "wheelset-rear",
+    ): "rear disc sits on the rear hub inside the rim; it is offset along the axle axis within the wheel footprint",
+    (
+        "cassette",
+        "wheelset-rear",
+    ): "cassette is offset along the rear axle axis within the wheel footprint",
     ("rotors-rear", "tires-rear"): "rear disc is inside the rear tyre footprint (same wheel)",
     ("cassette", "tires-rear"): "cassette is inside the rear tyre footprint (same wheel)",
-    ("cassette", "rotors-rear"): "cassette and rear disc are both offset from the rear hub along the same axis",
-    ("tires-front", "wheelset-front"): "tyre is seated on its rim and pulled out past it, so the two annuli are concentric and their boxes overlap by design",
-    ("rotors-front", "wheelset-front"): "front disc sits on the front hub inside the rim; it is offset along the axle axis within the wheel footprint",
+    (
+        "cassette",
+        "rotors-rear",
+    ): "cassette and rear disc are both offset from the rear hub along the same axis",
+    (
+        "tires-front",
+        "wheelset-front",
+    ): "tyre is seated on its rim and pulled out past it, so the two annuli are concentric and their boxes overlap by design",
+    (
+        "rotors-front",
+        "wheelset-front",
+    ): "front disc sits on the front hub inside the rim; it is offset along the axle axis within the wheel footprint",
     ("rotors-front", "tires-front"): "front disc is inside the front tyre footprint (same wheel)",
-    ("bottom_bracket", "crankset"): "bottom bracket spindle is the crankset's centre and moves with the spider",
+    (
+        "bottom_bracket",
+        "crankset",
+    ): "bottom bracket spindle is the crankset's centre and moves with the spider",
 }
 
 
@@ -569,11 +705,11 @@ def check_layout(parts):
         x0, y0, x1, y1 = units_box(p["box"])
         p["ebox"] = (x0 + dxu, y0 + dyu, x1 + dxu, y1 + dyu)
         ex0, ey0, ex1, ey1 = p["ebox"]
-        assert 0 <= ex0 and ex1 <= W and 0 <= ey0 and ey1 <= H, (p["gid"], p["ebox"])
+        assert ex0 >= 0 and ex1 <= W and ey0 >= 0 and ey1 <= H, (p["gid"], p["ebox"])
 
     used, bad = set(), []
     for i, a in enumerate(parts):
-        for b in parts[i + 1:]:
+        for b in parts[i + 1 :]:
             ax0, ay0, ax1, ay1 = a["ebox"]
             bx0, by0, bx1, by1 = b["ebox"]
             if ax0 < bx1 and bx0 < ax1 and ay0 < by1 and by0 < ay1:
@@ -596,7 +732,7 @@ def check_hotspots(anchors):
     items = list(pct.items())
     min_d, pair = None, None
     for i, (na, a) in enumerate(items):
-        for nb, b in items[i + 1:]:
+        for nb, b in items[i + 1 :]:
             d = math.hypot(a["x"] - b["x"], a["y"] - b["y"])
             if min_d is None or d < min_d:
                 min_d, pair = d, (na, nb)
@@ -651,8 +787,11 @@ def main():
         "asset": "illustration.svg",
         "view_box": [W, H],
         "parts": [
-            {"node_id": p["node"], "group_id": f"part-{p['gid']}",
-             "explode": {"dx": explode[p["gid"]][0], "dy": explode[p["gid"]][1]}}
+            {
+                "node_id": p["node"],
+                "group_id": f"part-{p['gid']}",
+                "explode": {"dx": explode[p["gid"]][0], "dy": explode[p["gid"]][1]},
+            }
             for p in parts
         ],
         "hotspots": hotspots,

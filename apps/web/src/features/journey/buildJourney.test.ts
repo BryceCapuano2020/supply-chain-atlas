@@ -101,7 +101,7 @@ describe('buildJourney on the test bike bundle', () => {
       kind: 'materials',
       nodeId: 'frame',
       eyebrow: 'Materials',
-      title: 'Aluminium alloy',
+      title: 'Frame',
       body: [FRAME_PLANT, MATERIAL_INDUSTRY],
       claimIds: ['c-material-industry', 'c-frame-plant'],
       nodeIds: ['material_aluminium'],

@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { GlobeArc, GlobePoint } from './data';
-import { arcLayer, graticuleLayer, isPrecise, labelLayer, pointLayer, ringLayer } from './layers';
+import {
+  arcLayer,
+  graticuleLayer,
+  isPrecise,
+  labelLayer,
+  pointLayer,
+  ringLayer,
+  shortPlaceName,
+} from './layers';
 import type { Palette } from './palette';
 
 const palette: Palette = {
@@ -20,6 +28,7 @@ const arc = (patch: Partial<GlobeArc>): GlobeArc => ({
   from: { lat: 0, lon: 0 },
   to: { lat: 10, lon: 10 },
   tier: 'cited',
+  kind: 'cited',
   active: false,
   ...patch,
 });
@@ -154,6 +163,15 @@ describe('graticuleLayer', () => {
       'parallel:60',
     ]);
     expect(paths.every((path) => path.color === palette.graticule)).toBe(true);
+  });
+});
+
+describe('shortPlaceName', () => {
+  it('keeps the place before the separator and whole labels without one', () => {
+    expect(shortPlaceName('Shenzhen · Xidesheng company context')).toBe('Shenzhen');
+    expect(shortPlaceName('Decatur, Alabama · Toray CMA')).toBe('Decatur, Alabama');
+    expect(shortPlaceName('Test Assembly Hall')).toBe('Test Assembly Hall');
+    expect(shortPlaceName(' · only')).toBe(' · only');
   });
 });
 

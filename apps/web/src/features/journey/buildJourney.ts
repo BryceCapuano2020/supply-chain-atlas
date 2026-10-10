@@ -8,8 +8,9 @@ import type {
   RouteLeg,
   Tier,
 } from '../../contract/types';
-import { chainForNode, indexBundle, processesForNode } from '../../data/selectors';
+import { indexBundle, processesForNode } from '../../data/selectors';
 import type { BundleIndex } from '../../data/selectors';
+import { supplyChainFor, supplyEdges } from './supply';
 
 export type StepKind = 'intro' | 'explode' | 'part' | 'materials' | 'overview';
 
@@ -81,7 +82,9 @@ function select(
   const edgeScope = new Set([...scope, ...(options.edgeNodeIds ?? [])]);
   return {
     nodes: [...nodes],
-    edges: bundle.edges.filter((edge) => edgeScope.has(edge.source) && edgeScope.has(edge.target)),
+    edges: supplyEdges(bundle).filter(
+      (edge) => edgeScope.has(edge.source) && edgeScope.has(edge.target),
+    ),
     places: bundle.places.filter((place) => place.node_ids.some((id) => scope.has(id))),
     routes: bundle.routes.filter((route) => route.node_ids.some((id) => scope.has(id))),
     processes: options.processes ?? [],
@@ -206,7 +209,8 @@ function materialsStep(
       kind: 'materials',
       nodeId: hero.id,
       eyebrow: 'Materials',
-      title: labelsOf(materials),
+      // The title names the part; the materials are listed in the body and the evidence.
+      title: hero.label,
     },
     select(bundle, materials, {
       processes: processesForNode(bundle, hero.id),
@@ -223,7 +227,7 @@ function overviewStep(bundle: Bundle, index: BundleIndex): JourneyStep {
     { id: 'overview', kind: 'overview', nodeId: null, eyebrow: 'Overview', title: bundle.title },
     {
       nodes: bundle.nodes,
-      edges: bundle.edges,
+      edges: supplyEdges(bundle),
       places: bundle.places,
       routes: bundle.routes,
       processes: bundle.processes,
@@ -234,8 +238,8 @@ function overviewStep(bundle: Bundle, index: BundleIndex): JourneyStep {
 
 /**
  * The ordered story for a bundle: intro, exploded view, then for each hero component a `part`
- * step (who makes it and where) and, when there is a tier-3 chain, a `materials` step, then an
- * overview. Every string shown comes from bundle content.
+ * step (who makes it, candidate sites and where) and, when there is a tier-3 chain, a `materials`
+ * step, then an overview. Context-only relationships are not supply links and are left out. Every string shown comes from bundle content.
  */
 export function buildJourney(bundle: Bundle): JourneyStep[] {
   const index = indexBundle(bundle);
@@ -274,10 +278,12 @@ export function buildJourney(bundle: Bundle): JourneyStep[] {
   ];
 
   heroes.forEach((hero, position) => {
-    const chain = chainForNode(bundle, hero.id);
-    steps.push(partStep(bundle, index, hero, chain[2], position + 1, heroes.length));
-    if (chain[3].length > 0) {
-      steps.push(materialsStep(bundle, index, hero, chain[3]));
+    const chain = supplyChainFor(bundle, hero.id);
+    steps.push(
+      partStep(bundle, index, hero, [...chain.makers, ...chain.sites], position + 1, heroes.length),
+    );
+    if (chain.materials.length > 0) {
+      steps.push(materialsStep(bundle, index, hero, chain.materials));
     }
   });
 

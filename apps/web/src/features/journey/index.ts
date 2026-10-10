@@ -5,3 +5,11 @@ export type { JourneyAction, JourneyState } from './reducer';
 export { useJourney } from './useJourney';
 export { JourneyControls } from './JourneyControls';
 export { JourneyCaption } from './JourneyCaption';
+export {
+  isContextRelationship,
+  SITE_RELATIONSHIP,
+  supplyChainFor,
+  supplyEdges,
+  upstreamSupplyIds,
+  type SupplyChain,
+} from './supply';

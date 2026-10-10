@@ -21,7 +21,7 @@ function initialState(): JourneyState {
 export function useJourney(
   steps: readonly JourneyStep[],
   opts: { intervalMs?: number } = {},
-): { state: JourneyState; step: JourneyStep; dispatch(action: JourneyAction): void } {
+): { state: JourneyState; step: JourneyStep; dispatch: (action: JourneyAction) => void } {
   const intervalMs = opts.intervalMs ?? DEFAULT_INTERVAL_MS;
   const reducer = useMemo(() => journeyReducer(steps), [steps]);
   const [state, dispatch] = useReducer(reducer, null, initialState);

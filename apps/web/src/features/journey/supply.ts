@@ -1,0 +1,105 @@
+import type { Bundle, BundleNode, Edge } from '../../contract/types';
+
+/** Relationships ending in these suffixes describe context about a company, not a supply link (E3). */
+const CONTEXT_SUFFIXES = ['_context', '_context_only'] as const;
+/** A company runs a plant. Candidate sites use this relationship (E1). */
+export const SITE_RELATIONSHIP = 'operates_site';
+
+export function isContextRelationship(relationship: string): boolean {
+  return CONTEXT_SUFFIXES.some((suffix) => relationship.endsWith(suffix));
+}
+
+/** Edges that carry supply, with context-only edges and self-loops left out. */
+export function supplyEdges(bundle: Bundle): Edge[] {
+  return bundle.edges.filter(
+    (edge) => !isContextRelationship(edge.relationship) && edge.source !== edge.target,
+  );
+}
+
+/**
+ * Ids of every node upstream of `nodeId`, nearest first, each once. An edge reads as
+ * "source supplies target", so this walks backwards through supply edges, through actors too.
+ * The start node is never included, even on a cycle.
+ */
+export function upstreamSupplyIds(bundle: Bundle, nodeId: string): string[] {
+  const edges = supplyEdges(bundle);
+  const visited = new Set<string>([nodeId]);
+  const found: string[] = [];
+  const queue = [nodeId];
+
+  for (const current of queue) {
+    for (const edge of edges) {
+      if (edge.target !== current || visited.has(edge.source)) {
+        continue;
+      }
+      visited.add(edge.source);
+      queue.push(edge.source);
+      found.push(edge.source);
+    }
+  }
+  return found;
+}
+
+export interface SupplyChain {
+  /** Upstream actors and tier-2 nodes: who makes the part. */
+  makers: BundleNode[];
+  /** Plants that a maker operates. No source says which one made the part (E1). */
+  sites: BundleNode[];
+  /** Upstream tier-3 nodes: what the part is made from, and where that is made. */
+  materials: BundleNode[];
+}
+
+/**
+ * Plants linked to any of the given makers by an `operates_site` edge, in either direction.
+ * Plants already upstream of the part, or the part itself, are left out.
+ */
+export function candidateSites(
+  bundle: Bundle,
+  makerIds: readonly string[],
+  exclude: ReadonlySet<string>,
+): BundleNode[] {
+  const makers = new Set(makerIds);
+  const nodes = new Map(bundle.nodes.map((node) => [node.id, node]));
+  const found: BundleNode[] = [];
+  const seen = new Set<string>();
+
+  for (const edge of bundle.edges) {
+    if (edge.relationship !== SITE_RELATIONSHIP) {
+      continue;
+    }
+    const pair = makers.has(edge.source)
+      ? edge.target
+      : makers.has(edge.target)
+        ? edge.source
+        : null;
+    if (pair === null || exclude.has(pair) || seen.has(pair)) {
+      continue;
+    }
+    const node = nodes.get(pair);
+    if (node?.kind === 'facility') {
+      seen.add(pair);
+      found.push(node);
+    }
+  }
+  return found;
+}
+
+/** The makers, candidate sites and materials behind one node, in the order the atlas reads them. */
+export function supplyChainFor(bundle: Bundle, nodeId: string): SupplyChain {
+  const nodes = new Map(bundle.nodes.map((node) => [node.id, node]));
+  const upstream = upstreamSupplyIds(bundle, nodeId).flatMap((id) => {
+    const node = nodes.get(id);
+    return node ? [node] : [];
+  });
+
+  const makers = upstream.filter((node) => node.kind === 'actor' || node.chain_tier === 2);
+  const upstreamIds = new Set([nodeId, ...upstream.map((node) => node.id)]);
+  const sites = candidateSites(
+    bundle,
+    makers.filter((node) => node.kind === 'actor').map((node) => node.id),
+    upstreamIds,
+  );
+  const materials = upstream.filter((node) => node.chain_tier === 3);
+
+  return { makers, sites, materials };
+}

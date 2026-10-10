@@ -1,24 +1,27 @@
 """Source-linkage rules carried over from the v1 gate (backend/integrity.py).
 
-Every rule here still applies to schema 2.0 bundles. The v2 rules in rules_v2 add
-to these and do not relax any of them.
+Every rule here still applies to schema 2.0 bundles. The v2 rules in rules_v2 and rules_v3
+add to these and do not relax any of them.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+import unicodedata
 from typing import Any
 
 from scv_validator.common import (
+    MIN_QUOTE_CHARS,
     check_refs,
+    check_text,
+    has_meaning,
     is_id,
     is_member,
     is_number,
-    is_text,
     safe_url,
     valid_timestamp,
 )
 from scv_validator.context import Context
+from scv_validator.graph import example_cycle, strongly_connected
 from scv_validator.jsonio import text_sha256
 from scv_validator.vocab import (
     MANUFACTURER_OR_OWNER_KINDS,
@@ -36,8 +39,13 @@ from scv_validator.vocab import (
 def check_top_level(ctx: Context) -> None:
     bundle = ctx.bundle
     for key in ("id", "title", "subtitle", "researched_at", "product_scope"):
-        if not is_text(bundle.get(key)):
-            ctx.findings.add("required_string", f"$.{key}", f"{key} must be a non-empty string.")
+        check_text(
+            ctx.findings,
+            f"$.{key}",
+            bundle.get(key),
+            "required_string",
+            f"{key} must be a non-empty string.",
+        )
     bundle_id = bundle.get("id")
     if isinstance(bundle_id, str) and not is_id(bundle_id):
         ctx.findings.add(
@@ -69,16 +77,20 @@ def check_sources(ctx: Context) -> None:
     findings = ctx.findings
     for i, source in ctx.dict_items("sources"):
         path = f"$.sources[{i}]"
-        if not is_text(source.get("title")):
-            findings.add(
-                "source_title", f"{path}.title", "Source title must be a non-empty string."
-            )
-        if not is_text(source.get("publisher")):
-            findings.add(
-                "source_publisher",
-                f"{path}.publisher",
-                "Source publisher must be a non-empty string.",
-            )
+        check_text(
+            findings,
+            f"{path}.title",
+            source.get("title"),
+            "source_title",
+            "Source title must be a non-empty string.",
+        )
+        check_text(
+            findings,
+            f"{path}.publisher",
+            source.get("publisher"),
+            "source_publisher",
+            "Source publisher must be a non-empty string.",
+        )
         if not is_member(source.get("kind"), SOURCE_KINDS):
             findings.add(
                 "source_kind", f"{path}.kind", "Source kind is not recognized by the contract."
@@ -123,10 +135,13 @@ def check_snapshots(ctx: Context) -> None:
                 "Snapshot original_url may be null only when its source is an owner_statement "
                 "or owner_anecdote.",
             )
-        if not is_text(snapshot.get("capture_method")):
-            findings.add(
-                "capture_method", f"{path}.capture_method", "Capture method must be stated."
-            )
+        check_text(
+            findings,
+            f"{path}.capture_method",
+            snapshot.get("capture_method"),
+            "capture_method",
+            "Capture method must be stated.",
+        )
         if not valid_timestamp(snapshot.get("retrieved_at")):
             findings.add(
                 "invalid_timestamp",
@@ -141,6 +156,12 @@ def check_snapshots(ctx: Context) -> None:
                 "Snapshot must retain non-empty evidence text.",
             )
             continue
+        if not has_meaning(content):
+            findings.add(
+                "text_not_meaningful",
+                f"{path}.content",
+                "Snapshot text must contain at least one letter or digit.",
+            )
         if len(content) > MAX_SNAPSHOT_CHARS:
             findings.add(
                 "snapshot_too_large",
@@ -188,6 +209,13 @@ def check_nodes(ctx: Context) -> None:
                 )
             else:
                 owned.add(ref)
+        check_text(
+            findings,
+            f"{path}.label",
+            node.get("label"),
+            "text_not_meaningful",
+            "Node label must be non-empty text.",
+        )
         node_id = node.get("id")
         if isinstance(node_id, str):
             # Reverse index: a claim is only attached to a node that explicitly owns it.
@@ -248,28 +276,51 @@ def _check_citations(ctx: Context, citations: list[Any], path: str) -> set[str]:
                 f"{cpath}.snapshot_id",
                 "Citation snapshot must belong to the cited source.",
             )
-        if not is_text(citation.get("locator")):
-            findings.add(
-                "citation_locator",
-                f"{cpath}.locator",
-                "Citation must identify the evidence location.",
-            )
-        quote = citation.get("quote")
-        if not isinstance(quote, str) or not quote:
-            findings.add(
-                "citation_quote", f"{cpath}.quote", "Citation must retain an exact non-empty quote."
-            )
-        elif (
-            snap is not None
-            and isinstance(snap.get("content"), str)
-            and quote not in snap["content"]
-        ):
-            findings.add(
-                "quote_mismatch",
-                f"{cpath}.quote",
-                "Citation quote must match a substring of the retained snapshot exactly.",
-            )
+        check_text(
+            findings,
+            f"{cpath}.locator",
+            citation.get("locator"),
+            "citation_locator",
+            "Citation must identify the evidence location.",
+        )
+        _check_quote(ctx, citation.get("quote"), snap, f"{cpath}.quote")
     return kinds
+
+
+def _visible_characters(text: str) -> int:
+    return sum(1 for ch in text if not ch.isspace())
+
+
+def _check_quote(ctx: Context, quote: object, snap: dict[str, Any] | None, path: str) -> None:
+    """R17a and R17b, then the exact-substring test on NFC-normalised text (R17)."""
+    findings = ctx.findings
+    if not isinstance(quote, str) or not quote:
+        findings.add("citation_quote", path, "Citation must retain an exact non-empty quote.")
+        return
+    normal = unicodedata.normalize("NFC", quote)
+    if _visible_characters(normal) < MIN_QUOTE_CHARS:
+        findings.add(
+            "quote_too_short",
+            path,
+            f"A citation quote needs at least {MIN_QUOTE_CHARS} non-whitespace characters.",
+        )
+        return
+    if not has_meaning(normal):
+        findings.add(
+            "text_not_meaningful",
+            path,
+            "A citation quote must contain at least one letter or digit.",
+        )
+        return
+    if snap is None or not isinstance(snap.get("content"), str):
+        return
+    content = unicodedata.normalize("NFC", snap["content"])
+    if normal not in content:
+        findings.add(
+            "quote_mismatch",
+            path,
+            "Citation quote must match a substring of the retained snapshot exactly.",
+        )
 
 
 def _check_status_sources(ctx: Context, status: object, kinds: set[str], path: str) -> None:
@@ -382,12 +433,13 @@ def check_claims(ctx: Context) -> None:
         cid = claim.get("id")
         _check_subject(ctx, claim, cid, path)
         for field_name in ("predicate", "value", "statement"):
-            if not is_text(claim.get(field_name)):
-                findings.add(
-                    "claim_field",
-                    f"{path}.{field_name}",
-                    f"Claim {field_name} must be a non-empty string.",
-                )
+            check_text(
+                findings,
+                f"{path}.{field_name}",
+                claim.get(field_name),
+                "claim_field",
+                f"Claim {field_name} must be a non-empty string.",
+            )
         status = claim.get("status")
         scope = claim.get("scope")
         if not is_member(status, STATUSES):
@@ -428,40 +480,24 @@ def check_claims(ctx: Context) -> None:
 
 
 def check_premise_cycles(ctx: Context) -> None:
-    """Iterative DFS over premise links. Cycles invalidate provenance reasoning."""
+    """One finding per strongly connected premise component, with one example cycle."""
     claims = ctx.maps["claims"]
-    state: dict[str, int] = {}  # 1 while on the DFS stack, 2 once finished
-    reported: set[str] = set()
-    for root in claims:
-        if root in state:
+    graph = {cid: [p for p in ctx.premises.get(cid, []) if p in claims] for cid in claims}
+    position: dict[str, int] = {}
+    for i, record in ctx.dict_items("claims"):
+        if isinstance(record.get("id"), str):
+            position.setdefault(record["id"], i)
+    for component in strongly_connected(graph):
+        if len(component) == 1 and component[0] not in graph[component[0]]:
             continue
-        state[root] = 1
-        stack: list[tuple[str, Iterator[str]]] = [(root, iter(ctx.premises.get(root, [])))]
-        while stack:
-            node, parents = stack[-1]
-            descend: str | None = None
-            for parent in parents:
-                if parent not in claims:
-                    continue
-                mark = state.get(parent, 0)
-                if mark == 1:
-                    cycle = " -> ".join([name for name, _ in stack] + [parent])
-                    if cycle not in reported:
-                        reported.add(cycle)
-                        ctx.findings.add(
-                            "premise_cycle",
-                            "$.claims",
-                            f"Inference premise graph contains a cycle: {cycle}.",
-                        )
-                elif mark == 0:
-                    descend = parent
-                    break
-            if descend is None:
-                state[node] = 2
-                stack.pop()
-            else:
-                state[descend] = 1
-                stack.append((descend, iter(ctx.premises.get(descend, []))))
+        members = set(component)
+        start = min(component, key=lambda cid: position.get(cid, 0))
+        cycle = " -> ".join(example_cycle(start, members, graph))
+        ctx.findings.add(
+            "premise_cycle",
+            f"$.claims[{position.get(start, 0)}]",
+            f"Inference premise graph contains a cycle: {cycle}.",
+        )
 
 
 def check_edges(ctx: Context) -> None:
@@ -512,7 +548,22 @@ def check_places_and_chapters(ctx: Context) -> None:
                 f"{path}.claim_ids",
             )
             if name == "places":
+                check_text(
+                    findings,
+                    f"{path}.label",
+                    item.get("label"),
+                    "text_not_meaningful",
+                    "Place label must be non-empty text.",
+                )
                 _check_coordinates(ctx, item, path)
+            else:
+                check_text(
+                    findings,
+                    f"{path}.title",
+                    item.get("title"),
+                    "text_not_meaningful",
+                    "Chapter title must be non-empty text.",
+                )
 
 
 def _check_coordinates(ctx: Context, place: dict[str, Any], path: str) -> None:
@@ -530,14 +581,19 @@ def _check_coordinates(ctx: Context, place: dict[str, Any], path: str) -> None:
 def check_gaps(ctx: Context) -> None:
     findings = ctx.findings
     for i, gap in ctx.dict_items("gaps"):
-        check_refs(
-            findings, "node_ids", gap.get("node_ids"), ctx.maps["nodes"], f"$.gaps[{i}].node_ids"
+        path = f"$.gaps[{i}]"
+        check_refs(findings, "node_ids", gap.get("node_ids"), ctx.maps["nodes"], f"{path}.node_ids")
+        check_text(
+            findings,
+            f"{path}.title",
+            gap.get("title"),
+            "text_not_meaningful",
+            "Gap title must be non-empty text.",
         )
-        if "claim_ids" in gap:
-            check_refs(
-                findings,
-                "claim_ids",
-                gap["claim_ids"],
-                ctx.maps["claims"],
-                f"$.gaps[{i}].claim_ids",
-            )
+        check_text(
+            findings,
+            f"{path}.description",
+            gap.get("description"),
+            "text_not_meaningful",
+            "Gap description must be non-empty text.",
+        )

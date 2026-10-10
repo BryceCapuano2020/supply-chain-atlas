@@ -91,6 +91,17 @@ export function arcLayer(
         dashInitialGap: 0,
         dashAnimateTime: 3600,
       });
+    } else if (arc.kind === 'possible') {
+      layers.push({
+        ...shared,
+        key: arc.id,
+        color: withAlpha(palette.ink, dim ? FADED.arc * 0.5 : 0.5),
+        stroke: null,
+        dashLength: 0.012,
+        dashGap: 0.026,
+        dashInitialGap: 0,
+        dashAnimateTime: 0,
+      });
     } else {
       layers.push({
         ...shared,
@@ -209,6 +220,15 @@ export function graticuleLayer(palette: Palette): PathDatum[] {
   return paths;
 }
 
+/**
+ * The short name of a place: the part of its label before a " · " separator. Bundle labels read
+ * "Shenzhen · Xidesheng company context"; on the globe only "Shenzhen" is printed.
+ */
+export function shortPlaceName(label: string): string {
+  const [head] = label.split(' · ');
+  return head && head.trim() !== '' ? head.trim() : label;
+}
+
 /** Labels for the active places only, shown in DM Mono beside the dot. */
 export function labelLayer(points: readonly GlobePoint[]): LabelDatum[] {
   return points
@@ -217,7 +237,7 @@ export function labelLayer(points: readonly GlobePoint[]): LabelDatum[] {
       id: point.id,
       lat: point.lat,
       lng: point.lon,
-      label: point.label,
+      label: shortPlaceName(point.label),
       imprecise: !isPrecise(point.precision),
     }));
 }

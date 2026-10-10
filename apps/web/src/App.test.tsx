@@ -1,7 +1,53 @@
-import { render, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { forwardRef, useImperativeHandle } from 'react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
+import { buildJourney } from './features/journey';
 import { testBikeBundle } from './test/fixtures/bundle';
+
+const STEP_TOTAL = buildJourney(testBikeBundle).length;
+const lastCounter = `01 / ${String(STEP_TOTAL).padStart(2, '0')}`;
+
+const stubs = vi.hoisted(() => ({ globeThrows: false }));
+
+vi.mock('./features/globe/GlobeView', async () => {
+  const React = await import('react');
+  return {
+    GlobeView: forwardRef(function GlobeStub(
+      _props: { className?: string },
+      ref: React.ForwardedRef<{ project: () => null }>,
+    ) {
+      useImperativeHandle(ref, () => ({ project: () => null }), []);
+      if (stubs.globeThrows) {
+        throw new Error('WebGL is unavailable in this test');
+      }
+      return React.createElement('div', { 'data-testid': 'globe-stub' });
+    }),
+  };
+});
+
+vi.mock('./features/bike/ExplodedBike', async () => {
+  const React = await import('react');
+  return {
+    ExplodedBike: forwardRef(function BikeStub(
+      props: { title?: string; heroNodeIds: string[]; onSelectNode?: (id: string) => void },
+      ref: React.ForwardedRef<{ partRect: () => null }>,
+    ) {
+      useImperativeHandle(ref, () => ({ partRect: () => null }), []);
+      return React.createElement(
+        'figure',
+        { 'aria-label': props.title },
+        props.heroNodeIds.map((id) =>
+          React.createElement(
+            'button',
+            { key: id, type: 'button', onClick: () => props.onSelectNode?.(id) },
+            `Part ${id}`,
+          ),
+        ),
+      );
+    }),
+  };
+});
 
 function requestUrl(input: RequestInfo | URL): string {
   if (typeof input === 'string') {
@@ -23,37 +69,146 @@ const indexEntry = {
   subtitle: testBikeBundle.subtitle,
 };
 
+function stubBundleFetch(): void {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((input: RequestInfo | URL) => {
+      const url = requestUrl(input);
+      if (url.endsWith('/products/index.json')) {
+        return Promise.resolve(jsonResponse([indexEntry]));
+      }
+      if (url.endsWith(`/products/${testBikeBundle.id}/bundle.json`)) {
+        return Promise.resolve(jsonResponse(testBikeBundle));
+      }
+      return Promise.resolve(new Response('missing', { status: 404 }));
+    }),
+  );
+}
+
+async function renderLoaded() {
+  render(<App />);
+  await screen.findByRole('heading', { level: 1, name: testBikeBundle.title });
+  return screen.getByRole('region', { name: 'The stage' });
+}
+
+function captionTitle(stage: HTMLElement): string {
+  return within(stage).getByRole('heading', { level: 2 }).textContent ?? '';
+}
+
 describe('App', () => {
   beforeEach(() => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((input: RequestInfo | URL) => {
-        const url = requestUrl(input);
-        if (url.endsWith('/products/index.json')) {
-          return Promise.resolve(jsonResponse([indexEntry]));
-        }
-        if (url.endsWith(`/products/${testBikeBundle.id}/bundle.json`)) {
-          return Promise.resolve(jsonResponse(testBikeBundle));
-        }
-        return Promise.resolve(new Response('missing', { status: 404 }));
-      }),
-    );
+    stateReset();
+    stubBundleFetch();
   });
 
-  it('shows the wordmark, then the loaded product summary', async () => {
-    render(<App />);
+  afterEach(() => {
+    stateReset();
+  });
 
+  it('shows the wordmark while loading, then the masthead facts from the bundle', async () => {
+    render(<App />);
     expect(screen.getByRole('banner')).toHaveTextContent('Supply Chain Atlas');
     expect(screen.getByRole('status')).toHaveTextContent('Opening the atlas');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Test Bike' })).toBeInTheDocument();
-    expect(screen.getByText(testBikeBundle.subtitle)).toBeInTheDocument();
+    const components = testBikeBundle.nodes.filter((node) => node.kind === 'component').length;
+    const cited = testBikeBundle.claims.filter((claim) => claim.tier === 'cited').length;
+    const probable = testBikeBundle.claims.filter((claim) => claim.tier === 'probable').length;
+    expect(screen.getByText('Components', { selector: 'dt' }).closest('div')).toHaveTextContent(
+      String(components),
+    );
+    expect(screen.getByText('Sources', { selector: 'dt' }).closest('div')).toHaveTextContent(
+      String(testBikeBundle.sources.length),
+    );
+    const claims = screen.getByText('Claims', { selector: 'dt' }).closest('div');
+    expect(claims).toHaveTextContent(`${cited} cited`);
+    expect(claims).toHaveTextContent(`${probable} probable`);
+    expect(screen.getByText('Open questions', { selector: 'dt' }).closest('div')).toHaveTextContent(
+      String(testBikeBundle.gaps.length),
+    );
     expect(screen.getByText(testBikeBundle.product_scope)).toBeInTheDocument();
-    expect(screen.getByText('Cited claims').closest('div')).toHaveTextContent('5');
-    expect(screen.getByText('Probable claims').closest('div')).toHaveTextContent('2');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('shows a clear error when the product index is missing', async () => {
+  it('moves to the next step when Next is pressed, and the caption follows', async () => {
+    const stage = await renderLoaded();
+    expect(within(stage).getByText(lastCounter)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
+
+    expect(
+      within(stage).getByText(`02 / ${String(STEP_TOTAL).padStart(2, '0')}`),
+    ).toBeInTheDocument();
+    expect(within(stage).getByText('Exploded view')).toBeInTheDocument();
+  });
+
+  it('selects a part when its ledger row is pressed, and the chapter follows', async () => {
+    await renderLoaded();
+    const ledger = screen.getByRole('region', { name: 'Components' });
+    const row = within(ledger)
+      .getAllByRole('button')
+      .find(
+        (button) =>
+          button.textContent?.includes('Wheelset') && !button.textContent.includes('Evidence'),
+      );
+    if (row === undefined) {
+      throw new Error('no ledger row for Wheelset');
+    }
+
+    fireEvent.click(row);
+
+    expect(row).toHaveAttribute('aria-current', 'true');
+    const stage = screen.getByRole('region', { name: 'The stage' });
+    expect(captionTitle(stage)).toBe('Wheelset');
+    // The stage caption and the chapter both name the part.
+    expect(
+      screen.getAllByRole('heading', { level: 2, name: 'Wheelset' }).length,
+    ).toBeGreaterThanOrEqual(2);
+  });
+
+  it('opens the evidence drawer from the caption and closes it with Escape', async () => {
+    window.history.replaceState(null, '', '/#step=part-frame');
+    const stage = await renderLoaded();
+    fireEvent.click(within(stage).getByRole('button', { name: 'See the evidence' }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('heading', { name: 'Frame' })).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('restores the step named in the URL hash, paused', async () => {
+    window.history.replaceState(null, '', '/#step=part-wheelset');
+    const stage = await renderLoaded();
+
+    expect(captionTitle(stage)).toBe('Wheelset');
+    expect(within(stage).getByRole('button', { name: 'Play' })).toBeInTheDocument();
+  });
+
+  it('writes the current step back into the hash', async () => {
+    const stage = await renderLoaded();
+    fireEvent.click(within(stage).getByRole('button', { name: 'Next step' }));
+    expect(window.location.hash).toBe('#step=explode');
+  });
+
+  it('ignores an unknown step in the hash and starts at the first step', async () => {
+    window.history.replaceState(null, '', '/#step=nope');
+    const stage = await renderLoaded();
+    expect(within(stage).getByText(lastCounter)).toBeInTheDocument();
+  });
+
+  it('record mode hides the top bar and footer and keeps playing', async () => {
+    window.history.replaceState(null, '', '/?record=1');
+    const stage = await renderLoaded();
+
+    const banners = screen.queryAllByRole('banner').map((node) => node.outerHTML.slice(0, 120));
+    expect(banners).toEqual([]);
+    expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
+    expect(within(stage).getByRole('button', { name: 'Pause' })).toBeInTheDocument();
+  });
+
+  it('shows the error state when the product index is missing', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(() => Promise.resolve(new Response('missing', { status: 404 }))),
@@ -66,4 +221,23 @@ describe('App', () => {
     expect(within(alert).getByText(/products\/index\.json/)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
   });
+
+  it('keeps the page when the globe fails, and says where the places are', async () => {
+    stubs.globeThrows = true;
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      render(<App />);
+      expect(
+        await screen.findByRole('heading', { level: 1, name: testBikeBundle.title }),
+      ).toBeInTheDocument();
+      expect(screen.getByText(/The globe could not be drawn on this device/)).toBeInTheDocument();
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });
+
+function stateReset(): void {
+  stubs.globeThrows = false;
+  window.history.replaceState(null, '', '/');
+}

@@ -11,9 +11,12 @@ interface JourneyCaptionProps {
   onOpenEvidence: (claimIds: string[]) => void;
 }
 
+/** The caption is a fixed-height band, so it shows the first statements. The evidence drawer has all of them. */
+const MAX_CAPTION_STATEMENTS = 2;
+
 const TIER_LABEL: Record<Tier, string> = {
   cited: 'Cited',
-  probable: 'Probable: typical for the industry, not confirmed for this bike',
+  probable: 'Probable: typical for the industry, not confirmed for this product',
 };
 
 function pad(value: number): string {
@@ -28,27 +31,29 @@ export function JourneyCaption({ step, index, total, onOpenEvidence }: JourneyCa
   return (
     <section className={styles.caption} aria-labelledby={titleId}>
       <div className={styles.text} aria-live="polite">
-        <p className={styles.counter}>
-          {pad(index + 1)} / {pad(total)}
+        <p className={styles.meta}>
+          <span className={styles.counter}>
+            {pad(index + 1)} / {pad(total)}
+          </span>
+          <span className={styles.eyebrow}>{step.eyebrow}</span>
+          {step.tier === null ? null : (
+            <span className={styles.tier}>
+              <span
+                className={step.tier === 'probable' ? styles.swatchProbable : styles.swatchCited}
+                aria-hidden="true"
+              />
+              {TIER_LABEL[step.tier]}
+            </span>
+          )}
         </p>
-        <p className={styles.eyebrow}>{step.eyebrow}</p>
         <h2 id={titleId} className={styles.title}>
           {step.title}
         </h2>
-        {step.body.map((paragraph, position) => (
+        {step.body.slice(0, MAX_CAPTION_STATEMENTS).map((paragraph, position) => (
           <p key={position} className={styles.body}>
             {paragraph}
           </p>
         ))}
-        {step.tier === null ? null : (
-          <p className={styles.tier}>
-            <span
-              className={step.tier === 'probable' ? styles.swatchProbable : styles.swatchCited}
-              aria-hidden="true"
-            />
-            {TIER_LABEL[step.tier]}
-          </p>
-        )}
       </div>
       <div className={styles.actions}>
         <button

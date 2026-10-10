@@ -7,6 +7,7 @@ import {
   edgeTier,
   gapsForNode,
   indexBundle,
+  isSupplyEdge,
   lineTier,
   nodeTierSummary,
   partsForNode,
@@ -17,6 +18,7 @@ import {
   snapshotForCitation,
   sourceForCitation,
   tierCounts,
+  upstreamChain,
   upstreamEdges,
 } from './selectors';
 
@@ -42,6 +44,12 @@ describe('indexBundle', () => {
 
   it('returns undefined for ids that are not in the bundle', () => {
     expect(indexBundle(testBikeBundle).nodes.get('missing')).toBeUndefined();
+  });
+
+  it('builds the index once per bundle object and reuses it', () => {
+    const bundle = structuredClone(testBikeBundle);
+    expect(indexBundle(bundle)).toBe(indexBundle(bundle));
+    expect(indexBundle(structuredClone(testBikeBundle))).not.toBe(indexBundle(bundle));
   });
 });
 
@@ -202,6 +210,99 @@ describe('gapsForNode', () => {
   });
 });
 
+describe('isSupplyEdge', () => {
+  const edge = (relationship: string): Edge => ({
+    id: 'e',
+    source: 'a',
+    target: 'b',
+    relationship,
+    claim_ids: [],
+  });
+
+  it('is false for relationships ending in _context or _context_only', () => {
+    expect(isSupplyEdge(edge('customs_record_context'))).toBe(false);
+    expect(isSupplyEdge(edge('registry_context_only'))).toBe(false);
+  });
+
+  it('is true for every other relationship, including ones that merely contain "context"', () => {
+    expect(isSupplyEdge(edge('made_by'))).toBe(true);
+    expect(isSupplyEdge(edge('context_of_use'))).toBe(true);
+    expect(isSupplyEdge(edge('made_by_context_note'))).toBe(true);
+  });
+});
+
+describe('upstreamChain', () => {
+  it('lists the upstream nodes nearest first, with the edge and tier each was reached by', () => {
+    const chain = upstreamChain(testBikeBundle, 'bike');
+
+    expect(chain.map((step) => [step.node.id, step.depth, step.viaEdge.id, step.tier])).toEqual([
+      ['frame', 1, 'e-frame-bike', 'cited'],
+      ['wheelset', 1, 'e-wheelset-bike', 'probable'],
+      ['test_cycle', 1, 'e-brand-bike', 'cited'],
+      ['frame_plant', 2, 'e-plant-frame', 'cited'],
+      ['material_aluminium', 2, 'e-material-frame', 'probable'],
+    ]);
+  });
+
+  it('gives the tier of a line as the tier rule does, so mixed evidence is probable', () => {
+    const bundle = withBundle({
+      edges: testBikeBundle.edges.map((edge) =>
+        edge.id === 'e-frame-bike'
+          ? { ...edge, claim_ids: ['c-frame-spec', 'c-wheel-industry'] }
+          : edge,
+      ),
+    });
+    const step = upstreamChain(bundle, 'bike').find((item) => item.node.id === 'frame');
+
+    expect(step?.tier).toBe('probable');
+  });
+
+  it('is empty for a node with nothing upstream', () => {
+    expect(upstreamChain(testBikeBundle, 'material_aluminium')).toEqual([]);
+  });
+
+  it('keeps actors, and does not expand through a finished product', () => {
+    const bundle = withBundle({
+      edges: [
+        ...testBikeBundle.edges,
+        {
+          id: 'e-wrong',
+          source: 'bike',
+          target: 'frame',
+          relationship: 'listed_component',
+          claim_ids: ['c-frame-spec'],
+        },
+      ],
+    });
+    const frameChain = upstreamChain(bundle, 'frame');
+
+    expect(frameChain.map((step) => step.node.id)).toEqual([
+      'frame_plant',
+      'material_aluminium',
+      'bike',
+    ]);
+    expect(frameChain.find((step) => step.node.id === 'bike')?.depth).toBe(1);
+  });
+
+  it('never includes the start node and terminates on cycles', () => {
+    const bundle = withBundle({
+      edges: [
+        ...testBikeBundle.edges,
+        {
+          id: 'e-cycle',
+          source: 'frame',
+          target: 'frame_plant',
+          relationship: 'loop',
+          claim_ids: [],
+        },
+      ],
+    });
+    const nodes = upstreamChain(bundle, 'frame_plant').map((step) => step.node.id);
+
+    expect(nodes).toEqual(['frame', 'material_aluminium']);
+  });
+});
+
 describe('upstreamEdges', () => {
   it('returns only the edges that point directly into the node', () => {
     expect(ids(upstreamEdges(testBikeBundle, 'bike'))).toEqual([
@@ -249,14 +350,72 @@ describe('chainForNode', () => {
     const bundle = withBundle({
       edges: [
         ...testBikeBundle.edges,
-        { id: 'e-cycle', source: 'bike', target: 'frame', relationship: 'loop', claim_ids: [] },
+        {
+          id: 'e-cycle',
+          source: 'frame',
+          target: 'frame_plant',
+          relationship: 'loop',
+          claim_ids: [],
+        },
+      ],
+    });
+    const groups = chainForNode(bundle, 'frame_plant');
+
+    expect(ids(groups[1])).toEqual(['frame']);
+    expect(ids(groups[2])).toEqual([]);
+    expect(ids(groups[3])).toEqual(['material_aluminium']);
+  });
+
+  it('does not expand through a finished product wired in the wrong direction', () => {
+    const bundle = withBundle({
+      edges: [
+        ...testBikeBundle.edges,
+        {
+          id: 'e-wrong',
+          source: 'bike',
+          target: 'frame',
+          relationship: 'listed_component',
+          claim_ids: ['c-frame-spec'],
+        },
       ],
     });
     const groups = chainForNode(bundle, 'frame');
 
-    expect(ids(groups[1])).toEqual(['wheelset']);
+    expect(ids(groups[1])).toEqual([]);
     expect(ids(groups[2])).toEqual(['frame_plant']);
     expect(ids(groups[3])).toEqual(['material_aluminium']);
+  });
+
+  it('still expands from a product that is the start node', () => {
+    expect(ids(chainForNode(testBikeBundle, 'bike')[1])).toEqual(['frame', 'wheelset']);
+  });
+
+  it('ignores context relationships, which are not supply links', () => {
+    const bundle = withBundle({
+      edges: [
+        ...testBikeBundle.edges,
+        {
+          id: 'e-ctx',
+          source: 'material_aluminium',
+          target: 'bike',
+          relationship: 'customs_record_context',
+          claim_ids: ['c-material-industry'],
+        },
+        {
+          id: 'e-ctx-only',
+          source: 'frame_plant',
+          target: 'bike',
+          relationship: 'registry_context_only',
+          claim_ids: ['c-frame-plant'],
+        },
+      ],
+    });
+    const groups = chainForNode(bundle, 'bike');
+
+    expect(ids(groups[2])).toEqual(['frame_plant']);
+    expect(ids(groups[3])).toEqual(['material_aluminium']);
+    expect(ids(upstreamEdges(bundle, 'bike'))).not.toContain('e-ctx');
+    expect(ids(upstreamEdges(bundle, 'bike'))).not.toContain('e-ctx-only');
   });
 
   it('ignores edges whose source node is not in the bundle', () => {

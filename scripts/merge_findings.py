@@ -2,12 +2,17 @@
 """Merge research findings into the canonical X-LAB RS7 bundle (schema 2.0).
 
 The output is a pure function of the pristine base (research/xlab-rs7/legacy/base-v2.json),
-the findings files and illustration.json, so re-running reproduces the same bytes. Snapshots
-and claims that fail verification are dropped with everything that depends on them. Colliding
-or unresolvable ids stop the run. Every drop, flip, removal and normalisation is printed,
-followed by a summary of the merged bundle.
+base-patches.json, the findings files and illustration.json, so re-running reproduces the same
+bytes. Base patches are applied first, each with a reason. Source records that share a url are
+merged into one. Snapshots and claims that fail verification are dropped with everything that
+depends on them. Colliding or unresolvable ids stop the run.
 
-Usage (from the repo root): python3 scripts/merge_findings.py
+Integrity rules R14 to R19 and the chain rules E1 to E3 are hard assertions on the merged bundle:
+if any fails, every violation is printed with the file it came from and nothing is written.
+Every drop, flip, removal and normalisation is printed, followed by a summary of the merged bundle
+and the per-hero chain.
+
+Usage (from the repo root): python3 -I scripts/merge_findings.py
 """
 
 from __future__ import annotations
@@ -17,13 +22,16 @@ import hashlib
 import json
 import re
 import sys
+from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 REPO = Path(__file__).resolve().parents[1]
 PRODUCT_ID = "xlab-rs7"
 BASE_PATH = REPO / "research/xlab-rs7/legacy/base-v2.json"
+BASE_PATCHES_PATH = REPO / "research/xlab-rs7/findings/base-patches.json"
 FINDINGS_DIR = REPO / "research/xlab-rs7/findings"
 FINDINGS_NAMES = ("frame", "groupset", "wheelset", "tires")
 ILLUSTRATION_PATH = FINDINGS_DIR / "illustration.json"
@@ -38,6 +46,19 @@ COUNTRY_PATTERN = re.compile(r"[A-Z]{2}")
 FIRM_KINDS = frozenset({"actor", "facility"})
 MANUFACTURER_KINDS = frozenset({"manufacturer", "manufacturer_catalog"})
 MANUFACTURER_OR_OWNER_KINDS = MANUFACTURER_KINDS | {"owner_anecdote", "owner_statement"}
+# R14: sources whose claims must be probable when nothing else supports them.
+INDUSTRY_KINDS = frozenset(
+    {"industry_reporting", "industry_data", "trade_statistics", "government_data"}
+)
+# E3: relationships that describe context, never supply. Excluded from chains and arcs.
+CONTEXT_SUFFIXES = ("_context", "_context_only")
+# Relationships that carry a supply or making link from a source (upstream) to a target.
+SUPPLY_RELATIONSHIPS = frozenset(
+    {"made_by", "made_from", "made_at", "supplied_by", "named_material_brand", "contains_material"}
+)
+# E1: a facility links to its company with this relationship and nothing else.
+SITE_RELATIONSHIP = "operates_site"
+YEAR_PATTERN = re.compile(r"\b(?:19|20)\d{2}\b")
 ENUMS: dict[str, frozenset[str]] = {
     "tier": frozenset({"cited", "probable"}),
     "status": frozenset(
@@ -165,44 +186,55 @@ PROBABLE_SCOPE_SENTENCE = (
     "process in this industry and are not confirmed for this bike."
 )
 
-# New chapters for the findings. Titles state only what the listed claims show.
+# New chapters for the findings. Titles state only what the listed claims show. A chapter that
+# names an actor or facility carries cited claims only (R15); industry-level claims sit in a
+# chapter of materials. Ids missing from the merged bundle are dropped with a ledger note.
 NEW_CHAPTERS: tuple[dict[str, Any], ...] = (
     {
-        "id": "frame-fibre",
-        "title": "Frame fibre: industry steps, no plant traced to this frame",
+        "id": "frame-companies",
+        "title": "Frame fibre: company statements, no plant traced to this frame",
         "node_ids": [
             "frame",
             "frm-carbon-fibre",
-            "frm-pan-precursor",
-            "frm-acrylonitrile",
-            "frm-prepreg",
+            "toray",
             "frm-toray-ehime",
             "frm-toray-decatur",
             "frm-toray-spartanburg",
+            "xds",
             "frm-xds-guangming",
         ],
+        "claim_ids": [
+            "sb-frame",
+            "xlab-frame-grade",
+            "frm-toray-fibre-brand",
+            "frm-ehime-capacity",
+            "frm-cma-decatur",
+            "frm-cma-spartanburg",
+            "frm-cma-group",
+            "frm-cma-grades",
+            "frm-surface-sizing",
+            "frm-xds-process-merged",
+            "frm-sznews-guangming",
+        ],
+    },
+    {
+        "id": "frame-industry",
+        "title": "Carbon fibre and acrylonitrile: industry steps, not this frame",
+        "node_ids": ["frm-carbon-fibre", "frm-pan-precursor", "frm-acrylonitrile"],
         "claim_ids": [
             "frm-term-precursor",
             "frm-term-oxidation",
             "frm-term-carbonization",
-            "frm-surface-sizing",
-            "frm-term-prepreg",
-            "frm-cma-grades",
-            "frm-ehime-capacity",
-            "frm-cma-decatur",
-            "frm-cma-spartanburg",
-            "frm-sznews-guangming",
-            "frm-xds-process-merged",
+            "frm-nal-spin",
             "frm-cf-china",
             "frm-acn-ammox",
             "frm-acn-asia",
-            "frm-nal-spin",
-            "frm-route-container",
+            "frm-acn-use",
         ],
     },
     {
         "id": "derailleur-plant",
-        "title": "Which Shimano plant made the derailleur?",
+        "title": "Shimano sites and the derailleur: no plant traced to this model",
         "node_ids": [
             "rear_derailleur",
             "shimano",
@@ -213,30 +245,47 @@ NEW_CHAPTERS: tuple[dict[str, Any], ...] = (
             "grp-fac-kunshan",
             "grp-fac-tianjin",
             "grp-fac-batangas",
+        ],
+        "claim_ids": [
+            "grp-c-filing-mfg",
+            "grp-c-filing-105-orders",
+            "grp-c-georgeron-1963",
+            "grp-c-filing-sakai",
+            "grp-c-filing-shimonoseki",
+            "grp-c-filing-singapore",
+            "grp-c-filing-johor",
+            "grp-c-filing-kunshan",
+            "grp-c-filing-tianjin",
+            "grp-c-filing-batangas",
+            "grp-c-bm-sakai-products",
+            "grp-c-bm-sakai-process",
+            "grp-c-bm-shimonoseki-forging",
+            "grp-c-bm-singapore-forging",
+            "grp-c-johor-largest",
+            "grp-c-johor-1990",
+            "grp-c-xlab-rd",
+            "grp-c-sb-rd",
+            "grp-c-rd-manufacturer",
+        ],
+    },
+    {
+        "id": "derailleur-materials",
+        "title": "Derailleur materials: industry data, no supplier traced",
+        "node_ids": [
+            "rear_derailleur",
             "grp-mat-aluminium",
             "grp-mat-steel",
             "grp-mat-alumina",
             "grp-mat-bauxite",
         ],
         "claim_ids": [
-            "grp-c-filing-mfg",
-            "grp-c-filing-japan-sites",
-            "grp-c-filing-overseas-sites",
-            "grp-c-filing-105-orders",
-            "grp-c-bm-sakai-products",
-            "grp-c-bm-sakai-process",
-            "grp-c-bm-shimonoseki-forging",
-            "grp-c-bm-singapore-forging",
-            "grp-c-rd-manufacturer",
             "grp-c-rd-material-list",
-            "grp-c-rd-cold-forged-copy",
-            "grp-c-georgeron-1963",
             "grp-p-overseas-components",
             "grp-p-aluminium-china-share",
             "grp-p-steel-china-share",
-            "grp-p-alumina-to-smelters",
             "grp-p-bauxite-guinea-share",
             "grp-p-bauxite-alumina-ratio",
+            "grp-p-alumina-to-smelters",
         ],
     },
     {
@@ -250,7 +299,6 @@ NEW_CHAPTERS: tuple[dict[str, Any], ...] = (
             "tyr-carbon-black",
             "tyr-nylon-cord",
             "tyr-aramid-fibre",
-            "branta",
         ],
         "claim_ids": [
             "tyr-claim-branta-no-tyres",
@@ -281,8 +329,6 @@ NEW_CHAPTERS: tuple[dict[str, Any], ...] = (
             "whl-carbon-rim",
             "whl-stainless-spoke-wire",
             "whl-hepu",
-            "branta",
-            "xds",
         ],
         "claim_ids": [
             "sb-wheelset",
@@ -347,10 +393,7 @@ class Merge:
     def __init__(self) -> None:
         self.ledger = Ledger()
         self.base = load_json(BASE_PATH)
-        if (
-            self.base.get("schema_version") != "2.0"
-            or self.base.get("id") != PRODUCT_ID
-        ):
+        if self.base.get("schema_version") != "2.0" or self.base.get("id") != PRODUCT_ID:
             fail("base is not the schema 2.0 xlab-rs7 bundle")
         self.items: dict[str, list[dict[str, Any]]] = {
             c: copy.deepcopy(self.base.get(c, [])) for c in COLLECTIONS
@@ -359,11 +402,37 @@ class Merge:
             c: {r["id"] for r in self.items[c]} for c in COLLECTIONS
         }
         self.new_ids: dict[str, set[str]] = {c: set() for c in COLLECTIONS}
+        self.origin: dict[tuple[str, str], str] = {}
         self.raw_paths: dict[str, str] = {}
         self.snapshot_sources: set[str] = set()
         self.dropped_snapshots: dict[str, str] = {}
         self.dropped_claims: dict[str, str] = {}
         self.illustration: dict[str, Any] = {}
+        self.violations: list[tuple[str, str, str]] = []
+        self.check_base_shape()
+
+    def origin_of(self, coll: str, record_id: str) -> str:
+        return self.origin.get((coll, record_id), "base")
+
+    def check_base_shape(self) -> None:
+        """R18 on the base: every record has only contract keys."""
+        for coll in COLLECTIONS:
+            fields, _ = FIELDS[coll]
+            for record in self.base.get(coll, []):
+                extra = sorted(set(record) - set(fields))
+                if extra:
+                    fail(
+                        f"base {coll} {record.get('id')} has keys outside the contract: "
+                        f"{extra} (R18)"
+                    )
+                if coll == "claims":
+                    for cit in record.get("citations", []):
+                        extra = sorted(set(cit) - set(CITATION_FIELDS))
+                        if extra:
+                            fail(
+                                f"base claim {record['id']} citation has keys outside the "
+                                f"contract: {extra} (R18)"
+                            )
 
     # ---- lookups -------------------------------------------------------------------------
 
@@ -391,7 +460,9 @@ class Merge:
         missing = [f for f in fields if f not in raw and f not in optional]
         if missing:
             fail(f"{where} is missing {missing}")
-        self.ledger.strip(coll, sorted(set(raw) - set(fields)))
+        extra = sorted(set(raw) - set(fields))
+        if extra:
+            fail(f"{where} has keys outside the contract: {extra} (R18)")
         record = {f: raw[f] for f in fields if f in raw}
         if not isinstance(record["id"], str) or not ID_PATTERN.fullmatch(record["id"]):
             fail(f"{where} has an invalid id {record['id']!r}")
@@ -408,7 +479,10 @@ class Merge:
 
     def load_findings(self) -> None:
         for name in FINDINGS_NAMES:
-            doc = load_json(FINDINGS_DIR / f"{name}.json")
+            path = FINDINGS_DIR / f"{name}.json"
+            if not path.exists():
+                fail(f"{path.relative_to(REPO)} is missing")
+            doc = load_json(path)
             if not isinstance(doc, dict):
                 fail(f"{name}.json is not an object")
             extra = sorted(set(doc) - set(COLLECTIONS))
@@ -422,11 +496,123 @@ class Merge:
                             raw.get("raw_text_path"), str
                         ):
                             fail(f"{where} has no raw_text_path")
-                        self.raw_paths[raw["id"]] = raw["raw_text_path"]
+                        raw = dict(raw)
+                        self.raw_paths[raw["id"]] = raw.pop("raw_text_path")
                     record = self.add_new(coll, raw, where)
+                    self.origin[(coll, record["id"])] = name
                     if coll == "snapshots":
                         self.snapshot_sources.add(record["source_id"])
         self.load_illustration()
+
+    def apply_base_patches(self) -> None:
+        """Declarative changes to the base bundle, each with a reason, applied before the merge."""
+        doc = load_json(BASE_PATCHES_PATH)
+        if not isinstance(doc, dict) or set(doc) != {"patches"}:
+            fail("base-patches.json must be an object with only a 'patches' list")
+        for index, patch in enumerate(doc["patches"]):
+            where = f"base-patches.json patches[{index}]"
+            if not isinstance(patch, dict):
+                fail(f"{where} is not an object")
+            reason = patch.get("reason")
+            if not isinstance(reason, str) or not reason.strip():
+                fail(f"{where} needs a reason")
+            op = patch.get("op")
+            if op == "set_snapshot":
+                allowed = {"op", "snapshot_id", "content", "raw_text_path", "reason"}
+                sid = patch.get("snapshot_id")
+                if set(patch) != allowed or not isinstance(sid, str):
+                    fail(f"{where} must have exactly {sorted(allowed)}")
+                if sid not in self.base_ids["snapshots"]:
+                    fail(f"{where} patches {sid}, which is not a base snapshot")
+                snap = self.table("snapshots")[sid]
+                content = patch["content"]
+                self.raw_paths[sid] = patch["raw_text_path"]
+                probe = {"id": sid, "content": content}
+                probe["sha256"] = hashlib.sha256(content.encode("utf-8")).hexdigest()
+                reason_text = self.disk_check(probe)
+                if reason_text is not None:
+                    fail(f"{where}: {reason_text}")
+                old = snap["content"]
+                snap["content"] = content
+                snap["sha256"] = probe["sha256"]
+                self.ledger.note(
+                    "PATCH snapshot",
+                    f"{sid}: {old!r} -> {content!r}; {reason}",
+                )
+            elif op == "set_citation":
+                allowed = {"op", "claim_id", "snapshot_id", "locator", "quote", "reason"}
+                if set(patch) != allowed:
+                    fail(f"{where} must have exactly {sorted(allowed)}")
+                claim = self.table("claims").get(patch["claim_id"])
+                if claim is None or patch["claim_id"] not in self.base_ids["claims"]:
+                    fail(f"{where} patches {patch['claim_id']}, which is not a base claim")
+                matches = [
+                    c for c in claim["citations"] if c["snapshot_id"] == patch["snapshot_id"]
+                ]
+                if len(matches) != 1:
+                    fail(
+                        f"{where}: claim {patch['claim_id']} has no single citation on "
+                        f"{patch['snapshot_id']}"
+                    )
+                snap = self.table("snapshots").get(patch["snapshot_id"])
+                if snap is None or patch["quote"] not in snap["content"]:
+                    fail(f"{where}: quote is not in the patched snapshot {patch['snapshot_id']}")
+                cit = matches[0]
+                self.ledger.note(
+                    "PATCH citation",
+                    f"{patch['claim_id']}: quote {cit['quote']!r} -> {patch['quote']!r}, "
+                    f"locator now {patch['locator']!r}; {reason}",
+                )
+                cit["quote"] = patch["quote"]
+                cit["locator"] = patch["locator"]
+            else:
+                fail(f"{where} has unknown op {op!r}")
+
+    def verify_base_patches(self) -> None:
+        """A patched base snapshot must still be an exact substring of its raw capture."""
+        for sid in sorted(self.raw_paths):
+            if sid in self.base_ids["snapshots"]:
+                snap = self.table("snapshots")[sid]
+                reason = self.disk_check(snap)
+                if reason is not None:
+                    fail(f"patched base snapshot {sid}: {reason}")
+
+    def dedupe_sources(self) -> None:
+        """Keep one source id per url: the base id if there is one, else the first findings id."""
+        kept: dict[str, str] = {}
+        repoint: dict[str, str] = {}
+        for source in list(self.items["sources"]):
+            url = source["url"]
+            if url is None:
+                continue
+            if url not in kept:
+                kept[url] = source["id"]
+                continue
+            keep = kept[url]
+            if source["id"] in self.base_ids["sources"] and keep in self.base_ids["sources"]:
+                self.ledger.note(
+                    "DEDUPE warning", f"base sources {keep} and {source['id']} share a url"
+                )
+                continue
+            if source["id"] in self.base_ids["sources"]:
+                keep, drop_id = source["id"], keep
+                kept[url] = keep
+            else:
+                drop_id = source["id"]
+            self.items["sources"] = [s for s in self.items["sources"] if s["id"] != drop_id]
+            self.new_ids["sources"].discard(drop_id)
+            repoint[drop_id] = keep
+            self.ledger.note(
+                "DEDUPE source", f"{drop_id} has the same url as {keep}; {keep} is kept"
+            )
+        if not repoint:
+            return
+        for snap in self.items["snapshots"]:
+            snap["source_id"] = repoint.get(snap["source_id"], snap["source_id"])
+        for claim in self.items["claims"]:
+            for cit in claim["citations"]:
+                cit["source_id"] = repoint.get(cit["source_id"], cit["source_id"])
+        self.snapshot_sources = {repoint.get(s, s) for s in self.snapshot_sources}
 
     def load_illustration(self) -> None:
         doc = load_json(ILLUSTRATION_PATH)
@@ -440,9 +626,7 @@ class Merge:
 
     def verify_snapshots(self) -> None:
         sources = self.table("sources")
-        for snap in [
-            s for s in self.items["snapshots"] if s["id"] in self.new_ids["snapshots"]
-        ]:
+        for snap in [s for s in self.items["snapshots"] if s["id"] in self.new_ids["snapshots"]]:
             sid = snap["id"]
             source = sources.get(snap["source_id"])
             if source is None:
@@ -474,9 +658,7 @@ class Merge:
     def verify_claims(self) -> None:
         snapshots = self.table("snapshots")
         claim_ids = self.known_ids("claims")
-        for claim in [
-            c for c in self.items["claims"] if c["id"] in self.new_ids["claims"]
-        ]:
+        for claim in [c for c in self.items["claims"] if c["id"] in self.new_ids["claims"]]:
             cid = claim["id"]
             if claim["subject_id"] not in self.known_ids("nodes"):
                 fail(f"claim {cid} has unknown subject {claim['subject_id']}")
@@ -489,25 +671,19 @@ class Merge:
                     f not in citation for f in CITATION_FIELDS
                 ):
                     fail(f"claim {cid} has a citation without {list(CITATION_FIELDS)}")
-                self.ledger.strip(
-                    "citations", sorted(set(citation) - set(CITATION_FIELDS))
-                )
+                extra = sorted(set(citation) - set(CITATION_FIELDS))
+                if extra:
+                    fail(f"claim {cid} citation has keys outside the contract: {extra} (R18)")
                 if citation["source_id"] not in self.known_ids("sources"):
                     fail(f"claim {cid} cites unknown source {citation['source_id']}")
                 snap = snapshots.get(citation["snapshot_id"])
                 if snap is None:
                     if citation["snapshot_id"] in self.dropped_snapshots:
-                        reasons.append(
-                            f"cites dropped snapshot {citation['snapshot_id']}"
-                        )
+                        reasons.append(f"cites dropped snapshot {citation['snapshot_id']}")
                         continue
-                    fail(
-                        f"claim {cid} cites unknown snapshot {citation['snapshot_id']}"
-                    )
+                    fail(f"claim {cid} cites unknown snapshot {citation['snapshot_id']}")
                 if snap["source_id"] != citation["source_id"]:
-                    fail(
-                        f"claim {cid} cites snapshot {snap['id']} under the wrong source"
-                    )
+                    fail(f"claim {cid} cites snapshot {snap['id']} under the wrong source")
                 if citation["quote"] not in snap["content"]:
                     reasons.append(f"quote is not a substring of snapshot {snap['id']}")
             for other in claim["premise_claim_ids"] + claim["conflicts_with"]:
@@ -548,10 +724,7 @@ class Merge:
                     fail(f"claim {cid} has invalid {field} {claim[field]!r}")
             kinds = {sources[c["source_id"]]["kind"] for c in claim["citations"]}
             if claim["tier"] == "probable":
-                if (
-                    claim["status"] != "industry_typical"
-                    or claim["scope"] != "industry_context"
-                ):
+                if claim["status"] != "industry_typical" or claim["scope"] != "industry_context":
                     self.ledger.note(
                         "NORMALISE probable",
                         f"{cid}: status {claim['status']} / scope {claim['scope']} set to "
@@ -560,26 +733,16 @@ class Merge:
                     claim["status"] = "industry_typical"
                     claim["scope"] = "industry_context"
                 continue
-            if (
-                claim["status"] == "industry_typical"
-                or claim["scope"] == "industry_context"
-            ):
+            if claim["status"] == "industry_typical" or claim["scope"] == "industry_context":
                 fail(f"claim {cid} is cited but carries industry-level status or scope")
-            if (
-                claim["status"] == "manufacturer_claim"
-                and not kinds & MANUFACTURER_KINDS
-            ):
+            if claim["status"] == "manufacturer_claim" and not kinds & MANUFACTURER_KINDS:
                 self.ledger.note(
                     "NORMALISE status",
                     f"{cid}: manufacturer_claim -> documented; cited sources are "
                     f"{', '.join(sorted(kinds))}, not a manufacturer",
                 )
                 claim["status"] = "documented"
-            if (
-                claim["status"] == "documented"
-                and kinds
-                and kinds <= MANUFACTURER_OR_OWNER_KINDS
-            ):
+            if claim["status"] == "documented" and kinds and kinds <= MANUFACTURER_OR_OWNER_KINDS:
                 fail(f"claim {cid} is documented only by manufacturer or owner sources")
 
     def mirror_conflicts(self) -> None:
@@ -632,10 +795,7 @@ class Merge:
 
         live_snapshot_sources = {s["source_id"] for s in self.items["snapshots"]}
         for source in list(self.items["sources"]):
-            if (
-                source["id"] in self.snapshot_sources
-                and source["id"] not in live_snapshot_sources
-            ):
+            if source["id"] in self.snapshot_sources and source["id"] not in live_snapshot_sources:
                 self.drop("sources", source["id"], "all its snapshots were dropped")
 
         for edge in list(self.items["edges"]):
@@ -652,9 +812,7 @@ class Merge:
             place["node_ids"] = [n for n in place["node_ids"] if n in nodes]
             place["claim_ids"] = [c for c in place["claim_ids"] if c in claims]
         for place in list(self.items["places"]):
-            if place["id"] in new["places"] and not (
-                place["node_ids"] and place["claim_ids"]
-            ):
+            if place["id"] in new["places"] and not (place["node_ids"] and place["claim_ids"]):
                 self.drop("places", place["id"], "no node or claim left")
         places = {p["id"] for p in self.items["places"]}
         place_claims = {p["id"]: set(p["claim_ids"]) for p in self.items["places"]}
@@ -683,9 +841,7 @@ class Merge:
             if not route["node_ids"] or not route["claim_ids"]:
                 self.drop("routes", route["id"], "no node or claim left")
                 continue
-            unnamed = [
-                end for end in ends if not place_claims[end] & set(route["claim_ids"])
-            ]
+            unnamed = [end for end in ends if not place_claims[end] & set(route["claim_ids"])]
             if unnamed:
                 self.drop(
                     "routes",
@@ -712,10 +868,7 @@ class Merge:
         checks = (
             [("edge", e, ("source", "target"), nodes) for e in self.items["edges"]]
             + [("process", s, ("node_id",), nodes) for s in self.items["processes"]]
-            + [
-                ("route", r, ("from_place_id", "to_place_id"), places)
-                for r in self.items["routes"]
-            ]
+            + [("route", r, ("from_place_id", "to_place_id"), places) for r in self.items["routes"]]
             + [("gap", g, ("node_ids",), nodes) for g in self.items["gaps"]]
             + [("chapter", c, ("node_ids",), nodes) for c in self.items["chapters"]]
         )
@@ -724,12 +877,8 @@ class Merge:
                 values = record[key] if isinstance(record[key], list) else [record[key]]
                 for value in values:
                     if value is not None and value not in live:
-                        fail(
-                            f"{kind} {record['id']} references a missing {key} {value}"
-                        )
-        for claim_owner in (
-            self.items["processes"] + self.items["routes"] + self.items["edges"]
-        ):
+                        fail(f"{kind} {record['id']} references a missing {key} {value}")
+        for claim_owner in self.items["processes"] + self.items["routes"] + self.items["edges"]:
             for cid in claim_owner["claim_ids"]:
                 if cid not in claims:
                     fail(f"{claim_owner['id']} references a missing claim {cid}")
@@ -758,26 +907,11 @@ class Merge:
                     fail(
                         f"edge {edge['id']} links claim {claim_id} whose subject is not an endpoint"
                     )
-            endpoint_kinds = {
-                nodes[edge["source"]]["kind"],
-                nodes[edge["target"]]["kind"],
-            }
-            if endpoint_kinds & FIRM_KINDS:
-                probable = [
-                    c for c in edge["claim_ids"] if claims[c]["tier"] == "probable"
-                ]
-                if probable:
-                    edge["claim_ids"] = [
-                        c for c in edge["claim_ids"] if c not in probable
-                    ]
-                    self.ledger.note(
-                        "D3 removed probable claims from edge",
-                        f"{edge['id']}: {', '.join(probable)} (edge touches an actor or facility)",
-                    )
         self.prune()
         self.reject_probable_firm_edges()
 
     def reject_probable_firm_edges(self) -> None:
+        """R10 (D3): an edge with any probable claim may not join an actor or facility."""
         nodes = self.table("nodes")
         claims = self.table("claims")
         for edge in self.items["edges"]:
@@ -785,10 +919,16 @@ class Merge:
                 nodes[edge["source"]]["kind"],
                 nodes[edge["target"]]["kind"],
             } & FIRM_KINDS
-            if touches and any(
-                claims[c]["tier"] == "probable" for c in edge["claim_ids"]
-            ):
-                fail(f"edge {edge['id']} still has a probable claim on a firm endpoint")
+            probable = [c for c in edge["claim_ids"] if claims[c]["tier"] == "probable"]
+            if touches and probable:
+                self.violations.append(
+                    (
+                        "edges",
+                        edge["id"],
+                        f"R10 edge {edge['id']} joins an actor or facility but carries "
+                        f"probable claim(s) {', '.join(probable)}",
+                    )
+                )
 
     def normalise_routes(self) -> None:
         claims = self.table("claims")
@@ -798,9 +938,7 @@ class Merge:
             all_cited = all(claims[c]["tier"] == "cited" for c in route["claim_ids"])
             tier = "cited" if all_cited else "probable"
             if route["tier"] != tier:
-                self.ledger.note(
-                    "ROUTE tier", f"{route['id']}: {route['tier']} -> {tier} (D2)"
-                )
+                self.ledger.note("ROUTE tier", f"{route['id']}: {route['tier']} -> {tier} (D2)")
                 route["tier"] = tier
 
     def normalise_places(self) -> None:
@@ -810,9 +948,7 @@ class Merge:
                 fail(f"place {place['id']} has invalid country {place['country']!r}")
             if not (-90 <= place["lat"] <= 90 and -180 <= place["lon"] <= 180):
                 fail(f"place {place['id']} has coordinates outside the valid range")
-            only_probable = all(
-                claims[c]["tier"] == "probable" for c in place["claim_ids"]
-            )
+            only_probable = all(claims[c]["tier"] == "probable" for c in place["claim_ids"])
             if only_probable and place["precision"] == "city":
                 note = place.get("coordinate_note", "").rstrip()
                 place["precision"] = "country"
@@ -829,25 +965,29 @@ class Merge:
             if not isinstance(step["order"], int) or step["order"] < 1:
                 fail(f"process {step['id']} has an invalid order")
             if key in seen:
-                fail(
-                    f"process order {step['order']} repeats for node {step['node_id']}"
-                )
+                fail(f"process order {step['order']} repeats for node {step['node_id']}")
             seen.add(key)
 
     def build_chapters(self) -> None:
         nodes = self.known_ids("nodes")
         claims = self.known_ids("claims")
         for chapter in NEW_CHAPTERS:
-            for ref in chapter["node_ids"]:
-                if ref not in nodes:
-                    fail(f"chapter {chapter['id']} references unknown node {ref}")
-            for ref in chapter["claim_ids"]:
-                if ref not in claims:
-                    fail(f"chapter {chapter['id']} references unknown claim {ref}")
             if chapter["id"] in self.known_ids("chapters"):
                 fail(f"id collision in chapters: {chapter['id']}")
+            entry = copy.deepcopy(chapter)
+            self.origin[("chapters", chapter["id"])] = "merge_findings.py NEW_CHAPTERS"
+            for key, known in (("node_ids", nodes), ("claim_ids", claims)):
+                kept = [ref for ref in entry[key] if ref in known]
+                for ref in entry[key]:
+                    if ref not in known:
+                        self.ledger.note(
+                            "CHAPTER ref missing",
+                            f"{chapter['id']}: {key} entry {ref} is not in the merged bundle; "
+                            f"removed",
+                        )
+                entry[key] = kept
             self.new_ids["chapters"].add(chapter["id"])
-            self.items["chapters"].append(copy.deepcopy(chapter))
+            self.items["chapters"].append(entry)
 
     # ---- illustration and top level ------------------------------------------------------
 
@@ -901,9 +1041,7 @@ class Merge:
             or any(not isinstance(v, (int, float)) or v <= 0 for v in view_box)
         ):
             fail("illustration view_box must be two positive numbers")
-        self.ledger.note(
-            "ILLUSTRATION", f"{len(parts)} parts, {len(hotspots)} hotspots applied"
-        )
+        self.ledger.note("ILLUSTRATION", f"{len(parts)} parts, {len(hotspots)} hotspots applied")
         return {"asset": asset, "view_box": view_box, "parts": parts}
 
     def latest_snapshot_time(self) -> str:
@@ -933,10 +1071,7 @@ class Merge:
         for snap in snapshots.values():
             if snap["original_url"] != sources[snap["source_id"]]["url"]:
                 problems.append(f"snapshot {snap['id']} url differs from source")
-            if (
-                hashlib.sha256(snap["content"].encode("utf-8")).hexdigest()
-                != snap["sha256"]
-            ):
+            if hashlib.sha256(snap["content"].encode("utf-8")).hexdigest() != snap["sha256"]:
                 problems.append(f"snapshot {snap['id']} sha256 mismatch")
         for claim in claims.values():
             if claim["subject_id"] not in nodes:
@@ -947,10 +1082,7 @@ class Merge:
                 problems.append(f"claim {claim['id']} tier/status disagree")
             if (claim["tier"] == "probable") != (claim["scope"] == "industry_context"):
                 problems.append(f"claim {claim['id']} tier/scope disagree")
-            if (
-                claim["tier"] == "probable"
-                and nodes[claim["subject_id"]]["kind"] in FIRM_KINDS
-            ):
+            if claim["tier"] == "probable" and nodes[claim["subject_id"]]["kind"] in FIRM_KINDS:
                 problems.append(f"probable claim {claim['id']} pinned on a firm")
             for cit in claim["citations"]:
                 snap = snapshots.get(cit["snapshot_id"])
@@ -959,13 +1091,8 @@ class Merge:
                 elif cit["source_id"] != snap["source_id"]:
                     problems.append(f"claim {claim['id']} citation source mismatch")
             for other_id in claim["conflicts_with"]:
-                if (
-                    other_id not in claims
-                    or claim["id"] not in claims[other_id]["conflicts_with"]
-                ):
-                    problems.append(
-                        f"conflict {claim['id']} <-> {other_id} not reciprocal"
-                    )
+                if other_id not in claims or claim["id"] not in claims[other_id]["conflicts_with"]:
+                    problems.append(f"conflict {claim['id']} <-> {other_id} not reciprocal")
             for other_id in claim["premise_claim_ids"]:
                 if other_id not in claims:
                     problems.append(f"claim {claim['id']} premise {other_id} unknown")
@@ -981,18 +1108,14 @@ class Merge:
                 "actor": {0, 1, 2, 3, None},
             }[node["kind"]]
             if tier not in allowed:
-                problems.append(
-                    f"node {node['id']} chain_tier {tier} invalid for {node['kind']}"
-                )
+                problems.append(f"node {node['id']} chain_tier {tier} invalid for {node['kind']}")
             for ref in node["claim_ids"]:
                 if ref not in claims:
                     problems.append(f"node {node['id']} references unknown claim {ref}")
         for place in places.values():
             for node_id in place["node_ids"]:
                 if node_id not in nodes:
-                    problems.append(
-                        f"place {place['id']} references unknown node {node_id}"
-                    )
+                    problems.append(f"place {place['id']} references unknown node {node_id}")
         for edge in bundle["edges"]:
             for end in (edge["source"], edge["target"]):
                 if end not in nodes:
@@ -1000,10 +1123,7 @@ class Merge:
             if not edge["claim_ids"]:
                 problems.append(f"edge {edge['id']} has no claim")
         for route in bundle["routes"]:
-            if (
-                route["from_place_id"] not in places
-                or route["to_place_id"] not in places
-            ):
+            if route["from_place_id"] not in places or route["to_place_id"] not in places:
                 problems.append(f"route {route['id']} endpoint place unknown")
             if route["from_place_id"] == route["to_place_id"]:
                 problems.append(f"route {route['id']} joins a place to itself")
@@ -1022,17 +1142,304 @@ class Merge:
                 problems.append(f"illustration part node {part['node_id']} unknown")
         for node in nodes.values():
             spot = node.get("hotspot")
-            if spot is not None and not all(
-                0 <= spot[axis] <= 100 for axis in ("x", "y")
-            ):
+            if spot is not None and not all(0 <= spot[axis] <= 100 for axis in ("x", "y")):
                 problems.append(f"hotspot of {node['id']} out of range")
         if problems:
             fail("final bundle failed its own checks:\n  " + "\n  ".join(problems))
 
     # ---- assembly ------------------------------------------------------------------------
 
-    def assemble(self) -> dict[str, Any]:
+    # ---- integrity assertions on the merged bundle --------------------------------------
+
+    def enforce(self, bundle: dict[str, Any]) -> list[tuple[str, str]]:
+        """R14 to R19 and E1 to E3 as hard assertions. Returns (origin file, message) pairs."""
+        out: list[tuple[str, str]] = list(self.violations)
+
+        def add(coll: str, record_id: str, message: str) -> None:
+            out.append((self.origin_of(coll, record_id), message))
+
+        nodes = {n["id"]: n for n in bundle["nodes"]}
+        claims = {c["id"]: c for c in bundle["claims"]}
+        sources = {s["id"]: s for s in bundle["sources"]}
+        places = {p["id"]: p for p in bundle["places"]}
+        edges = bundle["edges"]
+        firm = {nid for nid, n in nodes.items() if n["kind"] in FIRM_KINDS}
+        probable = {cid for cid, c in claims.items() if c["tier"] == "probable"}
+        unknown = {cid for cid, c in claims.items() if c["status"] == "unknown"}
+
+        def touches_firm_place(place_id: str | None) -> bool:
+            return place_id is not None and any(n in firm for n in places[place_id]["node_ids"])
+
+        # R14: industry-only sources force probable.
+        for claim in bundle["claims"]:
+            kinds = {sources[c["source_id"]]["kind"] for c in claim["citations"]}
+            if kinds and kinds <= INDUSTRY_KINDS and claim["tier"] != "probable":
+                add(
+                    "claims",
+                    claim["id"],
+                    f"R14 claim {claim['id']} cites only industry sources "
+                    f"({', '.join(sorted(kinds))}) and must be probable",
+                )
+
+        # R15: a node lists only claims about itself; probable claims stay off firm nodes' routes.
+        for node in bundle["nodes"]:
+            for cid in node["claim_ids"]:
+                if claims[cid]["subject_id"] != node["id"]:
+                    add(
+                        "nodes",
+                        node["id"],
+                        f"R15 node {node['id']} lists claim {cid}, whose subject is "
+                        f"{claims[cid]['subject_id']}",
+                    )
+        for step in bundle["processes"]:
+            if step["node_id"] in firm or touches_firm_place(step["place_id"]):
+                for cid in step["claim_ids"]:
+                    if cid in probable:
+                        add(
+                            "processes",
+                            step["id"],
+                            f"R15 process {step['id']} carries probable claim {cid} and "
+                            f"involves an actor or facility",
+                        )
+        for place in bundle["places"]:
+            if any(n in firm for n in place["node_ids"]):
+                for cid in place["claim_ids"]:
+                    if cid in probable:
+                        add(
+                            "places",
+                            place["id"],
+                            f"R15 place {place['id']} lists an actor or facility and probable "
+                            f"claim {cid}",
+                        )
+        for route in bundle["routes"]:
+            if (
+                touches_firm_place(route["from_place_id"])
+                or touches_firm_place(route["to_place_id"])
+                or any(n in firm for n in route["node_ids"])
+            ):
+                for cid in route["claim_ids"]:
+                    if cid in probable:
+                        add(
+                            "routes",
+                            route["id"],
+                            f"R15 route {route['id']} involves an actor or facility and "
+                            f"probable claim {cid}",
+                        )
+        for chapter in bundle["chapters"]:
+            if any(n in firm for n in chapter["node_ids"]):
+                for cid in chapter["claim_ids"]:
+                    if cid in probable:
+                        add(
+                            "chapters",
+                            chapter["id"],
+                            f"R15 chapter {chapter['id']} names an actor or facility and "
+                            f"probable claim {cid}",
+                        )
+
+        # R16: unknown claims support no line; inferred claims have no probable premise.
+        for line_coll, lines in (("edges", edges), ("routes", bundle["routes"])):
+            for line in lines:
+                for cid in line["claim_ids"]:
+                    if cid in unknown:
+                        add(
+                            line_coll,
+                            line["id"],
+                            f"R16 {line['id']} is supported by unknown claim {cid}",
+                        )
+        for claim in bundle["claims"]:
+            if claim["status"] == "inferred":
+                for premise in claim["premise_claim_ids"]:
+                    if premise in probable:
+                        add(
+                            "claims",
+                            claim["id"],
+                            f"R16 inferred claim {claim['id']} has probable premise {premise}",
+                        )
+
+        # R17: quotes need four non-space characters, text needs a letter or digit, URLs are clean.
+        def has_letter_or_digit(text: str) -> bool:
+            return re.search(r"[^\W_]", text) is not None
+
+        def url_problem(url: str) -> str | None:
+            if re.search(r"\s|[\x00-\x1f\x7f]", url):
+                return "contains whitespace or a control character"
+            parts = urlsplit(url)
+            if parts.username is not None or parts.password is not None or "@" in parts.netloc:
+                return "contains userinfo"
+            return None
+
+        for claim in bundle["claims"]:
+            for field in ("predicate", "value", "statement"):
+                if not has_letter_or_digit(claim[field]):
+                    add(
+                        "claims",
+                        claim["id"],
+                        f"R17 claim {claim['id']} {field} has no letter or digit",
+                    )
+            for cit in claim["citations"]:
+                if len(re.sub(r"\s", "", cit["quote"])) < 4:
+                    add(
+                        "claims",
+                        claim["id"],
+                        f"R17 claim {claim['id']} quote {cit['quote']!r} has fewer than 4 "
+                        f"characters",
+                    )
+        for coll, records, fields in (
+            ("nodes", bundle["nodes"], ("label",)),
+            ("places", bundle["places"], ("label",)),
+            ("processes", bundle["processes"], ("title", "summary")),
+            ("gaps", bundle["gaps"], ("title", "description")),
+            ("chapters", bundle["chapters"], ("title",)),
+            ("sources", bundle["sources"], ("title", "publisher")),
+        ):
+            for record in records:
+                for field in fields:
+                    if not has_letter_or_digit(record[field]):
+                        add(
+                            coll,
+                            record["id"],
+                            f"R17 {coll} {record['id']} {field} has no letter or digit",
+                        )
+        for source in bundle["sources"]:
+            if source["url"] is not None and url_problem(source["url"]):
+                add(
+                    "sources",
+                    source["id"],
+                    f"R17 source {source['id']} url {url_problem(source['url'])}",
+                )
+        for snap in bundle["snapshots"]:
+            if snap["original_url"] is not None and url_problem(snap["original_url"]):
+                add(
+                    "snapshots",
+                    snap["id"],
+                    f"R17 snapshot {snap['id']} original_url {url_problem(snap['original_url'])}",
+                )
+
+        # R19: no self-edge, no cycle in the edge graph, no claim that conflicts with itself.
+        for edge in edges:
+            if edge["source"] == edge["target"]:
+                add("edges", edge["id"], f"R19 edge {edge['id']} links {edge['source']} to itself")
+        for claim in bundle["claims"]:
+            if claim["id"] in claim["conflicts_with"]:
+                add("claims", claim["id"], f"R19 claim {claim['id']} conflicts with itself")
+        graph: dict[str, list[tuple[str, str]]] = defaultdict(list)
+        for edge in edges:
+            graph[edge["source"]].append((edge["target"], edge["id"]))
+        state: dict[str, int] = {}
+        reported: set[str] = set()
+
+        def visit(node_id: str, path: list[str]) -> None:
+            state[node_id] = 1
+            for target, edge_id in graph.get(node_id, []):
+                if state.get(target) == 1:
+                    loop = (
+                        path[path.index(target) :] + [target]
+                        if target in path
+                        else [node_id, target]
+                    )
+                    if edge_id not in reported:
+                        reported.add(edge_id)
+                        add(
+                            "edges",
+                            edge_id,
+                            f"R19 edge {edge_id} closes a cycle: {' -> '.join(loop)}",
+                        )
+                elif state.get(target) is None:
+                    visit(target, path + [target])
+            state[node_id] = 2
+
+        for node_id in list(nodes):
+            if state.get(node_id) is None:
+                visit(node_id, [node_id])
+
+        # E1: a plant links only to its company, with operates_site, and that link is dated.
+        for edge in edges:
+            src_kind, tgt_kind = nodes[edge["source"]]["kind"], nodes[edge["target"]]["kind"]
+            if edge["relationship"] == SITE_RELATIONSHIP or "facility" in (src_kind, tgt_kind):
+                if (
+                    edge["relationship"] != SITE_RELATIONSHIP
+                    or src_kind != "facility"
+                    or tgt_kind != "actor"
+                ):
+                    add(
+                        "edges",
+                        edge["id"],
+                        f"E1 edge {edge['id']} ({src_kind} {edge['relationship']} {tgt_kind}): "
+                        f"a plant "
+                        "links only to its company with operates_site (facility -> actor)",
+                    )
+                for cid in edge["claim_ids"]:
+                    if edge["relationship"] == SITE_RELATIONSHIP and not YEAR_PATTERN.search(
+                        claims[cid]["statement"]
+                    ):
+                        add(
+                            "edges",
+                            edge["id"],
+                            f"E1 operates_site claim {cid} gives no year in its statement",
+                        )
+        for node in bundle["nodes"]:
+            is_new_facility = (
+                node["kind"] == "facility" and self.origin_of("nodes", node["id"]) != "base"
+            )
+            has_site = any(
+                e["source"] == node["id"] and e["relationship"] == SITE_RELATIONSHIP for e in edges
+            )
+            if is_new_facility and not has_site:
+                add(
+                    "nodes",
+                    node["id"],
+                    f"E1 facility {node['id']} has no operates_site edge to its company",
+                )
+
+        # E2: the bundle holds no possible-path records; those are derived in the UI only.
+        for edge in edges:
+            if "possible" in edge["relationship"]:
+                add(
+                    "edges",
+                    edge["id"],
+                    f"E2 edge {edge['id']} is a possible path, which must not be in the bundle",
+                )
+        for route in bundle["routes"]:
+            if route["tier"] not in ("cited", "probable"):
+                add("routes", route["id"], f"E2 route {route['id']} has tier {route['tier']}")
+
+        # E3: a base edge whose id says it is context must carry a context relationship. Context
+        # edges are excluded from chains and arcs by upstream() and by the web app.
+        for edge in self.base["edges"]:
+            if edge["id"].endswith("-context") and not edge["relationship"].endswith(
+                CONTEXT_SUFFIXES
+            ):
+                add(
+                    "edges",
+                    edge["id"],
+                    f"E3 base edge {edge['id']} is context but its relationship "
+                    f"{edge['relationship']} does not end in _context",
+                )
+
+        # Orphans: every new node is upstream of a hero part (or is one).
+        heroes = list(bundle["hero_node_ids"])
+        reach = set(heroes)
+        queue = list(heroes)
+        for current in queue:
+            for edge in edges:
+                if is_context(edge) or edge["target"] != current or edge["source"] in reach:
+                    continue
+                reach.add(edge["source"])
+                queue.append(edge["source"])
+        for node in bundle["nodes"]:
+            if self.origin_of("nodes", node["id"]) != "base" and node["id"] not in reach:
+                add(
+                    "nodes",
+                    node["id"],
+                    f"orphan: node {node['id']} is not connected to any hero's chain",
+                )
+        return out
+
+    def assemble(self) -> tuple[dict[str, Any], list[tuple[str, str]]]:
+        self.apply_base_patches()
         self.load_findings()
+        self.verify_base_patches()
+        self.dedupe_sources()
         self.verify_snapshots()
         self.verify_claims()
         self.cascade_claims()
@@ -1062,29 +1469,23 @@ class Merge:
                 continue
             bundle[key] = value
         bundle["researched_at"] = self.latest_snapshot_time()
-        bundle["product_scope"] = (
-            f"{self.base['product_scope']} {PROBABLE_SCOPE_SENTENCE}"
-        )
+        bundle["product_scope"] = f"{self.base['product_scope']} {PROBABLE_SCOPE_SENTENCE}"
         bundle["illustration"] = illustration
         for coll in COLLECTIONS:
             bundle[coll] = [self.ordered(coll, r) for r in self.items[coll]]
         ordered_bundle = {key: bundle[key] for key in self.ordered_top_keys(bundle)}
         self.verify_final(ordered_bundle)
-        return ordered_bundle
+        return ordered_bundle, self.enforce(ordered_bundle)
 
     def ordered_top_keys(self, bundle: dict[str, Any]) -> list[str]:
         base_order = list(self.base.keys())
-        return [k for k in base_order if k in bundle] + [
-            k for k in bundle if k not in base_order
-        ]
+        return [k for k in base_order if k in bundle] + [k for k in bundle if k not in base_order]
 
     def ordered(self, coll: str, record: dict[str, Any]) -> dict[str, Any]:
         fields, _ = FIELDS[coll]
         out = {f: record[f] for f in fields if f in record}
         if coll == "claims":
-            out["citations"] = [
-                {f: cit[f] for f in CITATION_FIELDS} for cit in record["citations"]
-            ]
+            out["citations"] = [{f: cit[f] for f in CITATION_FIELDS} for cit in record["citations"]]
         return out
 
     def report(self, bundle: dict[str, Any]) -> None:
@@ -1093,10 +1494,6 @@ class Merge:
             print(f"{kind} ({len(events)})")
             for event in events:
                 print(f"  {event}")
-        if self.ledger.stripped:
-            print("STRIPPED non-contract keys")
-            for name, count in sorted(self.ledger.stripped.items()):
-                print(f"  {name}: {count}")
         print("SUMMARY")
         for coll in COLLECTIONS:
             print(f"  {coll}: {len(bundle[coll])}")
@@ -1133,9 +1530,7 @@ def print_summary(bundle: dict[str, Any]) -> None:
         s["id"]
         for s in bundle["snapshots"]
         if not any(
-            cit["snapshot_id"] == s["id"]
-            for c in bundle["claims"]
-            for cit in c["citations"]
+            cit["snapshot_id"] == s["id"] for c in bundle["claims"] for cit in c["citations"]
         )
     ]
     print("SNAPSHOTS not cited by any claim:", len(uncited))
@@ -1145,68 +1540,61 @@ def print_summary(bundle: dict[str, Any]) -> None:
         print_hero(hero, bundle, nodes)
 
 
-SUPPLY_RELATIONSHIPS = frozenset(
-    {"made_by", "made_from", "made_at", "supplied_by", "named_material_brand"}
-)
+def is_context(edge: dict[str, Any]) -> bool:
+    return edge["relationship"].endswith(CONTEXT_SUFFIXES)
 
 
 def upstream(node_id: str, edges: list[dict[str, Any]]) -> list[str]:
-    """Nodes reached by walking supply edges upstream from node_id, nearest first.
+    """Nodes upstream of node_id, nearest first, each once, as the web app walks them.
 
-    Brand-level and context edges are not walked: a brand named in a listing is not a supplier.
+    An edge reads as "source supplies target". Context edges (E3) are never walked.
     """
     order: list[str] = []
-    frontier = [node_id]
-    seen = {node_id}
-    while frontier:
-        current = frontier.pop(0)
+    visited = {node_id}
+    queue = [node_id]
+    for current in queue:
         for edge in edges:
-            if edge["relationship"] not in SUPPLY_RELATIONSHIPS:
+            if is_context(edge) or edge["target"] != current or edge["source"] in visited:
                 continue
-            if edge["target"] == current and edge["source"] not in seen:
-                seen.add(edge["source"])
-                order.append(edge["source"])
-                frontier.append(edge["source"])
+            visited.add(edge["source"])
+            queue.append(edge["source"])
+            order.append(edge["source"])
     return order
 
 
-def print_hero(
-    hero: str, bundle: dict[str, Any], nodes: dict[str, dict[str, Any]]
-) -> None:
-    placed = {n for p in bundle["places"] for n in p["node_ids"]}
-    place_of: dict[str, list[str]] = {}
-    for p in bundle["places"]:
-        for n in p["node_ids"]:
-            place_of.setdefault(n, []).append(p["id"])
-    chain = upstream(hero, bundle["edges"])
+def print_hero(hero: str, bundle: dict[str, Any], nodes: dict[str, dict[str, Any]]) -> None:
+    edges = bundle["edges"]
+    placed_by: dict[str, list[str]] = {}
+    for place in bundle["places"]:
+        for node_id in place["node_ids"]:
+            placed_by.setdefault(node_id, []).append(place["id"])
+    chain = upstream(hero, edges)
     print(f"  {hero} ({nodes[hero]['label']})")
-    for tier_label, wanted in (("tier 2", 2), ("tier 3", 3)):
+    for label, wanted in (("tier 2", 2), ("tier 3", 3)):
         rows = [n for n in chain if nodes[n]["chain_tier"] == wanted]
-        located = [n for n in rows if n in placed]
-        print(f"    {tier_label}: {len(rows)} linked, {len(located)} with a map place")
+        located = [n for n in rows if n in placed_by]
+        print(f"    {label}: {len(rows)} linked, {len(located)} with a map place")
         for n in rows:
-            where = ", ".join(place_of.get(n, [])) or "NO MAP PLACE"
+            where = ", ".join(placed_by.get(n, [])) or "NO MAP PLACE"
             print(f"      {n} [{nodes[n]['kind']}] -> {where}")
-    actors = [n for n in chain if nodes[n]["kind"] == "actor"]
-    print(
-        "    actors upstream (chain_tier null):",
-        ", ".join(
-            f"{n}{' -> ' + ', '.join(place_of[n]) if n in place_of else ' (no place)'}"
-            for n in actors
-        )
-        or "none",
-    )
-    brand_only = sorted(
-        {
+    for actor in (n for n in chain if nodes[n]["kind"] == "actor"):
+        sites = [
             e["source"]
-            for e in bundle["edges"]
-            if e["target"] == hero and e["relationship"] not in SUPPLY_RELATIONSHIPS
+            for e in edges
+            if e["target"] == actor and e["relationship"] == SITE_RELATIONSHIP
+        ]
+        print(
+            f"    actor upstream: {actor}; sites it operates (which made this part not "
+            f"established): {', '.join(sites) or 'none'}"
+        )
+    context = sorted(
+        {
+            e["source"] + " -> " + e["target"] + " (" + e["relationship"] + ")"
+            for e in edges
+            if is_context(e) and e["target"] in set(chain) | {hero}
         }
     )
-    print(
-        "    brand or context links into this hero (not walked):",
-        ", ".join(brand_only) or "none",
-    )
+    print("    context links excluded (E3):", "; ".join(context) or "none")
     routes = [r["id"] for r in bundle["routes"] if hero in r["node_ids"]]
     print("    routes for this hero:", ", ".join(routes) or "none")
 
@@ -1215,9 +1603,7 @@ def write_index(bundles: list[Path]) -> str:
     entries = []
     for path in bundles:
         doc = load_json(path)
-        entries.append(
-            {"id": doc["id"], "title": doc["title"], "subtitle": doc["subtitle"]}
-        )
+        entries.append({"id": doc["id"], "title": doc["title"], "subtitle": doc["subtitle"]})
     entries.sort(key=lambda e: e["id"])
     return json.dumps(entries, ensure_ascii=False, indent=2) + "\n"
 
@@ -1231,18 +1617,19 @@ def write_if_changed(path: Path, text: str) -> bool:
 
 def main() -> None:
     merge = Merge()
-    bundle = merge.assemble()
+    bundle, violations = merge.assemble()
     text = json.dumps(bundle, ensure_ascii=False, indent=2) + "\n"
     merge.report(bundle)
+    if violations:
+        print(f"INTEGRITY FAILURES ({len(violations)}); bundle not written")
+        for origin, message in violations:
+            print(f"  [{origin}] {message}")
+        sys.exit(f"merge_findings: {len(violations)} integrity failure(s); see above")
     changed = write_if_changed(BUNDLE_PATH, text)
     bundle_paths = sorted(PRODUCT_DIR.glob("*/bundle.json"))
     index_changed = write_if_changed(INDEX_PATH, write_index(bundle_paths))
-    print(
-        f"WROTE {BUNDLE_PATH.relative_to(REPO)}: {'changed' if changed else 'unchanged'}"
-    )
-    print(
-        f"WROTE {INDEX_PATH.relative_to(REPO)}: {'changed' if index_changed else 'unchanged'}"
-    )
+    print(f"WROTE {BUNDLE_PATH.relative_to(REPO)}: {'changed' if changed else 'unchanged'}")
+    print(f"WROTE {INDEX_PATH.relative_to(REPO)}: {'changed' if index_changed else 'unchanged'}")
 
 
 if __name__ == "__main__":

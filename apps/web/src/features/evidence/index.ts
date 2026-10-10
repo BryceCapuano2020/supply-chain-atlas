@@ -5,3 +5,6 @@ export { Ledger } from './Ledger';
 export { ProcessStrip } from './ProcessStrip';
 export { TierBadge } from './TierBadge';
 export { TierLegend } from './TierLegend';
+export { countTiers, headlineClaim, indexEvidence, resolveClaims, stepTier } from './model';
+export { formatUtc, TIER_LABEL, TIER_NOTE } from './labels';
+export { type EvidenceIndex, type TierCount } from './model';

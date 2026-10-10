@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { BundleLoadError, loadBundle, loadIndex } from './contract/load';
 import type { Bundle } from './contract/types';
-import { tierCounts } from './data/selectors';
+import { ProductPage } from './app/ProductPage';
+import { isRecordMode } from './app/hash';
+import styles from './app/Status.module.css';
 
 type ViewState =
   | { status: 'loading' }
@@ -15,6 +17,7 @@ function describeError(error: unknown): { title: string; detail: string } {
       network: 'The product data could not be reached.',
       not_found: 'The product data was not found.',
       invalid: 'The product data did not pass validation.',
+      server: 'The product data is temporarily unavailable.',
     };
     return { title: titles[error.kind], detail: error.message };
   }
@@ -62,29 +65,37 @@ export default function App() {
     };
   }, []);
 
+  if (view.status === 'ready') {
+    return (
+      <ProductPage
+        bundle={view.bundle}
+        baseUrl={import.meta.env.BASE_URL}
+        record={isRecordMode(window.location.search)}
+      />
+    );
+  }
+
   return (
     <>
-      <header className="topbar">
-        <span className="wordmark">Supply Chain Atlas</span>
+      <header className={styles.topbar}>
+        <span className={styles.wordmark}>Supply Chain Atlas</span>
       </header>
-      <main className="page">
+      <main className={styles.page}>
         {view.status === 'loading' && (
-          <section className="status" role="status" aria-live="polite">
-            <p className="label">Loading</p>
-            <p className="status__title">Opening the atlas</p>
+          <section className={styles.status} role="status" aria-live="polite">
+            <p className={styles.label}>Loading</p>
+            <p className={styles.title}>Opening the atlas</p>
           </section>
         )}
 
         {view.status === 'empty' && (
-          <section className="status">
-            <p className="label">No products</p>
-            <p className="status__title">No products have been published yet.</p>
+          <section className={styles.status}>
+            <p className={styles.label}>No products</p>
+            <p className={styles.title}>No products have been published yet.</p>
           </section>
         )}
 
         {view.status === 'error' && <ErrorState error={view.error} />}
-
-        {view.status === 'ready' && <ProductSummary bundle={view.bundle} />}
       </main>
     </>
   );
@@ -93,37 +104,10 @@ export default function App() {
 function ErrorState({ error }: { error: unknown }) {
   const { title, detail } = describeError(error);
   return (
-    <section className="status status--error" role="alert">
-      <p className="label">Could not load</p>
-      <p className="status__title">{title}</p>
-      <p className="status__detail">{detail}</p>
+    <section className={`${styles.status} ${styles.statusError}`} role="alert">
+      <p className={styles.label}>Could not load</p>
+      <p className={styles.title}>{title}</p>
+      <p className={styles.detail}>{detail}</p>
     </section>
-  );
-}
-
-function ProductSummary({ bundle }: { bundle: Bundle }) {
-  const counts = tierCounts(bundle);
-  return (
-    <article className="product">
-      <div>
-        <p className="label">Product study</p>
-        <h1 className="product__title">{bundle.title}</h1>
-      </div>
-      <p className="product__subtitle">{bundle.subtitle}</p>
-      <dl className="facts">
-        <div>
-          <dt>Scope</dt>
-          <dd>{bundle.product_scope}</dd>
-        </div>
-        <div>
-          <dt>Cited claims</dt>
-          <dd>{counts.cited}</dd>
-        </div>
-        <div>
-          <dt>Probable claims</dt>
-          <dd>{counts.probable}</dd>
-        </div>
-      </dl>
-    </article>
   );
 }

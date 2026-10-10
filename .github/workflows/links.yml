@@ -1,0 +1,59 @@
+# Weekly, report-only check that the source URLs in the product bundles still answer.
+# It opens no issue and is not a required check. The report is uploaded as the `link-report` artifact.
+name: Links
+
+on:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    name: links
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Collect source URLs from the bundles
+        run: |
+          python3 - <<'PY'
+          import glob
+          import json
+
+          urls = set()
+          for path in glob.glob("data/products/*/bundle.json"):
+              with open(path, encoding="utf-8") as handle:
+                  bundle = json.load(handle)
+              for source in bundle.get("sources", []):
+                  urls.add(source.get("url"))
+              for snapshot in bundle.get("snapshots", []):
+                  urls.add(snapshot.get("original_url"))
+          links = sorted(url for url in urls if isinstance(url, str) and url.startswith(("http://", "https://")))
+          with open("links.txt", "w", encoding="utf-8") as handle:
+              handle.write("\n".join(links) + "\n")
+          print(f"collected {len(links)} source URLs")
+          PY
+      - run: mkdir -p lychee-report
+      - name: Check the links (report only)
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: --no-progress --verbose --timeout 30 --max-retries 2 links.txt
+          fail: false
+          failIfEmpty: true
+          format: json
+          output: lychee-report/lychee.json
+          checkbox: false
+          jobSummary: false
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: link-report
+          path: lychee-report/
+          if-no-files-found: error
+          retention-days: 30

@@ -165,7 +165,7 @@ Every claim has exactly one tier. The tier is fixed by status and scope (R2).
 | Drawn in the app | solid | dashed, labelled as probable |
 | May claim | A named source says this about this product, company or unit, within the scope given. | A material, process or component type is typical for this kind of product, according to industry or trade data. |
 | May not claim | A general industry pattern. Origin of the owner's unit from company-context or other-owner evidence. Anything the quote does not say. | Any named company, plant, port or other actor as subject (R3, R10). A city or site, when only probable claims reach that place (R13). That this bike, or any specific unit, has the property. |
-| Citations | At least one exact quote, from the source that says it. | At least one exact quote, from industry-level sources. Authoring guidance: `industry_reporting`, `industry_data`, `trade_statistics` or `government_data`. This kind rule is guidance, not one of R1 to R13. |
+| Citations | At least one exact quote, from the source that says it. | At least one exact quote, from industry-level sources. Authoring guidance: `industry_reporting`, `industry_data`, `trade_statistics` or `government_data`. The reverse is enforced: a claim whose citations all come from those kinds must be `probable` (R14). |
 
 Statuses for `cited` claims: `documented` (independent source), `manufacturer_claim` (manufacturer or manufacturer catalogue), `inferred` (from listed premises), `anecdotal` (owner anecdote about another unit), `owner_reported` (the owner's own statement about their unit), `unknown` (an explicit gap). An unknown must say it is unknown, unverified or not established.
 
@@ -175,22 +175,24 @@ The gate reports every finding as `{code, path, message, severity: "error"}` and
 
 ### Carried over from version 1
 
-- Identifiers match `[A-Za-z0-9][A-Za-z0-9_-]{0,127}` and are unique within their array. Bundle `id` is the folder name (checked by `scripts/check_products.py`).
-- Timestamps are ISO-8601 with a timezone.
-- Source `kind` is from the list above. `title` and `publisher` are non-empty. `url` is an exact http(s) URL with no credentials, or null for an `owner_statement` or `owner_anecdote` source (D1). A null URL on any other kind is a finding.
+- Identifiers match `[A-Za-z0-9][A-Za-z0-9_-]{0,127}` and are unique within their array, also ignoring letter case. Bundle `id` is the folder name (checked by `scripts/check_products.py`).
+- Timestamps are ISO-8601 with a timezone, and none is later than the validation time plus one day.
+- Source `kind` is from the list above. `title` and `publisher` hold a letter or digit. `url` is an exact http(s) URL with a host, no whitespace or control characters, and no credentials (R17c), or null for an `owner_statement` or `owner_anecdote` source (D1). A null URL on any other kind is a finding.
 - A snapshot references an existing source, and its `original_url` equals that source's `url` exactly. The two are null together, and only for an `owner_statement` or `owner_anecdote` source (D1). Each snapshot states its `capture_method`.
-- Snapshot `content` is a short excerpt: non-empty and at most 20,000 characters. It is not a full-page archive. `sha256` is the SHA-256 of its exact UTF-8 content.
-- A citation names an existing source and a snapshot of that same source, a non-empty `locator`, and a `quote` that is an exact substring of the snapshot content.
+- Snapshot `content` is a short excerpt: non-empty, holding a letter or digit, and at most 20,000 characters. It is not a full-page archive. `sha256` is the SHA-256 of its exact UTF-8 content.
+- A citation names an existing source and a snapshot of that same source, a non-empty `locator`, and a `quote` that is an exact substring of the snapshot content. Both are compared after Unicode NFC normalisation (R17), and a quote has at least four non-whitespace characters (R17a).
 - Every status except `unknown` has at least one citation.
 - `manufacturer_claim` cites a `manufacturer` or `manufacturer_catalog` source. `anecdotal` cites `owner_anecdote`. `owner_reported` cites `owner_statement`.
 - `documented` is not supported only by manufacturer, manufacturer catalogue, owner-anecdote or owner-statement sources.
 - An `owner_unit` claim that asserts origin (its predicate, value or statement mentions origin, manufacturing, factory, assembly, plant, "made in" or "country of") and is not `unknown` cites an `owner_statement`. Company-context evidence cannot establish origin for the owner's unit.
-- `inferred` claims list at least one premise. Premises exist, and the premise graph has no cycle.
+- `inferred` claims list at least one premise. Premises exist, and the premise graph has no cycle. Each cyclic component of the premise graph is one finding (see `premise_cycle`).
 - `conflicts_with` links exist and are reciprocal.
 - A claim's `subject_id` is an existing node, and that node lists the claim in `claim_ids`.
 - Every node has a `claim_ids` array, possibly empty, whose entries exist. Hotspot `x` and `y` are numbers from 0 to 100.
 - Every edge has existing endpoints, a non-empty `claim_ids` whose entries exist, and claims whose subject is one of its endpoints.
 - Place coordinates are valid: latitude from -90 to 90, longitude from -180 to 180.
+- Every number is finite. NaN and infinity are rejected wherever they sit (`non_finite_number`).
+- Every entity holds only the keys the contract names (R18). Only `nodes[].hotspot` and `places[].coordinate_note` are optional.
 - Places, chapters and gaps reference existing nodes and claims.
 
 ### Added in version 2.0
@@ -213,6 +215,23 @@ The gate reports every finding as `{code, path, message, severity: "error"}` and
 
 A passing gate shows that the bundle is internally consistent and that its quotes appear in the retained excerpts. It does not show that a publisher is accurate, that a quote supports its statement, or that a snapshot is authentic. A snapshot hash identifies the excerpt; it is not a signature from the publisher. Reviewers still open the sources and judge whether each statement is supported.
 
+### Added in the integrity hardening wave
+
+- **R14** `cited_claim_industry_only`: a claim whose citations resolve only to sources of kind `industry_reporting`, `industry_data`, `trade_statistics` or `government_data` has tier `probable`. A product or company fact cannot rest on a statistic.
+- **R15a** `node_claim_subject`: every id in `nodes[].claim_ids` names a claim whose `subject_id` is that node.
+- **R15b** `probable_claim_on_firm_via`: a probable claim may not be referenced by a process whose `node_id` is an actor or facility, by a route whose `node_ids` include one, or by a place whose `node_ids` include one. Chapters and gaps are narrative groupings and may mix.
+- **R16a** `unknown_claim_on_line`: a claim with status `unknown` may not appear in an edge's or a route's `claim_ids`. An unknown is a gap, so it cannot draw a line.
+- **R16b** `inferred_from_probable`: an `inferred` claim may not have a probable claim anywhere in its premise chain, followed transitively.
+- **R17a** `quote_too_short`: a citation quote has at least four non-whitespace characters. Real short quotes such as `T-700` and `SX12` pass.
+- **R17b** `text_not_meaningful`: required text (statements, values, labels, titles, locators, quotes, snapshot content, summaries, descriptions) holds at least one Unicode letter or digit. Zero-width and punctuation-only text fails.
+- **R17c** `source_url`: a URL has no whitespace, no control or invisible characters, no userinfo, and a host.
+- **R18** `unknown_field`: every entity holds exactly the keys the contract names. Any other key is a finding, so a misspelt key cannot silently drop data.
+- **R19a** `edge_self`: an edge's `source` and `target` differ.
+- **R19b** `edge_cycle`: the directed edge graph has no cycle, ignoring edges whose `relationship` ends in `_context` or `_context_only`. Each strongly connected component is reported once, with one example cycle.
+- **R19c** `claim_self_conflict`: a claim does not list itself in `conflicts_with`.
+
+Supporting checks: `non_finite_number` (every number is finite, checked with `math.isfinite`), `duplicate_id_case` (ids that differ only by case are duplicates), and `timestamp_in_future` (no `researched_at` or `retrieved_at` is later than the validation time plus one day). The validation time is the current time by default and can be fixed for tests.
+
 ## Running the gate
 
 ```sh
@@ -221,7 +240,26 @@ make validate-data
 
 This checks every `data/products/*/bundle.json` with the validator, then runs `scripts/check_products.py`, which checks folder names, the index and the illustration files. CI runs the same checks in the `data` job. The pre-commit hook also runs the validator on any staged bundle.
 
+To check one bundle by hand, from the repository root:
+
+```sh
+uv run --project packages/validator python -m scv_validator data/products/xlab-rs7/bundle.json
+uv run --project packages/validator python -m scv_validator --json data/products/xlab-rs7/bundle.json
+```
+
+Exit status: `0` when every bundle passes, `1` when any bundle has findings, `2` when a file cannot be read or is not valid UTF-8 JSON. The default output gives one line per bundle with its counts and canonical SHA-256, and each finding on the lines after its bundle. With `--json`, stdout is a JSON list of `{path, ok, findings, checked_claims, checked_snapshots, bundle_sha256}`, one object per readable file. A file that cannot be read is reported on stderr only.
+
 The validator's own code is checked by `make lint` (ruff), `make typecheck` (mypy) and `make test` (pytest, with a coverage floor of 95%). Each runs from `packages/validator`, as CI's `validator` job does. The gate is not part of `vite build`.
+
+The two repository scripts the validator owns, `scripts/capture_source.py` and `scripts/audit_captures.py`, follow the same ruff and mypy rules. Ruff does not find the validator's configuration from outside its folder, so pass `--config`. From the repository root:
+
+```sh
+uv run --directory packages/validator ruff check --config pyproject.toml ../../scripts/capture_source.py ../../scripts/audit_captures.py
+uv run --directory packages/validator ruff format --config pyproject.toml --check ../../scripts/capture_source.py ../../scripts/audit_captures.py
+uv run --directory packages/validator mypy
+```
+
+Mypy covers both scripts through its own configuration. Their tests are in `packages/validator/tests/test_scripts.py`.
 
 ## Decisions in version 2.0
 
@@ -240,37 +278,42 @@ Every finding has `severity` `error`. The table lists each `code` the gate can r
 | --- | --- |
 | `bundle_type` | The bundle is not a JSON object. |
 | `non_json_value` | The bundle holds a value that cannot be written as canonical JSON, such as NaN or a lone surrogate. |
+| `non_finite_number` | A number is NaN or infinite, wherever it sits in the bundle. |
 | `invalid_id` | An id contains characters outside letters, digits, `_` and `-`, is too long, or looks like a path. |
 | `entity_type` | An entry in a collection is not an object. |
 | `duplicate_id` | Two entries in one collection share an id. |
+| `duplicate_id_case` | Two entries in one collection have ids that differ only by letter case. |
 | `required_array` | A top-level collection is missing or not an array. |
-| `required_string` | A required top-level text field is missing or blank. |
+| `required_string` | A required top-level text field is missing, empty or has no letter or digit. |
 | `invalid_timestamp` | A timestamp is not ISO-8601 with a timezone. |
+| `timestamp_in_future` | A `researched_at` or `retrieved_at` is later than the validation time plus one day. |
 | `missing_reference` | A reference names an id that does not exist, or is not a string. |
 | `reference_array` | A field that must hold a list of references does not. |
-| `source_title` | A source title is missing or blank. |
-| `source_publisher` | A source publisher is missing or blank. |
+| `source_title` | A source title is missing, empty or has no letter or digit. |
+| `source_publisher` | A source publisher is missing, empty or has no letter or digit. |
 | `source_kind` | A source kind is not in the contract list. |
-| `source_url` | A source URL is not an exact http(s) URL, or is null or missing on a kind other than `owner_statement` or `owner_anecdote` (D1). |
+| `source_url` | A source URL is not an exact http(s) URL with a host and no whitespace, control characters or credentials (R17c). It is null or missing on a kind other than `owner_statement` or `owner_anecdote` (D1). |
 | `snapshot_source` | A snapshot's `source_id` does not name an existing source. |
 | `snapshot_url_mismatch` | A snapshot's `original_url` is missing or differs from its source's `url` (D1). |
 | `snapshot_url_null` | A snapshot's `original_url` is null but its source is not `owner_statement` or `owner_anecdote` (D1). |
-| `capture_method` | A snapshot's `capture_method` is missing or blank. |
-| `snapshot_content` | A snapshot's content is empty, not a string, or not valid UTF-8. |
+| `capture_method` | A snapshot's `capture_method` is missing, empty or has no letter or digit. |
+| `snapshot_content` | A snapshot's content is empty or not a string, or is not valid UTF-8. |
 | `snapshot_too_large` | A snapshot's content is longer than 20,000 characters. |
 | `snapshot_hash_mismatch` | A snapshot's `sha256` is not the SHA-256 of its exact content. |
 | `citation_type` | A citation is not an object. |
 | `citation_source` | A citation's `source_id` does not name an existing source. |
 | `citation_snapshot` | A citation's `snapshot_id` does not name an existing snapshot. |
 | `citation_linkage` | A citation's snapshot belongs to a different source. |
-| `citation_locator` | A citation's locator is missing or blank. |
+| `citation_locator` | A citation's locator is missing, empty or has no letter or digit. |
+| `text_not_meaningful` | A required text field holds no Unicode letter or digit, such as zero-width or punctuation-only text (R17b). |
 | `citation_quote` | A citation's quote is missing or empty. |
-| `quote_mismatch` | A citation's quote is not an exact substring of its snapshot. |
+| `quote_too_short` | A citation quote has fewer than four non-whitespace characters (R17a). |
+| `quote_mismatch` | A citation's quote is not an exact substring of its snapshot, both after NFC normalisation. |
 | `manufacturer_status_source` | A `manufacturer_claim` cites no `manufacturer` or `manufacturer_catalog` source. |
 | `anecdote_status_source` | An `anecdotal` claim cites no `owner_anecdote` source. |
 | `owner_status_source` | An `owner_reported` claim cites no `owner_statement` source. |
 | `evidence_laundering` | A `documented` claim is supported only by manufacturer or owner sources. |
-| `claim_field` | A claim's predicate, value or statement is missing or blank. |
+| `claim_field` | A claim's predicate, value or statement is missing or empty. |
 | `claim_status` | A claim's status is not in the contract list. |
 | `claim_scope` | A claim's scope is not in the contract list. |
 | `citations_array` | A claim's `citations` is not an array. |
@@ -279,22 +322,31 @@ Every finding has `severity` `error`. The table lists each `code` the gate can r
 | `owner_origin_scope` | An `owner_unit` claim asserts origin without an `owner_statement` citation. |
 | `premises_array` | A claim's `premise_claim_ids` is not an array. |
 | `inference_without_premises` | An `inferred` claim names no premise. |
-| `premise_cycle` | The premise graph contains a cycle. |
+| `inferred_from_probable` | An inferred claim has a probable claim anywhere in its premise chain (R16b). |
+| `premise_cycle` | A strongly connected component of the premise graph contains a cycle. One finding per component, with one example cycle, pointing at its earliest claim. |
+| `edge_cycle` | The supply edge graph, ignoring context edges, has a cycle. One finding per component (R19b). |
 | `conflicts_array` | A claim's `conflicts_with` is not an array. |
 | `conflict_not_reciprocal` | A conflict link is not matched by the claim it names. |
+| `claim_self_conflict` | A claim lists itself in `conflicts_with` (R19c). |
 | `claim_subject` | A claim's `subject_id` does not name an existing node. |
 | `claim_not_attached` | The subject node does not list the claim in its `claim_ids`. |
+| `node_claim_subject` | A node lists a claim whose `subject_id` is a different node (R15a). |
 | `node_claims` | A node's `claim_ids` is missing or not an array. |
 | `missing_claim` | A node's `claim_ids` names a claim that does not exist. |
 | `hotspot` | A hotspot's `x` or `y` is not a number from 0 to 100. |
-| `edge_node` | An edge endpoint does not name an existing node. |
+| `edge_node` | An edge endpoint does not name an existing node, or an edge's `source` and `target` are the same node (R19a). |
+| `edge_self` | An edge's source and target are the same node (R19a). |
 | `edge_claims` | An edge has no supporting claim. |
+| `unknown_claim_on_line` | An unknown claim supports an edge or a route (R16a). |
 | `edge_claim_subject` | An edge's claim has a subject that is not one of the edge's endpoints. |
-| `place_coordinate` | A place's `lat` or `lon` is not a valid coordinate. |
+| `place_coordinate` | A place's `lat` or `lon` is not a finite, valid coordinate. |
 | `schema_version_mismatch` | `schema_version` is not `"2.0"` (R1). |
+| `unknown_field` | An entity holds a key the contract does not name (R18). |
 | `claim_tier` | A claim's `tier` is not `cited` or `probable` (R2). |
 | `tier_status_mismatch` | `tier`, `status` and `scope` do not agree on `probable` (R2). |
+| `cited_claim_industry_only` | Every citation of a claim is an industry or statistics source, so the claim must be tier `probable` (R14). |
 | `probable_claim_on_firm` | A probable claim's subject is an actor or facility (R3). |
+| `probable_claim_on_firm_via` | A probable claim is referenced by a process, route or place that involves an actor or facility (R15b). |
 | `node_kind` | A node's `kind` is not one of the five contract kinds (R4). |
 | `bad_chain_tier` | A node's `chain_tier` does not match its kind (R4). |
 | `bad_country` | A place's `country` is not two uppercase letters (R5). |
@@ -314,14 +366,14 @@ Every finding has `severity` `error`. The table lists each `code` the gate can r
 | `hero_node_unknown` | A hero id does not name an existing node (R8). |
 | `hero_node_kind` | A hero node is not a `component` (R8). |
 | `illustration` | `illustration` is missing or not an object (R9). |
-| `illustration_asset` | `illustration.asset` is not a bare file name (R9). |
-| `illustration_view_box` | `view_box` is not two positive numbers (R9). |
+| `illustration_asset` | `illustration.asset` is not a bare file name of letters, digits, `.`, `_` and `-` (R9). |
+| `illustration_view_box` | `view_box` is not two positive, finite numbers (R9). |
 | `illustration_parts` | `illustration.parts` is not an array (R9). |
 | `illustration_part` | An illustration part is not an object (R9). |
 | `illustration_group_id` | A part's `group_id` is not a valid SVG id (R9). |
 | `illustration_group_duplicate` | A `group_id` is used by more than one part (R9, D4). |
 | `illustration_part_node` | A part's `node_id` does not name a product or component (R9). |
-| `illustration_explode` | A part's `explode` lacks numeric `dx` and `dy` (R9). |
+| `illustration_explode` | A part's `explode` lacks finite numeric `dx` and `dy` (R9). |
 | `probable_edge_to_firm` | An edge with any probable claim joins an actor or facility (R10, D3). |
 | `place_orphan` | A place lists no existing node in `node_ids` (R11). |
 | `hero_without_part` | A hero node has no illustration part, although parts are listed (R12). |

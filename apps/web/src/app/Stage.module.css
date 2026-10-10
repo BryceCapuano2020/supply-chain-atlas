@@ -1,0 +1,190 @@
+.plate {
+  position: relative;
+  display: grid;
+  background: var(--color-panel);
+  border: var(--rule);
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+}
+
+.bikeFig,
+.globeFig {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.bikeFig {
+  border-right: var(--rule);
+}
+
+.figHead {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--rule);
+}
+
+.figNumber {
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.figTitle {
+  font-family: var(--font-serif);
+  font-size: 1.125rem;
+  line-height: 1.2;
+}
+
+.figFocus {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-accent);
+  text-align: right;
+}
+
+/* The bike keeps its own labels and hotspots; the page sets the figure's frame and gutters. */
+.bikeBody {
+  display: grid;
+  align-items: center;
+  min-width: 0;
+}
+
+.bikeBody > figure {
+  border: 0;
+  background: transparent;
+  padding: var(--space-4) 8.5rem var(--space-4);
+}
+
+.globeBox {
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  min-width: 0;
+}
+
+.globeBox > figure {
+  width: 100%;
+}
+
+.globeBox > figure > div:first-child {
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.legend {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0 0 0 var(--space-6);
+  border-left: var(--rule);
+  list-style: none;
+}
+
+.legendItem {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--color-ink);
+}
+
+.swatch {
+  display: block;
+  align-self: center;
+  border-top: 2px solid var(--color-accent);
+}
+
+.swatch[data-kind='probable'] {
+  border-top-style: dashed;
+  border-top-color: var(--color-ink);
+}
+
+.swatch[data-kind='possible'] {
+  border-top: 1px dotted var(--color-ink);
+}
+
+.fallback {
+  padding: var(--space-6);
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.band {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 19rem) minmax(15rem, 15rem);
+  gap: var(--space-6);
+  align-items: stretch;
+  padding: var(--space-4);
+  border-top: var(--rule);
+  /* Fixed, so the figures never move when a longer caption replaces a shorter one. */
+  height: 14rem;
+}
+
+.band > section {
+  max-width: none;
+  min-width: 0;
+}
+
+.band > div {
+  align-self: end;
+}
+
+@media (max-width: 1099px) {
+  .figures {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bikeFig {
+    border-right: 0;
+    border-bottom: var(--rule);
+  }
+
+  .band {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+
+  .band > div {
+    align-self: start;
+  }
+
+  .legend {
+    padding: 0;
+    border-left: 0;
+  }
+}
+
+@media (max-width: 599px) {
+  /* Labels need a gutter a phone does not have. The focused part is named in the figure header. */
+  .bikeBody > figure {
+    padding: var(--space-3) var(--space-2);
+  }
+
+  .bikeBody [class*='labelBox'],
+  .bikeBody [class*='leaders'] {
+    display: none;
+  }
+
+  .globeBox {
+    padding: var(--space-3);
+  }
+
+  .band {
+    padding: var(--space-4);
+  }
+}

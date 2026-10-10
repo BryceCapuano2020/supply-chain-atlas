@@ -1,6 +1,6 @@
 #!/bin/sh
-# Whole-repo checks before a push. CI runs build and e2e as well.
+# Before a push: typecheck and the data gate. `make ci` is the full local gate, and CI runs it on every change.
 set -eu
 
 cd "$(git rev-parse --show-toplevel)"
-make lint typecheck test validate-data
+make typecheck validate-data

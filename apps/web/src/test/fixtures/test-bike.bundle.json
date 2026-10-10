@@ -1,0 +1,407 @@
+{
+  "schema_version": "2.0",
+  "id": "test-bike",
+  "title": "Test Bike",
+  "subtitle": "A fictional bicycle used only as a test fixture",
+  "researched_at": "2026-01-20T09:00:00Z",
+  "product_scope": "Test Bike, model year 2026 (fictional)",
+  "hero_node_ids": ["frame", "wheelset"],
+  "illustration": {
+    "asset": "illustration.svg",
+    "view_box": [800, 600],
+    "parts": [
+      {
+        "node_id": "frame",
+        "group_id": "frame",
+        "explode": {
+          "dx": -40,
+          "dy": -20
+        }
+      },
+      {
+        "node_id": "wheelset",
+        "group_id": "wheelset",
+        "explode": {
+          "dx": 60,
+          "dy": 30
+        }
+      },
+      {
+        "node_id": "wheelset",
+        "group_id": "wheelset_rear",
+        "explode": {
+          "dx": -60,
+          "dy": 30
+        }
+      }
+    ]
+  },
+  "sources": [
+    {
+      "id": "src-brand",
+      "title": "Test Bike product page",
+      "publisher": "Test Cycle Co.",
+      "url": "https://example.test/test-bike",
+      "kind": "manufacturer",
+      "retrieved_at": "2026-01-15T09:00:00Z"
+    },
+    {
+      "id": "src-industry",
+      "title": "Test Industry Data Sheet",
+      "publisher": "Test Industry Board",
+      "url": "https://example.test/industry-data",
+      "kind": "industry_data",
+      "retrieved_at": "2026-01-16T09:00:00Z"
+    }
+  ],
+  "snapshots": [
+    {
+      "id": "snap-brand",
+      "source_id": "src-brand",
+      "original_url": "https://example.test/test-bike",
+      "capture_method": "fixture",
+      "retrieved_at": "2026-01-15T09:00:00Z",
+      "content": "Test Bike product page (fixture, fictional). 6061 aluminium alloy frame. Frames ship to our San Francisco assembly hall. Assembled by Test Cycle Co. Test Cycle Co. designs bicycles for testing. Frame tubes are welded at the Test Frame Plant.",
+      "sha256": "3b4c909498961957475a9408fede0dce94726e74ff5f2c87b980d3f2704191f6"
+    },
+    {
+      "id": "snap-industry",
+      "source_id": "src-industry",
+      "original_url": "https://example.test/industry-data",
+      "capture_method": "fixture",
+      "retrieved_at": "2026-01-16T09:00:00Z",
+      "content": "Test Industry Data Sheet (fixture, fictional). Road frames are commonly made from 6061 aluminium. Rims are commonly alloy or carbon.",
+      "sha256": "a50caaf0098ece7fecaf03553fcb4f0f821c5e0cbb6855b1392b30ecdc5d0938"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "bike",
+      "label": "Test Bike",
+      "kind": "product",
+      "category": "finished_product",
+      "chain_tier": 0,
+      "claim_ids": ["c-bike-assembled"]
+    },
+    {
+      "id": "frame",
+      "label": "Frame",
+      "kind": "component",
+      "category": "frame",
+      "chain_tier": 1,
+      "claim_ids": ["c-frame-spec", "c-frame-ship"],
+      "hotspot": {
+        "x": 40,
+        "y": 55
+      }
+    },
+    {
+      "id": "wheelset",
+      "label": "Wheelset",
+      "kind": "component",
+      "category": "wheels",
+      "chain_tier": 1,
+      "claim_ids": ["c-wheel-industry"],
+      "hotspot": {
+        "x": 70,
+        "y": 72
+      }
+    },
+    {
+      "id": "frame_plant",
+      "label": "Test Frame Plant",
+      "kind": "facility",
+      "category": "frame_factory",
+      "chain_tier": 2,
+      "claim_ids": ["c-frame-plant"]
+    },
+    {
+      "id": "material_aluminium",
+      "label": "Aluminium alloy",
+      "kind": "material",
+      "category": "metal",
+      "chain_tier": 3,
+      "claim_ids": ["c-material-industry"]
+    },
+    {
+      "id": "test_cycle",
+      "label": "Test Cycle Co.",
+      "kind": "actor",
+      "category": "brand",
+      "chain_tier": null,
+      "claim_ids": ["c-company"]
+    }
+  ],
+  "claims": [
+    {
+      "id": "c-frame-spec",
+      "subject_id": "frame",
+      "predicate": "material",
+      "value": "6061 aluminium alloy",
+      "statement": "The Test Bike frame is a 6061 aluminium alloy frame.",
+      "status": "manufacturer_claim",
+      "scope": "published_build",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "src-brand",
+          "snapshot_id": "snap-brand",
+          "locator": "frame specification",
+          "quote": "6061 aluminium alloy frame"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "c-frame-ship",
+      "subject_id": "frame",
+      "predicate": "shipped_to",
+      "value": "Test Assembly Hall",
+      "statement": "Frames are shipped to the Test Assembly Hall in San Francisco.",
+      "status": "manufacturer_claim",
+      "scope": "published_build",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "src-brand",
+          "snapshot_id": "snap-brand",
+          "locator": "logistics note",
+          "quote": "Frames ship to our San Francisco assembly hall."
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "c-frame-plant",
+      "subject_id": "frame_plant",
+      "predicate": "welds_frames",
+      "value": "Test Frame Plant",
+      "statement": "The Test Frame Plant welds the frame tubes for Test Cycle Co.",
+      "status": "manufacturer_claim",
+      "scope": "company_context",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "src-brand",
+          "snapshot_id": "snap-brand",
+          "locator": "manufacturing note",
+          "quote": "welded at the Test Frame Plant"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "c-bike-assembled",
+      "subject_id": "bike",
+      "predicate": "assembled_by",
+      "value": "Test Cycle Co.",
+      "statement": "The Test Bike is assembled by Test Cycle Co.",
+      "status": "manufacturer_claim",
+      "scope": "published_build",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "src-brand",
+          "snapshot_id": "snap-brand",
+          "locator": "build note",
+          "quote": "Assembled by Test Cycle Co."
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "c-company",
+      "subject_id": "test_cycle",
+      "predicate": "business",
+      "value": "bicycle design",
+      "statement": "Test Cycle Co. designs bicycles.",
+      "status": "manufacturer_claim",
+      "scope": "company_context",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "src-brand",
+          "snapshot_id": "snap-brand",
+          "locator": "about",
+          "quote": "Test Cycle Co. designs bicycles for testing."
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "c-material-industry",
+      "subject_id": "material_aluminium",
+      "predicate": "typical_frame_material",
+      "value": "6061 aluminium",
+      "statement": "Road bike frames are typically made from 6061 aluminium. Industry-level, not confirmed for the Test Bike.",
+      "status": "industry_typical",
+      "scope": "industry_context",
+      "tier": "probable",
+      "citations": [
+        {
+          "source_id": "src-industry",
+          "snapshot_id": "snap-industry",
+          "locator": "frame materials table",
+          "quote": "Road frames are commonly made from 6061 aluminium."
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "c-wheel-industry",
+      "subject_id": "wheelset",
+      "predicate": "typical_rim_material",
+      "value": "alloy or carbon",
+      "statement": "Road bike rims are typically alloy or carbon. Industry-level, not confirmed for the Test Bike.",
+      "status": "industry_typical",
+      "scope": "industry_context",
+      "tier": "probable",
+      "citations": [
+        {
+          "source_id": "src-industry",
+          "snapshot_id": "snap-industry",
+          "locator": "rim materials table",
+          "quote": "Rims are commonly alloy or carbon."
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-frame-bike",
+      "source": "frame",
+      "target": "bike",
+      "relationship": "listed_component",
+      "claim_ids": ["c-frame-spec"]
+    },
+    {
+      "id": "e-wheelset-bike",
+      "source": "wheelset",
+      "target": "bike",
+      "relationship": "listed_component",
+      "claim_ids": ["c-wheel-industry"]
+    },
+    {
+      "id": "e-plant-frame",
+      "source": "frame_plant",
+      "target": "frame",
+      "relationship": "made_by",
+      "claim_ids": ["c-frame-plant"]
+    },
+    {
+      "id": "e-material-frame",
+      "source": "material_aluminium",
+      "target": "frame",
+      "relationship": "made_from",
+      "claim_ids": ["c-material-industry"]
+    },
+    {
+      "id": "e-brand-bike",
+      "source": "test_cycle",
+      "target": "bike",
+      "relationship": "assembled_by",
+      "claim_ids": ["c-bike-assembled"]
+    }
+  ],
+  "places": [
+    {
+      "id": "pl-assembly",
+      "label": "Test Assembly Hall",
+      "lat": 37.7749,
+      "lon": -122.4194,
+      "country": "US",
+      "precision": "city",
+      "role": "assembly",
+      "claim_ids": ["c-bike-assembled"],
+      "node_ids": ["bike", "test_cycle"]
+    },
+    {
+      "id": "pl-plant",
+      "label": "Test Frame Plant",
+      "lat": 22.5431,
+      "lon": 114.0579,
+      "country": "CN",
+      "precision": "city",
+      "role": "component_factory",
+      "claim_ids": ["c-frame-plant"],
+      "node_ids": ["frame", "frame_plant"],
+      "coordinate_note": "City-centre marker for the fixture only."
+    },
+    {
+      "id": "pl-mill",
+      "label": "Test Alloy Mill",
+      "lat": 40.7128,
+      "lon": -74.006,
+      "country": "US",
+      "precision": "region",
+      "role": "raw_material",
+      "claim_ids": ["c-material-industry"],
+      "node_ids": ["material_aluminium"],
+      "coordinate_note": "Region-centre marker for the fixture only."
+    }
+  ],
+  "processes": [
+    {
+      "id": "ps-weld",
+      "node_id": "frame",
+      "order": 1,
+      "title": "Frame welding",
+      "summary": "Frame tubes are welded at the frame plant.",
+      "place_id": "pl-plant",
+      "claim_ids": ["c-frame-plant"]
+    },
+    {
+      "id": "ps-assemble",
+      "node_id": "bike",
+      "order": 1,
+      "title": "Final assembly",
+      "summary": "The bicycle is assembled at the assembly hall.",
+      "place_id": "pl-assembly",
+      "claim_ids": ["c-bike-assembled"]
+    }
+  ],
+  "routes": [
+    {
+      "id": "rt-frame-to-assembly",
+      "from_place_id": "pl-plant",
+      "to_place_id": "pl-assembly",
+      "mode": "unknown",
+      "node_ids": ["frame"],
+      "claim_ids": ["c-frame-ship"],
+      "tier": "cited"
+    },
+    {
+      "id": "rt-material-to-plant",
+      "from_place_id": "pl-mill",
+      "to_place_id": "pl-plant",
+      "mode": "sea",
+      "node_ids": ["material_aluminium", "frame"],
+      "claim_ids": ["c-material-industry"],
+      "tier": "probable"
+    }
+  ],
+  "chapters": [
+    {
+      "id": "ch-frame",
+      "title": "The frame",
+      "node_ids": ["frame", "frame_plant", "material_aluminium"],
+      "claim_ids": ["c-frame-spec"]
+    }
+  ],
+  "gaps": [
+    {
+      "id": "gap-rims",
+      "title": "Rim supplier not named",
+      "description": "No source in this fixture names the rim supplier.",
+      "node_ids": ["wheelset"]
+    }
+  ]
+}

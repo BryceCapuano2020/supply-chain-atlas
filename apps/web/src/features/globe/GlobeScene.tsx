@@ -13,9 +13,9 @@ import { MeshBasicMaterial } from 'three';
 import type { PerspectiveCamera } from 'three';
 import { feature, mesh } from 'topojson-client';
 import countriesTopology from 'world-atlas/countries-110m.json';
-import type { GlobeArc, GlobePoint } from './data';
-import { focalLengthPx, silhouetteRadiusPx, type GeoPosition } from './geo';
-import type { GlobeHandle } from './types';
+import type { GlobeArc, GlobeFocus, GlobePoint } from './data';
+import { focalLengthPx, silhouetteRadiusPx } from './geo';
+import type { GlobeHandle, GlobeProjection } from './types';
 import {
   arcLayer,
   type ArcDatum,
@@ -74,17 +74,50 @@ function createLabel(datum: object): HTMLElement {
   return anchor;
 }
 
+/**
+ * Keeps labels from printing over each other. Labels are taken in document order, and a label
+ * whose box would overlap one already kept is hidden with visibility, so it still measures.
+ */
+function hideOverlappingLabels(anchors: Iterable<HTMLElement>): void {
+  const kept: DOMRect[] = [];
+  for (const anchor of anchors) {
+    const text = anchor.firstElementChild as HTMLElement | null;
+    if (!text) {
+      continue;
+    }
+    text.style.visibility = 'visible';
+    const box = text.getBoundingClientRect();
+    if (box.width === 0 || box.height === 0) {
+      continue;
+    }
+    const overlaps = kept.some(
+      (other) =>
+        box.left < other.right &&
+        box.right > other.left &&
+        box.top < other.bottom &&
+        box.bottom > other.top,
+    );
+    if (overlaps) {
+      text.style.visibility = 'hidden';
+    } else {
+      kept.push(box);
+    }
+  }
+}
+
 function setLabelVisible(element: HTMLElement, visible: boolean): void {
   element.style.display = visible ? '' : 'none';
 }
 
-function projectToScreen(globe: GlobeMethods, lat: number, lon: number) {
+function projectToScreen(globe: GlobeMethods, lat: number, lon: number): GlobeProjection {
   const center = globe.getCoords(lat, lon, 0);
   const camera = globe.camera().position;
   const radius = globe.getGlobeRadius();
-  const visible = camera.x * center.x + camera.y * center.y + camera.z * center.z > radius * radius;
+  const dot = camera.x * center.x + camera.y * center.y + camera.z * center.z;
+  const visible = dot > radius * radius;
+  const facing = dot / (Math.hypot(camera.x, camera.y, camera.z) * Math.max(radius, 1e-9));
   const screen = globe.getScreenCoords(lat, lon, 0);
-  return { x: screen.x, y: screen.y, visible };
+  return { x: screen.x, y: screen.y, visible, facing: Math.max(-1, Math.min(1, facing)) };
 }
 
 function clampedPixelRatio(): number {
@@ -119,7 +152,7 @@ function useScenePalette(): ScenePalette {
 export interface GlobeSceneProps {
   points: GlobePoint[];
   arcs: GlobeArc[];
-  focus: GeoPosition | null;
+  focus: GlobeFocus | null;
   onSelectPoint?: ((id: string) => void) | undefined;
   className?: string | undefined;
 }
@@ -146,6 +179,7 @@ const GlobeScene = forwardRef<GlobeHandle, GlobeSceneProps>(function GlobeScene(
 
   const focusLat = focus?.lat ?? null;
   const focusLon = focus?.lon ?? null;
+  const focusAltitude = focus?.altitude ?? FOCUS_ALTITUDE;
   const anyActive = points.some((point) => point.active) || arcs.some((arc) => arc.active);
 
   const arcData = useMemo<ArcDatum[]>(
@@ -252,10 +286,10 @@ const GlobeScene = forwardRef<GlobeHandle, GlobeSceneProps>(function GlobeScene(
       }
     } else {
       const duration = mountedRef.current && !reducedMotionRef.current ? TRANSITION_MS : 0;
-      globe.pointOfView({ lat: focusLat, lng: focusLon, altitude: FOCUS_ALTITUDE }, duration);
+      globe.pointOfView({ lat: focusLat, lng: focusLon, altitude: focusAltitude }, duration);
     }
     mountedRef.current = true;
-  }, [focusLat, focusLon]);
+  }, [focusLat, focusLon, focusAltitude]);
 
   useEffect(() => {
     syncAutoRotate();
@@ -310,6 +344,7 @@ const GlobeScene = forwardRef<GlobeHandle, GlobeSceneProps>(function GlobeScene(
             anchor.dataset.side = side;
           }
         }
+        hideOverlappingLabels(anchors);
       }
       if (globe && circle && size) {
         const camera = globe.camera() as PerspectiveCamera;
