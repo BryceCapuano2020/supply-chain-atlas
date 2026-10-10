@@ -277,3 +277,78 @@ test('the recording view hides the top bar, footer and sections below the stage'
   await expect(page.getByRole('region', { name: 'Parts index' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'How to read this atlas' })).toHaveCount(0);
 });
+
+/** The sphere's diameter in px, from its limb ring, which is drawn at the sphere's silhouette. */
+async function sphereDiameter(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const limb = document.querySelector('svg[class*="limb"] circle');
+    return limb ? Number(limb.getAttribute('r')) * 2 : 0;
+  });
+}
+
+test('the sphere is at least 470 px across on every step at 1440 by 900, and the plate stays in the viewport', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/#step=intro');
+  const plate = page.getByRole('region', { name: 'The stage' });
+  await expect(plate).toBeVisible();
+  const total = await stepTotal(page);
+
+  for (let index = 0; index < total; index += 1) {
+    if (index > 0) {
+      await nextButton(page).click();
+      await expect(
+        page.getByRole('region', { name: 'Current step' }).getByText(COUNTER),
+      ).toHaveText(`${String(index + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`);
+    }
+    await expect
+      .poll(() => sphereDiameter(page), { message: `sphere on step ${index + 1}` })
+      .toBeGreaterThanOrEqual(470);
+    const bottom = await plate.evaluate((element) => element.getBoundingClientRect().bottom);
+    expect(bottom, `plate bottom on step ${index + 1}`).toBeLessThanOrEqual(900);
+  }
+});
+
+test('at 1920 by 1080 the stage grows and the sphere is at least 560 px across', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto('/#step=part-frame');
+  await expect(page.getByRole('region', { name: 'The stage' })).toBeVisible();
+  await expect.poll(() => sphereDiameter(page)).toBeGreaterThanOrEqual(560);
+  const bottom = await page
+    .getByRole('region', { name: 'The stage' })
+    .evaluate((element) => element.getBoundingClientRect().bottom);
+  expect(bottom).toBeLessThanOrEqual(1080);
+});
+
+test('the globe legend is one row of four short names, each with its full definition', async ({
+  page,
+}) => {
+  await page.goto('/#step=part-frame');
+  const legend = page.getByRole('list', { name: 'How to read the marks' });
+  await expect(legend).toBeVisible();
+  for (const term of ['Cited', 'Probable', 'Company site', 'Possible path']) {
+    const mark = legend.getByText(term, { exact: true });
+    await expect(mark).toBeVisible();
+    await expect(mark).toHaveAttribute('title', /.+/);
+    const described = await mark.getAttribute('aria-describedby');
+    expect(described).not.toBeNull();
+    await expect(page.locator(`[id="${described ?? ''}"]`)).toContainText(`${term}:`);
+  }
+});
+
+test('the intro sets its one standfirst large, with the product name as the eyebrow', async ({
+  page,
+}) => {
+  await page.goto('/#step=intro');
+  const band = page.getByRole('region', { name: 'Current step' });
+  const hook = band.locator('p', { hasText: /parts\. .* places we can name/ });
+  await expect(hook).toBeVisible();
+  const size = await hook.evaluate((element) =>
+    Number.parseFloat(getComputedStyle(element).fontSize),
+  );
+  expect(size).toBeGreaterThanOrEqual(28);
+  expect(size).toBeLessThanOrEqual(32);
+});

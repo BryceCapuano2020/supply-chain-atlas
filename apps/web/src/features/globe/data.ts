@@ -2,8 +2,9 @@ import type { Bundle, Claim, Place, RouteLeg, Tier } from '../../contract/types'
 import { isContextRelationship, SITE_RELATIONSHIP } from '../journey/supply';
 import { formatKm, kmFromPurchase, placeName, placeRole, purchasePlace } from '../journey/places';
 import type { PlaceRole } from '../journey/places';
-import { fitView } from './fit';
-import { greatCircleAngle, visibleCapDeg } from './geo';
+import { clusterPlaces } from './clusters';
+import { FILL_LIMIT, frameView } from './framing';
+import { greatCircleAngle, sphereCentroid, type GeoPosition } from './geo';
 
 export interface GlobePoint {
   id: string;
@@ -11,8 +12,12 @@ export interface GlobePoint {
   lon: number;
   /** The place's full label, as the bundle words it. */
   label: string;
-  /** The text the globe prints beside the mark. */
+  /** The text the globe prints beside the mark, in one line: the name, then the detail. */
   caption: string;
+  /** The short name the globe prints first. */
+  name: string;
+  /** The second line of the label: the distance of an active place, or what the place is. */
+  detail: string | null;
   tier: Tier;
   active: boolean;
   precision: string;
@@ -66,11 +71,28 @@ export interface GlobeOptions {
   view?: GlobeViewMode;
 }
 
+/**
+ * The possible paths to the purchase place, shortest first. When the purchase place is not in view,
+ * the globe marks where the first path that is in view leaves the disc: "to San Francisco, 8,650 km".
+ */
+export interface GlobeExit {
+  to: GeoPosition;
+  name: string;
+  paths: { from: GeoPosition; km: number }[];
+}
+
 export interface GlobeData {
   points: GlobePoint[];
   arcs: GlobeArc[];
+  /** The first view of the tour: the largest cluster, or the only view. Null for the whole globe. */
   focus: GlobeFocus | null;
+  /** One view per cluster of active places, largest first. Empty for the whole globe. */
+  tour: GlobeFocus[];
+  exit: GlobeExit | null;
 }
+
+/** Upstream places farther than this from their centroid are not framed with the purchase place. */
+const PURCHASE_FRAME_DEG = 60;
 
 const PRECISION_RANK = new Map<string, number>([
   ['site', 0],
@@ -79,8 +101,6 @@ const PRECISION_RANK = new Map<string, number>([
   ['country', 3],
 ]);
 const UNRANKED = 4;
-/** Margin, in degrees, kept inside the visible cap so a possible path never meets the limb. */
-const CAP_MARGIN_DEG = 6;
 
 interface ArcCandidate {
   id: string;
@@ -166,58 +186,83 @@ function dedupeArcs(candidates: readonly ArcCandidate[]): GlobeArc[] {
 }
 
 /**
- * The view for the active points. Upstream places come first and the purchase place last. The
- * focus frames them, and drops points from the end only when they cannot fit on the near side.
+ * The views for the active places. Upstream places are clustered (clusters.ts). Each cluster is
+ * framed on its own, and the purchase place joins a cluster only when it lies within
+ * PURCHASE_FRAME_DEG of that cluster's centroid and the view still holds it. Otherwise the
+ * possible paths run off the limb toward it. The whole globe, with no focus, has no views.
  */
-function focusFor(
+function viewsFor(
   points: readonly GlobePoint[],
-  purchaseId: string | undefined,
+  purchase: GlobePoint | undefined,
   mode: GlobeViewMode,
-  /** Frame the purchase place too, so the possible paths to it can be seen. */
-  withPurchase: boolean,
-): GlobeFocus | null {
-  const active = points
-    .filter((point) => point.active || (withPurchase && point.id === purchaseId))
-    .sort((a, b) => Number(a.id === purchaseId) - Number(b.id === purchaseId));
-  if (mode === 'default' || active.length === 0) {
-    return null;
+): GlobeFocus[] {
+  if (mode === 'default') {
+    return [];
   }
-  const fit = fitView(active.map((point) => ({ lat: point.lat, lon: point.lon })));
-  return fit ? { lat: fit.lat, lon: fit.lon, altitude: fit.altitude } : null;
+  // Only the upstream places are framed. With none located, there is nothing to frame: the whole
+  // globe turns, with its candidate sites and the shop shown as they are.
+  const upstream = points.filter(
+    (point) => point.active && !point.purchase && point.role !== 'context',
+  );
+  return clusterPlaces(upstream).flatMap((members) => {
+    const base = frameView(members);
+    if (base === null) {
+      return [];
+    }
+    let view = base;
+    const centroid = sphereCentroid(members);
+    if (
+      purchase !== undefined &&
+      centroid !== null &&
+      greatCircleAngle(centroid, purchase) <= PURCHASE_FRAME_DEG
+    ) {
+      const withPlace = frameView([...members, purchase]);
+      if (withPlace !== null && withPlace.fill <= FILL_LIMIT) {
+        view = withPlace;
+      }
+    }
+    return [{ lat: view.lat, lon: view.lon, altitude: view.altitude }];
+  });
 }
 
 /**
- * The text the globe prints beside a mark: the short name, then what matters about the place. A
- * country total says so; a place the reader is looking at gets its straight-line distance.
+ * The text the globe prints beside a mark: the short name, and on the second line what matters about
+ * the place. A country total says so; an active place gets its straight-line distance.
  */
-function captionFor(place: Place, role: PlaceRole, active: boolean, km: number | null): string {
+function labelParts(
+  place: Place,
+  role: PlaceRole,
+  active: boolean,
+  km: number | null,
+): { name: string; detail: string | null } {
   const name = placeName(place.label);
   if (role === 'purchase') {
-    return `${name} · shop`;
+    return { name, detail: 'shop' };
   }
   if (role === 'context') {
-    return `${name} · context`;
+    return { name, detail: 'context' };
   }
   if (role === 'industry') {
-    return `${name} (industry data)`;
+    return { name, detail: 'industry data' };
   }
   if (active && km !== null) {
-    return `${name} · ${formatKm(km)}`;
+    return { name, detail: formatKm(km) };
   }
-  return name;
+  return { name, detail: null };
 }
 
 /**
- * Points, arcs and camera focus for the globe, from a bundle and the current selection.
+ * Points, arcs, views and the exit tag for the globe, from a bundle and the current selection.
  *
  * Solid and dashed arcs come from `bundle.routes`, plus one per supply edge whose source and
  * target nodes both have a place (the most precise place of each node). `source` is upstream,
  * `target` downstream. Context relationships (E3) and candidate-site relationships (E1,
  * `operates_site`) are not supply links, so they never draw an arc. A point or arc is active when
- * the selection names it, or when it touches an active node or route.
+ * the selection names it, or when it touches an active node or route. Industry totals are drawn
+ * only when active: they belong to the materials of one part, and to the overview.
  *
- * A possible path (E2) is drawn only when both of its ends lie inside the cap the camera can see,
- * so it never runs over the limb, and only from an active focus.
+ * A possible path (E2) runs from each upstream place given to the purchase place. It is drawn in
+ * full, and the part of it beyond the limb is hidden by the globe, never cut short.
  */
 export function buildGlobeData(bundle: Bundle, opts: GlobeOptions): GlobeData {
   const claims = new Map<string, Claim>(bundle.claims.map((claim) => [claim.id, claim]));
@@ -279,19 +324,26 @@ export function buildGlobeData(bundle: Bundle, opts: GlobeOptions): GlobeData {
   }
 
   const sites = new Set(opts.sitePlaceIds ?? []);
-  const provisional = bundle.places.map((place) => {
+  const provisional: GlobePoint[] = [];
+  for (const place of bundle.places) {
     const role = roles.get(place.id) ?? 'place';
     const active =
       activePlaces.has(place.id) ||
       place.node_ids.some((id) => activeNodes.has(id)) ||
       endpointIds.has(place.id);
+    if (role === 'industry' && !active) {
+      continue;
+    }
     const km = kmFromPurchase(bundle, place);
-    return {
+    const parts = labelParts(place, role, active, km);
+    provisional.push({
       id: place.id,
       lat: place.lat,
       lon: place.lon,
       label: place.label,
-      caption: captionFor(place, role, active, km),
+      caption: parts.detail === null ? parts.name : `${parts.name} · ${parts.detail}`,
+      name: parts.name,
+      detail: parts.detail,
       tier: tierFromClaims(place.claim_ids, claims),
       active,
       precision: place.precision,
@@ -299,45 +351,50 @@ export function buildGlobeData(bundle: Bundle, opts: GlobeOptions): GlobeData {
       km,
       site: sites.has(place.id) || role === 'site',
       purchase: place.id === purchase?.id,
-    } satisfies GlobePoint;
-  });
+    });
+  }
 
-  const withPurchase = (opts.possibleFromPlaceIds ?? []).length > 0 && purchase !== undefined;
-  const focus = focusFor(provisional, purchase?.id, opts.view ?? 'frame', withPurchase);
-  const activePointIds = new Set(
-    provisional.filter((point) => point.active).map((point) => point.id),
-  );
-  const taken = new Set(
-    supplyArcs.map((arc) => `${arc.from.lat},${arc.from.lon}>${arc.to.lat},${arc.to.lon}`),
-  );
-  const possible = possibleArcs(opts, places, purchase, focus, activePointIds, taken);
-  return { points: provisional, arcs: [...supplyArcs, ...possible], focus };
+  const purchasePoint = provisional.find((point) => point.purchase);
+  const tour = viewsFor(provisional, purchasePoint, opts.view ?? 'frame');
+  const possible = possibleArcs(opts, places, purchase, provisional, taken(supplyArcs));
+  const exit = exitFor(possible, purchase);
+  return {
+    points: provisional,
+    arcs: [...supplyArcs, ...possible.arcs],
+    focus: tour[0] ?? null,
+    tour,
+    exit,
+  };
+}
+
+function taken(arcs: readonly GlobeArc[]): Set<string> {
+  return new Set(arcs.map((arc) => `${arc.from.lat},${arc.from.lon}>${arc.to.lat},${arc.to.lon}`));
+}
+
+interface PossibleResult {
+  arcs: GlobeArc[];
+  /** The upstream places with a path to the purchase place, with the distance of each. */
+  paths: { point: GlobePoint; km: number }[];
 }
 
 /**
- * Derived `possible` arcs (E2): from each located upstream place given, to the purchase place.
- * An arc is drawn only when both ends sit inside the cap the camera can see from the focus, so
- * it never runs over the limb. An arc is active when its start place is an active point.
+ * Derived `possible` arcs (E2): from each located upstream place given, to the purchase place. An
+ * arc is active when its start place is an active point. None are drawn without a purchase place.
  */
 function possibleArcs(
   opts: GlobeOptions,
   places: ReadonlyMap<string, Place>,
   purchase: Place | undefined,
-  focus: GlobeFocus | null,
-  activePointIds: ReadonlySet<string>,
+  points: readonly GlobePoint[],
   taken: ReadonlySet<string>,
-): GlobeArc[] {
-  if (purchase === undefined || focus === null) {
-    return [];
+): PossibleResult {
+  if (purchase === undefined) {
+    return { arcs: [], paths: [] };
   }
-  const cap = visibleCapDeg(focus.altitude ?? 1.5) - CAP_MARGIN_DEG;
-  const centre = { lat: focus.lat, lon: focus.lon };
-  const visible = (place: { lat: number; lon: number }) => greatCircleAngle(centre, place) < cap;
-  if (!visible(purchase)) {
-    return [];
-  }
+  const byId = new Map(points.map((point) => [point.id, point]));
   const seen = new Set<string>(taken);
   const arcs: GlobeArc[] = [];
+  const paths: { point: GlobePoint; km: number }[] = [];
   for (const id of opts.possibleFromPlaceIds ?? []) {
     const place = places.get(id);
     if (place === undefined || place.id === purchase.id) {
@@ -346,22 +403,40 @@ function possibleArcs(
     if (place.lat === purchase.lat && place.lon === purchase.lon) {
       continue;
     }
-    if (!visible(place)) {
-      continue;
-    }
     const key = `${place.lat},${place.lon}>${purchase.lat},${purchase.lon}`;
     if (seen.has(key)) {
       continue;
     }
     seen.add(key);
+    const point = byId.get(place.id);
     arcs.push({
       id: `possible:${place.id}`,
       from: { lat: place.lat, lon: place.lon },
       to: { lat: purchase.lat, lon: purchase.lon },
       tier: 'probable',
       kind: 'possible',
-      active: activePointIds.has(place.id),
+      active: point?.active === true,
     });
+    const km = point?.km ?? null;
+    if (km !== null && point !== undefined) {
+      paths.push({ point, km });
+    }
   }
-  return arcs;
+  paths.sort((a, b) => a.km - b.km);
+  return { arcs, paths };
+}
+
+/** The tag's paths: every possible path to the purchase place, when the purchase place has a path. */
+function exitFor(possible: PossibleResult, purchase: Place | undefined): GlobeExit | null {
+  if (purchase === undefined || possible.paths.length === 0) {
+    return null;
+  }
+  return {
+    to: { lat: purchase.lat, lon: purchase.lon },
+    name: placeName(purchase.label),
+    paths: possible.paths.map(({ point, km }) => ({
+      from: { lat: point.lat, lon: point.lon },
+      km,
+    })),
+  };
 }

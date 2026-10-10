@@ -3,7 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BundleNode, Illustration } from '../../contract/types';
-import { ExplodedBike, type BikeHandle, type ExplodedBikeProps } from './ExplodedBike';
+import {
+  ExplodedBike,
+  labelTransform,
+  type BikeHandle,
+  type ExplodedBikeProps,
+} from './ExplodedBike';
 
 const SVG_TEXT = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 800 600">
   <title>Test bike</title>
@@ -334,5 +339,17 @@ describe('ExplodedBike', () => {
       expect(ref.current?.partRect('frame')?.width).toBe(200);
       expect(ref.current?.partRect('saddle')).toBeNull();
     });
+  });
+});
+
+describe('labelTransform', () => {
+  it('centres a label above its part, and moves it below a part near the top of the plate', () => {
+    expect(labelTransform({ x: 50, y: 50 })).toBe('translate(-50%, calc(-100% - 12px))');
+    expect(labelTransform({ x: 50, y: 5 })).toBe('translate(-50%, 12px)');
+  });
+
+  it('pins a label to the plate edge for a part at the left or the right', () => {
+    expect(labelTransform({ x: 4, y: 50 })).toBe('translate(0, calc(-100% - 12px))');
+    expect(labelTransform({ x: 96, y: 50 })).toBe('translate(-100%, calc(-100% - 12px))');
   });
 });

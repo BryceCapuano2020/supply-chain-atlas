@@ -1,11 +1,12 @@
 /*
- * The stage is one plate: the two figures on top, the caption band with the controls under them.
- * The figures take the space the viewport leaves after the top bar, the masthead and the band, so
- * the controls stay on screen at 1280 x 720 and 1024 x 768, and the stage grows at 1920 x 1080.
+ * The stage is one plate: the two figures on top, the caption band under them. The figures row
+ * takes what the viewport leaves after the top bar, the masthead and the band, so the controls stay
+ * on screen at 1280 x 720 and 1024 x 768, and the globe grows at 1920 x 1080. At 1440 x 900 the
+ * figures row is 536 px: a 36 px header, a 480 px globe and a 20 px legend row.
  */
 .plate {
-  --band-height: 250px;
-  --figures-height: clamp(280px, calc(100svh - 456px), 780px);
+  --band-height: 190px;
+  --figures-height: clamp(330px, calc(100svh - 364px), 820px);
   position: relative;
   display: grid;
   grid-template-areas:
@@ -25,7 +26,7 @@
   position: relative;
   grid-area: figures;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.35fr) minmax(480px, 1fr);
   min-height: 0;
 }
 
@@ -36,6 +37,10 @@
   min-width: 0;
   min-height: 0;
   margin: 0;
+}
+
+.globeFig {
+  grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
 .bikeFig {
@@ -86,26 +91,23 @@
   background: var(--color-paper);
 }
 
+/* The globe's box fills the figure's middle row; the sphere inside it is sized by the globe. */
 .globeBox {
-  display: grid;
-  place-items: center;
+  position: relative;
   min-width: 0;
   min-height: 0;
-  padding: var(--space-2) 0;
+  overflow: hidden;
 }
 
 .globeBox > figure {
-  position: relative;
+  position: absolute;
+  inset: 0;
   width: 100%;
-  min-width: 0;
   height: 100%;
-  /* The globe sizes to the plate, never the other way round, and never taller than 60% of the screen. */
-  max-height: 60svh;
-  contain: inline-size;
-  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
 }
 
-/* The sphere is drawn to fill the plate: the globe's own stage takes the whole box. */
+/* The globe's slot fills the box: the scene inside it is centred and sized to the box's shorter side. */
 .globeBox > figure > div {
   position: absolute;
   inset: 0;
@@ -120,27 +122,104 @@
   font-size: 14px;
 }
 
-.legend {
-  display: grid;
-  gap: 3px;
+/* A corner note on the globe: how many active places are left without a label. */
+.unlabelled {
+  position: absolute;
+  left: var(--space-3);
+  top: var(--space-3);
+  z-index: 4;
   margin: 0;
-  padding: 0;
+  padding: 3px 6px;
+  background: var(--color-panel);
+  border: var(--rule);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-ink);
+  pointer-events: none;
+}
+
+/* The cluster indicator, in the globe's bottom-right corner, clear of the tag at the limb. */
+.tourIndicator {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  background: var(--color-panel);
+  border: var(--rule);
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  color: var(--color-ink);
+}
+
+.tourButton {
+  min-height: 28px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.tourButton:hover {
+  border-color: var(--color-ink);
+}
+
+.tourStep {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0 6px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1;
+  background: transparent;
+  border: 0;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.tourStep:hover {
+  color: var(--color-accent);
+}
+
+.tourPosition {
+  padding: 0 6px;
+  white-space: nowrap;
+}
+
+.tourButton:focus-visible,
+.tourStep:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* The legend: one quiet row under the globe, with the four short names. */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--space-4);
+  height: 20px;
+  margin: 0;
+  padding: 0 var(--space-4);
   list-style: none;
+  overflow: hidden;
 }
 
 .legendItem {
-  display: grid;
-  grid-template-columns: 26px minmax(0, 1fr);
-  align-items: baseline;
-  gap: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 12px;
-  line-height: 1.3;
+  line-height: 1;
   color: var(--color-ink);
-  min-width: 0;
+  white-space: nowrap;
 }
 
 .legendTerm {
-  font-weight: 500;
+  cursor: help;
 }
 
 .srOnly {
@@ -159,6 +238,7 @@
 /* Between 900 and 1099 px the band wraps to two rows, so its row takes the height it needs. */
 @media (min-width: 900px) and (max-width: 1099px) {
   .plate {
+    --figures-height: clamp(300px, calc(100svh - 420px), 820px);
     grid-template-rows: var(--figures-height) auto;
   }
 }
@@ -187,22 +267,18 @@
     height: min(60vw, 480px);
   }
 
-  .globeBox > figure {
-    height: auto;
-    max-height: none;
-    aspect-ratio: 1 / 1;
+  .globeFig {
+    grid-template-rows: auto auto auto;
   }
 
-  .globeBox > figure > div {
-    position: relative;
-    inset: auto;
-    height: auto;
-    aspect-ratio: 1 / 1;
+  .globeBox {
+    height: min(100vw, 560px);
   }
 }
 
 @media (max-width: 599px) {
-  .globeBox {
-    padding: var(--space-3);
+  .legend {
+    height: auto;
+    padding: var(--space-2) var(--space-3);
   }
 }

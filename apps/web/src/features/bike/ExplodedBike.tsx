@@ -40,10 +40,22 @@ export interface ExplodedBikeProps {
   exploded: boolean;
   activeNodeId: string | null;
   onSelectNode?: (id: string) => void;
+  /** Reports the part under the pointer or the keyboard focus, or null when none. */
+  onHoverNode?: (id: string | null) => void;
   className?: string;
   /** Accessible name of the figure, normally the product title. */
   title?: string;
   caption?: ReactNode;
+}
+
+/**
+ * Where a part's label sits against its hotspot: above it, centred, unless that would leave the
+ * plate; then below it, or pinned to the plate's side. Keeps every label inside the plate.
+ */
+export function labelTransform(point: Point): string {
+  const x = point.x < 16 ? '0' : point.x > 84 ? '-100%' : '-50%';
+  const y = point.y < 20 ? '12px' : 'calc(-100% - 12px)';
+  return `translate(${x}, ${y})`;
 }
 
 /** Below this width the hotspots are removed: the parts index is the selector there. */
@@ -150,7 +162,7 @@ function frameFor(
   if (![left, top, right, bottom].every(Number.isFinite) || right <= left || bottom <= top) {
     return fallback;
   }
-  const pad = Math.max(right - left, bottom - top) * 0.03;
+  const pad = Math.max(right - left, bottom - top) * 0.015;
   return {
     x: left - pad,
     y: top - pad,
@@ -246,6 +258,7 @@ export const ExplodedBike = forwardRef<BikeHandle, ExplodedBikeProps>(function E
     exploded,
     activeNodeId,
     onSelectNode,
+    onHoverNode,
     className,
     title,
     caption,
@@ -472,6 +485,11 @@ export const ExplodedBike = forwardRef<BikeHandle, ExplodedBikeProps>(function E
         ? activeNodeId
         : (rovingOrder[0] ?? null);
 
+  const hover = (nodeId: string | null) => {
+    setHoveredId(nodeId);
+    onHoverNode?.(nodeId);
+  };
+
   // One tab stop for the whole group: arrows move between parts, Tab leaves the group.
   const onHotspotKey = (event: KeyboardEvent<HTMLButtonElement>, nodeId: string) => {
     const next = nextRovingId(rovingOrder, nodeId, event.key);
@@ -535,13 +553,13 @@ export const ExplodedBike = forwardRef<BikeHandle, ExplodedBikeProps>(function E
                   )}
                   style={{ left: `${placement.current.x}%`, top: `${placement.current.y}%` }}
                   onClick={() => onSelectNode?.(placement.nodeId)}
-                  onPointerEnter={() => setHoveredId(placement.nodeId)}
-                  onPointerLeave={() => setHoveredId(null)}
+                  onPointerEnter={() => hover(placement.nodeId)}
+                  onPointerLeave={() => hover(null)}
                   onFocus={() => {
                     setRovingId(placement.nodeId);
-                    setHoveredId(placement.nodeId);
+                    hover(placement.nodeId);
                   }}
-                  onBlur={() => setHoveredId(null)}
+                  onBlur={() => hover(null)}
                 />
               );
             })}
@@ -555,7 +573,11 @@ export const ExplodedBike = forwardRef<BikeHandle, ExplodedBikeProps>(function E
                   styles.labelBox,
                   placement.nodeId === activeNodeId && styles.labelActive,
                 )}
-                style={{ left: `${placement.current.x}%`, top: `${placement.current.y}%` }}
+                style={{
+                  left: `${placement.current.x}%`,
+                  top: `${placement.current.y}%`,
+                  transform: labelTransform(placement.current),
+                }}
               >
                 {placement.label}
               </span>

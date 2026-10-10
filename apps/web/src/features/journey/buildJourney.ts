@@ -11,7 +11,7 @@ import type {
 import { indexBundle, processesForNode } from '../../data/selectors';
 import type { BundleIndex } from '../../data/selectors';
 import { makerSites, supplyChainFor, supplyEdges } from './supply';
-import { candidateSentence, introStandfirst, overviewSitesSentence } from './sentences';
+import { introStandfirst, overviewSitesSentence, partSitesSentence } from './sentences';
 import {
   captionLines,
   CAPTION_BUDGET_CHARS,
@@ -138,13 +138,21 @@ function linesFor(
   return lines.length > 0 ? lines : [{ text: NO_SOURCE_LINE, tier: null }];
 }
 
-/** Candidate-site sentences for each maker of a part that operates sites (E1). */
+/** One candidate-site sentence for the makers of a part that operate sites (E1). */
 function siteSentences(bundle: Bundle, nodeId: string): CaptionLine[] {
-  return makerSites(bundle, nodeId).map(({ maker, sites }) => ({
-    text: candidateSentence(maker.label, sites.length),
-    tier: null,
-    site: true,
-  }));
+  const makers = makerSites(bundle, nodeId);
+  if (makers.length === 0) {
+    return [];
+  }
+  return [
+    {
+      text: partSitesSentence(
+        makers.map(({ maker, sites }) => ({ label: maker.label, sites: sites.length })),
+      ),
+      tier: null,
+      site: true,
+    },
+  ];
 }
 
 function buildStep(

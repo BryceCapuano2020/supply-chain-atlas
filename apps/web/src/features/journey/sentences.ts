@@ -30,6 +30,23 @@ export function candidateSentence(makerLabel: string, siteCount: number): string
   return `${makerLabel} operates ${siteCount} sites. No source says which one made this part.`;
 }
 
+/**
+ * One sentence for all the makers of a part that operate candidate sites (E1). Each maker and
+ * its site count come from the bundle. A single maker reads as `candidateSentence`; several are
+ * named together, so the caption keeps to one line of candidate sites.
+ */
+export function partSitesSentence(makers: readonly { label: string; sites: number }[]): string {
+  const [only] = makers;
+  if (makers.length === 1 && only !== undefined) {
+    return candidateSentence(only.label, only.sites);
+  }
+  const sites = makers.reduce((total, maker) => total + maker.sites, 0);
+  const names = makers.map((maker) => maker.label);
+  const joined =
+    names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : '';
+  return `${joined} operate ${countOf(sites, 'site')}. No source says which one made this part.`;
+}
+
 /** The overview's sentence on candidate sites: how many sites, across how many makers. */
 export function overviewSitesSentence(siteCount: number, makerCount: number): string {
   return `Makers operate ${countOf(siteCount, 'site')} across ${countOf(makerCount, 'maker')}. No source says which one made each part.`;

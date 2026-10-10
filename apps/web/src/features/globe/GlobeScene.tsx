@@ -13,18 +13,17 @@ import { MeshBasicMaterial } from 'three';
 import type { PerspectiveCamera } from 'three';
 import { feature, mesh } from 'topojson-client';
 import countriesTopology from 'world-atlas/countries-110m.json';
-import type { GlobeArc, GlobeFocus, GlobePoint } from './data';
-import { focalLengthPx, silhouetteRadiusPx } from './geo';
+import type { GlobeArc, GlobeExit, GlobeFocus, GlobePoint } from './data';
+import { focalLengthPx, horizonCrossing, silhouetteRadiusPx, visibleCapDeg } from './geo';
+import { fovForDisc, MIN_ALTITUDE } from './framing';
 import { labelPriority, layoutLabels, type LabelCandidate } from './labels';
+import { formatKm } from '../journey/places';
 import { arcLayer, borderLayer, graticuleLayer, LAND_ALTITUDE } from './layers';
 import { type Palette, readPalette } from './palette';
 import { watchContextLoss } from './loss';
 import type { GlobeHandle, GlobeProjection } from './types';
 import styles from './GlobeScene.module.css';
 
-/** Camera distance in globe radii. Close enough that the sphere fills its plate. */
-const FOCUS_ALTITUDE = 1.5;
-const DEFAULT_ALTITUDE = 1.5;
 /** The whole globe, turned to Asia, before it starts to turn. Both sides of the Pacific come round. */
 const DEFAULT_VIEW = { lat: 12, lng: 100 } as const;
 const TRANSITION_MS = 700;
@@ -32,6 +31,10 @@ const AUTO_ROTATE_SPEED = 0.35;
 const FALLBACK_SIZE = 480;
 const MAX_PIXEL_RATIO = 2;
 const CAMERA_NEAR = 2;
+/** Far enough for the farthest zoom: the sphere and its far side stay inside the depth range. */
+const CAMERA_FAR = 4000;
+/** Space between a tag and the limb point it names, in px. */
+const EXIT_GAP_PX = 8;
 const PRECISION_RANK: Record<string, number> = { site: 0, city: 1, region: 2, country: 3 };
 const UNRANKED = 4;
 
@@ -61,6 +64,10 @@ function projectToScreen(globe: GlobeMethods, lat: number, lon: number): GlobePr
   const facing = dot / (Math.hypot(camera.x, camera.y, camera.z) * Math.max(radius, 1e-9));
   const screen = globe.getScreenCoords(lat, lon, 0);
   return { x: screen.x, y: screen.y, visible, facing: Math.max(-1, Math.min(1, facing)) };
+}
+
+function clamp(value: number, low: number, high: number): number {
+  return Math.max(low, Math.min(high, value));
 }
 
 function clampedPixelRatio(): number {
@@ -127,6 +134,8 @@ export interface GlobeSceneProps {
   points: GlobePoint[];
   arcs: GlobeArc[];
   focus: GlobeFocus | null;
+  /** The tag for a possible path that runs off the limb, when the purchase place is out of view. */
+  exit?: GlobeExit | null;
   /** Label every near-side place, not only the active ones (the overview). */
   labelAll?: boolean;
   /** False while the journey is paused by the reader: the globe stops turning and the arcs stop flowing. */
@@ -136,6 +145,8 @@ export interface GlobeSceneProps {
   onSelectPoint?: ((id: string) => void) | undefined;
   onContextLost?: () => void;
   onContextRestored?: () => void;
+  /** Reports how many active places have no label, whenever that count changes. */
+  onUnlabelled?: ((count: number) => void) | undefined;
   className?: string | undefined;
 }
 
@@ -143,21 +154,24 @@ export interface GlobeSceneProps {
  * The three.js globe. Loaded lazily from GlobeView, so three.js and the country data sit in
  * their own chunk. Styled as a printed plate: flat fills, no lighting, no atmosphere.
  *
- * Place marks and labels are an overlay of DOM elements, placed every frame from the globe's own
- * projection. A place on the far side is never marked or labelled, and labels are laid out so
- * none overlaps another, the limb or the frame. Each frame writes only the values that changed.
+ * The sphere keeps one size on every step: its camera distance and lens are set together, so the
+ * view can frame a cluster of places at a fixed size (framing.ts). Place marks, leaders and labels
+ * are an overlay of DOM elements, placed every frame from the globe's own projection. A place on
+ * the far side is never marked or labelled. Each frame writes only the values that changed.
  */
 const GlobeScene = forwardRef<GlobeHandle, GlobeSceneProps>(function GlobeScene(
   {
     points,
     arcs,
     focus,
+    exit = null,
     labelAll = false,
     motion = true,
     active = true,
     onSelectPoint,
     onContextLost,
     onContextRestored,
+    onUnlabelled,
     className,
   },
   ref,
@@ -166,9 +180,12 @@ const GlobeScene = forwardRef<GlobeHandle, GlobeSceneProps>(function GlobeScene(
   const stageRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const limbRef = useRef<SVGCircleElement>(null);
+  const leadersRef = useRef<SVGSVGElement>(null);
+  const exitRef = useRef<HTMLSpanElement>(null);
   const sizeRef = useRef<{ width: number; height: number } | null>(null);
   const pointerDownRef = useRef(false);
   const [reduced, setReduced] = useState(prefersReducedMotion);
+  const reducedRef = useRef(reduced);
   const mountedRef = useRef(false);
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const scene = useScenePalette();
@@ -178,7 +195,7 @@ const GlobeScene = forwardRef<GlobeHandle, GlobeSceneProps>(function GlobeScene(
 
   const focusLat = focus?.lat ?? null;
   const focusLon = focus?.lon ?? null;
-  const focusAltitude = focus?.altitude ?? FOCUS_ALTITUDE;
+  const focusAltitude = focus?.altitude ?? MIN_ALTITUDE;
   const anyActive = points.some((point) => point.active) || arcs.some((arc) => arc.active);
 
   const arcData = useMemo(
@@ -190,11 +207,16 @@ const GlobeScene = forwardRef<GlobeHandle, GlobeSceneProps>(function GlobeScene(
     [palette],
   );
 
-  // The overlay reads the latest points and label mode each frame without restarting the loop.
-  const latestRef = useRef({ points, labelAll });
+  // The overlay reads the latest points, exit and label mode each frame without restarting the loop.
+  const latestRef = useRef({ points, labelAll, exit });
   useEffect(() => {
-    latestRef.current = { points, labelAll };
-  }, [points, labelAll]);
+    latestRef.current = { points, labelAll, exit };
+  }, [points, labelAll, exit]);
+  const unlabelledRef = useRef<number | null>(null);
+  const onUnlabelledRef = useRef(onUnlabelled);
+  useEffect(() => {
+    onUnlabelledRef.current = onUnlabelled;
+  }, [onUnlabelled]);
 
   useImperativeHandle(
     ref,
@@ -242,23 +264,23 @@ const GlobeScene = forwardRef<GlobeHandle, GlobeSceneProps>(function GlobeScene(
     return () => observer.disconnect();
   }, []);
 
-  // One-time setup once the globe exists: pixel ratio, zoom limits, rotation speed, context loss.
+  // One-time setup once the globe exists: pixel ratio, camera depth, rotation speed, context loss.
+  // Zoom is off: the sphere keeps its size, and the framing alone moves the view.
   useEffect(() => {
     const globe = globeRef.current;
     if (globe === undefined) {
       return;
     }
     globe.renderer().setPixelRatio(clampedPixelRatio());
-    const radius = globe.getGlobeRadius();
-    // globe.gl uses a 0.05 near plane, which leaves too little depth precision for flat fills
-    // that sit a fraction of a unit above the sphere. Nothing is ever this close to the camera.
     const camera = globe.camera() as PerspectiveCamera;
+    // globe.gl uses a 0.5 near plane, which leaves too little depth precision for flat fills
+    // that sit a fraction of a unit above the sphere. Nothing is ever this close to the camera.
     camera.near = CAMERA_NEAR;
+    camera.far = CAMERA_FAR;
     camera.updateProjectionMatrix();
     const controls = globe.controls();
     controls.zoomToCursor = false;
-    controls.minDistance = radius * (1 + 0.6);
-    controls.maxDistance = radius * (1 + 2.4);
+    controls.enableZoom = false;
     controls.autoRotateSpeed = AUTO_ROTATE_SPEED;
     return watchContextLoss(globe.renderer().domElement, {
       onLost: () => onContextLost?.(),
@@ -268,30 +290,26 @@ const GlobeScene = forwardRef<GlobeHandle, GlobeSceneProps>(function GlobeScene(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Frame the globe on the focus, or on the default view. Animated after the first frame.
+  // Frame the globe on the focus, or on the whole globe. Eased after the first frame, and at once
+  // when the reader has asked for less motion.
   useEffect(() => {
+    reducedRef.current = reduced;
     const globe = globeRef.current;
     if (globe === undefined) {
       return;
     }
+    const duration = mountedRef.current && !reducedRef.current ? TRANSITION_MS : 0;
     if (focusLat === null || focusLon === null) {
-      if (!mountedRef.current) {
-        globe.pointOfView({ ...DEFAULT_VIEW, altitude: DEFAULT_ALTITUDE }, 0);
-      } else {
-        // Leaving a focus: ease back to the whole globe, keeping the turn where it is.
-        const current = globe.pointOfView();
-        const duration = moving ? TRANSITION_MS : 0;
-        globe.pointOfView(
-          { lat: current.lat, lng: current.lng, altitude: DEFAULT_ALTITUDE },
-          duration,
-        );
-      }
+      // Nothing to frame: the whole globe, turned to the default view, and it turns on from there.
+      globe.pointOfView(
+        { ...DEFAULT_VIEW, altitude: MIN_ALTITUDE },
+        mountedRef.current ? duration : 0,
+      );
     } else {
-      const duration = mountedRef.current && moving ? TRANSITION_MS : 0;
       globe.pointOfView({ lat: focusLat, lng: focusLon, altitude: focusAltitude }, duration);
     }
     mountedRef.current = true;
-    // `moving` only decides how long the move takes, so a change to it does not move the camera.
+    // `reduced` only decides how long the move takes, so a change to it does not move the camera.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusLat, focusLon, focusAltitude]);
 
@@ -334,8 +352,8 @@ const GlobeScene = forwardRef<GlobeHandle, GlobeSceneProps>(function GlobeScene(
     return () => motionQuery?.removeEventListener('change', onChange);
   }, []);
 
-  // Per frame, only while active: the limb, the marks and the labels. Reads first, then writes.
-  // Each value is written only when it differs from the last frame.
+  // Per frame, only while active: the lens, the limb, the marks, the labels and their leaders, and
+  // the exit tag. Reads first, then writes. Each value is written only when it differs.
   useEffect(() => {
     if (!active) {
       return;
@@ -344,6 +362,7 @@ const GlobeScene = forwardRef<GlobeHandle, GlobeSceneProps>(function GlobeScene(
     let lastRadius: number | null | undefined;
     const written = new Map<string, string>();
     const sizes = new Map<string, { caption: string; width: number; height: number }>();
+    const exitSize = { width: 0, height: 0, text: '' };
     const write = (
       element: HTMLElement | SVGElement,
       key: string,
@@ -369,14 +388,22 @@ const GlobeScene = forwardRef<GlobeHandle, GlobeSceneProps>(function GlobeScene(
       if (!globe || !size) {
         return;
       }
-      // Reads: the camera, the limb, and every mark's projection.
+      // Reads: the camera and its lens, the limb, and every mark's projection.
       const camera = globe.camera() as PerspectiveCamera;
+      const radiusUnits = globe.getGlobeRadius();
+      const distance = camera.position.length();
+      const altitude = Math.max(0, distance / radiusUnits - 1);
+      const fov = fovForDisc(size.width, size.height, altitude);
+      if (Math.abs(camera.fov - fov) > 0.005) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
       const radius = silhouetteRadiusPx(
-        globe.getGlobeRadius(),
-        camera.position.length(),
+        radiusUnits,
+        distance,
         focalLengthPx(size.height, camera.fov),
       );
-      const { points: current, labelAll: all } = latestRef.current;
+      const { points: current, labelAll: all, exit: tag } = latestRef.current;
       const projected = current.map((point) => ({
         point,
         screen: projectToScreen(globe, point.lat, point.lon),
@@ -406,13 +433,17 @@ const GlobeScene = forwardRef<GlobeHandle, GlobeSceneProps>(function GlobeScene(
 
       // Labels must be shown to be measured. Sizes are measured once per caption and then kept.
       const candidates: LabelCandidate[] = [];
+      const mustLabel = new Set<string>();
       for (const { point, screen } of projected) {
         const element = labels.get(point.id);
         if (!element || !screen.visible) {
           continue;
         }
-        if (!(point.active || point.purchase || point.role === 'industry' || all)) {
+        if (!(point.active || point.purchase || all)) {
           continue;
+        }
+        if (point.active || point.purchase) {
+          mustLabel.add(point.id);
         }
         let known = sizes.get(point.id);
         if (known === undefined || known.caption !== point.caption) {
@@ -442,6 +473,12 @@ const GlobeScene = forwardRef<GlobeHandle, GlobeSceneProps>(function GlobeScene(
         { width: size.width, height: size.height },
         radius === null ? null : { cx: size.width / 2, cy: size.height / 2, r: radius },
       );
+      // Active places with no clear spot within reach are counted, so the globe can say so.
+      const unlabelled = [...mustLabel].filter((id) => !placed.has(id)).length;
+      if (unlabelled !== unlabelledRef.current) {
+        unlabelledRef.current = unlabelled;
+        onUnlabelledRef.current?.(unlabelled);
+      }
 
       for (const { point, screen } of projected) {
         const marker = overlay.querySelector<HTMLElement>(`[data-marker="${point.id}"]`);
@@ -470,6 +507,85 @@ const GlobeScene = forwardRef<GlobeHandle, GlobeSceneProps>(function GlobeScene(
           'transform',
           `translate(${spot.left.toFixed(1)}px, ${spot.top.toFixed(1)}px)`,
         );
+      }
+
+      // Leaders: a tick from each displaced label to its dot.
+      const leaders = leadersRef.current;
+      if (leaders) {
+        for (const { point, screen } of projected) {
+          const line = leaders.querySelector<SVGLineElement>(`[data-leader="${point.id}"]`);
+          if (!line) {
+            continue;
+          }
+          const spot = placed.get(point.id);
+          const show = spot?.leader && screen.visible;
+          write(line, `leader:${point.id}`, 'display', show ? '' : 'none');
+          if (show && spot.leader) {
+            line.setAttribute('x1', screen.x.toFixed(1));
+            line.setAttribute('y1', screen.y.toFixed(1));
+            line.setAttribute('x2', spot.leader.x.toFixed(1));
+            line.setAttribute('y2', spot.leader.y.toFixed(1));
+          }
+        }
+      }
+
+      // The exit tag: where the nearest possible path leaves the disc, while the purchase is out of view.
+      const tagElement = exitRef.current;
+      if (tagElement) {
+        const purchase = current.find((point) => point.purchase);
+        const hidden =
+          tag !== null &&
+          purchase !== undefined &&
+          !projectToScreen(globe, purchase.lat, purchase.lon).visible;
+        const view = globe.pointOfView();
+        const cap = visibleCapDeg(altitude);
+        // The first path, shortest first, that starts in view: its own leaving point is the tag's.
+        let crossing: { point: { lat: number; lon: number }; km: number } | null = null;
+        if (tag !== null && hidden) {
+          for (const path of tag.paths) {
+            const point = horizonCrossing(path.from, tag.to, { lat: view.lat, lon: view.lng }, cap);
+            if (point !== null) {
+              crossing = { point, km: path.km };
+              break;
+            }
+          }
+        }
+        if (tag === null || crossing === null) {
+          write(tagElement, 'exit', 'display', 'none');
+        } else {
+          const text = `to ${tag.name}, ${formatKm(crossing.km)}`;
+          if (exitSize.text !== text) {
+            exitSize.text = text;
+            tagElement.textContent = text;
+            tagElement.style.display = '';
+            exitSize.width = tagElement.offsetWidth;
+            exitSize.height = tagElement.offsetHeight;
+          }
+          const exitPoint = projectToScreen(globe, crossing.point.lat, crossing.point.lon);
+          const dx = exitPoint.x - size.width / 2;
+          const dy = exitPoint.y - size.height / 2;
+          const length = Math.hypot(dx, dy) || 1;
+          const ux = dx / length;
+          const uy = dy / length;
+          // The tag stays inside the box: it moves inward rather than being clipped at the edge.
+          const left = clamp(
+            exitPoint.x + ux * EXIT_GAP_PX - (ux < 0 ? exitSize.width : 0),
+            4,
+            size.width - exitSize.width - 4,
+          );
+          const top = clamp(
+            exitPoint.y + uy * EXIT_GAP_PX - exitSize.height / 2,
+            4,
+            size.height - exitSize.height - 4,
+          );
+          write(tagElement, 'exit', 'display', '');
+          write(
+            tagElement,
+            'exit',
+            'transform',
+            `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px)`,
+          );
+        }
       }
     };
     frame = requestAnimationFrame(tick);
@@ -557,10 +673,27 @@ const GlobeScene = forwardRef<GlobeHandle, GlobeSceneProps>(function GlobeScene(
             className={point.active || point.purchase ? styles.labelActive : styles.label}
             style={{ display: 'none' }}
           >
-            {point.caption}
+            <span className={styles.name}>{point.name}</span>
+            {point.detail !== null && <span className={styles.detail}>{point.detail}</span>}
           </span>
         ))}
+        <span
+          ref={exitRef}
+          aria-hidden="true"
+          className={styles.exitTag}
+          style={{ display: 'none' }}
+        />
       </div>
+      <svg ref={leadersRef} className={styles.leaders} aria-hidden="true" focusable="false">
+        {points.map((point) => (
+          <line
+            key={`leader:${point.id}`}
+            data-leader={point.id}
+            className={styles.leader}
+            style={{ display: 'none' }}
+          />
+        ))}
+      </svg>
       <svg className={styles.limb} aria-hidden="true" focusable="false">
         <circle ref={limbRef} className={styles.limbRing} r={0} />
       </svg>

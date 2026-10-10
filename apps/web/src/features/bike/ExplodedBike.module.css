@@ -134,7 +134,6 @@
 
 .labelBox {
   position: absolute;
-  transform: translate(-50%, calc(-100% - 12px));
   padding: 4px 6px;
   background: color-mix(in srgb, var(--color-paper) 92%, transparent);
   pointer-events: none;

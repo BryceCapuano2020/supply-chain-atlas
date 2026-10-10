@@ -4,6 +4,7 @@ import {
   focalLengthPx,
   greatCircleAngle,
   greatCircleInterpolate,
+  horizonCrossing,
   normalizeLon,
   silhouetteRadiusPx,
   sphereCentroid,
@@ -156,5 +157,20 @@ describe('silhouette radius', () => {
   it('is null when the camera is inside the sphere', () => {
     expect(silhouetteRadiusPx(100, 100, 500)).toBeNull();
     expect(silhouetteRadiusPx(100, 50, 500)).toBeNull();
+  });
+});
+
+describe('horizonCrossing', () => {
+  const centre = { lat: 20, lon: 120 };
+
+  it('finds the point where a path leaves the cap, on its edge', () => {
+    const crossing = horizonCrossing(centre, SAN_FRANCISCO, centre, 40);
+    expect(crossing).not.toBeNull();
+    expect(greatCircleAngle(centre, crossing ?? centre)).toBeCloseTo(40, 1);
+  });
+
+  it('is null when both ends are inside the cap, or both outside', () => {
+    expect(horizonCrossing(centre, { lat: 25, lon: 125 }, centre, 40)).toBeNull();
+    expect(horizonCrossing(SAN_FRANCISCO, { lat: -40, lon: -60 }, centre, 40)).toBeNull();
   });
 });

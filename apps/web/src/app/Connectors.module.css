@@ -12,7 +12,7 @@
 .line {
   fill: none;
   stroke: var(--color-accent);
-  stroke-width: 1px;
+  stroke-width: 1.5px;
   stroke-linecap: round;
 }
 
@@ -22,11 +22,15 @@
   stroke-dasharray: 4 3;
 }
 
-/* Candidate sites (E1): a dotted orange line to a hollow ring. Never solid. */
+/*
+ * Candidate sites (E1): a fine dotted orange line to a hollow ring. Never solid. The dots are 1 px,
+ * with about 3 px between them, at 70 percent, so the cited lines stay the stronger of the two.
+ */
 .site {
-  stroke-dasharray: 0.1 3.2;
+  stroke-dasharray: 0 4;
   stroke-linecap: round;
-  stroke-width: 1.75px;
+  stroke-width: 1px;
+  opacity: 0.7;
 }
 
 .reveal {

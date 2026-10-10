@@ -5,8 +5,13 @@ import {
   chooseConnectors,
   connectorPath,
   CONNECTOR_MIN_WIDTH_PX,
+  leaderEnd,
+  leaderStart,
   MAX_CONNECTORS,
+  ringRadius,
+  type Box,
   type ConnectorCandidate,
+  type Point,
 } from './geometry';
 import styles from './Connectors.module.css';
 
@@ -46,6 +51,68 @@ interface ConnectorsProps {
   siteCount?: number;
   /** False when the stage is off screen or the tab is hidden: no frames are scheduled. */
   active?: boolean;
+}
+
+interface PartGroup {
+  box: Box;
+  centre: Point;
+}
+
+/**
+ * Where the leader to `target` starts: on the outline of the part group nearest the target, or
+ * at the origin when the part has no group to leave from.
+ */
+function leaderFrom(groups: readonly PartGroup[], origin: Point, target: Point): Point {
+  if (groups.length === 0) {
+    return origin;
+  }
+  const group = nearestGroup(groups, target);
+  return leaderStart(group.box, group.centre, target);
+}
+
+/**
+ * The origin of a part's leaders: the centre of the group nearest the mean of the chosen places, so
+ * the dot and its leaders leave the same part. Without groups it is the first group's centre.
+ */
+function originPoint(
+  groups: readonly PartGroup[],
+  chosen: readonly { x: number; y: number }[],
+  first: DOMRect | null,
+  stageRect: DOMRect,
+): Point {
+  if (groups.length === 0) {
+    return first === null
+      ? { x: 0, y: 0 }
+      : {
+          x: first.left + first.width / 2 - stageRect.left,
+          y: first.top + first.height / 2 - stageRect.top,
+        };
+  }
+  if (chosen.length === 0) {
+    return groups[0]?.centre ?? { x: 0, y: 0 };
+  }
+  const mean = {
+    x: chosen.reduce((sum, target) => sum + target.x, 0) / chosen.length,
+    y: chosen.reduce((sum, target) => sum + target.y, 0) / chosen.length,
+  };
+  return nearestGroup(groups, mean).centre;
+}
+
+function nearestGroup(groups: readonly PartGroup[], target: Point): PartGroup {
+  let nearest = groups[0] as PartGroup;
+  let nearestDistance = Number.POSITIVE_INFINITY;
+  for (const group of groups) {
+    const distance = Math.hypot(group.centre.x - target.x, group.centre.y - target.y);
+    if (distance < nearestDistance) {
+      nearest = group;
+      nearestDistance = distance;
+    }
+  }
+  return nearest;
+}
+
+function clamp(value: number, low: number, high: number): number {
+  return Math.max(low, Math.min(high, value));
 }
 
 /** The text and positions of one frame, compared with the last one so unchanged frames write nothing. */
@@ -119,18 +186,26 @@ export function Connectors({
         hideAll();
         return;
       }
-      // A part made of two groups (a wheelset) is led from its first group, not from the empty
-      // space between them, so the leader starts on the object.
       const first = bike.partRects?.(originNodeId)[0] ?? bike.partRect(originNodeId);
-      if (!first) {
+      const boxRect = box.getBoundingClientRect();
+      // The part's groups in stage px. A part of two groups (a wheelset) is led from the group
+      // nearest the places it joins, so the leaders start on the object, never in the gap between.
+      const groups = (bike.partRects?.(originNodeId) ?? []).map((rect) => {
+        const groupBox = {
+          left: rect.left - stageRect.left,
+          top: rect.top - stageRect.top,
+          width: rect.width,
+          height: rect.height,
+        };
+        return {
+          box: groupBox,
+          centre: { x: groupBox.left + groupBox.width / 2, y: groupBox.top + groupBox.height / 2 },
+        };
+      });
+      if (groups.length === 0 && !first) {
         hideAll();
         return;
       }
-      const boxRect = box.getBoundingClientRect();
-      const from = {
-        x: first.left + first.width / 2 - stageRect.left,
-        y: first.top + first.height / 2 - stageRect.top,
-      };
       const offsetX = boxRect.left - stageRect.left;
       const offsetY = boxRect.top - stageRect.top;
 
@@ -150,6 +225,7 @@ export function Connectors({
         });
       }
       const chosen = chooseConnectors(candidates, MAX_CONNECTORS);
+      const from = originPoint(groups, chosen, first, stageRect);
 
       // Writes: only what changed since the last frame.
       const tagText = chosen.length > 0 && siteCount > 1 ? `${siteCount} sites` : '';
@@ -185,8 +261,11 @@ export function Connectors({
         tag.style.display = tagText === '' ? 'none' : '';
         if (tagText !== '') {
           tag.textContent = tagText;
-          tag.style.left = `${from.x + 10}px`;
-          tag.style.top = `${from.y + 12}px`;
+          // The count stays inside the plate, beside the part's origin.
+          const tagWidth = tag.offsetWidth;
+          const tagHeight = tag.offsetHeight;
+          tag.style.left = `${clamp(from.x + 10, 4, width - tagWidth - 4)}px`;
+          tag.style.top = `${clamp(from.y + 12, 4, height - tagHeight - 4)}px`;
         }
       }
       slots.forEach((slot, index) => {
@@ -196,7 +275,10 @@ export function Connectors({
           return;
         }
         slot.style.display = '';
-        const d = connectorPath(from, { x: target.x, y: target.y });
+        const radius = ringRadius(target.kind);
+        const start = leaderFrom(groups, from, { x: target.x, y: target.y });
+        const end = leaderEnd({ x: target.x, y: target.y }, start, radius);
+        const d = connectorPath(start, end);
         slot.querySelector('[data-role="reveal"]')?.setAttribute('d', d);
         const line = slot.querySelector('[data-role="line"]');
         line?.setAttribute('d', d);
@@ -213,6 +295,7 @@ export function Connectors({
         const ring = slot.querySelector('[data-role="ring"]');
         ring?.setAttribute('cx', String(target.x));
         ring?.setAttribute('cy', String(target.y));
+        ring?.setAttribute('r', String(radius));
         ring?.setAttribute('class', target.kind === 'site' ? SITE_RING_CLASS : RING_CLASS);
       });
     };
@@ -254,7 +337,7 @@ export function Connectors({
               fill="none"
               mask={`url(#${maskPrefix}-reveal-${index})`}
             />
-            <circle data-role="ring" className={styles.ring} r={3} />
+            <circle data-role="ring" className={styles.ring} r={4.5} />
           </g>
         ))}
       </svg>

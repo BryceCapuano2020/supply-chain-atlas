@@ -80,13 +80,13 @@ describe('JourneyCaption', () => {
     expect(screen.getByText(new RegExp(`${glance.cited} cited statement`))).toBeInTheDocument();
   });
 
-  it('writes the farthest candidate site with its straight-line distance, when there is one', () => {
+  it('keeps the at-a-glance row to four number pairs and one line: the statement mix', () => {
     renderCaption(stepAt('part-frame'));
-    const glance = glanceFor(testBikeBundle, stepAt('part-frame'));
+    const block = screen.getByRole('region', { name: 'At a glance' });
 
-    if (glance.farthest !== null) {
-      expect(screen.getByText(/Farthest candidate site:/)).toHaveTextContent('straight line');
-    }
+    expect(block.querySelectorAll('dd')).toHaveLength(4);
+    expect(block.querySelectorAll('p')).toHaveLength(2);
+    expect(screen.queryByText(/Farthest candidate site:/)).not.toBeInTheDocument();
   });
 
   it('shows the at-a-glance numbers for the step', () => {

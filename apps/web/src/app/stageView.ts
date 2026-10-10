@@ -37,7 +37,8 @@ function sitePlacesFor(bundle: Bundle, nodeIds: readonly string[]): string[] {
 /**
  * The stage for one journey step. Part and materials steps follow the step's own lists. Any
  * other component the reader picks gets the same treatment from its supply chain. Intro and
- * explode show nothing highlighted, and the overview shows everything with the globe turning.
+ * explode show nothing highlighted, and the globe turns on its own. The overview shows everything,
+ * framed cluster by cluster.
  */
 export function stageView(
   bundle: Bundle,
@@ -48,6 +49,7 @@ export function stageView(
     return pickedView(bundle, pickedNodeId);
   }
   if (step.kind === 'overview') {
+    // Every located place, framed cluster by cluster on a tour. No part is picked, so no leader shows.
     return {
       focusNodeId: null,
       nodeIds: bundle.nodes.map((node) => node.id),
@@ -55,7 +57,7 @@ export function stageView(
       routeIds: bundle.routes.map((route) => route.id),
       possibleFromPlaceIds: [],
       sitePlaceIds: sitePlacesFor(bundle, bundle.hero_node_ids),
-      globeView: 'default',
+      globeView: 'frame',
     };
   }
   if (step.kind === 'intro' || step.kind === 'explode') {

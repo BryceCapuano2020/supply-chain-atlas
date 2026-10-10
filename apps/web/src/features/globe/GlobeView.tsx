@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { GlobeArc, GlobeFocus, GlobePoint } from './data';
+import type { GlobeArc, GlobeExit, GlobeFocus, GlobePoint } from './data';
 import { supportsWebGL } from './webgl';
 import type { GlobeHandle } from './types';
 import styles from './GlobeView.module.css';
@@ -25,9 +25,13 @@ export interface GlobeViewProps {
   motion?: boolean | undefined;
   /** False when the stage is off screen or the tab is hidden. */
   active?: boolean | undefined;
+  /** The tag for a possible path that runs off the limb, when the purchase place is out of view. */
+  exit?: GlobeExit | null | undefined;
   /** Accessible name of the figure: what the globe shows for the current step, in words. */
   label?: string | undefined;
   onSelectPoint?: ((id: string) => void) | undefined;
+  /** How many active places are left without a label on screen. */
+  onUnlabelled?: ((count: number) => void) | undefined;
   className?: string | undefined;
 }
 
@@ -149,7 +153,19 @@ class GlobeBoundary extends Component<
  * same list is shown to screen readers beside the globe.
  */
 export const GlobeView = forwardRef<GlobeHandle, GlobeViewProps>(function GlobeView(
-  { points, arcs, focus, labelAll, motion = true, active = true, label, onSelectPoint, className },
+  {
+    points,
+    arcs,
+    focus,
+    labelAll,
+    motion = true,
+    active = true,
+    exit = null,
+    label,
+    onSelectPoint,
+    onUnlabelled,
+    className,
+  },
   ref,
 ) {
   const sceneRef = useRef<GlobeHandle | null>(null);
@@ -186,6 +202,8 @@ export const GlobeView = forwardRef<GlobeHandle, GlobeViewProps>(function GlobeV
                 labelAll={labelAll === true}
                 motion={motion}
                 active={active}
+                exit={exit}
+                onUnlabelled={onUnlabelled}
                 onSelectPoint={onSelectPoint}
                 onContextLost={() => setContextLost(true)}
                 onContextRestored={() => setContextLost(false)}

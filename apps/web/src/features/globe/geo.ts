@@ -144,3 +144,30 @@ export function distanceKm(a: GeoPosition, b: GeoPosition): number {
 export function visibleCapDeg(altitude: number): number {
   return Math.acos(1 / (1 + Math.max(0, altitude))) / DEG;
 }
+
+/**
+ * Where the great circle from `from` to `to` crosses the edge of the cap of `capDeg` around
+ * `centre`, for a path that starts inside the cap and ends outside it. Null otherwise. This is
+ * where a path runs over the limb of the globe.
+ */
+export function horizonCrossing(
+  from: GeoPosition,
+  to: GeoPosition,
+  centre: GeoPosition,
+  capDeg: number,
+): GeoPosition | null {
+  if (greatCircleAngle(centre, from) >= capDeg || greatCircleAngle(centre, to) < capDeg) {
+    return null;
+  }
+  let inside = 0;
+  let outside = 1;
+  for (let step = 0; step < 50; step += 1) {
+    const middle = (inside + outside) / 2;
+    if (greatCircleAngle(centre, greatCircleInterpolate(from, to, middle)) < capDeg) {
+      inside = middle;
+    } else {
+      outside = middle;
+    }
+  }
+  return greatCircleInterpolate(from, to, inside);
+}

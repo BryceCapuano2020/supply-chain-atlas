@@ -1,14 +1,14 @@
 /*
- * Fixed height: a step never moves the figures above it or the controls inside it. Statements are
- * whole, so the band is sized for the longest of them; the text column keeps its height either way.
+ * Fixed height: a step never moves the figures above it or the controls inside it. The band is
+ * sized for two statements of up to two lines each, the title, and the evidence button.
  */
 .band {
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(0, 0.95fr) minmax(0, 1.25fr);
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   gap: var(--space-6);
   align-items: start;
   height: var(--band-height);
-  padding: 14px var(--space-6) 12px;
+  padding: 12px var(--space-6) 10px;
   border-top: var(--rule);
   background: var(--color-panel);
   overflow: hidden;
@@ -27,7 +27,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 4px var(--space-3);
-  min-height: 32px;
+  min-height: 30px;
 }
 
 .meta {
@@ -49,15 +49,24 @@
 /* The step title is a plain paragraph, not a heading: the page has one h1 and the chapter has the h2. */
 .title {
   font-family: var(--font-serif);
-  font-size: clamp(1.5rem, 1.1rem + 0.9vw, 2rem);
+  font-size: clamp(1.5rem, 1.2rem + 0.6vw, 1.875rem);
   font-weight: 500;
   line-height: 1.1;
   color: var(--color-ink);
 }
 
+/* The intro's standfirst: the one line the reader reads first, set large. */
+.hook {
+  font-family: var(--font-serif);
+  font-size: clamp(1.75rem, 1.5rem + 0.5vw, 2rem);
+  font-weight: 500;
+  line-height: 1.15;
+  color: var(--color-ink);
+}
+
 .lines {
   display: grid;
-  gap: 4px;
+  gap: 3px;
 }
 
 .line,
@@ -95,13 +104,23 @@
   color: var(--color-muted);
 }
 
-.glance {
+/* Right column: the controls on top, then the at-a-glance row, with a rule between them. */
+.side {
   display: grid;
-  gap: 6px;
+  gap: 10px;
   align-content: start;
   min-width: 0;
   padding-left: var(--space-6);
   border-left: var(--rule);
+}
+
+.glance {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-width: 0;
+  padding-top: 8px;
+  border-top: var(--rule);
 }
 
 .kicker {
@@ -112,15 +131,18 @@
   color: var(--color-muted);
 }
 
+/* Four number and label pairs in one row: the number first, the label beneath it. */
 .figures {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px var(--space-4);
+  grid-template-columns: repeat(4, max-content);
+  justify-content: start;
+  gap: 2px var(--space-6);
   margin: 0;
 }
 
 .figure {
-  display: grid;
+  display: flex;
+  flex-direction: column-reverse;
   gap: 0;
   margin: 0;
 }
@@ -128,53 +150,32 @@
 .figureValue {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: 1.5rem;
+  font-size: 1.375rem;
   line-height: 1.1;
 }
 
 .figureLabel {
+  margin: 0;
   font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: var(--label-tracking);
   text-transform: uppercase;
   color: var(--color-muted);
-}
-
-.mix,
-.farthest {
-  font-size: 13px;
-  line-height: 1.4;
-  color: var(--color-ink);
+  white-space: nowrap;
 }
 
 .mix {
+  margin: 0;
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.06em;
+  line-height: 1.4;
   text-transform: uppercase;
-}
-
-.side {
-  display: grid;
-  gap: 8px;
-  align-content: start;
-  align-content: start;
-  min-width: 0;
-  padding-left: var(--space-6);
-  border-left: var(--rule);
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  /* Fixed height, so the controls below never move when a step has no statements to offer. */
-  min-height: 32px;
+  color: var(--color-ink);
 }
 
 .evidence {
-  min-height: 32px;
+  min-height: 30px;
   font-family: var(--font-mono);
   font-size: var(--label-size);
   letter-spacing: var(--label-tracking);
@@ -202,8 +203,12 @@
   outline-offset: 2px;
 }
 
+/* The hint under a step with nothing to read: the next step, in mono. */
 .note {
-  font-size: 13px;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
   line-height: 1.4;
   color: var(--color-muted);
 }
@@ -215,11 +220,6 @@
     padding: var(--space-4);
   }
 
-  .text {
-    grid-column: 1 / -1;
-  }
-
-  .glance,
   .side {
     padding-left: 0;
     border-left: 0;
@@ -230,6 +230,11 @@
   .band {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
+  }
+
+  .side {
+    padding-top: var(--space-3);
+    border-top: var(--rule);
   }
 
   .evidence {

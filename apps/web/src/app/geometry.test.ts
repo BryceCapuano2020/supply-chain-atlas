@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   chooseConnectors,
   connectorPath,
+  leaderEnd,
+  leaderStart,
   MAX_CONNECTORS,
+  ringRadius,
   type ConnectorCandidate,
 } from './geometry';
 
@@ -66,5 +69,54 @@ describe('chooseConnectors', () => {
   it('keeps the other fields of each candidate', () => {
     const [picked] = chooseConnectors([candidate('only', { x: 12, y: 34 })]);
     expect(picked).toMatchObject({ id: 'only', x: 12, y: 34 });
+  });
+});
+
+describe('leaderStart', () => {
+  const box = { left: 100, top: 100, width: 80, height: 40 };
+  const centre = { x: 140, y: 120 };
+
+  it('leaves from the centre when the place is inside the part', () => {
+    expect(leaderStart(box, centre, { x: 150, y: 125 })).toEqual(centre);
+  });
+
+  it('leaves from the edge of the part, in the direction of the place, not from the centre', () => {
+    const start = leaderStart(box, centre, { x: 400, y: 120 });
+    expect(start.y).toBeCloseTo(120, 6);
+    expect(start.x).toBeGreaterThan(170);
+    expect(start.x).toBeLessThanOrEqual(180);
+  });
+
+  it('leaves from the box edge even when the centre is off the middle of the box', () => {
+    // A wide box, as a wheelset's outline is, with the origin near its left end.
+    const wide = { left: 0, top: 0, width: 1000, height: 100 };
+    const start = leaderStart(wide, { x: 50, y: 50 }, { x: 1200, y: 50 });
+    expect(start.x).toBeGreaterThan(900);
+    expect(start.x).toBeLessThanOrEqual(1000);
+  });
+
+  it('spreads leaders over the outline: two places in different directions leave from different points', () => {
+    const right = leaderStart(box, centre, { x: 400, y: 120 });
+    const below = leaderStart(box, centre, { x: 140, y: 400 });
+    expect(Math.hypot(right.x - below.x, right.y - below.y)).toBeGreaterThan(20);
+  });
+});
+
+describe('leaderEnd', () => {
+  it('ends on the edge of the ring around the place, not at its centre', () => {
+    const end = leaderEnd({ x: 100, y: 0 }, { x: 0, y: 0 }, ringRadius('site'));
+    expect(end.x).toBeCloseTo(100 - ringRadius('site'), 6);
+    expect(end.y).toBeCloseTo(0, 6);
+  });
+
+  it('keeps a place nearer than its ring as the end', () => {
+    expect(leaderEnd({ x: 3, y: 0 }, { x: 0, y: 0 }, 6)).toEqual({ x: 3, y: 0 });
+  });
+});
+
+describe('ringRadius', () => {
+  it('matches each mark on the globe: a site ring is wider than a dot', () => {
+    expect(ringRadius('site')).toBeGreaterThan(ringRadius('cited'));
+    expect(ringRadius('cited')).toBe(ringRadius('probable'));
   });
 });

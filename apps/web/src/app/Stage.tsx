@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type RefObject } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react';
 import type { Bundle } from '../contract/types';
 import { buildGlobeData, GlobeView, type GlobeData, type GlobeHandle } from '../features/globe';
 import { ExplodedBike, type BikeHandle } from '../features/bike';
@@ -10,11 +10,13 @@ import {
   type JourneyState,
   type JourneyStep,
 } from '../features/journey';
-import { LEGEND_ITEMS, LegendSwatch } from '../features/evidence';
+import { LEGEND_ITEMS, LegendSwatch, type LegendItem } from '../features/evidence';
 import { Connectors, type ConnectorTarget } from './Connectors';
 import { useActivity } from './useActivity';
+import { useReducedMotion } from './useReducedMotion';
 import { SectionBoundary } from './SectionBoundary';
-import type { StageView } from './stageView';
+import { stageView, type StageView } from './stageView';
+import { tourReducer, tourRuns, TOUR_DWELL_MS, type TourAction, type TourState } from './tour';
 import styles from './Stage.module.css';
 
 interface StageProps {
@@ -38,6 +40,8 @@ interface StageProps {
   /** Id of the journey controls, so the skip link can land on them. */
   controlsId: string;
 }
+
+const START_TOUR: TourState = { index: 0, requested: false };
 
 export function buildStageGlobe(bundle: Bundle, view: StageView): GlobeData {
   return buildGlobeData(bundle, {
@@ -78,16 +82,30 @@ function isTypingTarget(target: EventTarget | null): boolean {
   );
 }
 
+/**
+ * One mark and its short name. The full meaning is the name's title and its accessible description,
+ * so the legend stays one quiet row while every definition is still there.
+ */
+function GlobeLegendItem({ item }: { item: LegendItem }): JSX.Element {
+  const id = useId();
+  return (
+    <li className={styles.legendItem}>
+      <LegendSwatch kind={item.kind} />
+      <span className={styles.legendTerm} title={item.meaning} aria-describedby={id}>
+        {item.term}
+      </span>
+      <span id={id} className={styles.srOnly}>
+        {item.term}: {item.meaning}
+      </span>
+    </li>
+  );
+}
+
 function GlobeLegend(): JSX.Element {
   return (
     <ul className={styles.legend} aria-label="How to read the marks">
       {LEGEND_ITEMS.map((item) => (
-        <li key={item.kind} className={styles.legendItem}>
-          <LegendSwatch kind={item.kind} />
-          <span>
-            <strong className={styles.legendTerm}>{item.term}:</strong> {item.meaning}
-          </span>
-        </li>
+        <GlobeLegendItem key={item.kind} item={item} />
       ))}
     </ul>
   );
@@ -102,10 +120,59 @@ function globeFallback(): JSX.Element {
 }
 
 /**
+ * The cluster indicator in the corner of the globe. With the tour running, or the reader able to
+ * start it, it is one button that moves to the next cluster. Under reduced motion it is two
+ * buttons, and the reader switches clusters by hand.
+ */
+function TourIndicator({
+  index,
+  count,
+  manual,
+  onNext,
+  onPrevious,
+}: {
+  index: number;
+  count: number;
+  manual: boolean;
+  onNext: () => void;
+  onPrevious: () => void;
+}): JSX.Element {
+  const position = `${index + 1} / ${count}`;
+  if (manual) {
+    return (
+      <div className={styles.tourIndicator} role="group" aria-label="Clusters on the globe">
+        <button type="button" className={styles.tourStep} onClick={onPrevious}>
+          <span aria-hidden="true">‹</span>
+          <span className={styles.srOnly}>Previous cluster</span>
+        </button>
+        <span className={styles.tourPosition} aria-live="polite">
+          {position}
+        </span>
+        <button type="button" className={styles.tourStep} onClick={onNext}>
+          <span aria-hidden="true">›</span>
+          <span className={styles.srOnly}>Next cluster</span>
+        </button>
+      </div>
+    );
+  }
+  return (
+    <button
+      type="button"
+      className={`${styles.tourIndicator} ${styles.tourButton}`}
+      onClick={onNext}
+      aria-label={`Cluster ${position}. Show the next cluster`}
+    >
+      {position}
+    </button>
+  );
+}
+
+/**
  * The stage: the caption band with its controls first, then Fig. 1, the exploded object, and
- * Fig. 2, the globe, as two equal plates. The controls come first in the tab order, so the
- * illustration's one tab stop follows them. Connectors join the highlighted part to the places
- * on the globe, inside the figures only. The band has a fixed height, so the figures never move.
+ * Fig. 2, the globe, as two plates, with the legend under the globe. The controls come first in
+ * the tab order, so the illustration's one tab stop follows them. Connectors join the highlighted
+ * part to the places on the globe, inside the figures only. The band has a fixed height, so the
+ * figures never move.
  */
 export function Stage({
   bundle,
@@ -129,18 +196,74 @@ export function Stage({
   const figuresRef = useRef<HTMLDivElement>(null);
   const globeBoxRef = useRef<HTMLDivElement>(null);
   const live = useActivity(figuresRef);
+  const reduced = useReducedMotion();
   const exploded = step.kind !== 'intro';
-  const targets = useMemo(() => connectTargets(globe, view), [globe, view]);
   const index = steps.indexOf(step);
+  const count = globe.tour.length;
+
+  // The part under the pointer on the overview, whose places the leaders join. Keyed by step, so it
+  // never outlives the step it was hovered on.
+  const [hover, setHover] = useState<{ stepId: string; nodeId: string | null }>({
+    stepId: step.id,
+    nodeId: null,
+  });
+  const hovered = hover.stepId === step.id ? hover.nodeId : null;
+  const leaderView = useMemo(
+    () => (view.focusNodeId === null && hovered !== null ? stageView(bundle, step, hovered) : view),
+    [bundle, step, view, hovered],
+  );
+  const targets = useMemo(() => connectTargets(globe, leaderView), [globe, leaderView]);
+  const siteCount = leaderView.sitePlaceIds.length;
+
+  // The cluster tour. Its state is kept per step, so a new step starts on the largest cluster.
+  const [tourBox, setTourBox] = useState<{ stepId: string; tour: TourState }>({
+    stepId: step.id,
+    tour: START_TOUR,
+  });
+  const tour = tourBox.stepId === step.id ? tourBox.tour : START_TOUR;
+  const moveTour = useCallback(
+    (action: TourAction) =>
+      setTourBox((previous) => {
+        const current = previous.stepId === step.id ? previous.tour : START_TOUR;
+        return { stepId: step.id, tour: tourReducer(count)(current, action) };
+      }),
+    [count, step.id],
+  );
+  const runs = tourRuns({ count, playing: state.playing, requested: tour.requested }) && !reduced;
+  const manual = reduced && count > 1;
+  const cluster = count > 0 ? Math.min(tour.index, count - 1) : 0;
+  const focus = count > 0 ? (globe.tour[cluster] ?? null) : globe.focus;
+
+  useEffect(() => {
+    if (!runs) {
+      return;
+    }
+    const timer = window.setTimeout(() => moveTour({ type: 'advance' }), TOUR_DWELL_MS);
+    return () => window.clearTimeout(timer);
+  }, [runs, cluster, moveTour]);
+
+  // Pausing the journey ends a tour the reader asked for, so the globe stops where it is.
+  const journeyDispatch = useCallback(
+    (action: JourneyAction) => {
+      if (action.type === 'pause' || (action.type === 'toggle' && state.playing)) {
+        moveTour({ type: 'pause' });
+      }
+      dispatch(action);
+    },
+    [dispatch, moveTour, state.playing],
+  );
+
+  const [unlabelled, setUnlabelled] = useState(0);
   const focusLabel = bundle.nodes.find((node) => node.id === view.focusNodeId)?.label;
   const glance = useMemo(() => glanceFor(bundle, step), [bundle, step]);
   const labelAll = view.globeView === 'default' && view.nodeIds.length > 0;
-  const siteCount = view.sitePlaceIds.length;
   const nextTitle = steps[index + 1]?.title;
   const globeLabel =
     focusLabel !== undefined
       ? `Globe: where ${focusLabel} may come from, ${view.placeIds.length} places, ${siteCount} candidate sites`
-      : `Globe: all ${globe.points.length} located places, turning`;
+      : count > 1
+        ? `Globe: ${globe.points.length} located places in ${count} clusters, touring`
+        : `Globe: all ${globe.points.length} located places, turning`;
 
   // Arrow keys step from anywhere in the stage. Attached natively, as the stage is a region.
   useEffect(() => {
@@ -179,10 +302,12 @@ export function Stage({
           nextTitle={nextTitle}
           onOpenEvidence={(claimIds) => onOpenEvidence(claimIds, step.title)}
           controls={
-            <>
-              <JourneyControls id={controlsId} steps={steps} state={state} dispatch={dispatch} />
-              <GlobeLegend />
-            </>
+            <JourneyControls
+              id={controlsId}
+              steps={steps}
+              state={state}
+              dispatch={journeyDispatch}
+            />
           }
         />
       </div>
@@ -207,6 +332,7 @@ export function Stage({
               exploded={exploded}
               activeNodeId={view.focusNodeId}
               onSelectNode={onSelectNode}
+              onHoverNode={(nodeId) => setHover({ stepId: step.id, nodeId })}
               title={bundle.title}
             />
           </div>
@@ -223,16 +349,33 @@ export function Stage({
                 ref={globeRef}
                 points={globe.points}
                 arcs={globe.arcs}
-                focus={globe.focus}
+                focus={focus}
+                exit={globe.exit}
                 labelAll={labelAll}
                 motion={motion}
                 active={live}
                 label={globeLabel}
                 className={styles.globe}
                 onSelectPoint={onSelectPlace}
+                onUnlabelled={setUnlabelled}
               />
             </SectionBoundary>
+            {unlabelled > 0 && (
+              <p className={styles.unlabelled} role="note">
+                +{unlabelled} unlabelled; see the list below
+              </p>
+            )}
+            {count > 1 && (
+              <TourIndicator
+                index={cluster}
+                count={count}
+                manual={manual}
+                onNext={() => moveTour({ type: manual ? 'advance' : 'request' })}
+                onPrevious={() => moveTour({ type: 'retreat' })}
+              />
+            )}
           </div>
+          <GlobeLegend />
         </figure>
 
         <Connectors
@@ -241,7 +384,7 @@ export function Stage({
           bikeRef={bikeRef}
           globeRef={globeRef}
           globeBoxRef={globeBoxRef}
-          originNodeId={view.focusNodeId}
+          originNodeId={leaderView.focusNodeId}
           targets={targets}
           siteCount={siteCount}
           active={live}

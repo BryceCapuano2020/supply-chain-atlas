@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { testBikeBundle } from '../../test/fixtures/bundle';
 import { buildGlobeData } from './data';
+import { MIN_ALTITUDE } from './framing';
 import { GlobeView } from './GlobeView';
 import type { GlobeHandle } from './types';
 
@@ -165,14 +166,17 @@ describe('GlobeView with WebGL', () => {
     );
     await screen.findByTestId('globe-stub');
 
-    expect(stub.pointOfView).toHaveBeenCalledWith(expect.objectContaining({ altitude: 1.5 }), 0);
+    expect(stub.pointOfView).toHaveBeenCalledWith(
+      expect.objectContaining({ altitude: MIN_ALTITUDE }),
+      0,
+    );
 
     rerender(
       <GlobeView points={data.points} arcs={data.arcs} focus={{ lat: 22.5431, lon: 114.0579 }} />,
     );
     await waitFor(() =>
       expect(stub.pointOfView).toHaveBeenLastCalledWith(
-        { lat: 22.5431, lng: 114.0579, altitude: 1.5 },
+        { lat: 22.5431, lng: 114.0579, altitude: MIN_ALTITUDE },
         700,
       ),
     );

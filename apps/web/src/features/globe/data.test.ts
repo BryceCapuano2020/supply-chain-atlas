@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Bundle } from '../../contract/types';
 import { testBikeBundle } from '../../test/fixtures/bundle';
 import { buildGlobeData, type GlobeOptions } from './data';
+import { MAX_ALTITUDE, MIN_ALTITUDE } from './framing';
 
 const NONE: GlobeOptions = { activeNodeIds: [], activePlaceIds: [], activeRouteIds: [] };
 
@@ -324,24 +325,51 @@ describe('buildGlobeData: active flags', () => {
 });
 
 describe('buildGlobeData: focus', () => {
-  const sphere = (points: { lat: number; lon: number }[]) => points;
-
-  it('centres on the active places', () => {
-    const { focus } = buildGlobeData(testBikeBundle, { ...NONE, activePlaceIds: ['pl-assembly'] });
-    expect(focus?.lat).toBeCloseTo(37.7749, 6);
-    expect(focus?.lon).toBeCloseTo(-122.4194, 6);
+  it('frames the active upstream place, and shows the whole globe when only the shop is active', () => {
+    const { focus } = buildGlobeData(testBikeBundle, { ...NONE, activePlaceIds: ['pl-plant'] });
+    expect(focus?.lat).toBeCloseTo(22.5431, 6);
+    expect(focus?.lon).toBeCloseTo(114.0579, 6);
+    expect(
+      buildGlobeData(testBikeBundle, { ...NONE, activePlaceIds: ['pl-assembly'] }).focus,
+    ).toBeNull();
   });
 
-  it('centres on the centroid of several active places', () => {
+  it('leaves the purchase place out of a view when it is far from the upstream places', () => {
+    // The shop is in San Francisco, the frame plant in Shenzhen: about 100 degrees apart.
     const { focus, points } = buildGlobeData(testBikeBundle, {
       ...NONE,
       activePlaceIds: ['pl-assembly', 'pl-plant'],
     });
-    const active = points.filter((point) => point.active);
-    expect(active).toHaveLength(2);
-    const expected = centroidByVectors(sphere(active));
-    expect(focus?.lat).toBeCloseTo(expected.lat, 6);
-    expect(focus?.lon).toBeCloseTo(expected.lon, 6);
+    const plant = points.find((point) => point.id === 'pl-plant');
+    expect(points.filter((point) => point.active)).toHaveLength(2);
+    expect(focus?.lat).toBeCloseTo(plant?.lat ?? 0, 6);
+    expect(focus?.lon).toBeCloseTo(plant?.lon ?? 0, 6);
+  });
+
+  it('splits places that cannot share one view into a tour, largest cluster first', () => {
+    const { tour, focus } = buildGlobeData(testBikeBundle, {
+      ...NONE,
+      activePlaceIds: ['pl-plant', 'pl-mill'],
+    });
+    expect(tour).toHaveLength(2);
+    expect(focus).toEqual(tour[0]);
+  });
+
+  it('shows the possible paths off the limb, with a tag for the nearest one', () => {
+    const { arcs, exit } = buildGlobeData(testBikeBundle, {
+      ...NONE,
+      activePlaceIds: ['pl-mill'],
+      possibleFromPlaceIds: ['pl-mill'],
+    });
+    expect(arcs.some((arc) => arc.kind === 'possible')).toBe(true);
+    expect(exit).not.toBeNull();
+    expect(exit?.paths[0]?.km ?? 0).toBeGreaterThan(0);
+  });
+
+  it('draws no tag when no possible path is drawn', () => {
+    expect(
+      buildGlobeData(testBikeBundle, { ...NONE, activePlaceIds: ['pl-plant'] }).exit,
+    ).toBeNull();
   });
 
   it('does not frame the globe when nothing is active', () => {
@@ -371,34 +399,21 @@ describe('buildGlobeData: focus', () => {
       ...NONE,
       activePlaceIds: ['pl-assembly', 'pl-plant'],
     });
-    expect(focus?.altitude).toBeGreaterThanOrEqual(1.5);
-    expect(focus?.altitude).toBeLessThanOrEqual(3);
+    expect(focus?.altitude).toBeGreaterThanOrEqual(MIN_ALTITUDE);
+    expect(focus?.altitude).toBeLessThanOrEqual(MAX_ALTITUDE);
   });
 
   it('is null when the bundle has no places', () => {
     const bundle = bundleWith({ places: [], routes: [], edges: [] });
-    expect(buildGlobeData(bundle, NONE)).toEqual({ points: [], arcs: [], focus: null });
+    expect(buildGlobeData(bundle, NONE)).toEqual({
+      points: [],
+      arcs: [],
+      focus: null,
+      tour: [],
+      exit: null,
+    });
   });
 });
-
-/** Independent reference: average of unit vectors, written here rather than shared with the code. */
-function centroidByVectors(points: readonly { lat: number; lon: number }[]) {
-  let x = 0;
-  let y = 0;
-  let z = 0;
-  for (const { lat, lon } of points) {
-    const la = (lat * Math.PI) / 180;
-    const lo = (lon * Math.PI) / 180;
-    x += Math.cos(la) * Math.cos(lo);
-    y += Math.cos(la) * Math.sin(lo);
-    z += Math.sin(la);
-  }
-  const length = Math.hypot(x, y, z);
-  return {
-    lat: (Math.atan2(z / length, Math.hypot(x, y) / length) * 180) / Math.PI,
-    lon: (Math.atan2(y, x) * 180) / Math.PI,
-  };
-}
 
 describe('buildGlobeData: arc kinds, context edges and possible paths', () => {
   it('labels bundle lines cited or probable, by their tier', () => {

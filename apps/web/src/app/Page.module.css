@@ -94,7 +94,7 @@
   align-items: last baseline;
   column-gap: var(--space-8);
   row-gap: 2px;
-  padding: var(--space-3) 0 var(--space-3);
+  padding: var(--space-2) 0;
 }
 
 .masthead > .kicker {
@@ -104,7 +104,7 @@
 .title {
   grid-area: title;
   font-family: var(--font-serif);
-  font-size: clamp(3.25rem, 2rem + 2.6vw, 6rem);
+  font-size: clamp(3.25rem, 2rem + 2.6vw, 4.5rem);
   font-weight: 500;
   line-height: 0.92;
   letter-spacing: -0.03em;
@@ -113,7 +113,7 @@
 
 .subtitle {
   grid-area: subtitle;
-  margin-top: var(--space-1);
+  margin-top: 2px;
   font-family: var(--font-serif);
   font-size: 1.1875rem;
   line-height: 1.3;
@@ -222,6 +222,14 @@
 
 .footerInner .wordmark {
   font-size: 1.0625rem;
+}
+
+/* On a large screen the page is wider, so the globe's column holds a sphere of 560 px or more. */
+@media (min-width: 1640px) {
+  .page,
+  .recording {
+    max-width: 1480px;
+  }
 }
 
 @media (min-width: 1100px) {

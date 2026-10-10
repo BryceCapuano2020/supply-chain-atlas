@@ -30,7 +30,7 @@ describe('stageView', () => {
     expect(view.focusNodeId).toBeNull();
     expect(view.nodeIds).toHaveLength(testBikeBundle.nodes.length);
     expect(view.placeIds).toHaveLength(testBikeBundle.places.length);
-    expect(view.globeView).toBe('default');
+    expect(view.globeView).toBe('frame');
   });
 
   it('focuses a part step on its hero, with the step lists and possible paths from its places', () => {
