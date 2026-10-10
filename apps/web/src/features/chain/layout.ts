@@ -36,6 +36,9 @@ export const CHAIN_METRICS = {
   noteLine: 13,
   /** A step chip: its height, the gap between two lines of chips, and its side padding. */
   chipHeight: 24,
+  /** A chip whose text wraps takes one line of this height for each line of text, and its padding. */
+  chipTextLine: 13,
+  chipTextPad: 10,
   chipLineGap: 3,
   chipPadX: 6,
   /** The room a thin arrow takes between two chips. */
@@ -102,17 +105,6 @@ export function wrapText(text: string, maxChars: number): string[] {
   return lines;
 }
 
-/** A line cut at a word boundary with an ellipsis, when it is longer than `maxChars`. */
-export function clipText(text: string, maxChars: number): string {
-  if (text.length <= maxChars) {
-    return text;
-  }
-  return `${text
-    .slice(0, Math.max(0, maxChars - 1))
-    .replace(/\s+\S*$/, '')
-    .trimEnd()}…`;
-}
-
 /** The mono width, in px, of a text at 11 px. */
 export function monoWidth(text: string): number {
   return text.length * CHAIN_METRICS.monoChar;
@@ -137,8 +129,10 @@ export interface ChainChip {
   id: string;
   boxId: string;
   number: number;
-  /** The step as the chip shows it, possibly clipped to the rail's width. */
+  /** The step as the chip shows it, in one string. */
   label: string;
+  /** The chip's text, one entry per line, when a long step wraps inside the chip. */
+  lines: string[];
   /** The step's full title, for the accessible name. */
   title: string;
   tier: Tier;
@@ -339,13 +333,17 @@ function countMaterials(node: ChainNode): number {
 
 interface RailChip {
   step: ChainStep;
-  label: string;
+  /** The chip's text, one entry per line. A step that fits its rail is one line; a longer one wraps. */
+  lines: string[];
   width: number;
+  height: number;
 }
 
 interface RailPlan {
   chips: RailChip[];
   lines: RailChip[][];
+  /** The height of each line of chips: the tallest chip on it. */
+  lineHeights: number[];
   noteText: string | null;
   noteOnLine: boolean;
   /** The rail's left edge and width, in layout px. */
@@ -353,14 +351,30 @@ interface RailPlan {
   width: number;
 }
 
-/** The chips of a rail, wrapped into lines within `width`, with its publisher note when it fits. */
+/**
+ * The chips of a rail, wrapped into lines within `width`, with its publisher note when it fits. A chip
+ * whose text is wider than the rail wraps its text onto more lines inside the chip. It is never cut.
+ */
 function planRail(steps: readonly ChainStep[], stepsBy: string | null, x: number, width: number) {
   const m = CHAIN_METRICS;
+  const inner = width - m.chipPadX * 2 - 2;
   const chips: RailChip[] = steps.map((step) => {
     const full = `${step.order} ${step.short}`;
-    const maxText = Math.max(4, Math.floor((width - m.chipPadX * 2 - 2) / m.monoChar));
-    const label = monoWidth(full) > width - m.chipPadX * 2 - 2 ? clipText(full, maxText) : full;
-    return { step, label, width: monoWidth(label) + m.chipPadX * 2 + 2 };
+    const lines =
+      monoWidth(full) <= inner
+        ? [full]
+        : wrapText(full, Math.max(4, Math.floor(inner / m.monoChar)));
+    const longest = Math.max(...lines.map((line) => line.length));
+    const height =
+      lines.length === 1
+        ? m.chipHeight
+        : Math.max(m.chipHeight, lines.length * m.chipTextLine + m.chipTextPad);
+    return {
+      step,
+      lines,
+      width: Math.min(width, monoWidth('0'.repeat(longest)) + m.chipPadX * 2 + 2),
+      height,
+    };
   });
   const lines: RailChip[][] = [];
   let line: RailChip[] = [];
@@ -378,6 +392,9 @@ function planRail(steps: readonly ChainStep[], stepsBy: string | null, x: number
   if (line.length > 0) {
     lines.push(line);
   }
+  const lineHeights = lines.map((entry) =>
+    Math.max(m.chipHeight, ...entry.map((chip) => chip.height)),
+  );
   let noteText: string | null = null;
   let noteOnLine = false;
   if (stepsBy !== null && lines.length > 0) {
@@ -394,7 +411,7 @@ function planRail(steps: readonly ChainStep[], stepsBy: string | null, x: number
       noteText = text;
     }
   }
-  return { chips, lines, noteText, noteOnLine, x, width };
+  return { chips, lines, lineHeights, noteText, noteOnLine, x, width };
 }
 
 /** The text of a box at its width: the name in lines, and the mono notes beneath it. */
@@ -643,8 +660,11 @@ export function layoutChain(
         if (spec === undefined) {
           return 0;
         }
-        const lines = spec.plan.lines.length;
-        return lines * m.chipHeight + (lines - 1) * m.chipLineGap;
+        const heights = spec.plan.lineHeights;
+        return (
+          heights.reduce((total, height) => total + height, 0) +
+          (heights.length - 1) * m.chipLineGap
+        );
       }),
     );
     band.need = needOf(band.boxHeight, band.railBlock);
@@ -712,10 +732,11 @@ export function layoutChain(
         return;
       }
       const railTop = boxTop + band.boxHeight + m.railGap;
+      let lineTop = railTop;
       spec.plan.lines.forEach((line, lineIndex) => {
         let cursor = spec.plan.x;
-        const lineTop = railTop + lineIndex * (m.chipHeight + m.chipLineGap);
-        const mid = lineTop + m.chipHeight / 2;
+        const lineHeight = spec.plan.lineHeights[lineIndex] ?? m.chipHeight;
+        const mid = lineTop + lineHeight / 2;
         line.forEach((chip, chipIndex) => {
           if (chipIndex > 0) {
             const from = cursor + 2;
@@ -729,14 +750,15 @@ export function layoutChain(
             id: `${entry.key}#${chip.step.id}`,
             boxId: entry.key,
             number: chip.step.order,
-            label: chip.label,
+            label: chip.lines.join(' '),
+            lines: chip.lines,
             title: chip.step.title,
             tier: chip.step.tier,
             claimIds: chip.step.claimIds,
             x: round(cursor),
-            y: round(lineTop),
+            y: round(lineTop + (lineHeight - chip.height) / 2),
             width: round(chip.width),
-            height: m.chipHeight,
+            height: chip.height,
           };
           chips.push(placed);
           order.push(placed.id);
@@ -754,6 +776,7 @@ export function layoutChain(
             y: round(mid - 6),
           });
         }
+        lineTop += lineHeight + m.chipLineGap;
       });
       if (spec.plan.noteText !== null && !spec.plan.noteOnLine) {
         box.noteHidden = true;

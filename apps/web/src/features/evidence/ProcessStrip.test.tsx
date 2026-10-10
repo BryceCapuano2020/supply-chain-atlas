@@ -93,7 +93,7 @@ describe('ProcessStrip', () => {
   it('opens the evidence for a step with its claims and title', async () => {
     const user = userEvent.setup();
     const { onOpenEvidence } = renderStrip(testBikeBundle);
-    await user.click(screen.getByRole('button', { name: 'Open evidence for step: Frame welding' }));
+    await user.click(screen.getByRole('button', { name: 'View evidence: the step Frame welding' }));
     expect(onOpenEvidence).toHaveBeenCalledWith(['c-frame-plant'], 'Frame welding');
   });
 });

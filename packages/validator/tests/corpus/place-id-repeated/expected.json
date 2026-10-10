@@ -1,0 +1,7 @@
+{
+  "description": "two places with the same id",
+  "ok": false,
+  "codes": [
+    "duplicate_id"
+  ]
+}

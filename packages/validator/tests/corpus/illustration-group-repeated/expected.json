@@ -1,0 +1,7 @@
+{
+  "description": "two parts with the same group id",
+  "ok": false,
+  "codes": [
+    "illustration_group_duplicate"
+  ]
+}

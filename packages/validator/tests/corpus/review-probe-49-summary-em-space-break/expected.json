@@ -1,0 +1,7 @@
+{
+  "description": "an em space before an uppercase letter",
+  "ok": false,
+  "codes": [
+    "summary_sentence"
+  ]
+}

@@ -109,3 +109,27 @@ describe('bibliography', () => {
     expect(BIBLIOGRAPHY_PREVIEW_COUNT).toBe(5);
   });
 });
+
+describe('source names that collide', () => {
+  it('shows the publisher with the title when two sources share a title, and the title alone otherwise', () => {
+    const source = (id: string, title: string, publisher: string): Source => ({
+      id,
+      title,
+      publisher,
+      url: `https://example.test/${id}`,
+      kind: 'manufacturer',
+      retrieved_at: '2026-01-15T09:00:00Z',
+    });
+    const bundle = makeBundle({
+      sources: [
+        source('x-a', 'RS7', 'XDS'),
+        source('x-b', 'RS7', 'Sports Basement'),
+        source('x-c', 'Unique title', 'Other Co'),
+      ],
+    });
+    const titles = bibliography(bundle).flatMap((group) =>
+      group.entries.map((entry) => entry.title),
+    );
+    expect(titles.sort()).toEqual(['Sports Basement: RS7', 'Unique title', 'XDS: RS7'].sort());
+  });
+});

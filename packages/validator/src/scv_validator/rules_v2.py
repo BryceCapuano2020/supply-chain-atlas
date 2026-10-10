@@ -1,6 +1,6 @@
 """Schema 2.0 rules R1 to R13.
 
-R1  schema_version is "2.0" or "2.1"              schema_version_mismatch
+R1  schema_version is "2.0", "2.1" or "2.2"       schema_version_mismatch
 R2  tier, status and scope agree; claim tier      claim_tier, tier_status_mismatch
 R3  probable claim not pinned on actor/facility   probable_claim_on_firm
 R4  node kind and chain_tier                      node_kind, bad_chain_tier
@@ -63,7 +63,7 @@ def check_schema_version(ctx: Context) -> None:
         ctx.findings.add(
             "schema_version_mismatch",
             "$.schema_version",
-            'schema_version must be "2.0" or "2.1".',
+            'schema_version must be "2.0", "2.1" or "2.2".',
         )
 
 

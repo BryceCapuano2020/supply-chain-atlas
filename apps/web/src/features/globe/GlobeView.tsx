@@ -1,4 +1,5 @@
 import {
+  Component,
   forwardRef,
   lazy,
   Suspense,
@@ -6,10 +7,12 @@ import {
   useImperativeHandle,
   useRef,
   useState,
+  type ReactNode,
 } from 'react';
 
 import styles from './GlobeView.module.css';
 import { whenIdle } from './idle';
+import { retryLoad } from './retry';
 
 import type { GlobeArc, GlobeExit, GlobeFocus, GlobePoint } from './data';
 import type { GlobeHandle } from './types';
@@ -19,8 +22,45 @@ import type { GlobeHandle } from './types';
  * many ms. Until then the list of places stands in for the globe.
  */
 const GLOBE_IDLE_TIMEOUT_MS = 1200;
+/** The chunk is asked for twice at most: a failed fetch, for example after a redeploy, is retried once. */
+const GLOBE_CHUNK_ATTEMPTS = 2;
+const GLOBE_CHUNK_BACKOFF_MS = 400;
 
-const GlobeCanvas = lazy(() => import('./GlobeCanvas'));
+const GlobeCanvas = lazy(() =>
+  retryLoad(() => import('./GlobeCanvas'), GLOBE_CHUNK_ATTEMPTS, GLOBE_CHUNK_BACKOFF_MS),
+);
+
+interface CanvasBoundaryProps {
+  /** What stands in for the globe when its canvas cannot be drawn: the list of places. */
+  fallback: ReactNode;
+  children: ReactNode;
+  /** Told when the canvas fails, so the page can say so once. */
+  onFail?: (() => void) | undefined;
+}
+
+interface CanvasBoundaryState {
+  failed: boolean;
+}
+
+/**
+ * Catches a failed canvas chunk or a draw error, and shows the list of places in its place. The rest of the
+ * item page is unaffected: the failure is confined to the plate.
+ */
+export class CanvasBoundary extends Component<CanvasBoundaryProps, CanvasBoundaryState> {
+  override state: CanvasBoundaryState = { failed: false };
+
+  static getDerivedStateFromError(): CanvasBoundaryState {
+    return { failed: true };
+  }
+
+  override componentDidCatch(): void {
+    this.props.onFail?.();
+  }
+
+  override render(): ReactNode {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
 
 export interface GlobeViewProps {
   points: GlobePoint[];
@@ -41,6 +81,12 @@ export interface GlobeViewProps {
   onSelectPoint?: ((id: string) => void) | undefined;
   /** How many active places are left without a label on screen. */
   onUnlabelled?: ((count: number) => void) | undefined;
+  /** Loads the canvas at once, not after the browser is idle. The recording uses it, so a frame is complete. */
+  eager?: boolean | undefined;
+  /** Called once the canvas has drawn its first frame of the plate. */
+  onReady?: (() => void) | undefined;
+  /** The recording's larger, simpler globe: larger labels, and the canvas's marks as in the record. */
+  record?: boolean | undefined;
   className?: string | undefined;
 }
 
@@ -54,18 +100,33 @@ function canvasSupported(): boolean {
 }
 
 const TIER_WORD = { cited: 'Cited', probable: 'Probable' } as const;
-const PRECISION_WORD: Record<string, string> = {
-  site: 'Site',
-  city: 'City',
-  region: 'Region',
-  country: 'Country',
-};
+
+/** What a place is, in words, for the text version of the globe. */
+export function placeKindWords(point: GlobePoint): string {
+  switch (point.role) {
+    case 'purchase':
+      return 'Where it was sold';
+    case 'company':
+      return 'Company address, not a site';
+    case 'industry':
+      return 'Industry data, a country total';
+    case 'context':
+      return 'Context record, not a supply link';
+    case 'site':
+      return point.site === true ? 'Candidate site' : 'Facility, not a candidate for this part';
+    default:
+      return 'Located place';
+  }
+}
 
 interface PlaceListProps {
   points: GlobePoint[];
   arcs: GlobeArc[];
   onSelectPoint: ((id: string) => void) | undefined;
-  /** The visible list is the fallback, with buttons a keyboard can use. The hidden one is text. */
+  /**
+   * The visible list is the fallback when there is no canvas. The hidden one is the globe's text beside
+   * the canvas: it is read by screen readers, and each place is a button a keyboard reaches.
+   */
   variant: 'visible' | 'hidden';
 }
 
@@ -75,29 +136,29 @@ function coordinateKey(lat: number, lon: number): string {
 
 /**
  * The places and routes as text. It is the fallback when the browser has no canvas and while the globe
- * loads. Beside the globe it stays for screen readers, as plain text.
+ * loads, and beside the canvas it is the globe's text: every place, its kind in words, its distance from
+ * the shop, and its tier. Each place is a button that selects it and opens its evidence.
  */
 function PlaceList({ points, arcs, onSelectPoint, variant }: PlaceListProps) {
   const labels = new Map(points.map((point) => [coordinateKey(point.lat, point.lon), point.label]));
   const nameAt = (lat: number, lon: number) => labels.get(coordinateKey(lat, lon)) ?? '';
-  const interactive = variant === 'visible' && onSelectPoint !== undefined;
+  const interactive = onSelectPoint !== undefined;
 
   return (
     <section
       className={variant === 'visible' ? styles['fallback'] : styles['srOnly']}
-      aria-label="Places and routes on the globe"
+      aria-label="Places on the globe"
     >
       <p className={styles['kicker']}>Places</p>
       {points.length === 0 ? (
-        <p className={styles['empty']}>No places are recorded for this product yet.</p>
+        <p className={styles['empty']}>No places are recorded for this step.</p>
       ) : (
         <ol className={styles['places']}>
           {points.map((point) => {
             const meta = [
-              PRECISION_WORD[point.precision] ?? point.precision,
-              point.role === 'context' ? 'Context' : point.role === 'site' ? 'Company site' : null,
+              placeKindWords(point),
               point.km !== null && point.role !== 'purchase'
-                ? `${point.km.toLocaleString('en-US')} km from the shop, straight line`
+                ? `${point.km.toLocaleString('en-US')} km straight line from the shop`
                 : null,
               point.tier === 'cited' || point.role === 'context' ? null : TIER_WORD[point.tier],
             ]
@@ -109,6 +170,7 @@ function PlaceList({ points, arcs, onSelectPoint, variant }: PlaceListProps) {
                   <button
                     type="button"
                     className={styles['placeButton']}
+                    aria-describedby={`${point.id}-meta`}
                     onClick={() => {
                       onSelectPoint(point.id);
                     }}
@@ -118,7 +180,9 @@ function PlaceList({ points, arcs, onSelectPoint, variant }: PlaceListProps) {
                 ) : (
                   <span className={styles['placeName']}>{point.label}</span>
                 )}
-                <span className={styles['meta']}>{meta}</span>
+                <span id={`${point.id}-meta`} className={styles['meta']}>
+                  {meta}
+                </span>
               </li>
             );
           })}
@@ -165,22 +229,32 @@ export const GlobeView = forwardRef<GlobeHandle, GlobeViewProps>(function GlobeV
     label,
     onSelectPoint,
     onUnlabelled,
+    eager = false,
+    onReady,
+    record = false,
     className,
   },
   ref,
 ) {
   const sceneRef = useRef<GlobeHandle | null>(null);
   const [supported] = useState(canvasSupported);
-  const [canvasWanted, setCanvasWanted] = useState(false);
+  const [canvasWanted, setCanvasWanted] = useState(eager);
   const [canvasReady, setCanvasReady] = useState(false);
+  const [canvasFailed, setCanvasFailed] = useState(false);
+  const readyRef = useRef(onReady);
 
-  useEffect(
-    () =>
-      whenIdle(() => {
-        setCanvasWanted(true);
-      }, GLOBE_IDLE_TIMEOUT_MS),
-    [],
-  );
+  useEffect(() => {
+    readyRef.current = onReady;
+  });
+
+  useEffect(() => {
+    if (eager) {
+      return undefined;
+    }
+    return whenIdle(() => {
+      setCanvasWanted(true);
+    }, GLOBE_IDLE_TIMEOUT_MS);
+  }, [eager]);
 
   useImperativeHandle(
     ref,
@@ -193,41 +267,49 @@ export const GlobeView = forwardRef<GlobeHandle, GlobeViewProps>(function GlobeV
   const list = (
     <PlaceList points={points} arcs={arcs} onSelectPoint={onSelectPoint} variant="visible" />
   );
-  const showCanvas = supported && canvasReady;
+  const showCanvas = supported && canvasReady && !canvasFailed;
+  const textList = (
+    <PlaceList points={points} arcs={arcs} onSelectPoint={onSelectPoint} variant="hidden" />
+  );
 
   return (
     <figure
       className={className ? `${styles['plate']} ${className}` : styles['plate']}
       aria-label={label}
     >
-      {supported && canvasWanted && (
-        <Suspense fallback={null}>
-          <div className={styles['scene']}>
-            <GlobeCanvas
-              ref={sceneRef}
-              points={points}
-              arcs={arcs}
-              focus={focus}
-              overview={overview}
-              labelAll={labelAll === true}
-              motion={motion}
-              active={active}
-              exit={exit}
-              onUnlabelled={onUnlabelled}
-              onSelectPoint={onSelectPoint}
-              onReady={() => {
-                setCanvasReady(true);
-              }}
-              className={undefined}
-            />
-          </div>
-        </Suspense>
+      {supported && canvasWanted && !canvasFailed && (
+        <CanvasBoundary
+          fallback={null}
+          onFail={() => {
+            setCanvasFailed(true);
+          }}
+        >
+          <Suspense fallback={null}>
+            <div className={styles['scene']}>
+              <GlobeCanvas
+                ref={sceneRef}
+                points={points}
+                arcs={arcs}
+                focus={focus}
+                overview={overview}
+                labelAll={labelAll === true}
+                motion={motion}
+                active={active}
+                exit={exit}
+                onUnlabelled={onUnlabelled}
+                onSelectPoint={onSelectPoint}
+                onReady={() => {
+                  setCanvasReady(true);
+                  readyRef.current?.();
+                }}
+                record={record}
+                className={undefined}
+              />
+            </div>
+          </Suspense>
+        </CanvasBoundary>
       )}
-      {showCanvas ? (
-        <PlaceList points={points} arcs={arcs} onSelectPoint={undefined} variant="hidden" />
-      ) : (
-        list
-      )}
+      {showCanvas ? textList : list}
     </figure>
   );
 });

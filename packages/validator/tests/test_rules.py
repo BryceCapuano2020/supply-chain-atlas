@@ -32,14 +32,14 @@ def assert_ok(bundle: dict[str, Any]) -> None:
     assert report["ok"], report["findings"]
 
 
-# R1: schema_version must be "2.0" or "2.1".
+# R1: schema_version must be "2.0", "2.1" or "2.2".
 
 
 def test_r1_passes_for_schema_2_0() -> None:
     assert_ok(valid_bundle())
 
 
-@pytest.mark.parametrize("version", ["1.0", "2.2", "2", None, 2.0])
+@pytest.mark.parametrize("version", ["1.0", "2.3", "2", None, 2.0])
 def test_r1_fails_for_any_other_schema_version(version: object) -> None:
     bundle = valid_bundle()
     bundle["schema_version"] = version

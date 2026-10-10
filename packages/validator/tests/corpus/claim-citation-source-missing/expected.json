@@ -1,0 +1,8 @@
+{
+  "description": "a citation to a source that does not exist",
+  "ok": false,
+  "codes": [
+    "citation_linkage",
+    "citation_source"
+  ]
+}

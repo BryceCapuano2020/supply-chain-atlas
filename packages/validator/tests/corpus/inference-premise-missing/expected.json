@@ -1,0 +1,7 @@
+{
+  "description": "an inference whose premise does not exist",
+  "ok": false,
+  "codes": [
+    "missing_reference"
+  ]
+}

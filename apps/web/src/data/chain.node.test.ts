@@ -107,7 +107,7 @@ describe('chainTree on the shipped item', () => {
     expect(leadClaims(bundle, 'rear_derailleur').map((claim) => claim.id)).toEqual([
       'sb-rear_derailleur',
       'grp-c-rd-manufacturer',
-      'grp-c-bm-sakai-products',
+      'grp-c-rd-material-list',
     ]);
     for (const hero of bundle.hero_node_ids) {
       expect(leadClaims(bundle, hero).length).toBeGreaterThan(0);

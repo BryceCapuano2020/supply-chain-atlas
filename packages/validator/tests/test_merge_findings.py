@@ -169,6 +169,8 @@ def findings_document() -> dict[str, Any]:
                 "id": "maker",
                 "label": "Maker A",
                 "kind": "actor",
+                "registry": "local",
+                "registry_reason": "A maker of the synthetic repository, with no record.",
                 "category": "maker",
                 "chain_tier": 2,
                 "claim_ids": [],
@@ -372,7 +374,7 @@ def rel(root: Path, *parts: str) -> Path:
 def test_merge_writes_a_bundle_that_passes_its_own_checks(repo: Path) -> None:
     assert run(repo) == 0
     bundle = bundle_of(repo)
-    assert bundle["schema_version"] == "2.1"
+    assert bundle["schema_version"] == "2.2"
     assert {n["id"] for n in bundle["nodes"]} == {"bike", "frame", "maker", "alloy"}
     assert [c["id"] for c in bundle["chapters"]] == [f"chapter-{n}" for n in range(1, 7)]
     index = read_json(repo / "data" / "products" / "index.json")
@@ -1237,6 +1239,8 @@ def _add_brand(doc: dict[str, Any], linked: bool) -> None:
             "category": "brand",
             "chain_tier": 2,
             "claim_ids": ["c-brand"],
+            "registry": "local",
+            "registry_reason": "A brand of the synthetic repository, with no record.",
         }
     )
     doc["claims"].append(

@@ -8,9 +8,9 @@
   --title-size: clamp(72px, 5vw, 96px);
   /* The masthead's height at this title size: its title is 0.98 of its size, the rest is fixed. */
   --masthead-height: calc(149.5px + 0.98 * var(--title-size));
-  max-width: 1280px;
+  max-width: var(--page-measure);
   margin: 0 auto;
-  padding: 0 var(--gutter) var(--space-12);
+  padding: 0 var(--page-inset) var(--space-12);
 }
 
 /* The recording view: the stage alone, centred in the window. */
@@ -24,22 +24,10 @@
   height: 100vh;
   height: 100svh;
   overflow: hidden;
-  max-width: 1280px;
+  max-width: var(--page-measure);
   margin: 0 auto;
-  padding: var(--space-6) var(--space-12);
+  padding: var(--space-6) var(--page-inset);
   box-sizing: border-box;
 }
 
-/* On a large screen the page is wider, so the globe's column holds a sphere of 560 px or more. */
-@media (min-width: 1640px) {
-  .page,
-  .recording {
-    max-width: 1480px;
-  }
-}
-
-@media (min-width: 1100px) {
-  .page {
-    padding: 0 var(--space-12) var(--space-12);
-  }
-}
+/* On a large screen the measure is wider (shell.css), so the globe's column holds a sphere of 560 px or more. */

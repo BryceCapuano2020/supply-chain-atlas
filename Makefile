@@ -9,14 +9,14 @@ PY_PROJECT := packages/validator
 # Web test fixtures: fictional bundles the web tests use, gated like the products. Two items of different
 # kinds, so a rule that holds for one item only is caught.
 TEST_FIXTURES := apps/web/src/test/fixtures/test-bike.bundle.json apps/web/src/test/fixtures/test-kettle.bundle.json
+BUNDLES := $(wildcard data/products/*/bundle.json)
 # Extra flags for the integrity gate. The scheduled revalidation sets --strict (see revalidate.yml).
 VALIDATOR_FLAGS ?=
 # Lighthouse CI, pinned here and in CONTRIBUTING.md. Run through npx, so it is not a dependency.
 LHCI_VERSION := 0.15.1
 
-# Bundle size budgets, in KiB of gzipped JavaScript. `make size` prints the sizes it measures; the
-# budgets and when to raise them are in docs/CONTRIBUTING.md. Set from the build of 2026-10-10 (entry
-# 105.74 KiB, total 386.06 KiB), about 15 percent above it.
+# Bundle size budgets, in KiB of gzipped JavaScript: the only place they are set. `make size` prints the sizes it
+# measures, and docs/CONTRIBUTING.md says when a budget may change. Keep them as small as the build allows.
 ENTRY_BUDGET_KB ?= 122
 TOTAL_BUDGET_KB ?= 444
 
@@ -24,7 +24,8 @@ TOTAL_BUDGET_KB ?= 444
 	lint lint-web lint-py lint-actions lint-hooks lint-docs \
 	typecheck typecheck-web typecheck-py \
 	test test-web test-py coverage-py \
-	validate-data data-check new-product build size e2e e2e-run visual visual-update lighthouse ci
+	validate-data data-check illustration-check revalidate new-product build size e2e e2e-run \
+	visual visual-update lighthouse clean-clone-check ci
 
 help:
 	@echo "make install       install web and validator dependencies (npm install scripts off)"
@@ -47,7 +48,10 @@ help:
 	@echo "make test-py       pytest for the validator and scripts, then the coverage floor"
 	@echo "make coverage-py   the 95% validator coverage floor; prints the scripts' coverage"
 	@echo "make validate-data integrity gate on every bundle, plus the product folder check"
-	@echo "make data-check    bundle and illustration rebuilt in memory, compared with the committed files"
+	@echo "make data-check    bundle, index, illustrations, and the changelog check, against the committed files"
+	@echo "make illustration-check ID=<id>  one item's illustration against docs/ILLUSTRATIONS.md, and its findings"
+	@echo "make revalidate    the weekly revalidation locally: errors fail; warnings fail unless acknowledged"
+	@echo "make clean-clone-check  HEAD plus the working tree's tracked changes, in a temporary copy, through the CI steps"
 	@echo "make new-product   scaffold research/ID/ for a new item: ID= NUMBER= TITLE=\"...\" CATEGORY=\"...\" (no findings, no bundle)"
 	@echo "make build         production build of apps/web (dist is served by e2e)"
 	@echo "make size          bundle-size budget check, run after build"
@@ -55,7 +59,7 @@ help:
 	@echo "make e2e-run       Playwright alone; E2E_PORT and E2E_SUB_PATH_PORT choose the ports"
 	@echo "make visual        the visual-regression suite, in the pinned Playwright image when Docker runs"
 	@echo "make visual-update the same suite, writing new baselines (review every changed image first)"
-	@echo "make lighthouse    Lighthouse CI on the existing apps/web/dist (budgets in apps/web/lighthouserc.json)"
+	@echo "make lighthouse    Lighthouse CI on apps/web/dist: the home page and the first two items of catalog.json"
 	@echo "make ci            every make-based check CI runs, in CI order"
 	@echo "make help          this list"
 
@@ -144,9 +148,30 @@ new-product:
 
 # Determinism: the committed bundle, index and illustration must be exactly what the scripts build.
 # Stdlib only, so it needs no uv environment. Raw captures are optional (see research/README.md).
+# Every item's illustration is checked against the standard, and each revised item has a changelog entry.
 data-check:
 	python3 scripts/merge_findings.py --check
 	python3 scripts/illustrations/xlab_rs7.py --check
+	python3 scripts/illustrations/check_illustration.py --check --all
+	python3 -I scripts/check_acknowledged.py changelog
+
+# One item's illustration against the standard in docs/ILLUSTRATIONS.md, with its proposal compared with
+# the committed findings. ID is the item's id, as in its address.
+illustration-check:
+	@test -n "$(ID)" || { echo 'usage: make illustration-check ID=<id>' >&2; exit 2; }
+	python3 scripts/illustrations/check_illustration.py --check "$(ID)"
+
+# The weekly revalidation, locally. Errors fail. Warnings fail only when they are not acknowledged in
+# research/<id>/verification.json, or their review date has passed. A revised item needs a changelog entry.
+# The link check runs in revalidate.yml, and its report is compared by scripts/check_acknowledged.py links.
+revalidate:
+	$(MAKE) validate-data
+	@set -eu; \
+	report=$$(mktemp "$${TMPDIR:-/tmp}/scv-revalidate.XXXXXX"); \
+	trap 'rm -f "$$report"' EXIT; \
+	uv run --project $(PY_PROJECT) python -m scv_validator --json $(BUNDLES) $(TEST_FIXTURES) > "$$report"; \
+	python3 -I scripts/check_acknowledged.py warnings "$$report"; \
+	python3 -I scripts/check_acknowledged.py changelog
 
 build:
 	python3 scripts/sync_products.py --require-products
@@ -188,11 +213,60 @@ visual:
 visual-update:
 	$(MAKE) visual-run VISUAL_ARGS=:update
 
-# Lighthouse CI on apps/web/dist, which must exist (make build). It serves the dist itself, audits the
-# catalog and the first item, and asserts the budgets in apps/web/lighthouserc.json. Reports go to
-# lighthouse-report/. Chrome is found by chrome-launcher, or taken from CHROME_PATH.
+# Lighthouse CI on apps/web/dist, which must exist (make build). It serves the dist itself and audits the
+# catalog, then the first two items of the built catalog.json, so a second item is measured without an edit
+# here. Chrome is the Chromium that Playwright installs (make browsers), so the browser version is the repo's.
+# CHROME_PATH overrides it. Assertions that do not depend on the runner's speed fail the target. Performance
+# and the largest contentful paint are warnings, recorded in the report (docs/CONTRIBUTING.md, Lighthouse).
 lighthouse:
 	@test -f apps/web/dist/index.html || { echo "lighthouse: apps/web/dist is missing; run make build first" >&2; exit 1; }
-	npx --yes @lhci/cli@$(LHCI_VERSION) autorun --config=apps/web/lighthouserc.json
+	@test -f apps/web/dist/products/catalog.json || { echo "lighthouse: apps/web/dist/products/catalog.json is missing; run make build first" >&2; exit 1; }
+	@set -eu; \
+	chrome="$${CHROME_PATH:-}"; \
+	if [ -z "$$chrome" ]; then chrome=$$(cd apps/web && node -p "require('@playwright/test').chromium.executablePath()"); fi; \
+	test -x "$$chrome" || { echo "lighthouse: no Chromium at $$chrome; run make browsers, or set CHROME_PATH" >&2; exit 1; }; \
+	urls=$$(python3 -I -c "import json, sys; catalog = json.load(open(sys.argv[1], encoding='utf-8')); print('/'); [print('/items/%s/' % entry['id']) for entry in catalog[:2]]" apps/web/dist/products/catalog.json); \
+	args=""; for url in $$urls; do args="$$args --collect.url=$$url"; done; \
+	echo "lighthouse: auditing $$(echo $$urls) with $$chrome"; \
+	CHROME_PATH="$$chrome" npx --yes @lhci/cli@$(LHCI_VERSION) autorun --config=apps/web/lighthouserc.json $$args
+
+# Proof on a clean checkout, for local use only: CI already runs every job on a clean runner. The export
+# is HEAD (git archive), plus the tracked files that differ from HEAD in this working tree, so a change
+# that is not yet committed is tested too. Untracked files are not copied, and they are listed, because
+# a clean checkout does not have them. The working tree and the repository are not changed. The copy is
+# made in a temporary directory, which is removed unless CLEAN_CLONE_KEEP=1. The checks are the ones CI
+# runs; `make install` runs from the lockfiles, and the caches are the usual npm and uv caches.
+CLEAN_CLONE_STEPS := install lint typecheck test validate-data data-check build size
+clean-clone-check:
+	@set -u; \
+	root="$(CURDIR)"; \
+	tmp=$$(mktemp -d "$${TMPDIR:-/tmp}/scv-clean-clone.XXXXXX"); \
+	logs="$$tmp.logs"; mkdir -p "$$logs"; \
+	cleanup() { if [ "$${CLEAN_CLONE_KEEP:-}" = 1 ]; then echo "clean-clone-check: kept $$tmp and $$logs"; else rm -rf "$$tmp" "$$logs"; fi; }; \
+	trap cleanup EXIT; \
+	echo "clean-clone-check: exporting HEAD to $$tmp"; \
+	git -C "$$root" archive HEAD | tar -x -C "$$tmp" || exit 1; \
+	overlaid=0; \
+	for f in $$(git -C "$$root" ls-files -m -o --exclude-standard); do \
+		if [ -f "$$root/$$f" ]; then mkdir -p "$$(dirname "$$tmp/$$f")" && cp "$$root/$$f" "$$tmp/$$f" && overlaid=$$((overlaid + 1)); else rm -f "$$tmp/$$f"; fi; \
+	done; \
+	echo "clean-clone-check: copied $$overlaid file(s) that differ from HEAD or are not committed yet"; \
+	untracked=$$(git -C "$$root" ls-files -o --exclude-standard); \
+	if [ -n "$$untracked" ]; then echo "clean-clone-check: of these, not in HEAD (a fresh clone will not have them until they are committed):"; echo "$$untracked" | sed 's/^/  /'; fi; \
+	git -C "$$tmp" init -q; \
+	results=""; failed=0; \
+	for step in $(CLEAN_CLONE_STEPS); do \
+		start=$$(date +%s); \
+		if env -u SCV_BASE -u SCV_SITE_ORIGIN -u SCV_SHARE_IMAGES $(MAKE) -k -C "$$tmp" "$$step" >"$$logs/$$step.log" 2>&1; then \
+			results="$$results\n  $$step: ok ($$(( $$(date +%s) - start ))s)"; \
+		else \
+			results="$$results\n  $$step: FAILED ($$(( $$(date +%s) - start ))s)"; \
+			echo "clean-clone-check: last lines of the failed step $$step:"; tail -n 25 "$$logs/$$step.log"; \
+			failed=$$((failed + 1)); \
+		fi; \
+	done; \
+	printf 'clean-clone-check: results%b\n' "$$results"; \
+	if [ "$$failed" != 0 ]; then echo "clean-clone-check: $$failed step(s) failed on the clean copy"; exit 1; fi; \
+	echo "clean-clone-check: every step passed on the clean copy"
 
 ci: lint typecheck test validate-data data-check build size e2e lighthouse

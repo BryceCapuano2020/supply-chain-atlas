@@ -3,11 +3,13 @@ import {
   parseBundle,
   parseCatalog,
   parseIndex,
+  parseJsonText,
+  parseRegistryIndex,
   BundleParseError,
   type CatalogEntry,
   type IndexEntry,
+  type RegistryIndexDocument,
 } from './schema';
-import { validateBundle } from './validate';
 
 import type { Bundle } from './types';
 
@@ -80,7 +82,7 @@ async function fetchJson(url: string, signal?: AbortSignal): Promise<unknown> {
   }
 
   try {
-    return await response.json();
+    return parseJsonText(await response.text());
   } catch (cause) {
     if (isAbort(cause)) {
       throw cause;
@@ -101,6 +103,23 @@ export async function loadIndex(baseUrl: string, signal?: AbortSignal): Promise<
   const json = await fetchJson(url, signal);
   try {
     return parseIndex(json);
+  } catch (error) {
+    throw invalidFrom(url, error);
+  }
+}
+
+/**
+ * Loads products/registry-index.json: for each maker and place, the studies that name it. A page
+ * uses it to say how many studies a maker appears in (studiesForMaker in src/data/registry.ts).
+ */
+export async function loadRegistryIndex(
+  baseUrl: string,
+  signal?: AbortSignal,
+): Promise<RegistryIndexDocument> {
+  const url = productUrl(baseUrl, 'registry-index.json');
+  const json = await fetchJson(url, signal);
+  try {
+    return parseRegistryIndex(json);
   } catch (error) {
     throw invalidFrom(url, error);
   }
@@ -147,6 +166,9 @@ export async function loadBundle(
       `Bundle at ${url} has id "${bundle.id}", expected "${id}"`,
     );
   }
+  // The integrity checks are their own chunk, read once the shape is known. The bundle is still checked
+  // before this function returns, so nothing is drawn from an unchecked study.
+  const { validateBundle } = await import('./validate');
   const problems = validateBundle(bundle);
   if (problems.length > 0) {
     throw new BundleLoadError(

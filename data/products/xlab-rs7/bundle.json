@@ -1,13 +1,13 @@
 {
-  "schema_version": "2.1",
+  "schema_version": "2.2",
   "id": "xlab-rs7",
   "title": "X-LAB RS7",
   "subtitle": "Mechanical build, sold by Sports Basement in San Francisco",
   "number": 1,
   "category": "Road bicycle",
-  "summary": "A carbon road bike sold in San Francisco, traced part by part: seven possible plants for one derailleur, and no source names the frame's factory.",
+  "summary": "A carbon road bike sold in San Francisco: its derailleur's maker operates seven plants, and no source says which one made it or names the frame's factory.",
   "researched_at": "2026-10-10T08:48:36.730551Z",
-  "revised_at": "2026-10-10T17:07:43Z",
+  "revised_at": "2026-10-10T20:41:40Z",
   "product_scope": "This study follows the published Sports Basement mechanical RS7 build, cross-checked with X-LAB's US specification and a 2026 Japan-market catalog; the owner's own parts have not been inspected. Probable items are industry-level figures for materials and processes, not confirmed for this bike.",
   "journey": {
     "explode_title": "Sixteen parts, four traced in depth",
@@ -191,7 +191,7 @@
   "sources": [
     {
       "id": "sb",
-      "title": "RS7",
+      "title": "RS7 listing",
       "publisher": "Sports Basement",
       "url": "https://www.sportsbasement.com/products/rs7",
       "kind": "retailer",
@@ -199,7 +199,7 @@
     },
     {
       "id": "xlab",
-      "title": "RS7",
+      "title": "RS7 product page",
       "publisher": "X-LAB",
       "url": "https://xds.co/products/rs7",
       "kind": "manufacturer",
@@ -1885,7 +1885,7 @@
       "lead_claim_ids": [
         "sb-rear_derailleur",
         "grp-c-rd-manufacturer",
-        "grp-c-bm-sakai-products"
+        "grp-c-rd-material-list"
       ],
       "hotspot": {
         "x": 31.2,
@@ -2076,7 +2076,7 @@
     },
     {
       "id": "xds",
-      "label": "XDS / Shenzhen Xidesheng",
+      "label": "XDS (Xidesheng)",
       "kind": "actor",
       "category": "company",
       "chain_tier": 2,
@@ -2088,7 +2088,8 @@
         "frm-catalog-t1100",
         "whl-c-xds-volume",
         "whl-c-xds-factories"
-      ]
+      ],
+      "registry_id": "mk-xds"
     },
     {
       "id": "xlab",
@@ -2098,7 +2099,8 @@
       "chain_tier": null,
       "claim_ids": [
         "xlab-xds"
-      ]
+      ],
+      "registry_id": "mk-xlab"
     },
     {
       "id": "branta",
@@ -2112,7 +2114,8 @@
         "whl-c-branta-roof",
         "whl-c-ulr-rim-fibre",
         "tyr-claim-branta-no-tyres"
-      ]
+      ],
+      "registry_id": "mk-branta"
     },
     {
       "id": "toray",
@@ -2120,7 +2123,8 @@
       "kind": "actor",
       "category": "material_brand",
       "chain_tier": 3,
-      "claim_ids": []
+      "claim_ids": [],
+      "registry_id": "mk-toray"
     },
     {
       "id": "shimano",
@@ -2131,7 +2135,8 @@
       "claim_ids": [
         "grp-c-filing-mfg",
         "grp-c-filing-105-orders"
-      ]
+      ],
+      "registry_id": "mk-shimano"
     },
     {
       "id": "sumc",
@@ -2143,7 +2148,8 @@
         "sumc-maker",
         "sumc-sx12",
         "sumc-address"
-      ]
+      ],
+      "registry_id": "mk-sumc"
     },
     {
       "id": "sports_basement",
@@ -2153,7 +2159,8 @@
       "chain_tier": null,
       "claim_ids": [
         "store-address"
-      ]
+      ],
+      "registry_id": "mk-sports-basement"
     },
     {
       "id": "xds_cambodia",
@@ -2164,7 +2171,8 @@
       "claim_ids": [
         "customs-context",
         "frm-cdc-cambodia"
-      ]
+      ],
+      "registry_id": "mk-xds-cambodia"
     },
     {
       "id": "frm-carbon-fibre",
@@ -2967,7 +2975,7 @@
       "subject_id": "xds",
       "predicate": "company_history",
       "value": "Government profile says Xidesheng was established in 1995",
-      "statement": "A 2021 Guangming District government profile says Xidesheng was founded in 1995 and covers bicycle R&D, manufacturing, sales and service (as extracted on 10 October 2026; the page could not be re-read to confirm).",
+      "statement": "A 2021 Guangming District government profile says Xidesheng was founded in 1995 and covers bicycle R&D, manufacturing, sales and service (seen Oct 10, 2026; the page could not be opened again to confirm).",
       "status": "documented",
       "scope": "company_context",
       "tier": "cited",
@@ -2987,7 +2995,7 @@
       "subject_id": "xds",
       "predicate": "subsidiary",
       "value": "Government profile names Shenzhen Xidesheng Carbon Technology Co., Ltd.",
-      "statement": "The same profile names a carbon-technology subsidiary, Shenzhen Xidesheng Carbon Technology. This is company context, not evidence of the frame's plant (as extracted on 10 October 2026; the page could not be re-read to confirm).",
+      "statement": "The same profile names a carbon-technology subsidiary, Shenzhen Xidesheng Carbon Technology. This is company context, not evidence of the frame's plant (seen Oct 10, 2026; the page could not be opened again to confirm).",
       "status": "documented",
       "scope": "company_context",
       "tier": "cited",
@@ -3007,7 +3015,7 @@
       "subject_id": "sumc",
       "predicate": "company_activity",
       "value": "SUMC describes itself as specializing in bicycle-chain production",
-      "statement": "SUMC's company description, seen only through a third-party index copy, says it specializes in high-end bicycle chains. It is not a batch certificate for this chain (as extracted on 10 October 2026; the page could not be re-read to confirm).",
+      "statement": "SUMC's company description, seen only through a third-party index copy, says it specializes in high-end bicycle chains. It is not a batch certificate for this chain (seen Oct 10, 2026; the page could not be opened again to confirm).",
       "status": "manufacturer_claim",
       "scope": "company_context",
       "tier": "cited",
@@ -3027,7 +3035,7 @@
       "subject_id": "sumc",
       "predicate": "product_family",
       "value": "SUMC lists SX12 in its product series",
-      "statement": "SUMC's product series, seen in a third-party index copy, lists the SX12. This supports the model link, not batch provenance (as extracted on 10 October 2026; the page could not be re-read to confirm).",
+      "statement": "SUMC's product series, seen in a third-party index copy, lists the SX12. This supports the model link, not batch provenance (seen Oct 10, 2026; the page could not be opened again to confirm).",
       "status": "manufacturer_claim",
       "scope": "company_context",
       "tier": "cited",
@@ -3047,7 +3055,7 @@
       "subject_id": "sumc",
       "predicate": "address_city",
       "value": "SUMC lists an address in Tangxia Town, Dongguan",
-      "statement": "SUMC's contact details, seen in a third-party index copy, list an address in Tangxia Town, Dongguan. This is a listed address, not a production site (as extracted on 10 October 2026; the page could not be re-read to confirm).",
+      "statement": "SUMC's contact details, seen in a third-party index copy, list an address in Tangxia Town, Dongguan. This is a listed address, not a production site (seen Oct 10, 2026; the page could not be opened again to confirm).",
       "status": "manufacturer_claim",
       "scope": "company_context",
       "tier": "cited",
@@ -5463,7 +5471,8 @@
         "bike",
         "sports_basement"
       ],
-      "coordinate_note": "Schematic city-center marker, not the store's geocode; the store's city and address are source-backed."
+      "coordinate_note": "Schematic city-center marker, not the store's geocode; the store's city and address are source-backed.",
+      "registry_id": "pl-san-francisco"
     },
     {
       "id": "shenzhen",
@@ -5481,7 +5490,8 @@
       "node_ids": [
         "xds"
       ],
-      "coordinate_note": "Schematic city-center marker, not a factory coordinate; the company's link to Shenzhen is source-backed."
+      "coordinate_note": "Schematic city-center marker, not a factory coordinate; the company's link to Shenzhen is source-backed.",
+      "registry_id": "pl-shenzhen"
     },
     {
       "id": "dongguan",
@@ -5499,7 +5509,8 @@
       "node_ids": [
         "sumc"
       ],
-      "coordinate_note": "Schematic city-center marker, not a supplier gate; the locality comes from SUMC's listed address."
+      "coordinate_note": "Schematic city-center marker, not a supplier gate; the locality comes from SUMC's listed address.",
+      "registry_id": "pl-dongguan"
     },
     {
       "id": "svay-rieng",
@@ -5515,7 +5526,8 @@
       "node_ids": [
         "xds_cambodia"
       ],
-      "coordinate_note": "Schematic city-center marker, not a factory coordinate; the customs entry names the consignee and destination city only."
+      "coordinate_note": "Schematic city-center marker, not a factory coordinate; the customs entry names the consignee and destination city only.",
+      "registry_id": "pl-svay-rieng"
     },
     {
       "id": "frm-ehime",
@@ -5531,7 +5543,8 @@
       "node_ids": [
         "frm-toray-ehime"
       ],
-      "coordinate_note": "Approximate region marker from general geography, not the plant gate; the Toray table names the plant only as Ehime, Japan."
+      "coordinate_note": "Approximate region marker from general geography, not the plant gate; the Toray table names the plant only as Ehime, Japan.",
+      "registry_id": "pl-frm-ehime"
     },
     {
       "id": "frm-decatur",
@@ -5547,7 +5560,8 @@
       "node_ids": [
         "frm-toray-decatur"
       ],
-      "coordinate_note": "Approximate city-center marker from general geography, not the plant gate; the TORAYCA manual (revision 4/2020) gives the plant address as Decatur, Alabama 35601."
+      "coordinate_note": "Approximate city-center marker from general geography, not the plant gate; the TORAYCA manual (revision 4/2020) gives the plant address as Decatur, Alabama 35601.",
+      "registry_id": "pl-frm-decatur"
     },
     {
       "id": "frm-spartanburg",
@@ -5563,7 +5577,8 @@
       "node_ids": [
         "frm-toray-spartanburg"
       ],
-      "coordinate_note": "Approximate marker for Moore, Spartanburg County, South Carolina, from general geography, not the plant gate; the TORAYCA manual (revision 4/2020) gives the plant address as 2202 Moore-Duncan Highway, Moore, SC 29369."
+      "coordinate_note": "Approximate marker for Moore, Spartanburg County, South Carolina, from general geography, not the plant gate; the TORAYCA manual (revision 4/2020) gives the plant address as 2202 Moore-Duncan Highway, Moore, SC 29369.",
+      "registry_id": "pl-frm-spartanburg"
     },
     {
       "id": "frm-guangming",
@@ -5579,7 +5594,8 @@
       "node_ids": [
         "frm-xds-guangming"
       ],
-      "coordinate_note": "Approximate district-center marker from general geography; district-level press context only, not a factory coordinate."
+      "coordinate_note": "Approximate district-center marker from general geography; district-level press context only, not a factory coordinate.",
+      "registry_id": "pl-frm-guangming"
     },
     {
       "id": "grp-place-sakai",
@@ -5597,7 +5613,8 @@
       "node_ids": [
         "grp-fac-sakai"
       ],
-      "coordinate_note": "Approximate city-center marker for Sakai, Osaka, from general geography, not from a source and not the plant gate."
+      "coordinate_note": "Approximate city-center marker for Sakai, Osaka, from general geography, not from a source and not the plant gate.",
+      "registry_id": "pl-grp-place-sakai"
     },
     {
       "id": "grp-place-shimonoseki",
@@ -5614,7 +5631,8 @@
       "node_ids": [
         "grp-fac-shimonoseki"
       ],
-      "coordinate_note": "Approximate city-center marker for Shimonoseki, Yamaguchi, from general geography; not the plant gate."
+      "coordinate_note": "Approximate city-center marker for Shimonoseki, Yamaguchi, from general geography; not the plant gate.",
+      "registry_id": "pl-grp-place-shimonoseki"
     },
     {
       "id": "grp-place-singapore",
@@ -5631,7 +5649,8 @@
       "node_ids": [
         "grp-fac-singapore"
       ],
-      "coordinate_note": "Approximate city-center marker for Singapore, from general geography; not a factory gate."
+      "coordinate_note": "Approximate city-center marker for Singapore, from general geography; not a factory gate.",
+      "registry_id": "pl-grp-place-singapore"
     },
     {
       "id": "grp-place-pekan-nenas",
@@ -5649,7 +5668,8 @@
       "node_ids": [
         "grp-fac-johor"
       ],
-      "coordinate_note": "Approximate town-center marker for Pekan Nanas, Johor, from general geography; not a factory gate; the FY2022 filing names only Johor, and the 2022 Iskandarian article spells the town Pekan Nenas."
+      "coordinate_note": "Approximate town-center marker for Pekan Nanas, Johor, from general geography; not a factory gate; the FY2022 filing names only Johor, and the 2022 Iskandarian article spells the town Pekan Nenas.",
+      "registry_id": "pl-grp-place-pekan-nenas"
     },
     {
       "id": "grp-place-kunshan",
@@ -5665,7 +5685,8 @@
       "node_ids": [
         "grp-fac-kunshan"
       ],
-      "coordinate_note": "Approximate city-center marker for Kunshan, Jiangsu, from general geography; not a factory gate."
+      "coordinate_note": "Approximate city-center marker for Kunshan, Jiangsu, from general geography; not a factory gate.",
+      "registry_id": "pl-grp-place-kunshan"
     },
     {
       "id": "grp-place-tianjin",
@@ -5681,7 +5702,8 @@
       "node_ids": [
         "grp-fac-tianjin"
       ],
-      "coordinate_note": "Approximate city-center marker for Tianjin, from general geography; not a factory gate."
+      "coordinate_note": "Approximate city-center marker for Tianjin, from general geography; not a factory gate.",
+      "registry_id": "pl-grp-place-tianjin"
     },
     {
       "id": "grp-place-batangas",
@@ -5697,7 +5719,8 @@
       "node_ids": [
         "grp-fac-batangas"
       ],
-      "coordinate_note": "Approximate city-center marker for Batangas City, from general geography; not a factory gate."
+      "coordinate_note": "Approximate city-center marker for Batangas City, from general geography; not a factory gate.",
+      "registry_id": "pl-grp-place-batangas"
     },
     {
       "id": "whl-china",
@@ -5713,7 +5736,8 @@
       "node_ids": [
         "whl-stainless-spoke-wire"
       ],
-      "coordinate_note": "Country marker at the approximate center of China; it marks national stainless output (industry context), not the origin of this wheelset's spokes."
+      "coordinate_note": "Country marker at the approximate center of China; it marks national stainless output (industry context), not the origin of this wheelset's spokes.",
+      "registry_id": "pl-whl-china"
     },
     {
       "id": "tyr-thailand",
@@ -5729,7 +5753,8 @@
       "node_ids": [
         "tyr-natural-rubber"
       ],
-      "coordinate_note": "Country marker at the approximate center of Thailand; it marks national output in world figures (year not given), not the origin of this tire's rubber."
+      "coordinate_note": "Country marker at the approximate center of Thailand; it marks national output in world figures (year not given), not the origin of this tire's rubber.",
+      "registry_id": "pl-tyr-thailand"
     },
     {
       "id": "tyr-indonesia",
@@ -5745,7 +5770,8 @@
       "node_ids": [
         "tyr-natural-rubber"
       ],
-      "coordinate_note": "Country marker at the approximate center of Indonesia; it marks national output in world figures (year not given), not the origin of this tire's rubber."
+      "coordinate_note": "Country marker at the approximate center of Indonesia; it marks national output in world figures (year not given), not the origin of this tire's rubber.",
+      "registry_id": "pl-tyr-indonesia"
     },
     {
       "id": "tyr-cote-divoire",
@@ -5761,7 +5787,8 @@
       "node_ids": [
         "tyr-natural-rubber"
       ],
-      "coordinate_note": "Country marker at the approximate center of Côte d'Ivoire; it marks national output in world figures (2023), not the origin of this tire's rubber."
+      "coordinate_note": "Country marker at the approximate center of Côte d'Ivoire; it marks national output in world figures (2023), not the origin of this tire's rubber.",
+      "registry_id": "pl-tyr-cote-divoire"
     }
   ],
   "processes": [
@@ -5792,7 +5819,7 @@
       "id": "frm-proc-carbonise",
       "node_id": "frm-carbon-fibre",
       "order": 2,
-      "title": "Carbonize at a generic temperature",
+      "title": "Carbonize at 1,200 to 1,500 °C (industry range)",
       "summary": "A carbon fiber maker's glossary gives 1,200 to 1,500 °C for carbonizing stabilized PAN or pitch fiber. This is a general range, not this frame's fiber.",
       "place_id": null,
       "claim_ids": [

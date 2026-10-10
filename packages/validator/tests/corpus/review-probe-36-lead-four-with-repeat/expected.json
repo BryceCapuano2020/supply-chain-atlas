@@ -1,0 +1,8 @@
+{
+  "description": "four leads with a repeat",
+  "ok": false,
+  "codes": [
+    "lead_claims_duplicate",
+    "lead_claims_limit"
+  ]
+}

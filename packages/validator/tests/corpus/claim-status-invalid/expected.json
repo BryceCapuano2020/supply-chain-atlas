@@ -1,0 +1,7 @@
+{
+  "description": "a status the contract does not list",
+  "ok": false,
+  "codes": [
+    "claim_status"
+  ]
+}

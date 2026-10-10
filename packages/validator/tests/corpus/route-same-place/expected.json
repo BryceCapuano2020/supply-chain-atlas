@@ -1,0 +1,7 @@
+{
+  "description": "a route from a place to itself",
+  "ok": false,
+  "codes": [
+    "route_places_equal"
+  ]
+}

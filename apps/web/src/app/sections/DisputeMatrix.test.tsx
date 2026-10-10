@@ -112,11 +112,13 @@ describe('DisputeMatrixSection', () => {
     renderMatrix(disputedBundle());
     const table = screen.getByRole('table');
     expect(
-      within(table).getByRole('button', { name: 'Evidence for Test Shop on Frame: Carbon' }),
+      within(table).getByRole('button', {
+        name: "View evidence: the Frame's material in Test Shop",
+      }),
     ).toBeInTheDocument();
     expect(
       within(table).getByRole('button', {
-        name: 'Evidence for Test Cycle Co. on Frame: 6061 aluminium',
+        name: "View evidence: the Frame's material in Test Cycle Co.",
       }),
     ).toBeInTheDocument();
     // Each part has a source that says nothing about it: the frame lacks the trade desk, the wheelset the brand.
@@ -128,7 +130,9 @@ describe('DisputeMatrixSection', () => {
     // The table and the list below it both hold the button; the table's is the first.
     fireEvent.click(
       must(
-        screen.getAllByRole('button', { name: 'Evidence for Test Shop on Frame: Carbon' })[0],
+        screen.getAllByRole('button', {
+          name: "View evidence: the Frame's material in Test Shop",
+        })[0],
         'the table cell',
       ),
     );
@@ -153,7 +157,7 @@ describe('DisputeMatrixSection', () => {
     expect(
       within(must(items[0], 'the first list item')).getByRole('button', {
         hidden: true,
-        name: 'Evidence for Test Shop on Frame: Carbon',
+        name: "View evidence: the Frame's material in Test Shop",
       }),
     ).toBeInTheDocument();
   });

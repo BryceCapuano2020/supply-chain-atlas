@@ -6,9 +6,22 @@
   outline: none;
 }
 
-/* The one measure of the site: the top bar, the page and the footer line up on it. */
+/* The one measure of the site: the top bar, the page and the footer line up on it, with the same inset. */
 :root {
   --page-measure: 80rem;
+  --page-inset: var(--gutter);
+}
+
+@media (min-width: 1100px) {
+  :root {
+    --page-inset: var(--space-12);
+  }
+}
+
+@media (min-width: 1640px) {
+  :root {
+    --page-measure: 92.5rem;
+  }
 }
 
 /* The footer stays at the foot of the window on short pages, and the page takes the room above it. */

@@ -1,0 +1,7 @@
+{
+  "description": "a summary under 20 characters",
+  "ok": false,
+  "codes": [
+    "summary_length"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "description": "an empty predicate",
+  "ok": false,
+  "codes": [
+    "claim_field"
+  ]
+}

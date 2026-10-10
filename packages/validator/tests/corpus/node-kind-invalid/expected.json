@@ -1,0 +1,9 @@
+{
+  "description": "a node kind the contract does not list",
+  "ok": false,
+  "codes": [
+    "hero_node_kind",
+    "illustration_part_node",
+    "node_kind"
+  ]
+}

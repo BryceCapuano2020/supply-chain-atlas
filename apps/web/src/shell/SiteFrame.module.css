@@ -29,7 +29,10 @@
   gap: var(--space-2) var(--space-6);
   min-height: 40px;
   padding-block: var(--space-2);
-  padding-inline: max(var(--gutter), calc((100% - var(--page-measure)) / 2 + var(--gutter)));
+  padding-inline: max(
+    var(--page-inset),
+    calc((100% - var(--page-measure)) / 2 + var(--page-inset))
+  );
   border-bottom: var(--rule);
   background: var(--color-panel);
 }
@@ -74,7 +77,14 @@
 
 .crumbs li {
   min-width: 0;
-  overflow-wrap: anywhere;
+}
+
+/* The study's own name is the last crumb. It gives way with an ellipsis; its full text stays in the DOM. */
+.crumbs li:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 0 1 auto;
 }
 
 .crumbs li + li::before {
@@ -120,7 +130,10 @@
   border-top: var(--rule);
   background: var(--color-panel);
   padding-block: var(--space-8);
-  padding-inline: max(var(--gutter), calc((100% - var(--page-measure)) / 2 + var(--gutter)));
+  padding-inline: max(
+    var(--page-inset),
+    calc((100% - var(--page-measure)) / 2 + var(--page-inset))
+  );
 }
 
 .footerInner {
@@ -178,7 +191,8 @@
   text-transform: uppercase;
 }
 
-.footerLinks a {
+.footerLinks a,
+.footerLinks button {
   display: inline-flex;
   align-items: center;
   min-height: 24px;
@@ -198,6 +212,10 @@
   .crumbs {
     order: 3;
     flex-basis: 100%;
+  }
+
+  .crumbs ol {
+    flex-wrap: nowrap;
   }
 
   .method {

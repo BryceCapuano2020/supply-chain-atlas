@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { testBikeBundle } from '../test/fixtures/bundle';
 import { makeBundle, makeClaim, must } from '../test/helpers';
 
-import { isUnverifiedSnapshot, unverifiedCitationCount, unverifiedSentence } from './captures';
+import { isUnverifiedSnapshot, unverifiedCitationCount, unverifiedCountSentence } from './captures';
 import { indexBundle } from './resolve';
 
 import type { Snapshot } from '../contract/types';
@@ -67,9 +67,9 @@ describe('unverifiedCitationCount', () => {
   });
 });
 
-describe('unverifiedSentence', () => {
+describe('unverifiedCountSentence', () => {
   it('writes the count in words with the right plural', () => {
-    expect(unverifiedSentence(1)).toBe('1 quote could not be re-verified');
-    expect(unverifiedSentence(5)).toBe('5 quotes could not be re-verified');
+    expect(unverifiedCountSentence(1)).toBe('1 quote could not be checked again');
+    expect(unverifiedCountSentence(5)).toBe('5 quotes could not be checked again');
   });
 });

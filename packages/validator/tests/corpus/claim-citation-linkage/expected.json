@@ -1,0 +1,8 @@
+{
+  "description": "a citation whose snapshot belongs to another source",
+  "ok": false,
+  "codes": [
+    "citation_linkage",
+    "evidence_laundering"
+  ]
+}

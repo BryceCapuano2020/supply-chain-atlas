@@ -1,0 +1,7 @@
+{
+  "description": "a step with no claim",
+  "ok": false,
+  "codes": [
+    "process_claims"
+  ]
+}

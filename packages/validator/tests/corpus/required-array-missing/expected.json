@@ -1,0 +1,10 @@
+{
+  "description": "the sources array is missing",
+  "ok": false,
+  "codes": [
+    "citation_source",
+    "manufacturer_status_source",
+    "required_array",
+    "snapshot_source"
+  ]
+}

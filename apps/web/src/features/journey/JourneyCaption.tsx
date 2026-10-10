@@ -31,7 +31,7 @@ function pad(value: number): string {
 /** The tag before one caption line: its tier in words, or "Company site" for a generated sentence. */
 function tagFor(line: CaptionLine): string | null {
   if (line.site) {
-    return 'Company site';
+    return 'Candidate site';
   }
   return line.tier === null ? null : TIER_LABEL[line.tier];
 }
@@ -56,6 +56,11 @@ function Line({ line, large = false }: { line: CaptionLine; large?: boolean }): 
           data-tier={line.site ? 'site' : line.tier}
         >
           {tag}
+        </span>
+      )}
+      {line.scope === 'company_context' && (
+        <span className={styles['contextTag']} data-scope="company_context">
+          Company context
         </span>
       )}
       {status !== null && <span className={styles['status']}>{status} </span>}

@@ -11,7 +11,13 @@ from typing import Any
 from scv_validator.common import parse_timestamp
 from scv_validator.context import Context
 from scv_validator.report import Findings
-from scv_validator.vocab import JOURNEY_KEYS, V21_BUNDLE_KEYS, V21_NODE_KEYS
+from scv_validator.vocab import (
+    JOURNEY_KEYS,
+    V21_BUNDLE_KEYS,
+    V21_NODE_KEYS,
+    V22_NODE_KEYS,
+    V22_PLACE_KEYS,
+)
 
 FUTURE_TOLERANCE = timedelta(days=1)
 
@@ -112,6 +118,17 @@ ALLOWED_KEYS_V21: dict[str, frozenset[str]] = {
     "node": ALLOWED_KEYS["node"] | V21_NODE_KEYS,
     "journey": JOURNEY_KEYS,
 }
+# Schema 2.2 adds the registry keys to a node and to a place.
+ALLOWED_KEYS_V22: dict[str, frozenset[str]] = {
+    **ALLOWED_KEYS_V21,
+    "node": ALLOWED_KEYS_V21["node"] | V22_NODE_KEYS,
+    "place": ALLOWED_KEYS_V21["place"] | V22_PLACE_KEYS,
+}
+ALLOWED_KEYS_BY_VERSION: dict[str, dict[str, frozenset[str]]] = {
+    "2.0": ALLOWED_KEYS,
+    "2.1": ALLOWED_KEYS_V21,
+    "2.2": ALLOWED_KEYS_V22,
+}
 
 ENTITY_COLLECTIONS: tuple[tuple[str, str], ...] = (
     ("sources", "source"),
@@ -164,7 +181,9 @@ def _unknown_keys(
 def check_unknown_fields(ctx: Context) -> None:
     """R18: every entity holds exactly the keys the contract names, for its schema version."""
     findings = ctx.findings
-    allowed = ALLOWED_KEYS if ctx.bundle.get("schema_version") == "2.0" else ALLOWED_KEYS_V21
+    version = ctx.bundle.get("schema_version")
+    known = ALLOWED_KEYS_BY_VERSION.get(version) if isinstance(version, str) else None
+    allowed = known if known is not None else ALLOWED_KEYS_V22
     _unknown_keys(findings, "$", ctx.bundle, "bundle", allowed)
     for name, kind in ENTITY_COLLECTIONS:
         for i, record in ctx.dict_items(name):

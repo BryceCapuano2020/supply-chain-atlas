@@ -1,0 +1,7 @@
+{
+  "description": "a schema version this reader does not know",
+  "ok": false,
+  "codes": [
+    "schema_version_mismatch"
+  ]
+}

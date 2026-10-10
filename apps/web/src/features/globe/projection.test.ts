@@ -119,3 +119,30 @@ describe('arc clipping at the limb', () => {
     expect(last?.y).toBeCloseTo(end.y, 0);
   });
 });
+
+describe('screenPoint at the poles', () => {
+  it('puts the north pole on the centre line above the centre when the view looks at the pole', () => {
+    const view = { lat: 90, lon: 0, zoom: 1 };
+    const pole = screenPoint(view, PLATE, 90, 0);
+    expect(pole.facing).toBeCloseTo(1, 9);
+    expect(pole.visible).toBe(true);
+    expect(pole.x).toBeCloseTo(CENTRE.x, 6);
+    expect(pole.y).toBeCloseTo(CENTRE.y, 6);
+  });
+
+  it('keeps every longitude of the south pole on the far side from a northern view', () => {
+    for (const lon of [-180, -90, 0, 90, 179]) {
+      const pole = screenPoint(VIEW, PLATE, -90, lon);
+      expect(pole.facing).toBeCloseTo(Math.sin(20 * (Math.PI / 180)) * -1, 6);
+      expect(pole.visible).toBe(false);
+    }
+  });
+
+  it('gives the same screen point for every longitude of the pole it looks at', () => {
+    const view = { lat: 90, lon: 37, zoom: 1.5 };
+    const first = screenPoint(view, PLATE, 90, -170);
+    const second = screenPoint(view, PLATE, 90, 20);
+    expect(first.x).toBeCloseTo(second.x, 6);
+    expect(first.y).toBeCloseTo(second.y, 6);
+  });
+});

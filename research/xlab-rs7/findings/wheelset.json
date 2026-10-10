@@ -511,7 +511,8 @@
       "node_ids": [
         "whl-stainless-spoke-wire"
       ],
-      "coordinate_note": "Country marker at the approximate center of China; it marks national stainless output (industry context), not the origin of this wheelset's spokes."
+      "coordinate_note": "Country marker at the approximate center of China; it marks national stainless output (industry context), not the origin of this wheelset's spokes.",
+      "registry_id": "pl-whl-china"
     }
   ],
   "processes": [

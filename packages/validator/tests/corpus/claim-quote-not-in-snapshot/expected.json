@@ -1,0 +1,7 @@
+{
+  "description": "a quote that is not in its snapshot",
+  "ok": false,
+  "codes": [
+    "quote_mismatch"
+  ]
+}

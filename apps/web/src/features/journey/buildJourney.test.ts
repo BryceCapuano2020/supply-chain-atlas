@@ -46,7 +46,7 @@ describe('buildJourney on the test bike', () => {
 
   it('writes the overview lead from the counts, in plain words', () => {
     expect(bike[5]?.lines[0]?.text).toBe(
-      '2 parts traced. 0 sites that might have made them. 1 question no source answers.',
+      'Two parts in depth. No candidate site is named for this fictional test object. One open question.',
     );
   });
 
@@ -75,22 +75,23 @@ describe('buildJourney on the test kettle, a different kind of item', () => {
     expect(kettle.find((step) => step.id === 'part-heating_element')?.figure).toBe('globe');
   });
 
-  it('gives the located part its first two lead statements, in the order the editor chose', () => {
+  it('leads the who beat with the first lead statement, and shows its candidate-site sentence second', () => {
     const heating = kettle.find((step) => step.id === 'part-heating_element');
     expect(heating?.lines).toHaveLength(2);
     const leads = testKettleBundle.claims.filter((claim) =>
       ['element-listed', 'element-maker-claim'].includes(claim.id),
     );
-    expect(heating?.lines.map((line) => line.text)).toEqual(
-      leads.map((claim) => claim.statement.replace(/\s+/g, ' ').trim()),
+    expect(heating?.lines[0]?.text).toBe(leads[0]?.statement.replace(/\s+/g, ' ').trim());
+    expect(heating?.lines[1]).toMatchObject({ site: true, tier: null });
+    expect(heating?.lines[1]?.text).toBe(
+      'Test Element Works operates one plant. No source says whether it made this heating element.',
     );
-    expect(heating?.lines.some((line) => line.site === true)).toBe(false);
   });
 
   it('opens the "what it is made of" beat with the plain summary of its materials and steps', () => {
     const materials = kettle.find((step) => step.id === 'materials-heating_element');
     expect(materials?.lines[0]?.text).toMatch(
-      /^Made from nichrome(; \w+ manufacturing steps? (is|are) described, [\w ]+ from industry-level sources)?\.$/,
+      /^Made from nichrome\. (The part's own process|No step is described for the part's own process)/,
     );
     expect(materials?.lines[0]?.tier).toBeNull();
   });

@@ -10,7 +10,7 @@ import type { Bundle } from '../../contract/types';
  * by src/test/fixture-sync.node.test.ts, so CI can run the gate on that file.
  */
 export const testBikeBundle: Bundle = {
-  schema_version: '2.1',
+  schema_version: '2.2',
   id: 'test-bike',
   title: 'Test Bike',
   subtitle: 'A fictional bicycle used only as a test fixture',
@@ -121,6 +121,7 @@ export const testBikeBundle: Bundle = {
       id: 'test_cycle',
       label: 'Test Cycle Co.',
       kind: 'actor',
+      registry_id: 'mk-test-element-works',
       category: 'brand',
       chain_tier: null,
       claim_ids: ['c-company'],
@@ -318,6 +319,8 @@ export const testBikeBundle: Bundle = {
       role: 'assembly',
       claim_ids: ['c-bike-assembled'],
       node_ids: ['bike', 'test_cycle'],
+      registry: 'local',
+      registry_reason: 'Fixture place: a one-off location for the test, not a real site.',
     },
     {
       id: 'pl-plant',
@@ -330,6 +333,8 @@ export const testBikeBundle: Bundle = {
       claim_ids: ['c-frame-plant'],
       node_ids: ['frame', 'frame_plant'],
       coordinate_note: 'City-centre marker for the fixture only.',
+      registry: 'local',
+      registry_reason: 'Fixture place: a one-off location for the test, not a real site.',
     },
     {
       id: 'pl-mill',
@@ -342,6 +347,21 @@ export const testBikeBundle: Bundle = {
       claim_ids: ['c-material-industry'],
       node_ids: ['material_aluminium'],
       coordinate_note: 'Region-centre marker for the fixture only.',
+      registry: 'local',
+      registry_reason: 'Fixture place: a one-off location for the test, not a real site.',
+    },
+    {
+      id: 'test-hq',
+      label: 'Test City, Norway',
+      lat: 59.9139,
+      lon: 10.7522,
+      country: 'NO',
+      precision: 'city',
+      role: 'company_headquarters',
+      claim_ids: ['c-company'],
+      node_ids: ['test_cycle'],
+      coordinate_note: 'City-centre marker for the fixture only.',
+      registry_id: 'pl-test-hq',
     },
   ],
   processes: [

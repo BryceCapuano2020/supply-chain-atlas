@@ -1,0 +1,7 @@
+{
+  "description": "a snapshot hash that does not match its content (gate only)",
+  "ok": false,
+  "codes": [
+    "snapshot_hash_mismatch"
+  ]
+}

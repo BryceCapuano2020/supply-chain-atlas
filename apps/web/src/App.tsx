@@ -1,5 +1,15 @@
 import { useEffect, useLayoutEffect, useMemo, useState, type JSX } from 'react';
 
+import {
+  HOME_DESCRIPTION,
+  HOME_TITLE,
+  itemJsonLd,
+  NOT_FOUND_DESCRIPTION,
+  NOT_FOUND_TITLE,
+  PREBOOT_ID,
+  SITE_NAME,
+} from '../scripts/site-pages.js';
+
 import { isRecordMode } from './app/hash';
 import { CONTROLS_ID, ProductPage } from './app/ProductPage';
 import { CatalogPage, fieldNote, revisedOf, summaryOf } from './catalog';
@@ -7,18 +17,25 @@ import { loadCatalog, loadBundle } from './contract/load';
 import { describeLoadError } from './shell/loadErrors';
 import { replaceLocation, takePendingFocus, useLocationHref } from './shell/navigation';
 import { NotFound } from './shell/NotFound';
-import { usePageHead } from './shell/pageHead';
-import { catalogHref, legacyTarget, resolveRoute, type Route } from './shell/route';
+import { builtShareNames, usePageHead } from './shell/pageHead';
+import {
+  canonicalItemTarget,
+  catalogHref,
+  itemDataHref,
+  itemHref,
+  legacyTarget,
+  resolveRoute,
+  type Route,
+} from './shell/route';
 import { scrollToSection } from './shell/sections';
 import { SiteFrame, type ItemChrome, type SkipLink } from './shell/SiteFrame';
 import { StatusPanel } from './shell/StatusPanel';
 
 import type { CatalogEntry } from './contract/schema';
 import type { Bundle } from './contract/types';
+import type { HeadOptions } from '../scripts/site-pages';
 
 const BASE_URL = import.meta.env.BASE_URL;
-/** The static skeleton the build writes into #root (scripts/site-pages.js). */
-const PREBOOT_ID = 'preboot';
 
 type CatalogState =
   | { status: 'loading' }
@@ -96,21 +113,35 @@ function titleNote(entry: CatalogEntry): string {
   return note === null ? '' : ` · ${note}`;
 }
 
-const HOME_TITLE = 'Supply Chain Atlas: a catalog of object studies';
-const HOME_DESCRIPTION =
-  'Object studies that trace where the parts of everyday things come from, with the evidence for each line.';
+/** The item's own skip links, after the shell's: the journey's controls, then the parts table. */
+const ITEM_SKIPS: readonly SkipLink[] = [
+  { href: `#${CONTROLS_ID}`, label: 'Skip to the journey controls' },
+  { href: '#parts', label: 'Skip to the parts table' },
+];
 
 export default function App(): JSX.Element {
   const href = useLocationHref();
   const url = useMemo(() => new URL(href), [href]);
   const route: Route = resolveRoute(url.pathname, url.search, BASE_URL);
   const catalog = useCatalog();
+  const origin = window.location.origin;
 
   const entry =
     catalog.status === 'ready' && (route.kind === 'item' || route.kind === 'legacy')
       ? catalog.entries.find((candidate) => candidate.id === route.id)
       : undefined;
-  const bundle = useBundle(entry?.id ?? null);
+  // An address that is not the item's canonical one (an encoded or differently cased id) moves to it.
+  const redirectTo =
+    route.kind === 'item' && catalog.status === 'ready'
+      ? canonicalItemTarget(
+          route,
+          catalog.entries.map((candidate) => candidate.id),
+          BASE_URL,
+          url.search,
+          url.hash,
+        )
+      : null;
+  const bundle = useBundle(redirectTo === null ? (entry?.id ?? null) : null);
 
   // A `?product=` address moves to the item's own address. The page on show is already that item.
   useEffect(() => {
@@ -118,10 +149,15 @@ export default function App(): JSX.Element {
       replaceLocation(legacyTarget(BASE_URL, route.id, url.search, url.hash));
     }
   }, [route, url.search, url.hash]);
+  useEffect(() => {
+    if (redirectTo !== null) {
+      replaceLocation(redirectTo);
+    }
+  }, [redirectTo]);
 
   const record = (route.kind === 'item' || route.kind === 'legacy') && isRecordMode(url.search);
   const itemLoading = entry !== undefined && bundle.status === 'loading';
-  const settled = catalog.status !== 'loading' && !itemLoading;
+  const settled = catalog.status !== 'loading' && !itemLoading && redirectTo === null;
   // A page the build wrote has its skeleton on screen while its data loads, so the app draws nothing
   // until it has content, and then the skeleton goes in the same commit. A page without one (the dev server,
   // the not-found page) shows the loading panel.
@@ -147,8 +183,7 @@ export default function App(): JSX.Element {
     }
   }, [settled, href, entry, url.hash]);
 
-  const head = headFor(route, entry, catalog.status === 'loading');
-  usePageHead(head.title, head.description, head.path);
+  usePageHead(headFor(route, entry, catalog.status === 'loading', origin));
 
   const isNotFound =
     catalog.status === 'ready' &&
@@ -214,18 +249,15 @@ export default function App(): JSX.Element {
     );
   }
 
-  if (waiting && prebooted) {
+  // The address is being corrected: nothing is drawn, so the wrong address never shows.
+  if (redirectTo !== null || (waiting && prebooted)) {
     return <></>;
   }
 
-  const skip: SkipLink | undefined =
-    entry === undefined
-      ? undefined
-      : { href: `#${CONTROLS_ID}`, label: 'Skip to the journey controls' };
   return (
     <SiteFrame
       base={BASE_URL}
-      skip={skip}
+      skips={entry === undefined ? undefined : ITEM_SKIPS}
       item={entry === undefined ? undefined : chromeFor(entry)}
       bare={record}
       method={!isNotFound}
@@ -236,29 +268,55 @@ export default function App(): JSX.Element {
   );
 }
 
-/** The title, description and canonical path of the page on show. The item values match the pre-generated page. */
+/**
+ * The head of the page on show, from the builder's own rules. The values match the pre-generated page: the
+ * same title, description, canonical link, share image and JSON-LD. The share image is named only when the
+ * build made it.
+ */
 function headFor(
   route: Route,
   entry: CatalogEntry | undefined,
   catalogLoading: boolean,
-): { title: string; description: string; path: string } {
-  const home = catalogHref(BASE_URL);
+  origin: string,
+): HeadOptions {
+  const home = `${origin}${catalogHref(BASE_URL)}`;
+  const shareUrl = (name: string): string | null =>
+    builtShareNames.includes(name) ? `${home}share/${name}.png` : null;
   if (
     route.kind === 'catalog' ||
     (route.kind !== 'notFound' && entry === undefined && catalogLoading)
   ) {
-    return { title: HOME_TITLE, description: HOME_DESCRIPTION, path: home };
+    return {
+      title: HOME_TITLE,
+      description: HOME_DESCRIPTION,
+      canonical: home,
+      image: shareUrl('catalog'),
+      imageAlt: `${SITE_NAME}: a catalog of object studies`,
+      shareNames: builtShareNames,
+    };
   }
   if (route.kind === 'notFound' || entry === undefined) {
     return {
-      title: 'Not found · Supply Chain Atlas',
-      description: 'This page is not in the atlas.',
-      path: home,
+      title: NOT_FOUND_TITLE,
+      description: NOT_FOUND_DESCRIPTION,
+      canonical: undefined,
+      image: null,
+      noindex: true,
+      shareNames: builtShareNames,
     };
   }
+  const canonical = `${origin}${itemHref(BASE_URL, entry.id)}`;
+  const note = fieldNote(entry);
   return {
-    title: `${entry.title}${titleNote(entry)} · Supply Chain Atlas`,
+    title: `${entry.title}${titleNote(entry)} · ${SITE_NAME}`,
     description: summaryOf(entry),
-    path: `${home}items/${encodeURIComponent(entry.id)}/`,
+    canonical,
+    image: shareUrl(entry.id),
+    imageAlt: note === null ? entry.title : `${note}: ${entry.title}`,
+    shareNames: builtShareNames,
+    jsonLd: itemJsonLd(entry, {
+      canonical,
+      dataUrl: `${origin}${itemDataHref(BASE_URL, entry.id)}`,
+    }),
   };
 }

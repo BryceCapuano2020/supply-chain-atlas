@@ -187,7 +187,8 @@ describe('App', () => {
     expect(
       screen.getAllByText('Open questions', { selector: 'dt' })[0]?.closest('div'),
     ).toHaveTextContent(String(testBikeBundle.gaps.length));
-    expect(screen.getAllByText(testBikeBundle.product_scope).length).toBeGreaterThan(0);
+    // The product scope is in the method section, which is a lazy chunk after the stage.
+    expect((await screen.findAllByText(testBikeBundle.product_scope)).length).toBeGreaterThan(0);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
@@ -195,22 +196,23 @@ describe('App', () => {
     const stage = await mountLoaded();
     expect(within(stage).getByText(lastCounter)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
 
     expect(
       within(stage).getByText(`02 / ${String(STEP_TOTAL).padStart(2, '0')}`),
     ).toBeInTheDocument();
-    expect(within(stage).getByText('Exploded view')).toBeInTheDocument();
+    // The step's name is in the caption and in the stepper, so it is found in both.
+    expect(within(stage).getAllByText('Exploded view').length).toBeGreaterThan(0);
   });
 
   it('selects a part when its ledger row is pressed, and the chapter follows', async () => {
     await mountLoaded();
-    const ledger = screen.getByRole('region', { name: 'Parts index' });
+    const ledger = await screen.findByRole('region', { name: 'Parts' });
     const row = within(ledger)
       .getAllByRole('button')
       .find((button) => {
         const text = button.textContent;
-        return text.includes('Wheelset') && !text.includes('Evidence');
+        return text.includes('Wheelset') && !/evidence/i.test(text);
       });
     if (row === undefined) {
       throw new Error('no ledger row for Wheelset');
@@ -222,7 +224,8 @@ describe('App', () => {
     const stage = screen.getByRole('region', { name: 'The stage' });
     expect(captionTitle(stage)).toBe('Wheelset');
     // The stage caption and the chapter both name the part.
-    expect(screen.getByRole('heading', { level: 2, name: 'Wheelset' })).toBeInTheDocument();
+    // The dossier is a lazy section, so its heading arrives after its chunk loads.
+    expect(await screen.findByRole('heading', { level: 2, name: 'Wheelset' })).toBeInTheDocument();
   });
 
   it('opens the evidence drawer from the caption and closes it with Escape', async () => {
@@ -240,12 +243,12 @@ describe('App', () => {
     const stage = await mountLoaded(`${ITEM_URL}#step=part-wheelset`);
 
     expect(captionTitle(stage)).toBe('Wheelset');
-    expect(within(stage).getByRole('button', { name: 'Play the journey' })).toBeInTheDocument();
+    expect(within(stage).getByRole('button', { name: 'Play' })).toBeInTheDocument();
   });
 
   it('writes the current step back into the hash', async () => {
     const stage = await mountLoaded();
-    fireEvent.click(within(stage).getByRole('button', { name: 'Next' }));
+    fireEvent.click(within(stage).getByRole('button', { name: 'Next step' }));
     expect(window.location.hash).toBe('#step=explode');
   });
 
@@ -254,13 +257,19 @@ describe('App', () => {
     expect(within(stage).getByText(lastCounter)).toBeInTheDocument();
   });
 
-  it('record mode hides the top bar and footer and keeps playing', async () => {
-    const stage = await mountLoaded(`${ITEM_URL}?record=1`);
+  it('record mode is its own composition: one main with the title, and no site chrome or stage', async () => {
+    window.history.replaceState(null, '', `${ITEM_URL}?record=1`);
+    render(<App />);
 
-    const banners = screen.queryAllByRole('banner').map((node) => node.outerHTML.slice(0, 120));
-    expect(banners).toEqual([]);
+    // The loading shell has a main too, so the record's own heading is awaited first.
+    await screen.findByRole('heading', { level: 1, name: testBikeBundle.title });
+    const main = screen.getByRole('main');
+    expect(main).toHaveAttribute('data-beat', 'title');
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument();
     expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
-    expect(within(stage).getByRole('button', { name: 'Pause' })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'The stage' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Play' })).not.toBeInTheDocument();
   });
 
   it('shows the error state when the catalog is missing, with no address or validator text', async () => {
@@ -301,7 +310,7 @@ describe('App', () => {
 
     const heading = await screen.findByRole('heading', { level: 1, name: 'Supply Chain Atlas' });
     expect(heading).toBeInTheDocument();
-    const links = screen.getAllByRole('link', { name: /^Test (Bike|Kettle)$/ });
+    const links = screen.getAllByRole('link', { name: /^Read the study: Test (Bike|Kettle)$/ });
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/items/test-kettle/',
       '/items/test-bike/',
@@ -351,7 +360,7 @@ describe('App', () => {
   it('moves between the catalog and an item without a reload, and back again', async () => {
     window.history.replaceState(null, '', '/');
     render(<App />);
-    fireEvent.click(await screen.findByRole('link', { name: 'Test Kettle' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Read the study: Test Kettle' }));
 
     expect(window.location.pathname).toBe('/items/test-kettle/');
     expect(
@@ -365,6 +374,32 @@ describe('App', () => {
       await screen.findByRole('heading', { level: 1, name: 'Supply Chain Atlas' }),
     ).toBeInTheDocument();
   });
+
+  it.each([
+    ['test-bike', testBikeBundle.title],
+    ['test-kettle', testKettleBundle.title],
+  ])(
+    'uses none of the banned interface words on the %s study, outside quoted source text',
+    async (id, title) => {
+      window.history.replaceState(null, '', `/items/${id}/`);
+      render(<App />);
+      await screen.findByRole('heading', { level: 1, name: title });
+      // The sections below the stage are lazy chunks, so the page is read only once they are in it.
+      await screen.findByRole('region', { name: 'Parts' });
+      await screen.findByRole('list', { name: 'Sources by kind' });
+      // The quoted text of a source is the one place the words may stand: quotes, passages and the
+      // highlighted quote are removed before the page is read.
+      const copy = document.body.cloneNode(true) as HTMLElement;
+      for (const element of copy.querySelectorAll(
+        'blockquote, details, mark, script, style, svg',
+      )) {
+        element.remove();
+      }
+      expect(copy).not.toHaveTextContent(
+        /\b(entry|entries|item|items|component|components|claims?|gaps?|catalogue|dossier)\b/i,
+      );
+    },
+  );
 
   it('opens the method section of an item that is linked with #method', async () => {
     const scroll = vi.fn();

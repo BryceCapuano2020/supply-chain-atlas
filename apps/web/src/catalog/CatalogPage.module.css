@@ -1,9 +1,9 @@
-/* The catalog front page. Ruled sections on the paper, serif display, mono labels. No cards. */
+/* The catalog front page. Ruled sections on the paper, serif display, mono labels. Plates, not cards. */
 
 .page {
   max-width: var(--page-measure);
   margin: 0 auto;
-  padding: 0 var(--gutter) var(--space-12);
+  padding: 0 var(--page-inset) var(--space-12);
   outline: none;
 }
 
@@ -98,11 +98,121 @@
   color: var(--color-muted);
 }
 
-/* How to read an entry: the four marks in one ruled band. */
+.studies {
+  padding-top: var(--space-8);
+  border-top: var(--rule);
+}
+
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-2);
+}
+
+.sectionCount {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.group {
+  padding-top: var(--space-6);
+}
+
+.groupHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: var(--rule);
+}
+
+.groupTitle {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(1.5rem, 1.3rem + 0.6vw, 1.875rem);
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.groupCount {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+/* Three plates across from 1280 px, two from 720 px, one below. */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8) var(--space-6);
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.featuredList {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.featuredList > li {
+  min-width: 0;
+}
+
+.action {
+  min-height: 32px;
+  margin-top: var(--space-6);
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+  padding: var(--space-8) 0;
+  font-family: var(--font-serif);
+  font-size: 1.375rem;
+  color: var(--color-muted);
+}
+
+.empty p {
+  margin: 0;
+}
+
+.empty .action {
+  margin-top: 0;
+}
+
+/* How to read a study: the four marks in one ruled band, below the studies. */
 .key {
   display: grid;
   grid-template-columns: 14rem minmax(0, 1fr);
   gap: var(--space-6) var(--space-8);
+  margin-top: var(--space-12);
   padding: var(--space-6) 0 var(--space-8);
   border-top: var(--rule);
   border-bottom: var(--rule);
@@ -130,48 +240,13 @@
   font-weight: 500;
 }
 
-.entries {
-  padding-top: var(--space-8);
-}
-
-.sectionHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding-bottom: var(--space-3);
-}
-
-.sectionCount {
-  font-family: var(--font-mono);
-  font-size: var(--label-size);
-  letter-spacing: var(--label-tracking);
-  text-transform: uppercase;
-  color: var(--color-muted);
-}
-
-.list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.empty {
-  padding: var(--space-8) 0;
-  border-top: var(--rule);
-  font-family: var(--font-serif);
-  font-size: 1.375rem;
-  color: var(--color-muted);
-}
-
-/* Method: a ruled section, the heading and link on the left, the four rules on the right. */
+/* Method: a ruled section, the heading on the left, the four rules on the right. */
 .method {
   display: grid;
   grid-template-columns: 14rem minmax(0, 1fr);
   gap: var(--space-6) var(--space-8);
   margin-top: 0;
   padding-top: var(--space-12);
-  border-top: var(--rule);
   scroll-margin-top: 72px;
 }
 
@@ -190,17 +265,6 @@
 
 .methodTitle:focus {
   outline: none;
-}
-
-.methodLink a {
-  font-family: var(--font-mono);
-  font-size: var(--label-size);
-  letter-spacing: var(--label-tracking);
-  text-transform: uppercase;
-  color: var(--color-ink);
-  text-decoration: underline;
-  text-decoration-color: var(--color-accent);
-  text-underline-offset: 4px;
 }
 
 .methodList {
@@ -231,6 +295,18 @@
   font-size: var(--label-size);
   letter-spacing: var(--label-tracking);
   color: var(--color-accent-text);
+}
+
+@media (min-width: 720px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 1099px) {

@@ -27,11 +27,11 @@ describe('StageUnknown', () => {
   it('lists three open questions as a ruled list, and opens the rest from one button', async () => {
     render(<StageUnknown kicker="k" statement="s" note="n" questions={QUESTIONS} />);
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
-    const toggle = screen.getByRole('button', { name: 'All 4 open questions' });
+    const toggle = screen.getByRole('button', { name: 'Show all 4 open questions' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await userEvent.setup().click(toggle);
     expect(screen.getAllByRole('listitem')).toHaveLength(4);
-    expect(screen.getByRole('button', { name: 'Show fewer questions' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Show fewer' })).toHaveAttribute(
       'aria-expanded',
       'true',
     );

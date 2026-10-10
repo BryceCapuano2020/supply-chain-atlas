@@ -62,19 +62,20 @@ export const SOURCE_KIND_LABEL: Record<SourceKind, string> = {
   manufacturer: 'Manufacturer',
   retailer: 'Retailer',
   government: 'Government',
-  reportage: 'Reportage',
+  reportage: 'News reporting',
   regulatory_mirror: 'Regulatory record',
   owner_anecdote: 'Owner account',
   owner_statement: 'Owner statement',
   contractor: 'Contractor',
   industry_reporting: 'Industry reporting',
-  manufacturer_catalog: 'Manufacturer catalogue',
+  manufacturer_catalog: 'Manufacturer catalog',
   industry_data: 'Industry data',
   trade_statistics: 'Trade statistics',
   government_data: 'Government data',
 };
 
-/** The tag on a citation whose page could not be re-read to confirm its quote. Words, never colour alone. */
-export const UNVERIFIED_LABEL = 'Not re-verified';
+/** The tag on a quote that could not be checked again. Words, never colour alone. */
+export const UNVERIFIED_TAG = 'Not checked again';
+/** The sentence under that tag: the research date's capture could not confirm the quote. */
 export const UNVERIFIED_NOTE =
-  'This page could not be re-read on the research date to confirm the quote.';
+  'This page could not be checked again on the research date to confirm the quote.';

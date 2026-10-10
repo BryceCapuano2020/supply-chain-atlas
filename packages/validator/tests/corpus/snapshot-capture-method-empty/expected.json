@@ -1,0 +1,7 @@
+{
+  "description": "a snapshot without a capture method",
+  "ok": false,
+  "codes": [
+    "capture_method"
+  ]
+}

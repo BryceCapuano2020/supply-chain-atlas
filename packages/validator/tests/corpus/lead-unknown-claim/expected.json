@@ -1,0 +1,7 @@
+{
+  "description": "a lead naming no claim",
+  "ok": false,
+  "codes": [
+    "lead_claim_unknown"
+  ]
+}

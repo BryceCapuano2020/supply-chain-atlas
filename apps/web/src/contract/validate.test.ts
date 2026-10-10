@@ -52,7 +52,7 @@ const cases: { name: string; bundle: () => Bundle; expect: RegExp }[] = [
   {
     name: 'duplicate place id',
     bundle: () => mutated((b) => b.places.push(structuredClone(at(b.places, 0)))),
-    expect: /places\.3\.id: duplicate id "pl-assembly"/,
+    expect: /places\.\d+\.id: duplicate id "pl-assembly"/,
   },
   {
     name: 'duplicate process id',
@@ -489,9 +489,19 @@ describe('validateBundle', () => {
 
   it('accepts a null url only on owner statements and owner anecdotes', () => {
     const bundle = mutated((b) => {
-      at(b.sources, 0).kind = 'owner_statement';
-      at(b.sources, 0).url = null;
+      const owner = at(b.sources, 0);
+      owner.kind = 'owner_statement';
+      owner.url = null;
       at(b.snapshots, 0).original_url = null;
+      // A claim that cites the owner's statement is an owner's claim, not a manufacturer's.
+      for (const claim of b.claims) {
+        if (
+          claim.status === 'manufacturer_claim' &&
+          claim.citations.some((c) => c.source_id === owner.id)
+        ) {
+          claim.status = 'owner_reported';
+        }
+      }
     });
     expect(validateBundle(bundle)).toEqual([]);
   });

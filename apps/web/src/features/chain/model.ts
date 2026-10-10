@@ -2,16 +2,13 @@ import { chainTree, indexBundle, lineTier, placeRoles, type ChainTree } from '..
 
 import type { Bundle, Tier } from '../../contract/types';
 
-/** The longest a step's title reads on its chip before it is cut at a word, in characters. */
-export const STEP_TITLE_CHARS = 22;
-
 /** One manufacturing step, numbered in the order the bundle gives it. */
 export interface ChainStep {
   id: string;
   order: number;
   /** The full title, as the bundle has it. */
   title: string;
-  /** The title as a plate shows it: up to its first parenthesis or comma, at most STEP_TITLE_CHARS. */
+  /** The title as a chip shows it: the words before its first parenthesis, comma or " at ". */
   short: string;
   tier: Tier;
   claimIds: string[];
@@ -44,21 +41,13 @@ export interface ChainModel {
 }
 
 /**
- * A step's title as its chip shows it: the words before its first parenthesis or comma, cut at a word
- * boundary to `max` characters, ellipsis included, when it is still longer.
+ * A step's title as its chip shows it: the words before its first parenthesis, its first comma, or the
+ * first " at ". A chip is never cut with an ellipsis, so a title that is still long wraps on its chip.
  */
-export function shortStepTitle(title: string, max = STEP_TITLE_CHARS): string {
+export function shortStepTitle(title: string): string {
   const trimmed = title.trim();
-  const head = (trimmed.split(/[(,]/)[0] ?? trimmed).trim();
-  const base = head === '' ? trimmed : head;
-  if (base.length <= max) {
-    return base;
-  }
-  const cut = base
-    .slice(0, max - 1)
-    .replace(/\s+\S*$/, '')
-    .trimEnd();
-  return `${cut}…`;
+  const head = (trimmed.split(/\(|,| at /)[0] ?? trimmed).trim();
+  return head === '' ? trimmed : head;
 }
 
 /**

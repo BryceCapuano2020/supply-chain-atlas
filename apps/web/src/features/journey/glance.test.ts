@@ -4,6 +4,7 @@ import { countTierIds } from '../../data';
 import { testBikeBundle } from '../../test/fixtures/bundle';
 
 import { buildJourney } from './buildJourney';
+import { bundleCounts, candidateSiteCount } from './counts';
 import { glanceFor } from './glance';
 
 const steps = buildJourney(testBikeBundle);
@@ -16,9 +17,8 @@ describe('glanceFor', () => {
     }
     const glance = glanceFor(testBikeBundle, overview);
     expect(glance.openQuestions).toBe(testBikeBundle.gaps.length);
-    expect(glance.sites).toBe(
-      testBikeBundle.nodes.filter((node) => node.kind === 'facility').length,
-    );
+    expect(glance.sites).toBe(bundleCounts(testBikeBundle).candidateSites);
+    expect(glance.sites).toBe(candidateSiteCount(testBikeBundle, testBikeBundle.hero_node_ids));
     expect(glance.cited + glance.probable).toBe(overview.claimIds.length);
   });
 

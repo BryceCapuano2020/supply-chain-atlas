@@ -1,0 +1,7 @@
+{
+  "description": "a NUL character in the title (review m2)",
+  "ok": false,
+  "codes": [
+    "display_control"
+  ]
+}

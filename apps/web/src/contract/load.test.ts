@@ -2,7 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { testBikeBundle } from '../test/fixtures/bundle';
 
-import { BundleLoadError, isValidProductId, loadBundle, loadIndex } from './load';
+import {
+  BundleLoadError,
+  isValidProductId,
+  loadBundle,
+  loadIndex,
+  loadRegistryIndex,
+} from './load';
 
 const indexBody = [{ id: 'test-bike', title: 'Test Bike', subtitle: 'Fixture' }];
 
@@ -63,6 +69,24 @@ describe('loaders', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  describe('loadRegistryIndex', () => {
+    it('fetches products/registry-index.json under the base URL and checks its shape', async () => {
+      fetchMock.mockResolvedValueOnce(
+        jsonResponse({ makers: { 'mk-test-maker': ['test-bike'] }, places: {} }),
+      );
+      await expect(loadRegistryIndex('/atlas/')).resolves.toEqual({
+        makers: { 'mk-test-maker': ['test-bike'] },
+        places: {},
+      });
+      expect(fetchMock).toHaveBeenCalledWith('/atlas/products/registry-index.json');
+    });
+
+    it('refuses an index whose maker id is not a maker id', async () => {
+      fetchMock.mockResolvedValueOnce(jsonResponse({ makers: { xds: [] }, places: {} }));
+      await expect(loadRegistryIndex('/')).rejects.toMatchObject({ kind: 'invalid' });
+    });
   });
 
   describe('loadIndex', () => {

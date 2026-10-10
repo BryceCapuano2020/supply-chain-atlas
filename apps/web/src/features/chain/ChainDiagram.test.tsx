@@ -7,19 +7,30 @@ import { testKettleBundle } from '../../test/fixtures/kettle';
 
 import { ChainDiagram } from './ChainDiagram';
 
+/** The plate of the part at the top of a diagram, by its kind (the chips and materials have their own). */
+function partPlate(): HTMLElement {
+  const plate = screen.getAllByRole('button').find((button) => button.dataset['kind'] === 'part');
+  if (plate === undefined) {
+    throw new Error('no part plate');
+  }
+  return plate;
+}
+
 describe('ChainDiagram', () => {
-  it('draws the part and its materials as buttons, each named with its kind and tier in words', () => {
+  it('draws the part and its materials as buttons, named by what they show and described by their kind', () => {
     render(
       <ChainDiagram bundle={testKettleBundle} nodeId="heating_element" onOpenEvidence={vi.fn()} />,
     );
-    expect(screen.getByRole('button', { name: /^Heating element\. Part\./ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Nichrome\. Material\./ })).toBeInTheDocument();
+    const part = screen.getByRole('button', { name: /Heating element/ });
+    expect(part).toHaveAccessibleDescription(/^Part\./);
+    const material = screen.getByRole('button', { name: /Nichrome/ });
+    expect(material).toHaveAccessibleDescription(/^Material\./);
   });
 
   it('opens the evidence of a plate when it is pressed, with its claims and its label', async () => {
     const onOpen = vi.fn();
     render(<ChainDiagram bundle={testBikeBundle} nodeId="frame" onOpenEvidence={onOpen} />);
-    await userEvent.setup().click(screen.getByRole('button', { name: /^Frame\. Part\./ }));
+    await userEvent.setup().click(partPlate());
     expect(onOpen).toHaveBeenCalledWith(
       expect.arrayContaining(
         testBikeBundle.nodes.find((node) => node.id === 'frame')?.claim_ids ?? [],
@@ -31,25 +42,24 @@ describe('ChainDiagram', () => {
   it('opens the evidence from the keyboard as well', async () => {
     const onOpen = vi.fn();
     render(<ChainDiagram bundle={testBikeBundle} nodeId="frame" onOpenEvidence={onOpen} />);
-    screen.getByRole('button', { name: /^Frame\. Part\./ }).focus();
+    partPlate().focus();
     await userEvent.setup().keyboard('{Enter}');
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
 
-  it('names the tier of a material in words, in its accessible name', () => {
+  it('names the tier of a material in words, in its visible text and its description', () => {
     render(
       <ChainDiagram bundle={testKettleBundle} nodeId="heating_element" onOpenEvidence={vi.fn()} />,
     );
-    expect(
-      screen.getByRole('button', { name: /^Nichrome\. Material\. (Cited|Probable)\./ }),
-    ).toBeInTheDocument();
+    const material = screen.getByRole('button', { name: /Nichrome/ });
+    expect(material).toHaveAccessibleDescription(/Material\. (Cited|Probable)\./);
   });
 
   it('draws each manufacturing step as a chip on the rail, named in full, and names the part with its steps', () => {
     render(<ChainDiagram bundle={testBikeBundle} nodeId="frame" onOpenEvidence={vi.fn()} />);
-    const plate = screen.getByRole('button', { name: /^Frame\. Part\./ });
-    expect(plate).toHaveAttribute('aria-label', expect.stringContaining('Steps: 1 '));
-    const chips = screen.getAllByRole('button', { name: /^Step \d+:/ });
+    const plate = partPlate();
+    expect(plate).toHaveAccessibleDescription(expect.stringContaining('Steps: 1 '));
+    const chips = screen.getAllByRole('button', { name: /^\d+ /, description: /^Step \d+:/ });
     expect(chips.length).toBeGreaterThan(0);
     expect(plate).toHaveAttribute('tabindex', '0');
     expect(chips[0]).toHaveAttribute('tabindex', '-1');
@@ -59,10 +69,10 @@ describe('ChainDiagram', () => {
     const user = userEvent.setup();
     render(<ChainDiagram bundle={testBikeBundle} nodeId="frame" onOpenEvidence={vi.fn()} />);
     const group = screen.getByRole('group', { name: /is made of, and how/ });
-    const plate = screen.getByRole('button', { name: /^Frame\. Part\./ });
+    const plate = partPlate();
     plate.focus();
     await user.keyboard('{ArrowDown}');
-    expect(screen.getByRole('button', { name: /^Step 1: / })).toHaveFocus();
+    expect(screen.getByRole('button', { description: /^Step 1: / })).toHaveFocus();
     const stops = within(group)
       .getAllByRole('button')
       .filter((button) => button.tabIndex === 0);

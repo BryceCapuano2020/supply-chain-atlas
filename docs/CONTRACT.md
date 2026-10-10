@@ -1,8 +1,8 @@
-# Bundle contract, version 2.1
+# Bundle contract, version 2.2
 
 Each product is one bundle at `data/products/<id>/bundle.json`, with its illustration file beside it. The bundle is the only place product-specific facts live. The app is product-agnostic: nothing in the code may name a product.
 
-The current version is 2.1. It adds a catalogue entry for each item: a catalog number, a category, a one-sentence summary, a revision time, editorial lead claims for each node, and two journey titles. Schema 2.0 bundles are still accepted, without those fields. The versioning policy is at the end of this document, in [Versioning policy](#versioning-policy).
+The current version is 2.2. It adds a shared registry of makers and places, so that one maker or place means one record in every study that names it. Schema 2.1 added a catalogue entry for each item: a catalog number, a category, a one-sentence summary, a revision time, editorial lead claims for each node, and two journey titles. Schema 2.0 and 2.1 bundles are still accepted, without the fields they do not carry. The versioning policy is at the end of this document, in [Versioning policy](#versioning-policy).
 
 The site is static. There is no server, API, admin token or database. `scripts/sync_products.py` copies `data/products/**` into the web app. The integrity gate (`packages/validator`, package `scv_validator`) runs in CI and through `make validate-data`. It is not part of `vite build`. A bundle that fails the gate fails CI.
 
@@ -12,7 +12,7 @@ The example below is illustrative. It is not a real product, and `example.com` s
 
 ```json
 {
-  "schema_version": "2.1",
+  "schema_version": "2.2",
   "id": "example-bike",
   "title": "Example Bike",
   "subtitle": "Illustrative record, not a real product",
@@ -215,6 +215,8 @@ The example below is illustrative. It is not a real product, and `example.com` s
 
 Top-level keys: `schema_version`, `id`, `title`, `subtitle`, `researched_at`, `product_scope`, `hero_node_ids`, `illustration`, `sources`, `snapshots`, `nodes`, `claims`, `edges`, `places`, `processes`, `routes`, `chapters`, `gaps`. Every key is required. Arrays may be empty.
 
+Schema 2.2 adds no top-level key. It adds registry keys to a node and to a place (see [Added in version 2.2](#added-in-version-22)).
+
 Schema 2.1 adds four required top-level keys, `number`, `category`, `summary` and `revised_at`, and one optional key, `journey`. A 2.0 bundle has none of them. Their rules are in [Added in version 2.1](#added-in-version-21).
 
 ### Other records
@@ -225,10 +227,10 @@ Schema 2.1 adds four required top-level keys, `number`, `category`, `summary` an
 | `snapshots[]` | `id`, `source_id`, `original_url`, `capture_method`, `retrieved_at`, `content`, `sha256`. |
 | `citations[]` (inside a claim) | `source_id`, `snapshot_id`, `locator`, `quote`. |
 | `claims[]` | `id`, `subject_id`, `predicate`, `value`, `statement`, `status`, `scope`, `tier`, `citations`, `premise_claim_ids`, `conflicts_with`. |
-| `nodes[]` | `id`, `label`, `kind`, `category`, `chain_tier`, `claim_ids`, optional `lead_claim_ids` (2.1: up to three claims, in order), optional `hotspot` (`x`, `y` in percent of the illustration view box). |
+| `nodes[]` | `id`, `label`, `kind`, `category`, `chain_tier`, `claim_ids`, optional `lead_claim_ids` (2.1: up to three claims, in order), optional `hotspot` (`x`, `y` in percent of the illustration view box), and in 2.2 the optional `registry_id`, `place_registry_id`, `registry` and `registry_reason`. |
 | `journey` (2.1, optional) | `explode_title`, `overview_title`: short titles, at most 60 characters, for the two journey steps that have no single part. |
 | `edges[]` | `id`, `source`, `target`, `relationship`, `claim_ids`. |
-| `places[]` | `id`, `label`, `lat`, `lon`, `country`, `precision`, `role`, `claim_ids`, `node_ids`, optional `coordinate_note`. |
+| `places[]` | `id`, `label`, `lat`, `lon`, `country`, `precision`, `role`, `claim_ids`, `node_ids`, optional `coordinate_note`, and in 2.2 the optional `registry_id`, `registry` and `registry_reason`. |
 | `processes[]` | `id`, `node_id`, `order`, `title`, `summary`, `place_id` (or null), `claim_ids`. |
 | `routes[]` | `id`, `from_place_id`, `to_place_id`, `mode`, `node_ids`, `claim_ids`, `tier`. |
 | `chapters[]` | `id`, `title`, `node_ids`, `claim_ids`. |
@@ -253,7 +255,7 @@ Enumerations:
 - `illustration.asset` is a plain file name beside `bundle.json`. Each part's `group_id` is the `id` of an SVG `<g>` in that file. `explode` is the offset, in view-box units, that the part moves when the bike is exploded. A node may have several parts, for example a front and a rear wheel.
 - `hotspot` is in percent of the illustration view box, from 0 to 100.
 - Labels and titles are navigation. Factual UI copy comes from `claims[].statement`.
-- `number` is the item's catalogue number, a positive integer, unique across the catalogue. It is shown as "Field note 001". `category` names the kind of object, and `summary` is one plain sentence that says what the object is and what the study found. The summary is the page's standfirst and its description, and it asserts nothing the claims do not.
+- `number` is the item's catalogue number, a positive integer of at most 9999, unique across the catalogue. It is shown as "Field note 001". `category` names the kind of object, and `summary` is one plain sentence that says what the object is and what the study found. The summary is the page's standfirst and its description, and it asserts nothing the claims do not.
 - `revised_at` is the last change to the study. It is never earlier than `researched_at`.
 - `lead_claim_ids` on a node are the claims an editor chose to say first about it: what the part is according to its listing, then who makes it according to a source, then the most useful sourced fact. Each lead claim is about the node or about a node upstream of it in its supply chain. Context edges (E3) are not walked.
 - `researched_at` and every `retrieved_at` carry a timezone. Each snapshot records its own capture time, which may differ from its source's `retrieved_at`.
@@ -301,7 +303,7 @@ The gate reports each finding as `{code, path, message, severity}`. An error has
 
 ### Added in version 2.0
 
-- **R1** `schema_version` is `"2.0"`. From version 2.1 the gate accepts `"2.0"` and `"2.1"`, and no other value.
+- **R1** `schema_version` is `"2.0"`. From version 2.1 the gate accepts `"2.0"`, `"2.1"` and `"2.2"`, and no other value.
 - **R2** `tier` is `probable` if and only if `status` is `industry_typical`, if and only if `scope` is `industry_context`. A probable claim has at least one citation, quote-checked like any other.
 - **R3** A probable claim's subject node is not kind `actor` or `facility`. Industry-level statements may not be pinned on a named firm or plant.
 - **R4** Node `kind` is one of the five kinds. `chain_tier`: `product` is 0, `component` is 1, `material` is 3, `facility` is 2 or 3, `actor` is null or 0 to 3.
@@ -319,15 +321,51 @@ The gate reports each finding as `{code, path, message, severity}`. An error has
 
 A 2.1 bundle carries `number`, `category`, `summary` and `revised_at`, and may carry `journey` and node `lead_claim_ids`. A 2.0 bundle carries none of them: the gate reports each one as `unknown_field` (R18). The rules below run only on a 2.1 bundle.
 
-- **N1** `item_number`: `number` is a positive integer.
-- **N2** `summary_length`, `summary_sentence`: `summary` is 20 to 160 characters, and is one sentence. It is one line, it ends in a full stop, a question mark or an exclamation mark, and it has no sentence break inside (a closing mark, then whitespace, then more text). A summary with no letter or digit is `text_not_meaningful`.
+- **N1** `item_number`: `number` is a positive integer, at most 9999 (the largest that the catalogue and the app hold).
+- **N2** `summary_length`, `summary_sentence`: `summary` is 20 to 160 characters, and is one sentence (the rule below). A summary with no letter or digit is `text_not_meaningful`.
 - **N3** `category_length`: `category` is 1 to 40 characters with a letter or digit.
 - **N4** `revised_before_researched`: `revised_at` is not earlier than `researched_at`. A `revised_at` that is missing or not ISO-8601 with a timezone is `invalid_timestamp`, and one in the future is `timestamp_in_future`.
-- **N5** `lead_claims_array`, `lead_claims_limit`, `lead_claims_duplicate`, `lead_claim_unknown`, `lead_claim_subject`, `lead_claim_unknown_status`: each node's `lead_claim_ids` is an array of at most three different claim ids, each naming a claim. Each claim's subject is the node, or a node upstream of it through supply edges (every edge except context edges, E3). A lead claim may not have status `unknown`.
+- **N5** `lead_claims_array`, `lead_claims_limit`, `lead_claims_duplicate`, `lead_claim_unknown`, `lead_claim_subject`, `lead_claim_unknown_status`, `lead_claim_unattached`: each node's `lead_claim_ids` is an array of at most three different claim ids, each naming a claim. Each claim's subject is the node, or a node upstream of it through supply edges (every edge except context edges, E3). A lead claim may not have status `unknown`. A lead about the node itself is attached to its node. A lead about an upstream node must also be named by a supply edge, a process or a chapter that involves the node's chain (`lead_claim_unattached`): a claim that only context edges name cannot lead.
 - **N6** `hero_without_lead`: every hero node has at least one lead claim.
 - **N7** `journey_shape`, `journey_title_length`: `journey`, when present, is an object that holds `explode_title` and `overview_title`, and each is 1 to 60 characters with a letter or digit. Any other key in `journey` is `unknown_field` (R18).
 
-The lengths count Unicode code points. The rules are in `packages/validator/src/scv_validator/rules_v4.py`.
+The lengths count Unicode code points. The N rules are in `packages/validator/src/scv_validator/rules_v4.py`.
+
+### Added in version 2.2
+
+Version 2.2 adds the shared registry and tightens four rules that the first items showed were too loose. A 2.0 or 2.1 bundle carries none of the registry keys, and the gate reports each one as `unknown_field`. The rules below run on every version unless they say otherwise.
+
+**The registry (REG).** Makers and places are records, not copies. The records are in `data/registry/makers.json` and `data/registry/places.json`, and each id is a stable slug: `mk-` for a maker and `pl-` for a place, then lowercase letters, digits and hyphens. A maker record is `{id, label, kind, aliases, country}`, where `kind` is `company`, `brand` or `retailer`, `aliases` is a list of other names for the same maker, and `country` is an ISO 3166-1 alpha-2 code or `null` when no source in the study names one. A place record is `{id, label, lat, lon, country, precision, coordinate_note}`, where `precision` is `city`, `district`, `region` or `country`.
+
+- **REG1** `registry_required`: an actor node needs a `registry_id`, or `"registry": "local"` with a reason. Every place needs a `registry_id`, or `"registry": "local"` with a reason.
+- **REG2** `registry_id_shape`: a registry id is a maker or place slug (`mk-` or `pl-`).
+- **REG3** `registry_kind`: `registry_id` belongs on an actor or facility node, `place_registry_id` on a facility node, and the `registry` marker on an actor node or a place.
+- **REG4** `registry_marker`, `registry_reason`, `registry_conflict`: the marker's value is `local`, a local entity carries a non-blank `registry_reason`, a reason is only given with a local marker, and an entity is local or names a record, not both.
+- **REG5** the cross-catalogue checks in `packages/validator/src/scv_validator/registry.py`, run by `scripts/check_products.py` on the whole catalogue, not by the gate on one bundle. A registry id must be listed (`registry_unknown_id`). The label of a node must be its maker's label or one of its aliases (`registry_label`). A place's label, country and precision must equal its record's, and its coordinates must lie within 0.01 degrees of it (`registry_label`, `registry_country`, `registry_precision`, `registry_coordinates`). Two makers may not share a name, counted without case (`registry_duplicate_alias`). Two places within 100 metres with the same label are one place (`registry_duplicate_place`). A record that is malformed is `registry_record`, and a repeated id is `registry_duplicate`. A record that no study names is a warning, `registry_unused`.
+
+The merge script fills each label, country and coordinate from its record, so a study cannot drift from it. A label that is neither the record's label nor an alias fails the merge (`REG node`). A place's value that differs from its record is replaced by the record's value, and the ledger prints the change.
+
+**Displayed text (D).** Every text a reader sees is plain text. It holds no control character (`Cc`), no format character (`Cf`, which includes bidi overrides and zero-width characters), no line or paragraph separator, and no space at either end. It holds no HTML tag and no HTML entity, and it is within its limit in code points. The limits are below. A quote is an excerpt of a source, so a quote is exempt, and so is a snapshot's content.
+
+| Field | Limit | Field | Limit |
+| --- | --- | --- | --- |
+| bundle `title` | 120 | node `label`, `category` | 80 |
+| bundle `subtitle` | 160 | place `label`, `registry_reason` | 80 and 400 |
+| bundle `product_scope` | 400 | place `coordinate_note` | 400 |
+| claim `predicate` | 80 | claim `value` | 160 |
+| claim `statement` | 400 | citation `locator` | 160 |
+| source `title` | 160 | source `publisher` | 120 |
+| process `title` | 120 | process `summary` | 400 |
+| chapter `title` | 120 | gap `title` | 80 |
+| gap `description` | 400 | `summary`, `category`, journey titles | their own rules (N2, N3, N7) |
+
+The codes are `display_control`, `display_whitespace`, `display_markup` and `display_length`. The claim value limit is 160, not 80, because 57 values of the first item are between 81 and 157 characters. A conflicting value keeps the stricter limit below.
+
+**Conflicts (K1).** Two claims linked by `conflicts_with` have the same `subject_id` (`conflict_subject`) and the same `predicate` (`conflict_predicate`), so their values sit side by side. Each value of a conflicting claim is at most 80 characters (`conflict_value`). The reciprocal link is checked as before (`conflict_not_reciprocal`).
+
+**The one-sentence rule (N2).** A summary is one sentence when all of the following hold. It is one line, with no carriage return, line feed, U+2028 or U+2029. It ends with a full stop (not a question mark or an exclamation mark). It has no ellipsis, neither three full stops nor U+2026. It has no sentence break inside. A break is a full stop, question mark or exclamation mark, then optional closing quotation or bracket marks, then optional spaces (any Unicode space), then optional opening quotation or bracket marks, then an uppercase letter. Two exceptions are not breaks: a full stop between two digits (a decimal point), and a full stop inside one of `vs.`, `No.`, `Co.`, `Inc.`, `Ltd.`, `St.` and `U.S.`, which are whole words. The gate (`sentence.py`), the merge script and the app (`schema.ts`) implement this rule, and all three read the same cases in `packages/validator/tests/vectors/summary.json`, which hold the review's bypasses and its false positive.
+
+**Lead attachment (N5).** See `lead_claim_unattached` under N5 above.
 
 ## What the gate proves
 
@@ -349,6 +387,25 @@ A passing gate shows that the bundle is internally consistent and that its quote
 - **R19c** `claim_self_conflict`: a claim does not list itself in `conflicts_with`.
 
 Supporting checks: `non_finite_number` (every number is finite, checked with `math.isfinite`), `duplicate_id_case` (ids that differ only by case are duplicates), and `timestamp_in_future` (no `researched_at` or `retrieved_at` is later than the validation time plus one day). The validation time is the current time by default and can be fixed for tests.
+
+## Parity between the gate and the app
+
+The gate is the authority. The app reads a bundle in two steps: `parseJsonText` and `parseBundle` (zod) check the shape and the text, and `validateBundle` checks the rules that span entities. The app must reach the same accept or reject verdict as the gate on every bundle that matters, and the test that proves it is a corpus, not a list of cases written by hand.
+
+- **The corpus.** `packages/validator/tests/corpus/` holds one directory per case: `bundle.json`, and `expected.json` with the verdict and the codes the gate must report. `scripts/make_corpus.py` writes it from the test kettle (`apps/web/src/test/fixtures/test-kettle.bundle.json`), with one change per case, and the review's probes are among the cases. Each expected code list is written from the rules, before the gate runs; a case is not accepted because the gate happens to produce it.
+- **The Python test** (`packages/validator/tests/test_corpus.py`) asserts that the gate reports exactly the expected codes for each case, that the corpus is what the generator writes, and that every code the gate can report from a file has a case.
+- **The TypeScript test** (`apps/web/src/test/parity.node.test.ts`) asserts that the app reaches the same verdict on each case. A case is accepted only when the JSON reads, the schema holds, and `validateBundle` finds no problem.
+- **The allowlist.** The app cannot check the codes in `GATE_ONLY_CODES` (`scripts/make_corpus.py`). A case whose only codes are on the list must be accepted by the app, and the reason is written here.
+
+| Code | Why only the gate checks it |
+| --- | --- |
+| `snapshot_hash_mismatch` | The SHA-256 of a snapshot is computed with an asynchronous browser API, and `validateBundle` is synchronous. The gate recomputes every hash. The app checks that each snapshot holds its quotes, and the weekly revalidation and the release smoke test check the hashes. |
+
+Three codes are not in the allowlist, because no JSON file can carry them. `non_finite_number` (NaN and infinity) is not JSON, so the gate's strict reader refuses such a file before the rules run, and the app's JSON reader does the same. `non_json_value` (a lone surrogate) is refused by the app's reader, `parseJsonText`, as well. `bundle_type` (a top-level value that is not an object) is in the corpus.
+
+Two checks are not in the bundle's verdict at all. The cross-catalogue registry rules (REG5) run on the whole catalogue, not on one bundle, and `scripts/check_products.py` runs them. The merge's house-style assertions (E1 to E6, G1, P1, L1, C1, H1, K1 with its subject check, and the verification rule V1) are checked before a bundle is written, and the app does not repeat them.
+
+The app reads a catalogue number as an integer literal only where the engine exposes the source text of a number (`JSON.parse` with a reviver, in current browsers and Node). Where it does not, the app accepts a number written as `1.0`, and the gate still refuses it.
 
 ## House style enforced by the merge script, not by the gate
 
@@ -377,7 +434,7 @@ Context relationships end in `_context` or `_context_only` (E3). Any other relat
 
 **Honest prefixes (H1).** An `inferred` statement begins `An inference:`. An `unknown` statement begins `Unverified:`.
 
-**Conflicts (K1).** The two claims of a conflict share a predicate, and each value is at most 60 characters, so the disputed values can sit side by side.
+**Conflicts (K1).** The two claims of a conflict share a subject and a predicate, and each value is at most 80 characters, so the disputed values can sit side by side. The gate checks the same rule (`conflict_subject`, `conflict_predicate`, `conflict_value`).
 
 **Lines (I2).** An `unknown` or `inferred` claim supports no edge and no route.
 
@@ -425,7 +482,8 @@ The catalogue is the list of items. Three files describe it.
 
 - **`data/products/index.json`** lists every item: `id`, `title` and `subtitle`, and each of `number`, `category`, `summary`, `researched_at` and `revised_at` that the bundle holds. The merge script writes it. Each row repeats its bundle's values exactly, and `scripts/check_products.py` fails when a row differs.
 - **Catalogue numbers.** `scripts/check_products.py` fails when two bundles share a `number`, or when a `number` is not a positive integer.
-- **`apps/web/public/products/catalog.json`** is written by `scripts/sync_products.py` beside the copied bundles. It is generated, git-ignored and never committed. Each entry holds the index fields, `schema_version`, `counts`, `hero_labels` and `illustration_path`. The entries are ordered by `number`, then by `id`.
+- **`apps/web/public/products/catalog.json`** is written by `scripts/sync_products.py` beside the copied bundles. It is generated, git-ignored and never committed, and minified. Each entry holds the index fields, `schema_version`, `counts`, `hero_labels`, `illustration_path`, `illustration_view_box` and `maker_registry_ids` (the sorted registry ids of the makers its nodes name). The entries are ordered by `number`, then by `id`.
+- **`apps/web/public/products/registry-index.json`** is written by the same script. For each maker and each place in `data/registry/`, it lists the sorted ids of the studies that name it, so a page can say how many studies a maker appears in. A record that no study names has an empty list.
 
 The counts are derived from the bundle:
 
@@ -437,12 +495,16 @@ The counts are derived from the bundle:
 | `probable` | The claims with tier `probable`. |
 | `open_questions` | The gaps. |
 | `places` | The places. |
+| `object_cited`, `object_probable` | The cited and probable claims that are statements about this object (see below). |
+| `context_cited`, `context_probable` | The cited and probable claims that are context statements (see below). |
+
+A statement is about the object when its scope is not `company_context` and either its subject lies in the object's supply chain (the hero parts and the product, joined by supply edges in either direction, E3 excluded) or a supply edge names it. Every other claim is a context statement: a company profile, a customs record about the same company, or a listing for another model. The split changes no tier. `apps/web/src/data/statements.ts` in the app computes the same split.
 
 `hero_labels` are the labels of the hero nodes, in `hero_node_ids` order. `illustration_path` is the product id, a slash, and the illustration file name.
 
 ## Versioning policy
 
-- A bundle's `schema_version` names the contract it follows. The gate, the merge script and the app accept every version they know, which today is 2.0 and 2.1. The merge writes the newest version it knows.
+- A bundle's `schema_version` names the contract it follows. The gate, the merge script and the app accept every version they know, which today is 2.0, 2.1 and 2.2. The merge writes the newest version it knows.
 - A **minor** version (2.1, 2.2 and so on) is additive. It may add an optional field or a rule, with its own finding codes, and it never removes a field or changes what an existing field means. Older bundles keep passing the gate unchanged when they carry none of the new fields. A change to a minor version comes with its rules, their tests, the appendix rows, the TypeScript schema and the fixtures, in one change.
 - A **major** version (3.0 and so on) changes or removes a field, or changes what a rule means. It needs a migration script under `scripts/` that turns each bundle of the old major into the new one, and an architecture decision record in `docs/DECISIONS.md` that says why. The old major is still readable until every bundle has been migrated.
 
@@ -462,6 +524,12 @@ These decide how the study draws the supply chain. The merge script enforces the
 - **E1** Candidate sites. When a source says a company operates plants, but no source says which plant made a part, each plant links to its company with `operates_site` (facility to actor, dated in the claim statement), and the company links to the part with `makes`. Plants then appear upstream of the part as sites the maker operates, with a note that which one made it is not established. A plant is never linked directly to a product or part unless a source says so about this product.
 - **E2** Three kinds of line. A `cited` line is a supply link a source ties to this product or these companies. A `probable` line is industry-level. A possible path is derived in the app only and is never stored in the bundle, so no edge in the bundle may name one.
 - **E3** Context is not supply. An edge whose relationship ends in `_context` or `_context_only` describes context, such as a customs record about the same company but not this bike. It is never drawn and never walked as part of a chain.
+
+## Decisions in version 2.2
+
+- **D9** The registry is the only source of a maker's or a place's label, country and coordinates. A study names its record by id. A label that is an alias of the record is accepted; the merged label is always the record's.
+- **D10** The displayed text rule applies to every version, because the app shows every version it reads. A text a reader sees is plain, and quotes and snapshot content are exempt, because they are excerpts.
+- **D11** The statement split (object and context) is computed for the catalogue and for the app, and the tiers are not changed. A claim is not moved between tiers to make a count look better.
 
 ## Decisions in version 2.1
 
@@ -544,7 +612,7 @@ Each error has `severity` `error`. Warnings have `severity` `warning` and are ma
 | `unknown_claim_on_line` | An unknown claim supports an edge or a route (R16a). |
 | `edge_claim_subject` | An edge's claim has a subject that is not one of the edge's endpoints. |
 | `place_coordinate` | A place's `lat` or `lon` is not a finite, valid coordinate. |
-| `schema_version_mismatch` | `schema_version` is not `"2.0"` or `"2.1"` (R1). |
+| `schema_version_mismatch` | `schema_version` is not `"2.0"`, `"2.1"` or `"2.2"` (R1). |
 | `unknown_field` | An entity holds a key the contract does not name in its schema version (R18). |
 | `claim_tier` | A claim's `tier` is not `cited` or `probable` (R2). |
 | `tier_status_mismatch` | `tier`, `status` and `scope` do not agree on `probable` (R2). |
@@ -583,9 +651,9 @@ Each error has `severity` `error`. Warnings have `severity` `warning` and are ma
 | `hero_without_part` | A hero node has no illustration part, although parts are listed (R12). |
 | `probable_place_precision` | A place reached only by probable claims has a precision other than `country` or `region` (R13). |
 | `snapshot_unverified_capture` | Warning. A snapshot's `capture_method` ends in `_unverified`: its source could not be re-read to confirm the quote. Not an error; fails only under `--strict`. |
-| `item_number` | `number` is missing or not a positive integer (N1). |
+| `item_number` | `number` is missing, not an integer, or outside 1 to 9999 (N1). |
 | `summary_length` | `summary` is missing or not 20 to 160 characters (N2). |
-| `summary_sentence` | `summary` is not exactly one sentence (N2). |
+| `summary_sentence` | `summary` is not exactly one sentence under the rule in Added in version 2.2 (N2). |
 | `category_length` | `category` is missing, empty or longer than 40 characters (N3). |
 | `revised_before_researched` | `revised_at` is earlier than `researched_at` (N4). |
 | `lead_claims_array` | A node's `lead_claim_ids` is not an array of claim ids (N5). |
@@ -593,7 +661,31 @@ Each error has `severity` `error`. Warnings have `severity` `warning` and are ma
 | `lead_claims_duplicate` | A node's lead claims repeat a claim (N5). |
 | `lead_claim_unknown` | A lead claim names no claim in the bundle (N5). |
 | `lead_claim_subject` | A lead claim is about a node that is neither the node nor upstream of it (N5). |
+| `lead_claim_unattached` | A lead claim about an upstream node is named by no supply edge, process or chapter of the node's chain (N5). |
 | `lead_claim_unknown_status` | A lead claim has status `unknown` (N5). |
 | `hero_without_lead` | A hero node has no lead claim (N6). |
 | `journey_shape` | `journey` is not an object with `explode_title` and `overview_title` (N7). |
 | `journey_title_length` | A journey title is empty, not text, or longer than 60 characters (N7). |
+| `display_control` | A displayed text holds a control, format or line-separator character (D10). |
+| `display_whitespace` | A displayed text starts or ends with a space (D10). |
+| `display_markup` | A displayed text holds an HTML tag or entity (D10). |
+| `display_length` | A displayed text is longer than its limit (D10). |
+| `conflict_subject` | Two conflicting claims have different subjects (K1). |
+| `conflict_predicate` | Two conflicting claims have different predicates (K1). |
+| `conflict_value` | A conflicting claim's value is longer than 80 characters (K1). |
+| `registry_required` | An actor or a place has no registry id and is not local (REG1). |
+| `registry_id_shape` | A registry id is not a maker (`mk-`) or place (`pl-`) slug (REG2). |
+| `registry_kind` | A registry id is on a node or entity that may not carry it (REG3). |
+| `registry_marker` | The `registry` marker is not `local` (REG4). |
+| `registry_reason` | A local entity has no reason, or a reason is given without a local marker (REG4). |
+| `registry_conflict` | An entity is both local and named by a registry id (REG4). |
+| `registry_record` | A registry record has the wrong keys, types or values (REG5). |
+| `registry_duplicate` | Two registry records share an id (REG5). |
+| `registry_duplicate_alias` | Two makers share a name, or a name repeats within one maker (REG5). |
+| `registry_duplicate_place` | Two places within 100 metres share a label (REG5). |
+| `registry_unknown_id` | A bundle names a registry id that its registry does not hold (REG5). |
+| `registry_label` | A bundle's label is neither its record's label nor one of its aliases (REG5). |
+| `registry_country` | A bundle's place country differs from its record (REG5). |
+| `registry_coordinates` | A bundle's place coordinates differ from its record by more than 0.01 degrees (REG5). |
+| `registry_precision` | A bundle's place precision differs from its record (REG5). |
+| `registry_unused` | Warning. A registry record names no study. Not an error (REG5). |

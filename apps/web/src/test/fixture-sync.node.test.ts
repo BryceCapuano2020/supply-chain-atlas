@@ -9,6 +9,7 @@ import { validateBundle } from '../contract/validate';
 
 import { testBikeBundle } from './fixtures/bundle';
 import { testKettleBundle } from './fixtures/kettle';
+import { testMakers, testPlaces } from './fixtures/registry';
 
 const fixtures = resolve(dirname(fileURLToPath(import.meta.url)), 'fixtures');
 
@@ -42,5 +43,13 @@ describe('test kettle fixture as JSON', () => {
     expect(bundle.id).toBe('test-kettle');
     expect(bundle.nodes.filter((node) => node.kind === 'component')).toHaveLength(5);
     expect(validateBundle(bundle)).toEqual([]);
+  });
+});
+
+describe('test registry fixture as JSON', () => {
+  const exported = readJson('test-registry.json');
+
+  it('matches the TypeScript fixture, so the Python cross-catalogue check reads the same records', () => {
+    expect(exported).toEqual({ makers: testMakers, places: testPlaces });
   });
 });

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   CHAIN_METRICS,
-  clipText,
   layoutChain,
   moreLabel,
   rowHeights,
@@ -65,10 +64,9 @@ describe('shortStepTitle', () => {
     expect(shortStepTitle('Harden, polish and coat')).toBe('Harden');
   });
 
-  it('cuts a longer title at a word boundary, with an ellipsis, within 22 characters', () => {
-    const cut = shortStepTitle('Carbonize at a generic temperature');
-    expect(cut).toBe('Carbonize at a…');
-    expect(cut.length).toBeLessThanOrEqual(22);
+  it('cuts at the first " at ", and never adds an ellipsis', () => {
+    expect(shortStepTitle('Carbonize at a generic temperature')).toBe('Carbonize');
+    expect(shortStepTitle('Surface treat and size')).toBe('Surface treat and size');
   });
 
   it('keeps a short title whole', () => {
@@ -81,11 +79,6 @@ describe('text helpers', () => {
     expect(wrapText('one two three', 7)).toEqual(['one two', 'three']);
     expect(wrapText('abcdefghij', 4)).toEqual(['abcd', 'efgh', 'ij']);
     expect(wrapText('   ', 10)).toEqual(['']);
-  });
-
-  it('clips at a word with an ellipsis, and keeps a short text whole', () => {
-    expect(clipText('Surface treat and size', 12)).toBe('Surface…');
-    expect(clipText('Curing', 12)).toBe('Curing');
   });
 
   it('labels the rows in words, and the deeper rows share the last label', () => {
@@ -212,7 +205,7 @@ describe('layoutChain: steps on rails', () => {
     const layout = layoutChain({ root: tree }, WIDE);
     const box = layout.boxes.find((item) => item.id.endsWith('carbon'));
     const chips = layout.chips.filter((chip) => chip.boxId === box?.id);
-    expect(chips.map((chip) => chip.label)).toEqual(['1 Stabilize', '2 Carbonize at a…']);
+    expect(chips.map((chip) => chip.label)).toEqual(['1 Stabilize', '2 Carbonize']);
     expect(box?.nameLines.join(' ')).toBe('carbon');
     for (const chip of chips) {
       expect(chip.y).toBeGreaterThanOrEqual((box?.y ?? 0) + (box?.height ?? 0));

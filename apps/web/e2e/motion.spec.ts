@@ -34,7 +34,7 @@ test.describe('reduced motion', () => {
     // A negative check: the journey's six-second interval must pass in real time with no movement.
     await page.waitForTimeout(6500);
     await expect(counter).toHaveText(/^01 \//);
-    await expect(page.getByRole('button', { name: 'Play the journey' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
   });
 
   test('the globe does not turn: the same frame after ten animation frames', async ({ page }) => {

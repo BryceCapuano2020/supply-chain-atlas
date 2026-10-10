@@ -217,8 +217,10 @@ jobs:
           retention-days: 14
 
   lighthouse:
-    # Audits the catalog and the first item on the dist that the build job uploaded, against the budgets in
-    # apps/web/lighthouserc.json. The reports are uploaded whether or not the assertions pass.
+    # Audits the catalog and the first two items of the built catalog.json, on the dist that the build job uploaded.
+    # Chrome is the Chromium that Playwright installs (make browsers), so it is the version the repo pins. The
+    # assertions in apps/web/lighthouserc.json that depend on the runner's speed are warnings, in the report.
+    # The reports are uploaded whether or not the assertions pass.
     name: lighthouse
     needs: build
     runs-on: ubuntu-latest
@@ -230,6 +232,25 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
+          cache: npm
+      - run: make install-web
+      - name: Read the Playwright version
+        id: playwright
+        run: |
+          version=$(npm exec --workspace apps/web -- playwright --version | awk '{print $2}')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Restore Playwright browsers
+        id: browser-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Install Chromium
+        if: steps.browser-cache.outputs.cache-hit != 'true'
+        run: make browsers
+      - name: Install system libraries for the cached Chromium
+        if: steps.browser-cache.outputs.cache-hit == 'true'
+        run: npm exec --workspace apps/web -- playwright install-deps chromium
       - name: Download the build that passed the gate
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -247,20 +268,21 @@ jobs:
 
   visual:
     # Screenshots of the catalog, an item and its sections, compared with the Linux baselines in
-    # apps/web/e2e/visual.spec.ts-snapshots/. The job runs in the same Playwright image the project's
-    # Playwright version names, so the pixels are the same on every run. The image tag below must match
-    # the installed Playwright version: the first step checks it.
+    # apps/web/e2e/visual.spec.ts-snapshots/. It runs in the Playwright image that the project's Playwright
+    # version names, so the pixels are the same on every run. The image tag below must match the installed
+    # Playwright version: the check step below fails when it does not.
     #
-    # NOT YET REQUIRED. This job is not in `needs` of `ci-ok`, and it must not be until the Linux
-    # baselines exist and are committed. Until then the first run is a manual dispatch with
-    # update_snapshots set to true: it writes the baselines and uploads them as the visual-snapshots
-    # artifact. A person reviews the images and commits them. Only then add `visual` to `needs` of
-    # `ci-ok` and remove the continue-on-error below.
+    # ONLY ON MANUAL DISPATCH, and NOT REQUIRED. It is not on pull requests or pushes, and it is not in `needs` of
+    # `ci-ok`, because no Linux baselines are committed yet. To make the baselines: run this workflow from the
+    # Actions tab with update_snapshots set to true, download the visual-snapshots artifact, review each image,
+    # commit the *-visual-linux.png files, and then add `visual` to `needs` of `ci-ok` in the same change. The
+    # steps are in docs/CONTRIBUTING.md (Visual regression). A dispatch without update_snapshots fails here,
+    # with a message, until the baselines are committed.
     name: visual
+    if: github.event_name == 'workflow_dispatch'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    continue-on-error: true
     container:
       image: mcr.microsoft.com/playwright:v1.64.0-jammy
       options: --ipc=host
@@ -278,6 +300,13 @@ jobs:
           installed=$(npm exec --workspace apps/web -- playwright --version | awk '{print $2}')
           if [ "$installed" != "1.64.0" ]; then
             echo "::error::The image is Playwright 1.64.0 but $installed is installed. Update the image tag above."
+            exit 1
+          fi
+      - name: Check that the Linux baselines are committed
+        if: ${{ !inputs.update_snapshots }}
+        run: |
+          if ! ls apps/web/e2e/visual.spec.ts-snapshots/*-visual-linux.png >/dev/null 2>&1; then
+            echo "::error::No Linux baselines are committed in apps/web/e2e/visual.spec.ts-snapshots/. This job cannot pass without them. Run it again with update_snapshots set to true, review the images in the visual-snapshots artifact, and commit them (docs/CONTRIBUTING.md, Visual regression)."
             exit 1
           fi
       - name: Run the visual suite

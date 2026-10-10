@@ -1,0 +1,7 @@
+{
+  "description": "a node lists a claim whose subject is another node (R15a)",
+  "ok": false,
+  "codes": [
+    "node_claim_subject"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "description": "an inference that rests on a probable claim (R16b)",
+  "ok": false,
+  "codes": [
+    "inferred_from_probable"
+  ]
+}

@@ -68,12 +68,16 @@ def test_the_shipped_item_derives_the_counts_the_site_shows() -> None:
         "cited": 78,
         "probable": 32,
         "open_questions": 23,
+        "object_cited": 32,
+        "object_probable": 32,
+        "context_cited": 46,
+        "context_probable": 0,
         "places": 19,
     }
     assert entry["hero_labels"] == ["Frame", "Rear derailleur", "Wheelset", "Tires"]
     assert entry["illustration_path"] == "xlab-rs7/illustration.svg"
     assert entry["number"] == bundle["number"] == 1
-    assert entry["schema_version"] == "2.1"
+    assert entry["schema_version"] == "2.2"
 
 
 def test_a_2_0_bundle_has_no_catalog_number_or_category() -> None:
@@ -350,10 +354,10 @@ def test_each_fixture_bundle_passes_the_gate_with_no_findings(name: str) -> None
     assert report["warnings"] == []
 
 
-def test_the_fixtures_are_schema_2_1_items_and_the_kettle_is_not_a_product() -> None:
+def test_the_fixtures_are_schema_2_2_items_and_the_kettle_is_not_a_product() -> None:
     kettle = read_json(FIXTURES / "test-kettle.bundle.json")
     bike = read_json(FIXTURES / "test-bike.bundle.json")
-    assert kettle["schema_version"] == bike["schema_version"] == "2.1"
+    assert kettle["schema_version"] == bike["schema_version"] == "2.2"
     assert kettle["id"] == "test-kettle"
     index_ids = {entry["id"] for entry in read_json(REPO_ROOT / "data" / "products" / "index.json")}
     assert "test-kettle" not in index_ids

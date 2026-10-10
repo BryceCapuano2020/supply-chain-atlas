@@ -10,7 +10,7 @@ import type { Bundle } from '../../contract/types';
  * JSON, kept in sync by src/test/fixture-sync.node.test.ts, so CI can run the Python gate on it.
  */
 export const testKettleBundle: Bundle = {
-  schema_version: '2.1',
+  schema_version: '2.2',
   id: 'test-kettle',
   title: 'Test Kettle',
   subtitle: 'A fictional electric kettle used only as a test fixture',
@@ -207,6 +207,7 @@ export const testKettleBundle: Bundle = {
       id: 'element_maker',
       label: 'Test Element Works',
       kind: 'actor',
+      registry_id: 'mk-test-element-works',
       category: 'maker',
       chain_tier: 2,
       claim_ids: ['element-maker-claim'],
@@ -223,6 +224,7 @@ export const testKettleBundle: Bundle = {
       id: 'body_maker',
       label: 'Test Body Moulders',
       kind: 'actor',
+      registry_id: 'mk-test-body-moulders',
       category: 'maker',
       chain_tier: 2,
       claim_ids: ['body-maker-claim'],
@@ -574,6 +576,8 @@ export const testKettleBundle: Bundle = {
       claim_ids: ['element-plant-claim'],
       node_ids: ['element_plant'],
       coordinate_note: 'City-centre marker for the fixture only.',
+      registry: 'local',
+      registry_reason: 'Fixture place: a one-off location for the test, not a real site.',
     },
     {
       id: 'pl-nickel',
@@ -586,6 +590,21 @@ export const testKettleBundle: Bundle = {
       claim_ids: ['nickel-industry'],
       node_ids: ['nickel'],
       coordinate_note: 'Region-centre marker for the fixture only.',
+      registry: 'local',
+      registry_reason: 'Fixture place: a one-off location for the test, not a real site.',
+    },
+    {
+      id: 'test-hq',
+      label: 'Test City, Norway',
+      lat: 59.9139,
+      lon: 10.7522,
+      country: 'NO',
+      precision: 'city',
+      role: 'company_headquarters',
+      claim_ids: ['element-maker-claim'],
+      node_ids: ['element_maker'],
+      coordinate_note: 'City-centre marker for the fixture only.',
+      registry_id: 'pl-test-hq',
     },
   ],
   processes: [

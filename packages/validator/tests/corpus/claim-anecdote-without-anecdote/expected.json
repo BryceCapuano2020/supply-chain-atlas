@@ -1,0 +1,7 @@
+{
+  "description": "an anecdote that cites no owner account",
+  "ok": false,
+  "codes": [
+    "anecdote_status_source"
+  ]
+}

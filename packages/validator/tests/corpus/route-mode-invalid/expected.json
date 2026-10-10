@@ -1,0 +1,7 @@
+{
+  "description": "a route by a mode the contract does not list",
+  "ok": false,
+  "codes": [
+    "route_mode"
+  ]
+}

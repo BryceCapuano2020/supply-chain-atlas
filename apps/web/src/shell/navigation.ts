@@ -2,7 +2,8 @@ import { useSyncExternalStore } from 'react';
 
 /**
  * The address bar as a store. Links that stay on the site call `navigateTo`, which pushes the new
- * address and tells every subscriber. Back and forward tell them through `popstate`.
+ * address and tells every subscriber. Back and forward tell them through `popstate`. A control that only
+ * changes the view on the page (a filter, a sort) calls `updateLocation`, which moves no focus.
  */
 const listeners = new Set<() => void>();
 
@@ -20,12 +21,20 @@ function onPopState(): void {
   notify();
 }
 
+/**
+ * One window listener serves every subscriber. It is added with the first subscriber and removed with the last,
+ * so one component leaving the page does not stop the others from hearing Back and forward.
+ */
 function subscribe(listener: () => void): () => void {
+  if (listeners.size === 0) {
+    window.addEventListener('popstate', onPopState);
+  }
   listeners.add(listener);
-  window.addEventListener('popstate', onPopState);
   return () => {
     listeners.delete(listener);
-    window.removeEventListener('popstate', onPopState);
+    if (listeners.size === 0) {
+      window.removeEventListener('popstate', onPopState);
+    }
   };
 }
 
@@ -56,5 +65,18 @@ export function navigateTo(href: string): void {
 
 export function replaceLocation(href: string): void {
   window.history.replaceState(window.history.state, '', href);
+  notify();
+}
+
+/**
+ * Changes the address for a control on the page, such as a filter. Focus stays where it is and the page
+ * does not scroll. `push` adds a history entry, so Back returns to the previous view.
+ */
+export function updateLocation(href: string, mode: 'push' | 'replace'): void {
+  if (mode === 'push') {
+    window.history.pushState(null, '', href);
+  } else {
+    window.history.replaceState(window.history.state, '', href);
+  }
   notify();
 }

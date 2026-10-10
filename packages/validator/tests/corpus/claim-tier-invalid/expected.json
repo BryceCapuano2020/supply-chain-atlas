@@ -1,0 +1,7 @@
+{
+  "description": "a tier that is neither cited nor probable",
+  "ok": false,
+  "codes": [
+    "claim_tier"
+  ]
+}

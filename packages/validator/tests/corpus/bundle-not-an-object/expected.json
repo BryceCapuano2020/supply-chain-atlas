@@ -1,0 +1,7 @@
+{
+  "description": "a JSON list at the top level",
+  "ok": false,
+  "codes": [
+    "bundle_type"
+  ]
+}

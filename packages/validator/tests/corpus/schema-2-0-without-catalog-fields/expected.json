@@ -1,0 +1,5 @@
+{
+  "description": "a schema 2.0 bundle without the catalog fields, leads or registry ids is valid",
+  "ok": true,
+  "codes": []
+}

@@ -1,0 +1,7 @@
+{
+  "description": "the subject node does not list its claim",
+  "ok": false,
+  "codes": [
+    "claim_not_attached"
+  ]
+}

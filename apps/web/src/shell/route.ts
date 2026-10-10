@@ -3,11 +3,12 @@ import { ID_PATTERN } from '../contract/schema';
 /**
  * The site's routes. The catalog is the root. Each item is `items/<id>/`, a real page that the build
  * writes for every item, so a link shared on its own carries that item's title and share image. The
- * old `?product=<id>` form is still read, and it is replaced by the item's address.
+ * old `?product=<id>` form is still read, and it is replaced by the item's address. `raw` is the id as the
+ * address wrote it: an encoded or differently cased address is redirected to the item's canonical one.
  */
 export type Route =
   | { kind: 'catalog' }
-  | { kind: 'item'; id: string }
+  | { kind: 'item'; id: string; raw: string }
   | { kind: 'legacy'; id: string }
   | { kind: 'notFound' };
 
@@ -67,7 +68,7 @@ export function resolveRoute(pathname: string, search: string, base: string): Ro
   } catch {
     return { kind: 'notFound' };
   }
-  return ID_PATTERN.test(id) ? { kind: 'item', id } : { kind: 'notFound' };
+  return ID_PATTERN.test(id) ? { kind: 'item', id, raw } : { kind: 'notFound' };
 }
 
 /** Where a legacy `?product=` address moves: the item's page, keeping the record flag and the hash. */
@@ -76,4 +77,26 @@ export function legacyTarget(base: string, id: string, search: string, hash: str
   params.delete('product');
   const query = params.toString();
   return `${itemHref(base, id)}${query === '' ? '' : `?${query}`}${hash}`;
+}
+
+/**
+ * The address an item is served at when the one on show is not its canonical form: an encoded segment
+ * (`%61lpha`), or an id that differs only in case from a catalog id (`Alpha`). Returns null for the canonical form.
+ */
+export function canonicalItemTarget(
+  route: Extract<Route, { kind: 'item' }>,
+  catalogIds: readonly string[],
+  base: string,
+  search: string,
+  hash: string,
+): string | null {
+  const suffix = `${search}${hash}`;
+  if (catalogIds.includes(route.id)) {
+    return route.raw === encodeURIComponent(route.id)
+      ? null
+      : `${itemHref(base, route.id)}${suffix}`;
+  }
+  const lower = route.id.toLowerCase();
+  const match = catalogIds.find((id) => id.toLowerCase() === lower);
+  return match === undefined ? null : `${itemHref(base, match)}${suffix}`;
 }

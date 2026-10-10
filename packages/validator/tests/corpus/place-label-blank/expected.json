@@ -1,0 +1,8 @@
+{
+  "description": "a place with a blank label",
+  "ok": false,
+  "codes": [
+    "display_whitespace",
+    "text_not_meaningful"
+  ]
+}

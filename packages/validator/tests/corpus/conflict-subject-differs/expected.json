@@ -1,0 +1,7 @@
+{
+  "description": "a conflict across subjects",
+  "ok": false,
+  "codes": [
+    "conflict_subject"
+  ]
+}

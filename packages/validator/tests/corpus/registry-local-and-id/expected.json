@@ -1,0 +1,7 @@
+{
+  "description": "an actor that is both local and registered",
+  "ok": false,
+  "codes": [
+    "registry_conflict"
+  ]
+}

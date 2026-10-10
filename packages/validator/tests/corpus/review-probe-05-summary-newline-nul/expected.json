@@ -1,0 +1,8 @@
+{
+  "description": "a NUL and a line break",
+  "ok": false,
+  "codes": [
+    "display_control",
+    "summary_sentence"
+  ]
+}

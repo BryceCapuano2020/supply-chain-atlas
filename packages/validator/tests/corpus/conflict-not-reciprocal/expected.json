@@ -1,0 +1,8 @@
+{
+  "description": "a conflict link without its reverse",
+  "ok": false,
+  "codes": [
+    "conflict_not_reciprocal",
+    "conflict_predicate"
+  ]
+}

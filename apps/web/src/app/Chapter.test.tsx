@@ -143,7 +143,11 @@ describe('PartDossier', () => {
     renderDossier(disputedKettle(), 'body');
     expect(screen.getByText('Two listings, two values')).toBeInTheDocument();
     expect(screen.getByText('Test Review Desk')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Evidence for Test Review Desk for Body' }));
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: "View evidence: Body's listed value in Test Review Desk",
+      }),
+    );
     renderDossier(testKettleBundle, 'lid');
     expect(screen.getByText('No two sources disagree about this part.')).toBeInTheDocument();
   });
@@ -174,11 +178,11 @@ describe('OverviewDossier', () => {
       />,
     );
     expect(
-      screen.getByRole('region', { name: 'The traced parts side by side' }),
+      screen.getByRole('region', { name: 'The parts in depth, side by side' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: 'Heating element' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: 'Body' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Open the dossier for Body' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open the part: Body' }));
     expect(onSelectNode).toHaveBeenCalledWith('body');
   });
 });

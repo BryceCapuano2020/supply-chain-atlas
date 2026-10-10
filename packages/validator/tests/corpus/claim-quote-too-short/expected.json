@@ -1,0 +1,7 @@
+{
+  "description": "a quote of two characters (R17a)",
+  "ok": false,
+  "codes": [
+    "quote_too_short"
+  ]
+}

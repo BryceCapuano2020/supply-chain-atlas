@@ -1,0 +1,7 @@
+{
+  "description": "a bidi override in the category",
+  "ok": false,
+  "codes": [
+    "display_control"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "description": "a citation to a snapshot that does not exist",
+  "ok": false,
+  "codes": [
+    "citation_snapshot"
+  ]
+}

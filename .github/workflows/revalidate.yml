@@ -1,23 +1,29 @@
 name: Revalidate
 
-# Weekly, and on manual dispatch: re-runs the integrity gate with --strict on every bundle and on the web test
-# fixtures, and checks every source link in the bundles with lychee. Nothing on main changes when it runs.
+# Weekly, and on manual dispatch: re-runs the integrity gate on every bundle and on the web test fixtures, checks
+# every source link in the bundles, and checks that each revised item has a changelog entry. Nothing on main
+# changes when it runs. It opens no issue and it is not a required check.
 #
-# Unlike links.yml, this run fails when a link is broken, so the failure shows in the Actions tab. It opens no
-# issue and it is not a required check. What a failure means:
+# The run fails only on a NEW problem, or on an acknowledgement that has run out. The acknowledged list is in
+# research/<id>/verification.json: `acknowledged_warnings` for the gate's warnings and `acknowledged_links` for
+# the links that the checker cannot reach. Each entry has a reason, the day it was acknowledged, and a review_by
+# date at most 180 days later. scripts/check_acknowledged.py makes the comparison, and `make revalidate` runs it
+# for the gate. What a failure means:
 #
-# - The gate, with --strict, reports a warning as a failure. The warning in use today is
-#   snapshot_unverified_capture: a source whose quotes could not be re-read when it was last captured. Its
-#   claims must say so in their statements. The fix is to re-read the source and record the result in
-#   research/<id>/verification.json (docs/CONTRIBUTING.md, Adding a claim), then merge and push. The gate and
-#   its rules are not weakened to make this pass.
-# - The gate, without a warning, reports an error. Something in a bundle has drifted from the contract. Run
-#   `make validate-data` locally to see the finding and its path.
-# - The link check fails. A source URL no longer answers, or it refused the checker. Open the source by hand. A
-#   moved page gets a new URL and a new capture (research/README.md). A page that has gone is not dropped
-#   silently: record the failed re-read in research/<id>/verification.json, as research/README.md describes.
+# - The gate reports an error. Something in a bundle has drifted from the contract. Run `make validate-data`
+#   locally to see the finding and its path.
+# - The gate reports a warning that is not acknowledged. The warning in use is snapshot_unverified_capture: a
+#   source whose quotes could not be re-read when it was last captured. Re-read the source. If it now says the
+#   quote, record the capture in research/<id>/verification.json with verified set to true, and change the
+#   snapshot back (docs/CONTRIBUTING.md, Adding a claim). If it still cannot be read, acknowledge the warning
+#   with its reason and a review date. Do not weaken the gate to make this pass.
+# - An acknowledgement is past its review_by date. Re-read the source and decide again: record the result, or
+#   acknowledge it again with a new reason and date.
+# - A link fails and is not acknowledged. Open the source by hand. A moved page gets a new URL and a new capture
+#   (research/README.md). A page that has gone is recorded in research/<id>/verification.json, not dropped silently.
+# - A revised item has no changelog entry for its revised_at day. Add the entry to research/<id>/CHANGELOG.md.
 #
-# The gate step runs the same Makefile target as CI, with one flag added.
+# The gate step runs the same Makefile target as a developer runs locally.
 
 on:
   schedule:
@@ -43,8 +49,8 @@ jobs:
           enable-cache: true
           cache-dependency-glob: packages/validator/uv.lock
       - run: make install-py
-      - name: Gate every bundle and fixture with --strict
-        run: make validate-data VALIDATOR_FLAGS=--strict
+      - name: Gate every bundle and fixture, and compare the warnings with the acknowledged list
+        run: make revalidate
       - name: Collect source URLs from the bundles
         run: |
           python3 - <<'PY'
@@ -65,16 +71,18 @@ jobs:
           print(f"collected {len(links)} source URLs")
           PY
       - run: mkdir -p lychee-report
-      - name: Check the links (fails the run on a broken link)
+      - name: Check the links (the report is compared below, not by lychee's exit status)
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           args: --no-progress --verbose --timeout 30 --max-retries 2 links.txt
-          fail: true
+          fail: false
           failIfEmpty: true
           format: json
           output: lychee-report/lychee.json
           checkbox: false
           jobSummary: false
+      - name: Compare the broken links with the acknowledged list
+        run: python3 -I scripts/check_acknowledged.py links lychee-report/lychee.json
       - name: Upload the report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

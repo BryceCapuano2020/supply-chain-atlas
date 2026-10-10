@@ -234,7 +234,7 @@
 .split {
   display: grid;
   gap: var(--space-1);
-  min-width: 9rem;
+  min-width: min(9rem, 100%);
 }
 
 .track {
@@ -284,10 +284,13 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-3);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .itemFoot > :first-child {
-  flex: 1 1 9rem;
+  flex: 1 1 min(9rem, 100%);
+  min-width: 0;
 }
 
 .itemOpen {

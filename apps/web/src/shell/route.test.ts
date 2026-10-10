@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  canonicalItemTarget,
   catalogHref,
   itemDataHref,
   itemHref,
@@ -9,6 +10,8 @@ import {
   resolveRoute,
 } from './route';
 
+import type { Route } from './route';
+
 describe('resolveRoute', () => {
   it('sends the site root to the catalog', () => {
     expect(resolveRoute('/', '', '/')).toEqual({ kind: 'catalog' });
@@ -16,11 +19,20 @@ describe('resolveRoute', () => {
   });
 
   it('reads an item address with or without its trailing slash and index file', () => {
-    expect(resolveRoute('/items/test-bike/', '', '/')).toEqual({ kind: 'item', id: 'test-bike' });
-    expect(resolveRoute('/items/test-bike', '', '/')).toEqual({ kind: 'item', id: 'test-bike' });
+    expect(resolveRoute('/items/test-bike/', '', '/')).toEqual({
+      kind: 'item',
+      id: 'test-bike',
+      raw: 'test-bike',
+    });
+    expect(resolveRoute('/items/test-bike', '', '/')).toEqual({
+      kind: 'item',
+      id: 'test-bike',
+      raw: 'test-bike',
+    });
     expect(resolveRoute('/items/test-bike/index.html', '', '/')).toEqual({
       kind: 'item',
       id: 'test-bike',
+      raw: 'test-bike',
     });
   });
 
@@ -45,6 +57,7 @@ describe('resolveRoute', () => {
     expect(resolveRoute('/atlas-test/items/test-bike/', '', '/atlas-test/')).toEqual({
       kind: 'item',
       id: 'test-bike',
+      raw: 'test-bike',
     });
     expect(resolveRoute('/items/test-bike/', '', '/atlas-test/')).toEqual({ kind: 'notFound' });
   });
@@ -68,5 +81,38 @@ describe('addresses', () => {
       '/items/test-bike/?record=1#step=intro',
     );
     expect(legacyTarget('/', 'test-bike', '?product=test-bike', '')).toBe('/items/test-bike/');
+  });
+});
+
+/** The item route of an address; the test fails when the address is not an item. */
+function itemRoute(pathname: string): Extract<Route, { kind: 'item' }> {
+  const route = resolveRoute(pathname, '', '/');
+  if (route.kind !== 'item') {
+    throw new Error(`${pathname} is not an item address`);
+  }
+  return route;
+}
+
+describe('canonicalItemTarget', () => {
+  const ids = ['test-bike', 'test-kettle'];
+
+  it('leaves the canonical address alone', () => {
+    expect(canonicalItemTarget(itemRoute('/items/test-bike/'), ids, '/', '', '')).toBeNull();
+  });
+
+  it('moves an encoded id to its canonical address, keeping the query and the hash', () => {
+    expect(
+      canonicalItemTarget(itemRoute('/items/%74est-bike/'), ids, '/', '?record=1', '#step=intro'),
+    ).toBe('/items/test-bike/?record=1#step=intro');
+  });
+
+  it('moves an id that differs only in case to the catalog id', () => {
+    expect(canonicalItemTarget(itemRoute('/items/TEST-KETTLE/'), ids, '/', '', '')).toBe(
+      '/items/test-kettle/',
+    );
+  });
+
+  it('leaves an id the catalog does not have alone, so the page is not found', () => {
+    expect(canonicalItemTarget(itemRoute('/items/no-such-study/'), ids, '/', '', '')).toBeNull();
   });
 });

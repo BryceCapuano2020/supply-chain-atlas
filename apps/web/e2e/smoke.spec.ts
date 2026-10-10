@@ -20,7 +20,9 @@ test('the catalog lists the real item, and the item page loads without the error
   if (first === undefined) {
     throw new Error('the first item is not in products/catalog.json');
   }
-  await expect(page.getByRole('link', { name: first.title, exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: `Read the study: ${first.title}`, exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
 
   await gotoItem(page);
@@ -34,7 +36,7 @@ test('a link to a step that does not exist opens the first step, paused, with no
   await gotoItem(page, '#step=no-such-step');
   const counter = page.getByRole('region', { name: 'Current step' }).getByText(/^\d{2} \/ \d{2}$/);
   await expect(counter).toHaveText(/^01 \//);
-  await expect(page.getByRole('button', { name: 'Play the journey' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
@@ -129,6 +131,19 @@ test.describe('the pages carry their text before the script runs', () => {
       });
     }
   }
+});
+
+test('an old ?product= address moves to the study, and the page loads the external script that does it', async ({
+  page,
+}) => {
+  const id = await firstItemId(page);
+  // The script is an external file in the head, so it runs before the first paint without inline code.
+  const home = await (await page.request.get('./')).text();
+  expect(home).toMatch(/<script src="[^"]*legacy-route\.js"><\/script>/);
+
+  await page.goto(`./?product=${id}&record=0#step=intro`);
+  await expect(page).toHaveURL(new RegExp(`items/${id}/\\?record=0#step=intro$`));
+  await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
 /** The address of the first item's page, under the base path. */

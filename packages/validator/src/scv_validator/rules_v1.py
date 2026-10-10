@@ -18,6 +18,7 @@ from scv_validator.common import (
     is_id,
     is_member,
     is_number,
+    is_text_space,
     safe_url,
     valid_timestamp,
 )
@@ -297,7 +298,7 @@ def _check_citations(ctx: Context, citations: list[Any], path: str) -> set[str]:
 
 
 def _visible_characters(text: str) -> int:
-    return sum(1 for ch in text if not ch.isspace())
+    return sum(1 for ch in text if not is_text_space(ch))
 
 
 def _check_quote(ctx: Context, quote: object, snap: dict[str, Any] | None, path: str) -> None:

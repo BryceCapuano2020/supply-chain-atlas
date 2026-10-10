@@ -1,0 +1,7 @@
+{
+  "description": "a node lists a claim that does not exist",
+  "ok": false,
+  "codes": [
+    "missing_claim"
+  ]
+}

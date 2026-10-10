@@ -70,9 +70,21 @@ const POINT: GlobePoint = {
 };
 
 describe('markKind', () => {
-  it('makes every place a quiet dot in the overview, and the shop a diamond', () => {
-    expect(markKind({ ...POINT, active: true, site: true }, true)).toBe('quiet');
+  it('makes every place a quiet dot in the overview, except the candidate sites and the shop', () => {
+    expect(markKind({ ...POINT, active: true }, true)).toBe('quiet');
+    expect(markKind({ ...POINT, site: true }, true)).toBe('site');
     expect(markKind({ ...POINT, purchase: true }, true)).toBe('purchase');
+  });
+
+  it('draws a company address as a grey square, even when it is active, and never as a site', () => {
+    expect(markKind({ ...POINT, role: 'company', active: true }, false)).toBe('company');
+    expect(markKind({ ...POINT, role: 'company', active: true }, true)).toBe('company');
+  });
+
+  it('draws a district, region or country candidate site as the soft ring, a city site as the ring', () => {
+    expect(markKind({ ...POINT, site: true, precision: 'district' }, false)).toBe('siteSoft');
+    expect(markKind({ ...POINT, site: true, precision: 'region' }, false)).toBe('siteSoft');
+    expect(markKind({ ...POINT, site: true, precision: 'city' }, false)).toBe('site');
   });
 
   it('gives an active place the accent dot, a candidate site its ring, and the rest quiet dots', () => {

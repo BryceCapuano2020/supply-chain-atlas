@@ -1,0 +1,7 @@
+{
+  "description": "an edge that names a claim about another node",
+  "ok": false,
+  "codes": [
+    "edge_claim_subject"
+  ]
+}

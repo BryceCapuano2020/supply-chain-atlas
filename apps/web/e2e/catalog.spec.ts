@@ -7,6 +7,7 @@ import { catalogEntryOf } from '../src/test/fixtures/catalog';
 
 import { firstItemId, gotoItem } from './helpers';
 
+import type { CatalogEntry } from '../src/contract/schema';
 import type { Bundle } from '../src/contract/types';
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -61,7 +62,7 @@ test('the catalog lists every item in number order, and each row links to its it
   await page.goto('./');
   await expect(page.getByRole('heading', { level: 1, name: 'Supply Chain Atlas' })).toBeVisible();
   for (const row of rows) {
-    const link = page.getByRole('link', { name: row.title, exact: true });
+    const link = page.getByRole('link', { name: `Read the study: ${row.title}`, exact: true });
     await expect(link).toHaveAttribute('href', `${rootPath()}items/${row.id}/`);
   }
   const hrefs = await page
@@ -80,7 +81,9 @@ test('an item opens from the catalog, and the browser back button returns to the
   const id = await firstItemId(page);
   const [row] = (await catalogRows(page)).filter((candidate) => candidate.id === id);
   await page.goto('./');
-  await page.getByRole('link', { name: row?.title ?? id, exact: true }).click();
+  await page
+    .getByRole('link', { name: `Read the study: ${row?.title ?? id}`, exact: true })
+    .click();
 
   // The journey writes its step into the hash once it has started, so the address may end with one.
   await expect(page).toHaveURL(new RegExp(`items/${id}/(#.*)?$`));
@@ -255,7 +258,7 @@ test('the catalog and an item show other fictional objects, with no change to th
 
   await page.goto('./');
   await expect(page.getByRole('heading', { level: 1, name: 'Supply Chain Atlas' })).toBeVisible();
-  const links = page.getByRole('link', { name: /^Test (Bike|Kettle)$/ });
+  const links = page.getByRole('link', { name: /^Read the study: Test (Bike|Kettle)$/ });
   await expect(links).toHaveCount(2);
   expect(await links.evaluateAll((items) => items.map((item) => item.textContent.trim()))).toEqual([
     expect.stringContaining('Test Kettle'),
@@ -264,7 +267,9 @@ test('the catalog and an item show other fictional objects, with no change to th
 
   await page.goto(`${rootPath()}items/test-kettle/`);
   await expect(page.getByRole('heading', { level: 1, name: 'Test Kettle' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Parts index' })).toContainText('Heating element');
+  await expect(page.getByRole('region', { name: 'Parts', exact: true })).toContainText(
+    'Heating element',
+  );
   await expect(
     page.getByRole('region', { name: 'Current step' }).getByText(/^\d{2} \/ \d{2}$/),
   ).toBeVisible();
@@ -272,4 +277,115 @@ test('the catalog and an item show other fictional objects, with no change to th
   await expect(page.getByRole('alert')).toHaveCount(0);
 
   expect(errors).toEqual([]);
+});
+
+/** Sixty fictional studies, four categories, built from the two fixtures so every field has a real shape. */
+const CATEGORIES = ['Road bicycle', 'Coffee grinder', 'Trail shoe', 'Electric kettle'];
+
+async function sixtyCatalog(page: Page): Promise<CatalogEntry[]> {
+  const bike = JSON.parse(
+    readFileSync(new URL('../src/test/fixtures/test-bike.bundle.json', import.meta.url), 'utf8'),
+  ) as Bundle;
+  const kettle = JSON.parse(
+    readFileSync(new URL('../src/test/fixtures/test-kettle.bundle.json', import.meta.url), 'utf8'),
+  ) as Bundle;
+  const entries = Array.from({ length: 60 }, (_, index) => {
+    const base = index % 2 === 0 ? catalogEntryOf(bike) : catalogEntryOf(kettle);
+    const number = index + 1;
+    return {
+      ...base,
+      id: `study-${String(number).padStart(2, '0')}`,
+      number,
+      title: `Study ${number} ${base.title}`,
+      category: CATEGORIES[index % CATEGORIES.length] ?? 'Other',
+      revised_at: `2026-03-${String(1 + ((index * 7) % 28)).padStart(2, '0')}T09:00:00Z`,
+    };
+  });
+  await page.route('**/products/catalog.json', (route) => route.fulfill({ json: entries }));
+  await page.route('**/products/study-*/illustration.svg', (route) =>
+    route.fulfill({
+      body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 800"><rect x="100" y="100" width="1200" height="600" fill="none" stroke="#24221e"/></svg>',
+      contentType: 'image/svg+xml',
+    }),
+  );
+  return entries;
+}
+
+test('sixty studies: the list loads few drawings before scrolling, and search, category and sort work by address', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const entries = await sixtyCatalog(page);
+  const drawings: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('illustration.svg')) {
+      drawings.push(request.url());
+    }
+  });
+
+  await page.goto('./');
+  await expect(page.getByRole('heading', { level: 1, name: 'Supply Chain Atlas' })).toBeVisible();
+  // Lazy loading: only the drawings near the first screen are asked for, not all sixty.
+  await page.waitForLoadState('networkidle');
+  expect(drawings.length).toBeLessThanOrEqual(8);
+
+  // The search narrows the list, and its words are in the address.
+  const search = page.getByRole('searchbox', { name: 'Search the studies' });
+  await search.fill('grinder');
+  await expect(page).toHaveURL(/[?&]q=grinder/);
+  const grinders = entries.filter((entry) => entry.category === 'Coffee grinder').length;
+  await expect(page.getByRole('status')).toHaveText(`Showing ${grinders} of 60 studies`);
+
+  // Back to the full list, then the category filter.
+  await search.fill('');
+  await expect(page).not.toHaveURL(/[?&]q=/);
+  await page.getByRole('button', { name: /^Trail shoe \d+$/ }).click();
+  await expect(page).toHaveURL(/category=Trail\+shoe|category=Trail%20shoe/);
+  await expect(page.getByRole('button', { name: /^Trail shoe \d+$/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByRole('link', { name: /^Read the study:/ })).toHaveCount(6);
+
+  // Back returns to the view before the filter, and the address and the chips follow.
+  await page.goBack();
+  await expect(page.getByRole('button', { name: 'All studies' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page).not.toHaveURL(/category=/);
+
+  // A reload restores the view from the address.
+  await page.goto('./?category=Coffee+grinder');
+  await expect(page.getByRole('button', { name: /^Coffee grinder \d+$/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.goto('./?sort=revised');
+  await expect(page.getByRole('combobox', { name: 'Sort by' })).toHaveValue('revised');
+});
+
+test('sixty studies: the controls work from the keyboard, and the page has no accessibility violations', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await sixtyCatalog(page);
+  await page.goto('./');
+  await expect(page.getByRole('heading', { level: 1, name: 'Supply Chain Atlas' })).toBeVisible();
+
+  const chip = page.getByRole('button', { name: /^Electric kettle \d+$/ });
+  await chip.focus();
+  await page.keyboard.press('Enter');
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL(/category=Electric/);
+
+  const showAll = page.getByRole('button', { name: /Show all \d+ studies/ }).first();
+  if (await showAll.count()) {
+    await showAll.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: 'Show fewer' }).first()).toBeVisible();
+  }
+
+  const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+  expect(results.violations.map((violation) => `${violation.id}: ${violation.help}`)).toEqual([]);
 });

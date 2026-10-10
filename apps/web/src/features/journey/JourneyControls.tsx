@@ -17,11 +17,11 @@ interface JourneyControlsProps {
 }
 
 /** The beat a step is in words: "Who makes it", "What it is made of", or the single step's own eyebrow. */
-function beatOf(step: JourneyStep): string {
+export function beatOf(step: JourneyStep): string {
   return step.eyebrow.split(' · ').pop() ?? step.eyebrow;
 }
 
-/** Past this many traced parts the stepper's names truncate, so the row keeps to one line. */
+/** Past this many traced parts the stepper's names wrap, so the row keeps to its width. */
 export const STEPPER_TRUNCATE_PARTS = 6;
 
 /**
@@ -53,6 +53,7 @@ export function JourneyControls({
             <button
               type="button"
               className={styles['button']}
+              aria-label="Previous step"
               disabled={state.index <= 0}
               onClick={() => {
                 dispatch({ type: 'prev' });
@@ -67,11 +68,12 @@ export function JourneyControls({
                 dispatch({ type: 'toggle' });
               }}
             >
-              {state.playing ? 'Pause' : 'Play the journey'}
+              {state.playing ? 'Pause' : 'Play'}
             </button>
             <button
               type="button"
               className={styles['button']}
+              aria-label="Next step"
               disabled={state.index >= last}
               onClick={() => {
                 dispatch({ type: 'next' });
@@ -92,8 +94,7 @@ export function JourneyControls({
           >
             {segments.map((segment, position) => {
               const active = position === current;
-              const label = segment.label;
-              const weight = Math.max(label.length * 6.6, segment.steps.length * 24);
+              const weight = Math.max(segment.label.length * 6.6, segment.steps.length * 96);
               return (
                 <li
                   key={segment.key}
@@ -104,37 +105,30 @@ export function JourneyControls({
                   }
                   style={{ flexGrow: weight }}
                 >
-                  <button
-                    type="button"
-                    className={styles['segmentName']}
-                    title={label}
-                    aria-current={active ? 'step' : undefined}
-                    onClick={() => {
-                      dispatch({ type: 'goto', index: segment.steps[0] ?? 0 });
-                    }}
-                  >
-                    {label}
-                  </button>
-                  <ol className={styles['ticks']} aria-label={`${label}, beats`}>
+                  <span className={styles['segmentName']} title={segment.label}>
+                    {segment.label}
+                  </span>
+                  <ol className={styles['ticks']} aria-label={`${segment.label}: steps`}>
                     {segment.steps.map((index) => {
                       const step = steps[index];
                       if (step === undefined) {
                         return null;
                       }
-                      const tickLabel = `Step ${index + 1}: ${step.title}, ${beatOf(step)}`;
+                      // One button per step. Its name starts with the visible beat, then the step's place
+                      // and full name, so a screen reader hears "Who makes it, step 3 of 11: Frame" once.
+                      const beat = beatOf(step);
                       return (
                         <li key={step.id} className={styles['tickItem']}>
                           <button
                             type="button"
                             className={styles['tick']}
-                            aria-label={tickLabel}
-                            title={tickLabel}
+                            aria-label={`${beat}, step ${index + 1} of ${steps.length}: ${step.title}`}
                             aria-current={index === state.index ? 'step' : undefined}
                             onClick={() => {
                               dispatch({ type: 'goto', index });
                             }}
                           >
-                            <span className={styles['tickMark']} aria-hidden="true" />
+                            {beat}
                           </button>
                         </li>
                       );

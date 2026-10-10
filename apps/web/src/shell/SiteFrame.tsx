@@ -15,18 +15,23 @@ export interface SkipLink {
 /** The facts of the item on show, for the breadcrumb and the footer. */
 export interface ItemChrome {
   id: string;
-  /** "Field note 001", or null for an entry without a catalog number. */
+  /** "Field note 001", or null for a study without a catalog number. */
   fieldNote: string | null;
   title: string;
   researchedAt: string;
   revisedAt: string;
 }
 
+const DEFAULT_SKIPS: readonly SkipLink[] = [{ href: '#main', label: 'Skip to content' }];
+
 interface SiteFrameProps {
   /** The base path of the deployed site, with a trailing slash. */
   base: string;
-  /** The first focus stop. A catalog page skips to its content; an item page skips to its journey controls. */
-  skip?: SkipLink | undefined;
+  /**
+   * The first focus stops, in order. A catalog page skips to its content; an item page skips to its journey
+   * controls and then to its parts table.
+   */
+  skips?: readonly SkipLink[] | undefined;
   /** The item on show. Its breadcrumb and footer facts appear; a catalog page passes nothing. */
   item?: ItemChrome | undefined;
   /** The recording view: no header and no footer. */
@@ -46,12 +51,12 @@ function methodClick(event: MouseEvent<HTMLAnchorElement>): void {
 }
 
 /**
- * The chrome every page shares: a skip link, one top bar, the page, and one footer. The page itself
+ * The chrome every page shares: the skip links, one top bar, the page, and one footer. The page itself
  * is the `main` element that its children render, so each page keeps one main landmark.
  */
 export function SiteFrame({
   base,
-  skip = { href: '#main', label: 'Skip to content' },
+  skips = DEFAULT_SKIPS,
   item,
   bare = false,
   method = true,
@@ -61,11 +66,12 @@ export function SiteFrame({
   const home = catalogHref(base);
   return (
     <>
-      {!bare && (
-        <a className={styles['skip']} href={skip.href}>
-          {skip.label}
-        </a>
-      )}
+      {!bare &&
+        skips.map((skip) => (
+          <a key={skip.href} className={styles['skip']} href={skip.href}>
+            {skip.label}
+          </a>
+        ))}
       {!bare && (
         <header className={styles['header']}>
           <InternalLink className={styles['wordmark']} href={home}>
@@ -85,7 +91,7 @@ export function SiteFrame({
           )}
           {method && (
             <a className={styles['method']} href="#method" onClick={methodClick}>
-              How this was researched
+              Method
             </a>
           )}
         </header>
@@ -122,7 +128,16 @@ export function SiteFrame({
               </dl>
             )}
             <nav className={styles['footerLinks']} aria-label="Footer">
-              <InternalLink href={home}>All entries</InternalLink>
+              {item === undefined ? (
+                // On the catalog the reader is already home, so the link points at the method instead.
+                method && (
+                  <a href="#method" onClick={methodClick}>
+                    Method
+                  </a>
+                )
+              ) : (
+                <InternalLink href={home}>All studies</InternalLink>
+              )}
               {item !== undefined && <a href={itemDataHref(base, item.id)}>Data (JSON)</a>}
             </nav>
           </div>

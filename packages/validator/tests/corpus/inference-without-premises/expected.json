@@ -1,0 +1,7 @@
+{
+  "description": "an inference that names no premise",
+  "ok": false,
+  "codes": [
+    "inference_without_premises"
+  ]
+}

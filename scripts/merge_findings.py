@@ -39,6 +39,7 @@ import hashlib
 import json
 import re
 import sys
+import unicodedata
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
@@ -109,7 +110,7 @@ COUNTRY_NAMES: dict[str, str] = {
 # H1: an inferred or unknown statement says so in its first words.
 HONESTY_PREFIX = {"inferred": "An inference:", "unknown": "Unverified:"}
 # K1: a conflicting pair shows its disputed values side by side.
-CONFLICT_VALUE_MAX = 60
+CONFLICT_VALUE_MAX = 80
 QUOTED = re.compile(r'"[^"]*"|\u201c[^\u201d]*\u201d')
 # E1: a facility links to its company with this relationship and nothing else.
 SITE_RELATIONSHIP = "operates_site"
@@ -157,6 +158,18 @@ ENUMS: dict[str, frozenset[str]] = {
     "mode": frozenset({"sea", "air", "road", "rail", "unknown"}),
 }
 
+# Schema 2.2 (the shared registry, data/registry). The gate reads the same files in
+# scv_validator/registry.py, and the two must agree on the id shapes and the marker.
+MAKER_ID = re.compile(r"mk-[a-z0-9]+(?:-[a-z0-9]+)*")
+PLACE_ID = re.compile(r"pl-[a-z0-9]+(?:-[a-z0-9]+)*")
+REGISTRY_LOCAL = "local"
+PLACE_REGISTRY_FIELDS = ("registry_id", "registry", "registry_reason")
+NODE_REGISTRY_FIELDS = ("registry_id", "place_registry_id", "registry", "registry_reason")
+# The displayed text rule (display.py): limits in code points, None when a rule of its own applies.
+CONTROL_CATEGORIES = frozenset({"Cc", "Cf", "Zl", "Zp"})
+TAG_PATTERN = re.compile(r"<[A-Za-z!/?][^<>]*>")
+ENTITY_PATTERN = re.compile(r"&(?:[A-Za-z][A-Za-z0-9]*|#[0-9]+|#[xX][0-9A-Fa-f]+);")
+
 COLLECTIONS = (
     "sources",
     "snapshots",
@@ -188,8 +201,9 @@ FIELDS: dict[str, tuple[tuple[str, ...], frozenset[str]]] = {
         frozenset(),
     ),
     "nodes": (
-        ("id", "label", "kind", "category", "chain_tier", "claim_ids", "hotspot"),
-        frozenset({"hotspot"}),
+        ("id", "label", "kind", "category", "chain_tier", "claim_ids", "hotspot")
+        + NODE_REGISTRY_FIELDS,
+        frozenset({"hotspot", *NODE_REGISTRY_FIELDS}),
     ),
     "claims": (
         (
@@ -220,8 +234,9 @@ FIELDS: dict[str, tuple[tuple[str, ...], frozenset[str]]] = {
             "claim_ids",
             "node_ids",
             "coordinate_note",
-        ),
-        frozenset({"coordinate_note"}),
+        )
+        + PLACE_REGISTRY_FIELDS,
+        frozenset({"coordinate_note", *PLACE_REGISTRY_FIELDS}),
     ),
     "processes": (
         ("id", "node_id", "order", "title", "summary", "place_id", "claim_ids"),
@@ -237,11 +252,12 @@ FIELDS: dict[str, tuple[tuple[str, ...], frozenset[str]]] = {
 CITATION_FIELDS = ("source_id", "snapshot_id", "locator", "quote")
 # Schema 2.1 (meta.json and the catalog fields). The gate in scv_validator/rules_v4.py holds the
 # same limits; the two are kept equal by tests.
-OUTPUT_SCHEMA = "2.1"
+OUTPUT_SCHEMA = "2.2"
 SUMMARY_MIN, SUMMARY_MAX = 20, 160
 CATEGORY_MAX = 40
 JOURNEY_TITLE_MAX = 60
 LEAD_CLAIMS_MAX = 3
+NUMBER_MAX = 9999
 META_KEYS = frozenset({"number", "category", "summary", "revised_at", "journey", "nodes"})
 META_REQUIRED = ("number", "category", "summary")
 JOURNEY_KEYS = ("explode_title", "overview_title")
@@ -281,6 +297,7 @@ NODE_ORDER = (
     "claim_ids",
     "lead_claim_ids",
     "hotspot",
+    *NODE_REGISTRY_FIELDS,
 )
 # The fields the index mirrors from a bundle, when the bundle has them.
 INDEX_FIELDS = ("number", "category", "summary", "researched_at", "revised_at")
@@ -330,6 +347,27 @@ class Layout:
             return path.relative_to(self.root).as_posix()
         except ValueError:
             return path.as_posix()
+
+
+def load_registry(root: Path) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
+    """data/registry: the maker and place records by id. scv_validator/registry.py checks the files;
+    the merge only reads them, and refuses a file that is not a list of records with unique ids."""
+    makers: dict[str, dict[str, Any]] = {}
+    places: dict[str, dict[str, Any]] = {}
+    for name, target in (("makers.json", makers), ("places.json", places)):
+        path = root / "data" / "registry" / name
+        if not path.is_file():
+            continue
+        doc = load_json(path)
+        if not isinstance(doc, list):
+            fail(f"{path.relative_to(root).as_posix()} must be a list of records")
+        for record in doc:
+            if not isinstance(record, dict) or not isinstance(record.get("id"), str):
+                fail(f"{path.relative_to(root).as_posix()} has a record without an id")
+            if record["id"] in target:
+                fail(f"{path.relative_to(root).as_posix()} lists {record['id']} twice")
+            target[record["id"]] = record
+    return makers, places
 
 
 def product_ids(root: Path, requested: str | None) -> list[str]:
@@ -394,8 +432,8 @@ def load_meta(layout: Layout) -> dict[str, Any]:
     if missing:
         fail(f"{where} is missing {missing}")
     number = doc["number"]
-    if not isinstance(number, int) or isinstance(number, bool) or number < 1:
-        fail(f"{where} number must be a positive integer")
+    if not isinstance(number, int) or isinstance(number, bool) or not 1 <= number <= NUMBER_MAX:
+        fail(f"{where} number must be a positive integer, at most {NUMBER_MAX}")
     for key in ("category", "summary"):
         if not isinstance(doc[key], str):
             fail(f"{where} {key} must be a string")
@@ -424,12 +462,64 @@ def load_meta(layout: Layout) -> dict[str, Any]:
     return doc
 
 
+# N2 (the one-sentence rule, shared with scv_validator/sentence.py and schema.ts). A closing
+# mark, then optional closing marks, spaces and opening marks, then an uppercase letter, is a break.
+# A full stop between two digits and a full stop in a listed abbreviation are not breaks.
+SENTENCE_CLOSING = "\"'\u201d\u2019)]"
+SENTENCE_OPENING = "\"'\u201c\u2018(["
+SENTENCE_ABBREVIATION = re.compile(r"(?<![A-Za-z])(?:vs\.|No\.|Co\.|Inc\.|Ltd\.|St\.|U\.S\.)")
+LINE_BREAKS = frozenset("\r\n\u2028\u2029")
+
+
+def _sentence_space(ch: str) -> bool:
+    return ch in "\t\v\f" or unicodedata.category(ch) == "Zs"
+
+
+def _sentence_break_at(text: str, index: int) -> bool:
+    end = len(text)
+    while index < end and text[index] in SENTENCE_CLOSING:
+        index += 1
+    while index < end and _sentence_space(text[index]):
+        index += 1
+    while index < end and text[index] in SENTENCE_OPENING:
+        index += 1
+    return index < end and unicodedata.category(text[index]) == "Lu"
+
+
 def is_one_sentence(text: str) -> bool:
-    """One line that ends in a closing mark, with no sentence break inside (N2)."""
-    body = text.strip()
-    if not body or body[-1] not in ".!?" or "\n" in text or "\r" in text:
+    """One line, ending in a full stop, with no ellipsis and no sentence break inside (N2)."""
+    if not text.endswith("."):
         return False
-    return re.search(r"[.!?]\s+\S", body) is None
+    if any(ch in LINE_BREAKS for ch in text) or "..." in text or "\u2026" in text:
+        return False
+    exempt: set[int] = set()
+    for match in SENTENCE_ABBREVIATION.finditer(text):
+        exempt.update(i for i in range(match.start(), match.end()) if text[i] == ".")
+    for index, ch in enumerate(text):
+        if ch not in ".!?" or index in exempt:
+            continue
+        decimal = (
+            ch == "."
+            and 0 < index < len(text) - 1
+            and "0" <= text[index - 1] <= "9"
+            and "0" <= text[index + 1] <= "9"
+        )
+        if not decimal and _sentence_break_at(text, index + 1):
+            return False
+    return True
+
+
+def display_problem(text: str, limit: int | None) -> str | None:
+    """Why a displayed text is not plain, or None (display.py holds the same rule)."""
+    if any(unicodedata.category(ch) in CONTROL_CATEGORIES for ch in text):
+        return "holds a control, format or line-separator character"
+    if text and (unicodedata.category(text[0]) == "Zs" or unicodedata.category(text[-1]) == "Zs"):
+        return "starts or ends with a space"
+    if TAG_PATTERN.search(text) or ENTITY_PATTERN.search(text):
+        return "holds an HTML tag or entity"
+    if limit is not None and len(text) > limit:
+        return f"is longer than {limit} characters"
+    return None
 
 
 def has_letter_or_digit(text: str) -> bool:
@@ -482,6 +572,7 @@ class Merge:
         self.dropped_claims: dict[str, str] = {}
         self.illustration: dict[str, Any] = {}
         self.violations: list[tuple[str, str]] = []
+        self.makers, self.places = load_registry(layout.root)
         self.check_base_shape()
 
     def origin_of(self, coll: str, record_id: str) -> str:
@@ -697,6 +788,69 @@ class Merge:
                 reason = self.snapshot_problem(snap)
                 if reason is not None:
                     fail(f"patched base snapshot {sid}: {reason}")
+
+    def apply_registry(self) -> None:
+        """Fill each registry-named node and place from its record, so a study cannot drift from it.
+
+        A node's label must be its maker's label or one of the record's aliases, and the merged
+        label is always the record's. A place takes every value from its record, and the differences
+        are printed. An id the registry does not hold is a violation.
+        """
+        for node in self.items["nodes"]:
+            rid = node.get("registry_id")
+            if rid is None:
+                continue
+            origin = self.origin_of("nodes", node["id"])
+            record = self.makers.get(rid)
+            if record is None:
+                self.violations.append(
+                    (
+                        origin,
+                        f"REG node {node['id']} names maker {rid}, not in the registry",
+                    )
+                )
+            elif node["label"] != record["label"]:
+                if node["label"] not in record["aliases"]:
+                    self.violations.append(
+                        (
+                            origin,
+                            f"REG node {node['id']} label {node['label']!r} is neither "
+                            f"{record['label']!r} nor one of its aliases",
+                        )
+                    )
+                self.ledger.note(
+                    "REGISTRY label", f"{node['id']}: {node['label']!r} -> {record['label']!r}"
+                )
+                node["label"] = record["label"]
+            place_rid = node.get("place_registry_id")
+            if place_rid is not None and place_rid not in self.places:
+                self.violations.append(
+                    (
+                        origin,
+                        f"REG node {node['id']} names place {place_rid}, not in the registry",
+                    )
+                )
+        for place in self.items["places"]:
+            rid = place.get("registry_id")
+            if rid is None:
+                continue
+            origin = self.origin_of("places", place["id"])
+            record = self.places.get(rid)
+            if record is None:
+                self.violations.append(
+                    (
+                        origin,
+                        f"REG place {place['id']} names {rid}, which the registry does not hold",
+                    )
+                )
+                continue
+            for field in ("label", "country", "lat", "lon", "precision", "coordinate_note"):
+                if place.get(field) != record[field]:
+                    self.ledger.note(
+                        "REGISTRY place",
+                        f"{place['id']}.{field}: {place.get(field)!r} -> {record[field]!r} ({rid})",
+                    )
+                    place[field] = record[field]
 
     def dedupe_sources(self) -> None:
         """Keep one source id per url: the base id if there is one, else the first findings id."""
@@ -1076,7 +1230,16 @@ class Merge:
             if not (-90 <= place["lat"] <= 90 and -180 <= place["lon"] <= 180):
                 fail(f"place {place['id']} has coordinates outside the valid range")
             only_probable = all(claims[c]["tier"] == "probable" for c in place["claim_ids"])
-            if only_probable and place["precision"] == "city":
+            if only_probable and place["precision"] == "city" and place.get("registry_id"):
+                self.violations.append(
+                    (
+                        self.origin_of("places", place["id"]),
+                        f"R13 place {place['id']} is registry place {place['registry_id']} at city "
+                        "precision, but only probable claims reach it; its record must say "
+                        "country or region",
+                    )
+                )
+            elif only_probable and place["precision"] == "city":
                 note = place.get("coordinate_note", "").rstrip().rstrip(".")
                 place["precision"] = "country"
                 place["coordinate_note"] = (
@@ -1732,6 +1895,13 @@ class Merge:
         for claim in bundle["claims"]:
             for other_id in claim["conflicts_with"]:
                 other = claims[other_id]
+                if other["subject_id"] != claim["subject_id"]:
+                    add(
+                        "claims",
+                        claim["id"],
+                        f"K1 conflict {claim['id']} / {other_id}: subjects differ "
+                        f"({claim['subject_id']} vs {other['subject_id']})",
+                    )
                 if other["predicate"] != claim["predicate"]:
                     add(
                         "claims",
@@ -1889,6 +2059,16 @@ class Merge:
                             f"{node['id']} and its supply chain",
                         )
                     )
+                elif claim["subject_id"] != node["id"] and cid not in attached_to_chain(
+                    bundle, reach | {node["id"]}
+                ):
+                    out.append(
+                        (
+                            origin,
+                            f"N5 lead claim {cid} on {node['id']} is named by no supply edge, "
+                            "process or chapter of its chain; context edges do not count",
+                        )
+                    )
                 if claim["status"] == "unknown":
                     out.append((origin, f"N5 lead claim {cid} has status unknown"))
         for hero in bundle["hero_node_ids"]:
@@ -1896,9 +2076,92 @@ class Merge:
                 out.append((origin, f"N6 hero node {hero} has no lead claim"))
         return out
 
+    def enforce_schema22(self, bundle: dict[str, Any]) -> list[tuple[str, str]]:
+        """Schema 2.2 (REG) and the displayed text rule (D1): what the gate checks on every bundle.
+
+        An actor and a place name a registry record, or are marked local with a reason. A displayed
+        text is plain: no control or format character, no markup, no edge space, within its limit.
+        """
+        out: list[tuple[str, str]] = []
+        for node in bundle["nodes"]:
+            if (
+                node["kind"] == "actor"
+                and "registry_id" not in node
+                and node.get("registry") != REGISTRY_LOCAL
+            ):
+                out.append(
+                    (
+                        self.origin_of("nodes", node["id"]),
+                        f"REG actor {node['id']} needs a registry_id, or registry 'local'",
+                    )
+                )
+            if node.get("registry") == REGISTRY_LOCAL and not node.get("registry_reason"):
+                out.append(
+                    (
+                        self.origin_of("nodes", node["id"]),
+                        f"REG {node['id']} is local without a reason",
+                    )
+                )
+            for key, pattern in (("registry_id", MAKER_ID), ("place_registry_id", PLACE_ID)):
+                if key in node and not (
+                    isinstance(node[key], str) and pattern.fullmatch(node[key])
+                ):
+                    out.append(
+                        (
+                            self.origin_of("nodes", node["id"]),
+                            f"REG {node['id']} {key} is not a slug",
+                        )
+                    )
+        for place in bundle["places"]:
+            if "registry_id" not in place and place.get("registry") != REGISTRY_LOCAL:
+                out.append(
+                    (
+                        self.origin_of("places", place["id"]),
+                        f"REG place {place['id']} needs a registry_id, or registry 'local'",
+                    )
+                )
+            if place.get("registry") == REGISTRY_LOCAL and not place.get("registry_reason"):
+                out.append(
+                    (
+                        self.origin_of("places", place["id"]),
+                        f"REG {place['id']} is local without a reason",
+                    )
+                )
+            if "registry_id" in place and not (
+                isinstance(place["registry_id"], str) and PLACE_ID.fullmatch(place["registry_id"])
+            ):
+                out.append(
+                    (
+                        self.origin_of("places", place["id"]),
+                        f"REG {place['id']} registry_id is not a slug",
+                    )
+                )
+        records = (
+            [("nodes", n) for n in bundle["nodes"]]
+            + [("places", p) for p in bundle["places"]]
+            + [("claims", c) for c in bundle["claims"]]
+            + [("sources", s) for s in bundle["sources"]]
+            + [("processes", s) for s in bundle["processes"]]
+            + [("chapters", c) for c in bundle["chapters"]]
+            + [("gaps", g) for g in bundle["gaps"]]
+        )
+        for coll, record in records:
+            for field, limit in DISPLAYED_FIELDS.get(coll, {}).items():
+                if isinstance(record.get(field), str):
+                    problem = display_problem(record[field], limit)
+                    if problem:
+                        out.append(
+                            (
+                                self.origin_of(coll, record["id"]),
+                                f"D1 {coll} {record['id']} {field} {problem}",
+                            )
+                        )
+        return out
+
     def assemble(self) -> tuple[dict[str, Any], list[tuple[str, str]]]:
         self.apply_base_patches()
         self.load_findings()
+        self.apply_registry()
         self.verify_base_patches()
         self.dedupe_sources()
         self.verify_snapshots()
@@ -1946,7 +2209,12 @@ class Merge:
             bundle[coll] = [self.ordered(coll, r) for r in self.items[coll]]
         ordered_bundle = {key: bundle[key] for key in self.ordered_top_keys(bundle)}
         self.verify_final(ordered_bundle)
-        return ordered_bundle, self.enforce(ordered_bundle) + self.enforce_item(ordered_bundle)
+        violations = (
+            self.enforce(ordered_bundle)
+            + self.enforce_item(ordered_bundle)
+            + self.enforce_schema22(ordered_bundle)
+        )
+        return ordered_bundle, violations
 
     def ordered_top_keys(self, bundle: dict[str, Any]) -> list[str]:
         return [k for k in TOP_ORDER if k in bundle] + [k for k in bundle if k not in TOP_ORDER]
@@ -1970,6 +2238,33 @@ class Merge:
         for coll in COLLECTIONS:
             print(f"  {coll}: {len(bundle[coll])}")
         print_summary(bundle)
+
+
+# D1: the limits of each displayed field, by record kind (the gate's rules_v5.py holds the same).
+DISPLAYED_FIELDS: dict[str, dict[str, int | None]] = {
+    "nodes": {"label": 80, "category": 80, "registry_reason": 400},
+    "places": {"label": 80, "coordinate_note": 400, "registry_reason": 400},
+    "claims": {"predicate": 80, "value": 160, "statement": 400},
+    "sources": {"title": 160, "publisher": 120},
+    "processes": {"title": 120, "summary": 400},
+    "chapters": {"title": 120},
+    "gaps": {"title": 80, "description": 400},
+}
+
+
+def attached_to_chain(bundle: dict[str, Any], chain: set[str]) -> set[str]:
+    """Claims named by a supply edge that touches the chain, a process of it, or a chapter of it."""
+    named: set[str] = set()
+    for edge in bundle["edges"]:
+        if not is_context(edge) and (edge["source"] in chain or edge["target"] in chain):
+            named.update(edge["claim_ids"])
+    for step in bundle["processes"]:
+        if step["node_id"] in chain:
+            named.update(step["claim_ids"])
+    for chapter in bundle["chapters"]:
+        if chain & set(chapter["node_ids"]):
+            named.update(chapter["claim_ids"])
+    return named
 
 
 def print_summary(bundle: dict[str, Any]) -> None:

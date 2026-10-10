@@ -1,0 +1,7 @@
+{
+  "description": "a snapshot capture time with no timezone",
+  "ok": false,
+  "codes": [
+    "invalid_timestamp"
+  ]
+}

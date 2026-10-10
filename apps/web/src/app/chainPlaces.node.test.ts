@@ -80,9 +80,8 @@ describe('the places a step highlights, on the shipped RS7 bundle', () => {
       const drawn = drawnFor(step);
 
       expect(drawn.active).toEqual(placesOf([...hero, ...chain.makers, ...chain.sites]));
-      // A ring is a candidate site, or the place of a company in the chain (E1).
-      const companies = chain.makers.filter((node) => node.kind === 'actor');
-      expect(drawn.rings).toEqual(placesOf([...chain.sites, ...companies]));
+      // A ring is a candidate site and only a candidate site (E1). A maker's own address is a square, never a ring.
+      expect(drawn.rings).toEqual(placesOf([...chain.sites]));
     },
   );
 

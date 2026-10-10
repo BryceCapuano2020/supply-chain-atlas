@@ -1,0 +1,7 @@
+{
+  "description": "an edge to a node that does not exist",
+  "ok": false,
+  "codes": [
+    "edge_node"
+  ]
+}

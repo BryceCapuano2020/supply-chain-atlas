@@ -1,0 +1,7 @@
+{
+  "description": "a product scope with a lone surrogate escape: canonical JSON cannot encode it",
+  "ok": false,
+  "codes": [
+    "non_json_value"
+  ]
+}

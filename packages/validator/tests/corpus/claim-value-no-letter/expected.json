@@ -1,0 +1,7 @@
+{
+  "description": "a value with no letter or digit",
+  "ok": false,
+  "codes": [
+    "text_not_meaningful"
+  ]
+}

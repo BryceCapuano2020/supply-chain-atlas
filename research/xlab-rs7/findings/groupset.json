@@ -1245,7 +1245,8 @@
       "node_ids": [
         "grp-fac-sakai"
       ],
-      "coordinate_note": "Approximate city-center marker for Sakai, Osaka, from general geography, not from a source and not the plant gate."
+      "coordinate_note": "Approximate city-center marker for Sakai, Osaka, from general geography, not from a source and not the plant gate.",
+      "registry_id": "pl-grp-place-sakai"
     },
     {
       "id": "grp-place-shimonoseki",
@@ -1262,7 +1263,8 @@
       "node_ids": [
         "grp-fac-shimonoseki"
       ],
-      "coordinate_note": "Approximate city-center marker for Shimonoseki, Yamaguchi, from general geography; not the plant gate."
+      "coordinate_note": "Approximate city-center marker for Shimonoseki, Yamaguchi, from general geography; not the plant gate.",
+      "registry_id": "pl-grp-place-shimonoseki"
     },
     {
       "id": "grp-place-singapore",
@@ -1279,7 +1281,8 @@
       "node_ids": [
         "grp-fac-singapore"
       ],
-      "coordinate_note": "Approximate city-center marker for Singapore, from general geography; not a factory gate."
+      "coordinate_note": "Approximate city-center marker for Singapore, from general geography; not a factory gate.",
+      "registry_id": "pl-grp-place-singapore"
     },
     {
       "id": "grp-place-pekan-nenas",
@@ -1297,7 +1300,8 @@
       "node_ids": [
         "grp-fac-johor"
       ],
-      "coordinate_note": "Approximate town-center marker for Pekan Nanas, Johor, from general geography; not a factory gate; the FY2022 filing names only Johor, and the 2022 Iskandarian article spells the town Pekan Nenas."
+      "coordinate_note": "Approximate town-center marker for Pekan Nanas, Johor, from general geography; not a factory gate; the FY2022 filing names only Johor, and the 2022 Iskandarian article spells the town Pekan Nenas.",
+      "registry_id": "pl-grp-place-pekan-nenas"
     },
     {
       "id": "grp-place-kunshan",
@@ -1313,7 +1317,8 @@
       "node_ids": [
         "grp-fac-kunshan"
       ],
-      "coordinate_note": "Approximate city-center marker for Kunshan, Jiangsu, from general geography; not a factory gate."
+      "coordinate_note": "Approximate city-center marker for Kunshan, Jiangsu, from general geography; not a factory gate.",
+      "registry_id": "pl-grp-place-kunshan"
     },
     {
       "id": "grp-place-tianjin",
@@ -1329,7 +1334,8 @@
       "node_ids": [
         "grp-fac-tianjin"
       ],
-      "coordinate_note": "Approximate city-center marker for Tianjin, from general geography; not a factory gate."
+      "coordinate_note": "Approximate city-center marker for Tianjin, from general geography; not a factory gate.",
+      "registry_id": "pl-grp-place-tianjin"
     },
     {
       "id": "grp-place-batangas",
@@ -1345,7 +1351,8 @@
       "node_ids": [
         "grp-fac-batangas"
       ],
-      "coordinate_note": "Approximate city-center marker for Batangas City, from general geography; not a factory gate."
+      "coordinate_note": "Approximate city-center marker for Batangas City, from general geography; not a factory gate.",
+      "registry_id": "pl-grp-place-batangas"
     }
   ],
   "processes": [

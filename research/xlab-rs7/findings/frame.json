@@ -1051,7 +1051,8 @@
       "node_ids": [
         "frm-toray-ehime"
       ],
-      "coordinate_note": "Approximate region marker from general geography, not the plant gate; the Toray table names the plant only as Ehime, Japan."
+      "coordinate_note": "Approximate region marker from general geography, not the plant gate; the Toray table names the plant only as Ehime, Japan.",
+      "registry_id": "pl-frm-ehime"
     },
     {
       "id": "frm-decatur",
@@ -1067,7 +1068,8 @@
       "node_ids": [
         "frm-toray-decatur"
       ],
-      "coordinate_note": "Approximate city-center marker from general geography, not the plant gate; the TORAYCA manual (revision 4/2020) gives the plant address as Decatur, Alabama 35601."
+      "coordinate_note": "Approximate city-center marker from general geography, not the plant gate; the TORAYCA manual (revision 4/2020) gives the plant address as Decatur, Alabama 35601.",
+      "registry_id": "pl-frm-decatur"
     },
     {
       "id": "frm-spartanburg",
@@ -1083,7 +1085,8 @@
       "node_ids": [
         "frm-toray-spartanburg"
       ],
-      "coordinate_note": "Approximate marker for Moore, Spartanburg County, South Carolina, from general geography, not the plant gate; the TORAYCA manual (revision 4/2020) gives the plant address as 2202 Moore-Duncan Highway, Moore, SC 29369."
+      "coordinate_note": "Approximate marker for Moore, Spartanburg County, South Carolina, from general geography, not the plant gate; the TORAYCA manual (revision 4/2020) gives the plant address as 2202 Moore-Duncan Highway, Moore, SC 29369.",
+      "registry_id": "pl-frm-spartanburg"
     },
     {
       "id": "frm-guangming",
@@ -1099,7 +1102,8 @@
       "node_ids": [
         "frm-xds-guangming"
       ],
-      "coordinate_note": "Approximate district-center marker from general geography; district-level press context only, not a factory coordinate."
+      "coordinate_note": "Approximate district-center marker from general geography; district-level press context only, not a factory coordinate.",
+      "registry_id": "pl-frm-guangming"
     }
   ],
   "processes": [
@@ -1130,7 +1134,7 @@
       "id": "frm-proc-carbonise",
       "node_id": "frm-carbon-fibre",
       "order": 2,
-      "title": "Carbonize at a generic temperature",
+      "title": "Carbonize at 1,200 to 1,500 °C (industry range)",
       "summary": "A carbon fiber maker's glossary gives 1,200 to 1,500 °C for carbonizing stabilized PAN or pitch fiber. This is a general range, not this frame's fiber.",
       "place_id": null,
       "claim_ids": [

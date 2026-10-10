@@ -1,0 +1,60 @@
+[
+  {
+    "id": "mk-xds",
+    "label": "XDS (Xidesheng)",
+    "kind": "company",
+    "aliases": [
+      "XDS / Shenzhen Xidesheng"
+    ],
+    "country": "CN"
+  },
+  {
+    "id": "mk-xlab",
+    "label": "X-LAB",
+    "kind": "brand",
+    "aliases": [],
+    "country": null
+  },
+  {
+    "id": "mk-branta",
+    "label": "Branta",
+    "kind": "brand",
+    "aliases": [],
+    "country": null
+  },
+  {
+    "id": "mk-toray",
+    "label": "Toray",
+    "kind": "company",
+    "aliases": [],
+    "country": null
+  },
+  {
+    "id": "mk-shimano",
+    "label": "Shimano",
+    "kind": "company",
+    "aliases": [],
+    "country": "JP"
+  },
+  {
+    "id": "mk-sumc",
+    "label": "SUMC",
+    "kind": "company",
+    "aliases": [],
+    "country": null
+  },
+  {
+    "id": "mk-sports-basement",
+    "label": "Sports Basement",
+    "kind": "retailer",
+    "aliases": [],
+    "country": "US"
+  },
+  {
+    "id": "mk-xds-cambodia",
+    "label": "XDS Bicycle (Cambodia)",
+    "kind": "company",
+    "aliases": [],
+    "country": "KH"
+  }
+]

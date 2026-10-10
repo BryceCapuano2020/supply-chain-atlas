@@ -33,10 +33,10 @@ describe('Method', () => {
 
   it('says nothing about re-verification when every capture was verified', () => {
     render(<Method bundle={testBikeBundle} bundleUrl="/bundle.json" />);
-    expect(screen.queryByText(/could not be re-verified/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/could not be checked again/)).not.toBeInTheDocument();
   });
 
-  it('counts the quotes that could not be re-verified across the bundle', () => {
+  it('counts the quotes that could not be checked again across the bundle', () => {
     const bundle = makeBundle({
       snapshots: testBikeBundle.snapshots.map((snapshot) =>
         snapshot.id === 'snap-brand'
@@ -50,7 +50,7 @@ describe('Method', () => {
       claim.citations.some((citation) => citation.snapshot_id === 'snap-brand'),
     ).length;
     expect(
-      screen.getByText(`${brandQuotes} quotes could not be re-verified.`, { exact: false }),
+      screen.getByText(`${brandQuotes} quotes could not be checked again.`, { exact: false }),
     ).toBeInTheDocument();
   });
 });

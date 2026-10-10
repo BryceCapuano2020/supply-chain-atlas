@@ -1,50 +1,44 @@
 """Schema 2.1 rules N1 to N7: the catalog fields, lead claims, hero leads and journey titles.
 
-A 2.0 bundle carries none of these fields (R18 rejects them). A 2.1 bundle must carry number,
-category, summary and revised_at. The rules here run only on a 2.1 bundle.
+A 2.0 bundle carries none of these fields (R18 rejects them). A 2.1 or 2.2 bundle must carry number,
+category, summary and revised_at. The rules here run only on those bundles.
 
-N1  number is a positive integer                      item_number
-N2  summary is 20 to 160 characters, one sentence     summary_length, summary_sentence
-N3  category is 1 to 40 characters                    category_length
-N4  revised_at is not earlier than researched_at      revised_before_researched
-N5  lead_claim_ids: at most 3, unique, each resolves  lead_claims_array, lead_claims_limit,
-    and is about the node or a node upstream of it    lead_claims_duplicate, lead_claim_unknown,
-    and is not an unknown claim                       lead_claim_subject, lead_claim_unknown_status
-N6  every hero node has at least one lead claim       hero_without_lead
-N7  journey has two titles of at most 60 characters   journey_shape, journey_title_length
+N1  number is a positive integer, at most 9999  item_number
+N2  summary is 20 to 160 characters, one sentence summary_length, summary_sentence
+N3  category is 1 to 40 characters                category_length
+N4  revised_at is not earlier than researched_at  revised_before_researched
+N5  lead_claim_ids: at most 3, unique, each names  lead_claims_array, lead_claims_limit,
+    a claim about the node or an upstream node,    lead_claims_duplicate, lead_claim_unknown,
+    attached to the node or to its supply chain,   lead_claim_subject, lead_claim_unknown_status,
+    and not unknown                                lead_claim_unattached
+N6  every hero node has at least one lead claim   hero_without_lead
+N7  journey has two titles of at most 60 characters journey_shape, journey_title_length
 """
 
 from __future__ import annotations
 
-import re
 from typing import Any
 
-from scv_validator.common import has_meaning, is_int, parse_timestamp
+from scv_validator.common import has_meaning, is_int, is_member, parse_timestamp
 from scv_validator.context import Context
 from scv_validator.rules_v3 import CONTEXT_SUFFIXES
+from scv_validator.sentence import is_one_sentence
 from scv_validator.vocab import (
+    CATALOG_VERSIONS,
     CATEGORY_MAX_CHARS,
     JOURNEY_KEYS,
     JOURNEY_TITLE_MAX_CHARS,
     LEAD_CLAIMS_MAX,
+    NUMBER_MAX,
     SUMMARY_MAX_CHARS,
     SUMMARY_MIN_CHARS,
 )
 
-# A sentence break is a closing mark, then whitespace, then more text.
-_SENTENCE_BREAK = re.compile(r"[.!?]\s+\S")
+__all__ = ["is_one_sentence"]
 
 
-def _is_v21(ctx: Context) -> bool:
-    return ctx.bundle.get("schema_version") == "2.1"
-
-
-def is_one_sentence(text: str) -> bool:
-    """True when the text is one line that ends in a closing mark and has no sentence break."""
-    body = text.strip()
-    if not body or body[-1] not in ".!?" or "\n" in text or "\r" in text:
-        return False
-    return _SENTENCE_BREAK.search(body) is None
+def _is_catalog(ctx: Context) -> bool:
+    return is_member(ctx.bundle.get("schema_version"), CATALOG_VERSIONS)
 
 
 def _check_summary(ctx: Context, summary: object) -> None:
@@ -65,8 +59,8 @@ def _check_summary(ctx: Context, summary: object) -> None:
         findings.add(
             "summary_sentence",
             "$.summary",
-            "summary must be exactly one sentence: one line, ending in a full stop, a question "
-            "mark or an exclamation mark, with no sentence break inside.",
+            "summary must be exactly one sentence: one line, ending in a full stop, with no "
+            "ellipsis and no sentence break inside.",
         )
 
 
@@ -113,15 +107,15 @@ def _check_journey(ctx: Context, journey: object) -> None:
 
 def check_item_fields(ctx: Context) -> None:
     """N1 to N4 and N7: the catalog number, summary, category, revision time and journey titles."""
-    if not _is_v21(ctx):
+    if not _is_catalog(ctx):
         return
     bundle = ctx.bundle
     number = bundle.get("number")
-    if not (is_int(number) and number >= 1):
+    if not (is_int(number) and 1 <= number <= NUMBER_MAX):
         ctx.findings.add(
             "item_number",
             "$.number",
-            "number must be a positive integer: the item's catalog number.",
+            f"number must be a positive integer, at most {NUMBER_MAX}: the item's catalog number.",
         )
     _check_summary(ctx, bundle.get("summary"))
     _check_category(ctx, bundle.get("category"))
@@ -171,6 +165,35 @@ def _upstream(node_id: str, parents: dict[str, list[str]]) -> set[str]:
     return found
 
 
+def _ids(value: object) -> list[str]:
+    return [ref for ref in value if isinstance(ref, str)] if isinstance(value, list) else []
+
+
+def _attached_to_chain(ctx: Context, chain: set[str]) -> set[str]:
+    """Claims that a supply edge, a process or a chapter involving the chain names (E3 excluded).
+
+    A supply edge involves the chain when either endpoint is in it. A process involves it through
+    its node, and a chapter through any of its nodes. A claim named only by context edges is not
+    attached, so it cannot lead.
+    """
+    attached: set[str] = set()
+    for _, edge in ctx.dict_items("edges"):
+        relationship = edge.get("relationship")
+        if isinstance(relationship, str) and relationship.endswith(CONTEXT_SUFFIXES):
+            continue
+        ends = [edge.get("source"), edge.get("target")]
+        if any(isinstance(end, str) and end in chain for end in ends):
+            attached.update(_ids(edge.get("claim_ids")))
+    for _, step in ctx.dict_items("processes"):
+        node_id = step.get("node_id")
+        if isinstance(node_id, str) and node_id in chain:
+            attached.update(_ids(step.get("claim_ids")))
+    for _, chapter in ctx.dict_items("chapters"):
+        if any(ref in chain for ref in _ids(chapter.get("node_ids"))):
+            attached.update(_ids(chapter.get("claim_ids")))
+    return attached
+
+
 def _lead_refs_ok(ctx: Context, path: str, refs: Any) -> bool:
     findings = ctx.findings
     if not isinstance(refs, list) or not all(isinstance(ref, str) for ref in refs):
@@ -192,8 +215,10 @@ def _lead_refs_ok(ctx: Context, path: str, refs: Any) -> bool:
 
 
 def check_lead_claims(ctx: Context) -> None:
-    """N5: each lead claim resolves, is about its node or an upstream node, and is not unknown."""
-    if not _is_v21(ctx):
+    """N5: each lead claim resolves, is about its node or an upstream node, is not unknown, and
+    for an upstream claim is attached to a supply edge, process or chapter of the node's chain.
+    """
+    if not _is_catalog(ctx):
         return
     claims = ctx.maps["claims"]
     parents = _supply_parents(ctx)
@@ -206,6 +231,8 @@ def check_lead_claims(ctx: Context) -> None:
             continue
         node_id = node.get("id")
         reach = _upstream(node_id, parents) if isinstance(node_id, str) else set()
+        chain = reach | ({node_id} if isinstance(node_id, str) else set())
+        attached = _attached_to_chain(ctx, chain)
         for j, ref in enumerate(refs):
             claim = claims.get(ref)
             if claim is None:
@@ -223,6 +250,13 @@ def check_lead_claims(ctx: Context) -> None:
                     f"{path}[{j}]",
                     "A lead claim must be about its node or a node in its supply chain.",
                 )
+            elif subject != node_id and ref not in attached:
+                ctx.findings.add(
+                    "lead_claim_unattached",
+                    f"{path}[{j}]",
+                    "A lead claim about an upstream node must be named by a supply edge, a "
+                    "process or a chapter of this node's chain; context edges do not count.",
+                )
             if claim.get("status") == "unknown":
                 ctx.findings.add(
                     "lead_claim_unknown_status",
@@ -232,8 +266,8 @@ def check_lead_claims(ctx: Context) -> None:
 
 
 def check_hero_leads(ctx: Context) -> None:
-    """N6: once a 2.1 bundle names its hero parts, each one has at least one lead claim."""
-    if not _is_v21(ctx):
+    """N6: once a catalog bundle names its hero parts, each one has at least one lead claim."""
+    if not _is_catalog(ctx):
         return
     hero = ctx.bundle.get("hero_node_ids")
     if not isinstance(hero, list):

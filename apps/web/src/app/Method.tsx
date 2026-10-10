@@ -1,14 +1,14 @@
 import { memo, useMemo, type JSX } from 'react';
 
 import {
-  formatDay,
   indexBundle,
   LEGEND_ITEMS,
   SOURCE_KIND_LABEL,
   sourceKindCounts,
   tierCounts,
+  formatDay,
   unverifiedCitationCount,
-  unverifiedSentence,
+  unverifiedCountSentence,
 } from '../data';
 import { LegendSwatch } from '../features/evidence';
 
@@ -34,7 +34,7 @@ function MethodView({ bundle, bundleUrl }: MethodProps): JSX.Element {
       id="method"
       eyebrow="Method"
       title="How to read this study"
-      lede="Every line in this study rests on a statement. Each statement quotes a source, locates the quote in it, and gives the date the page was captured with a fingerprint of that page."
+      lede="Every line in this study rests on a statement. Each statement quotes a source, locates the quote in it, and gives the day the page was checked, with a record ID for that check."
     >
       <div className={styles['columns']}>
         <div className={styles['reading']}>
@@ -93,8 +93,8 @@ function MethodView({ bundle, bundleUrl }: MethodProps): JSX.Element {
                 </td>
               </tr>
               <tr>
-                <th scope="row">Quotes not re-verified</th>
-                <td>{unverified === 0 ? 'None' : `${unverifiedSentence(unverified)}.`}</td>
+                <th scope="row">Quotes not checked again</th>
+                <td>{unverified === 0 ? 'None' : `${unverifiedCountSentence(unverified)}.`}</td>
               </tr>
             </tbody>
           </table>

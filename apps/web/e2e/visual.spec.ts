@@ -65,7 +65,7 @@ async function figureOf(page: Page): Promise<string | null> {
 /** Presses Next until the journey is on the step with the given number (1 based), then settles. */
 async function goToStep(page: Page, step: number): Promise<void> {
   while ((await currentStep(page)) < step) {
-    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await page.getByRole('button', { name: 'Next step', exact: true }).click();
   }
   await settle(page);
 }

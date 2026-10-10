@@ -1,0 +1,7 @@
+{
+  "description": "a snapshot of 20,001 characters: an archive, not an excerpt",
+  "ok": false,
+  "codes": [
+    "snapshot_too_large"
+  ]
+}

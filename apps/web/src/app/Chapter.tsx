@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type JSX, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type JSX, type RefObject } from 'react';
 
 import { formatKm, placeName } from '../data';
 import { ProcessStrip, SiteBadge, TierBadge } from '../features/evidence';
@@ -31,14 +31,19 @@ function whereLine(row: DossierRow): string | null {
   return `${name} · ${formatKm(row.km)} from the shop, straight line`;
 }
 
-/** One chain line: a maker, a site, or a material, with its tier in words and its evidence. */
+/**
+ * One chain line: a maker, a site, or a material, with its tier in words and its evidence. `subject` names the
+ * line in the evidence button's name, so each button reads differently from the others on the page.
+ */
 function ChainLine({
   row,
   site = false,
+  subject,
   onOpenEvidence,
 }: {
   row: DossierRow;
   site?: boolean;
+  subject: string;
   onOpenEvidence: OpenEvidence;
 }): JSX.Element {
   const where = whereLine(row);
@@ -55,7 +60,7 @@ function ChainLine({
         </p>
       </div>
       <EvidenceButton
-        label={row.node.label}
+        name={`View evidence: ${subject}`}
         disabled={row.claimIds.length === 0}
         onClick={() => {
           onOpenEvidence(row.claimIds, row.node.label);
@@ -83,7 +88,7 @@ function LeadStatements({
           <div className={styles['leadMeta']}>
             <TierBadge tier={claim.tier} />
             <EvidenceButton
-              label={`statement ${position + 1} about ${partLabel}`}
+              name={`View evidence: statement ${position + 1} about the ${partLabel}`}
               onClick={() => {
                 onOpenEvidence([claim.id], partLabel);
               }}
@@ -162,7 +167,7 @@ function PartDisputes({
                   <dd className={styles['disputeValue']}>
                     <span>{cell.value}</span>
                     <EvidenceButton
-                      label={`${source} for ${partLabel}`}
+                      name={`View evidence: ${partLabel}'s listed value in ${source}`}
                       onClick={() => {
                         onOpenEvidence([cell.claim.id], source);
                       }}
@@ -183,6 +188,10 @@ interface PartDossierProps {
   dossier: DossierModel;
   disputes: readonly DisputeRow[];
   onOpenEvidence: OpenEvidence;
+  /** Counts the reader's part choices. Each change calls `onShown` once the dossier is in the page. */
+  revealRequest?: number;
+  /** Called after the dossier is in the page, so a choice made from elsewhere can scroll to it. */
+  onShown?: () => void;
 }
 
 /**
@@ -242,8 +251,15 @@ export function PartDossier({
   dossier,
   disputes,
   onOpenEvidence,
+  revealRequest = 0,
+  onShown,
 }: PartDossierProps): JSX.Element {
   const { node } = dossier;
+  // The dossier is a lazy section: it mounts after its chunk loads, so a reveal done at the moment of the
+  // choice would find the section hidden or absent. It runs here, after this section is in the page.
+  useEffect(() => {
+    onShown?.();
+  }, [onShown, revealRequest]);
   const dossierRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLDivElement>(null);
   const sideRef = useRef<HTMLElement>(null);
@@ -253,7 +269,7 @@ export function PartDossier({
   return (
     <Section
       id="dossier"
-      eyebrow={dossier.hero ? 'Traced part' : 'Part'}
+      eyebrow={dossier.hero ? 'Part in depth' : 'Part'}
       title={node.label}
       lede={
         dossier.leads.length === 0
@@ -264,12 +280,13 @@ export function PartDossier({
         <button
           type="button"
           className={styles['open']}
+          aria-label={`All evidence for ${node.label}`}
           disabled={dossier.claimIds.length === 0}
           onClick={() => {
             onOpenEvidence(dossier.claimIds, node.label);
           }}
         >
-          All evidence for {node.label}
+          All evidence
         </button>
       }
     >
@@ -300,7 +317,11 @@ export function PartDossier({
               <ul className={styles['chain']} aria-label={`Makers of ${node.label}`}>
                 {dossier.makers.map((maker) => (
                   <li key={maker.node.id} className={styles['chainItem']}>
-                    <ChainLine row={maker} onOpenEvidence={onOpenEvidence} />
+                    <ChainLine
+                      row={maker}
+                      subject={`${maker.node.label}, the maker of the ${node.label}`}
+                      onOpenEvidence={onOpenEvidence}
+                    />
                     {maker.sites.length > 0 && (
                       <div className={styles['sites']}>
                         <p className={styles['siteNote']}>{SITES_NOTE}</p>
@@ -310,7 +331,12 @@ export function PartDossier({
                         >
                           {maker.sites.map((site) => (
                             <li key={site.node.id} className={styles['siteItem']}>
-                              <ChainLine row={site} site onOpenEvidence={onOpenEvidence} />
+                              <ChainLine
+                                row={site}
+                                site
+                                subject={`${site.node.label}, a candidate site of ${maker.node.label}`}
+                                onOpenEvidence={onOpenEvidence}
+                              />
                             </li>
                           ))}
                         </ul>
@@ -324,7 +350,12 @@ export function PartDossier({
               <ul className={styles['siteList']} aria-label={`Sites named for ${node.label}`}>
                 {dossier.sites.map((site) => (
                   <li key={site.node.id} className={styles['siteItem']}>
-                    <ChainLine row={site} site onOpenEvidence={onOpenEvidence} />
+                    <ChainLine
+                      row={site}
+                      site
+                      subject={`${site.node.label}, a candidate site for the ${node.label}`}
+                      onOpenEvidence={onOpenEvidence}
+                    />
                   </li>
                 ))}
               </ul>
@@ -335,7 +366,11 @@ export function PartDossier({
               <ul className={styles['chain']} aria-label={`Materials of ${node.label}`}>
                 {dossier.materials.map((material) => (
                   <li key={material.node.id} className={styles['chainItem']}>
-                    <ChainLine row={material} onOpenEvidence={onOpenEvidence} />
+                    <ChainLine
+                      row={material}
+                      subject={`${material.node.label}, a material of the ${node.label}`}
+                      onOpenEvidence={onOpenEvidence}
+                    />
                     {material.inputs.length > 0 && (
                       <ul
                         className={styles['inputList']}
@@ -343,7 +378,11 @@ export function PartDossier({
                       >
                         {material.inputs.map((input) => (
                           <li key={input.node.id} className={styles['inputItem']}>
-                            <ChainLine row={input} onOpenEvidence={onOpenEvidence} />
+                            <ChainLine
+                              row={input}
+                              subject={`${input.node.label}, an input to ${material.node.label}`}
+                              onOpenEvidence={onOpenEvidence}
+                            />
                           </li>
                         ))}
                       </ul>
@@ -388,8 +427,8 @@ interface OverviewProps {
 }
 
 /**
- * The overview, shown while the journey is on a step with no single part: the traced parts side by
- * side with their maker, candidate sites, materials and open questions. Choosing one opens its dossier.
+ * The overview, shown while the journey is on a step with no single part: the parts in depth side by side
+ * with their maker, candidate sites, materials and open questions. Choosing one opens it.
  */
 export function OverviewDossier({
   rows,
@@ -400,8 +439,8 @@ export function OverviewDossier({
     <Section
       id="dossier"
       eyebrow="Overview"
-      title="The traced parts side by side"
-      lede="Each traced part, with who makes it, the sites that maker operates, the materials that go in, and the open questions. Open a part for its dossier."
+      title="The parts in depth, side by side"
+      lede="Each part in depth, with its maker, the sites that maker operates, the materials that go in, and the open questions. Open a part to read its chain."
     >
       <ul className={styles['overview']}>
         {rows.map((row) => (
@@ -409,8 +448,8 @@ export function OverviewDossier({
             <h3 className={styles['overviewName']}>{row.node.label}</h3>
             <dl className={styles['overviewFacts']}>
               <div>
-                <dt>Named maker</dt>
-                <dd>{row.makers.length > 0 ? row.makers.join(', ') : 'None recorded'}</dd>
+                <dt>Maker</dt>
+                <dd>{row.makers.length > 0 ? row.makers.join(', ') : 'not named in any source'}</dd>
               </div>
               <div>
                 <dt>Candidate sites</dt>
@@ -429,20 +468,22 @@ export function OverviewDossier({
               <button
                 type="button"
                 className={styles['open']}
-                aria-label={`Open the dossier for ${row.node.label}`}
+                aria-label={`Open the part: ${row.node.label}`}
                 onClick={() => {
                   onSelectNode(row.node.id);
                 }}
               >
-                Open the dossier
+                Open the part
               </button>
               <EvidenceButton
-                label={row.node.label}
+                name={`All evidence for ${row.node.label}`}
                 disabled={row.claimIds.length === 0}
                 onClick={() => {
                   onOpenEvidence(row.claimIds, row.node.label);
                 }}
-              />
+              >
+                All evidence
+              </EvidenceButton>
             </div>
           </li>
         ))}

@@ -1,0 +1,7 @@
+{
+  "description": "a schema 2.1 bundle that names registry ids is refused: the registry is 2.2",
+  "ok": false,
+  "codes": [
+    "unknown_field"
+  ]
+}

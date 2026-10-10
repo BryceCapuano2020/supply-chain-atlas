@@ -1,0 +1,7 @@
+{
+  "description": "a no-break space before an uppercase letter is a break",
+  "ok": false,
+  "codes": [
+    "summary_sentence"
+  ]
+}

@@ -1,8 +1,8 @@
 {
   "number": 1,
   "category": "Road bicycle",
-  "summary": "A carbon road bike sold in San Francisco, traced part by part: seven possible plants for one derailleur, and no source names the frame's factory.",
-  "revised_at": "2026-10-10T17:07:43Z",
+  "summary": "A carbon road bike sold in San Francisco: its derailleur's maker operates seven plants, and no source says which one made it or names the frame's factory.",
+  "revised_at": "2026-10-10T20:41:40Z",
   "journey": {
     "explode_title": "Sixteen parts, four traced in depth",
     "overview_title": "What the sources add up to"
@@ -26,7 +26,7 @@
       "lead_claim_ids": [
         "sb-rear_derailleur",
         "grp-c-rd-manufacturer",
-        "grp-c-bm-sakai-products"
+        "grp-c-rd-material-list"
       ]
     },
     "wheelset": {

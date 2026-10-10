@@ -1,0 +1,8 @@
+{
+  "description": "lead_claim_ids as text",
+  "ok": false,
+  "codes": [
+    "hero_without_lead",
+    "lead_claims_array"
+  ]
+}

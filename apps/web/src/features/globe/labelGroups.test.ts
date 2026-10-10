@@ -68,20 +68,35 @@ describe('groupLabels', () => {
 
   it('merges two Shenzhen-area sites into one label with the count and a range of distances', () => {
     const groups = groupLabels([
-      item('shenzhen', 100, 100, { name: 'Shenzhen', km: 11090, detail: '11,090 km', priority: 1 }),
+      item('shenzhen', 100, 100, {
+        name: 'Shenzhen',
+        km: 11090,
+        detail: '11,090 km',
+        priority: 1,
+        site: true,
+      }),
       item('frm-guangming', 104, 101, {
         name: 'Guangming',
         km: 11080,
         detail: '11,080 km',
         priority: 4,
+        site: true,
       }),
     ]);
     expect(groups).toHaveLength(1);
     expect(groups[0]).toMatchObject({
-      name: 'Shenzhen · 2 sites',
+      name: 'Shenzhen · 2 candidate sites',
       detail: '11,080–11,090 km',
       members: ['shenzhen', 'frm-guangming'],
     });
+  });
+
+  it('counts only candidate sites in a merged label, and says places when a company address is merged in', () => {
+    const [label] = groupLabels([
+      item('site', 0, 0, { site: true, name: 'Sakai', km: null, detail: null, priority: 1 }),
+      item('company', 3, 0, { name: 'XDS', km: null, detail: null, priority: 2 }),
+    ]);
+    expect(label?.name).toBe('Sakai · 2 places');
   });
 
   it('gives a merged label no second line when the members are not all active', () => {
@@ -105,14 +120,15 @@ describe('kmRange and countryOf', () => {
     expect(countryOf('Ehime, Japan · region')).toBe('Japan');
   });
 
-  it('captions a cluster with its count, singular for one', () => {
-    expect(clusterCaption(Array(7).fill('China'))).toBe('China · 7 sites');
-    expect(clusterCaption(['Japan'])).toBe('Japan · 1 site');
+  it('captions a cluster with its candidate-site count, singular for one', () => {
+    expect(clusterCaption(Array(7).fill('China'))).toBe('7 candidate sites in China');
+    expect(clusterCaption(['Japan'])).toBe('1 candidate site in Japan');
   });
 
-  it('names the count and the leading country when a cluster spans several countries', () => {
+  it('gives the count and the number of countries, and no origin claim', () => {
     expect(clusterCaption(['China', 'China', 'China', 'Japan', 'Malaysia'])).toBe(
-      '5 sites in 3 countries · most in China',
+      '5 candidate sites in 3 countries',
     );
+    expect(clusterCaption(['China', 'China', 'China', 'Japan', 'Malaysia'])).not.toContain('most');
   });
 });

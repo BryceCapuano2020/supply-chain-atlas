@@ -1,0 +1,7 @@
+{
+  "description": "a hero node with an empty lead list",
+  "ok": false,
+  "codes": [
+    "hero_without_lead"
+  ]
+}

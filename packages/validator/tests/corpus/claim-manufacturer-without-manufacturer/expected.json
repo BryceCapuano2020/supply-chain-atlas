@@ -1,0 +1,7 @@
+{
+  "description": "a manufacturer claim that cites a retailer",
+  "ok": false,
+  "codes": [
+    "manufacturer_status_source"
+  ]
+}

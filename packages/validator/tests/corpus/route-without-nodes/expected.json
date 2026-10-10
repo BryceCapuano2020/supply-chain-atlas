@@ -1,0 +1,7 @@
+{
+  "description": "a route that names no node",
+  "ok": false,
+  "codes": [
+    "route_nodes"
+  ]
+}

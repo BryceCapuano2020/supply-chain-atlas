@@ -5,9 +5,10 @@ Stdlib only. Checked in README.md and every docs/*.md:
 
 - backticked repository paths (a token with a slash, a known file extension or a leading dot),
   markdown link targets, and the `make <target>` commands in code spans and fenced command lines.
-  A path passes when it exists, when it is relative to the document that names it, or when git
-  ignores it, which covers generated output such as dist/ that a fresh clone does not have. A bare
-  file name must exist somewhere in the repository.
+  A path passes when it exists, when it is relative to the document that names it, when git
+  ignores it, or when it matches GENERATED_OUTPUTS below. The last two cover generated and optional
+  output that a fresh checkout does not have. A path that is none of these fails. A bare file name
+  must exist somewhere in the repository, or be listed in GENERATED_OUTPUTS.
 - every environment variable with the SCV_ or E2E_ prefix in a code span or a fenced line must be
   read somewhere in the code or the workflows (CODE_ROOTS), so a document cannot describe a switch
   that nothing reads.
@@ -21,6 +22,7 @@ outside code spans and fenced lines, and every line of a fenced block preceded b
 
 from __future__ import annotations
 
+import fnmatch
 import json
 import os
 import re
@@ -57,15 +59,29 @@ KNOWN_SUFFIXES = frozenset(
 SKIPPED_DIRS = frozenset(
     {".git", "node_modules", "__pycache__", ".venv", ".mypy_cache", ".ruff_cache", ".pytest_cache"}
 )
-# Generated output that a fresh checkout does not have. Its contents are not code the docs can cite.
-GENERATED_DIRS = frozenset(
-    {
-        "apps/web/dist",
-        "apps/web/public/products",
-        "apps/web/playwright-report",
-        "apps/web/test-results",
-    }
-)
+# Generated and optional output that a fresh checkout does not have. A document may name these,
+# so a path that matches an entry passes even when it is absent. The entries are fnmatch
+# patterns, matched against the repository-relative path or against a bare name. Each entry
+# says what writes it. A directory entry also excludes its contents from the environment scan.
+GENERATED_OUTPUTS: dict[str, str] = {
+    # The production build: vite build, then apps/web/scripts/postbuild.js. Written by `make build`.
+    "apps/web/dist": "the production build, written by make build",
+    # The product data copied for the app, with catalog.json beside it. Written by sync_products.py.
+    "apps/web/public/products": "copied product data, written by scripts/sync_products.py",
+    # The catalog's derived entries, written beside the copy above. Named by bare name in some docs.
+    "catalog.json": "the catalog entries, written by scripts/sync_products.py beside the copy",
+    # Vitest's coverage report. Written by make test-web.
+    "apps/web/coverage": "Vitest coverage, written by make test-web",
+    # The Playwright HTML report and per-test output. Written when an end-to-end or visual run runs.
+    "apps/web/playwright-report": "Playwright report, written by make e2e-run and make visual",
+    "apps/web/test-results": "Playwright per-test output, written by make e2e-run and make visual",
+    # The Lighthouse CI reports. Written by make lighthouse; not committed.
+    "lighthouse-report": "Lighthouse CI reports, written by make lighthouse",
+    # Private publisher captures and their log, written by scripts/capture_source.py. Git ignores
+    # both, and a fresh clone has neither, which is why the merge says it skipped raw verification.
+    "research/*/raw": "private captures, written by scripts/capture_source.py, not in git",
+    "research/*/captures.jsonl": "private capture log, written by capture_source.py, not in git",
+}
 # Where an environment variable is read. Documents are not among them, so a document cannot vouch
 # for its own claim.
 CODE_ROOTS = ("apps/web", "scripts", "packages/validator", ".github", ".githooks", "Makefile")
@@ -117,6 +133,16 @@ def repository_names(root: Path) -> frozenset[str]:
     return frozenset(names)
 
 
+def declared(relative: str) -> bool:
+    """True when a repository-relative path, or a bare name, is a declared generated output."""
+    bare = relative.rstrip("/")
+    # A declared directory covers the files inside it, so a document may name one of them.
+    return any(
+        fnmatch.fnmatchcase(bare, pattern) or fnmatch.fnmatchcase(bare, pattern + "/*")
+        for pattern in GENERATED_OUTPUTS
+    )
+
+
 def code_files(root: Path) -> Iterator[Path]:
     """Every file under CODE_ROOTS that the code or the workflows read, minus generated output."""
     for entry in CODE_ROOTS:
@@ -129,7 +155,7 @@ def code_files(root: Path) -> Iterator[Path]:
                     name
                     for name in dirs
                     if name not in SKIPPED_DIRS
-                    and (Path(current) / name).relative_to(root).as_posix() not in GENERATED_DIRS
+                    and not declared((Path(current) / name).relative_to(root).as_posix())
                 )
                 for name in sorted(files):
                     path = Path(current) / name
@@ -146,16 +172,23 @@ def code_env_names(root: Path) -> frozenset[str]:
 
 
 def git_ignores(root: Path, path: str) -> bool:
-    try:
-        result = subprocess.run(
-            ["git", "check-ignore", "-q", "--no-index", "--", path],
-            cwd=root,
-            capture_output=True,
-            check=False,
-        )
-    except FileNotFoundError:
-        return False
-    return result.returncode == 0
+    """True when git ignores the path. A directory pattern such as `dist/` matches a path only when
+    git knows the path is a directory, and a directory that does not exist is not known to be one.
+    So the path is also asked with a trailing slash. Outside a git repository nothing is ignored."""
+    spellings = {path, path.rstrip("/") + "/"}
+    for spelling in sorted(spellings):
+        try:
+            result = subprocess.run(
+                ["git", "check-ignore", "-q", "--no-index", "--", spelling],
+                cwd=root,
+                capture_output=True,
+                check=False,
+            )
+        except FileNotFoundError:
+            return False
+        if result.returncode == 0:
+            return True
+    return False
 
 
 def make_targets_in(words: Iterable[str]) -> Iterator[str]:
@@ -175,7 +208,10 @@ def path_candidate(token: str) -> str | None:
     if any(char in NON_PATH_CHARS for char in candidate) or not PATH_RE.match(candidate):
         return None
     bare = candidate.rstrip("/")
-    looks_like_path = "/" in bare or bare.startswith(".") or Path(bare).suffix in KNOWN_SUFFIXES
+    # A trailing slash marks a directory, so `out/` is a path even without a known suffix.
+    looks_like_path = (
+        "/" in candidate or bare.startswith(".") or Path(bare).suffix in KNOWN_SUFFIXES
+    )
     if not looks_like_path:
         return None
     # A segment in capitals is a placeholder such as OWNER/REPO in a command template, not a path.
@@ -204,12 +240,15 @@ class Checker:
         return self._ignored[path]
 
     def path_resolves(self, candidate: str, doc: Path) -> bool:
+        """A path is acceptable when it exists, when git ignores it, or when it is declared as
+        generated or optional output. A bare name must exist somewhere in the repository."""
         bare = candidate.rstrip("/")
-        if "/" not in bare and not bare.startswith("."):
-            return bare in self.names or (doc.parent / bare).exists()
+        if "/" not in bare and not bare.startswith(".") and bare in self.names:
+            return True
         return (
             (self.root / bare).exists()
             or (doc.parent / bare).exists()
+            or declared(bare)
             or self._ignored_by_git(candidate)
         )
 

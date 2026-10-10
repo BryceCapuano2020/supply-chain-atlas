@@ -1,0 +1,7 @@
+{
+  "description": "a claim that conflicts with itself",
+  "ok": false,
+  "codes": [
+    "claim_self_conflict"
+  ]
+}

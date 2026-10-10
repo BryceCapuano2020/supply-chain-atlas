@@ -1,0 +1,7 @@
+{
+  "description": "a snapshot whose url differs from its source",
+  "ok": false,
+  "codes": [
+    "snapshot_url_mismatch"
+  ]
+}

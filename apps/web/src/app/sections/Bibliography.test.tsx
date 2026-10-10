@@ -63,7 +63,7 @@ describe('Bibliography', () => {
       claim.citations.some((citation) => citation.source_id === 'src-brand'),
     ).length;
     fireEvent.click(
-      screen.getByRole('button', { name: `Show the ${count} statements citing ${brand?.title}` }),
+      screen.getByRole('button', { name: `${count} statements citing ${brand?.title}` }),
     );
     expect(onOpenEvidence).toHaveBeenCalledWith(expect.any(Array), brand?.title);
   });
@@ -75,7 +75,7 @@ describe('Bibliography', () => {
     renderBibliography(bundle);
     const group = screen.getByRole('region', { name: 'Retailer' });
     expect(within(group).getAllByRole('listitem')).toHaveLength(5);
-    const toggle = within(group).getByRole('button', { name: 'Show all 6' });
+    const toggle = within(group).getByRole('button', { name: 'Show all 6 sources' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(toggle);
     expect(within(group).getAllByRole('listitem')).toHaveLength(6);
@@ -94,7 +94,7 @@ describe('Bibliography', () => {
       ),
     });
     renderBibliography(bundle);
-    expect(screen.getByText('Not re-verified')).toBeInTheDocument();
+    expect(screen.getByText('Not checked again')).toBeInTheDocument();
   });
 
   it('reads the kettle fixture: its own sources, grouped the same way', () => {

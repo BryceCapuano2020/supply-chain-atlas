@@ -17,6 +17,11 @@ import type { GlobeHandle } from './types';
 /** The most device pixels per CSS px the globe draws at. Above this a retina screen gains little. */
 const MAX_PIXEL_RATIO = 2;
 
+/** The device pixel ratio the globe draws at now, capped. */
+function currentRatio(): number {
+  return Math.min(MAX_PIXEL_RATIO, window.devicePixelRatio || 1);
+}
+
 export interface GlobeCanvasProps {
   points: GlobePoint[];
   arcs: GlobeArc[];
@@ -29,6 +34,8 @@ export interface GlobeCanvasProps {
   onSelectPoint: ((id: string) => void) | undefined;
   onUnlabelled: ((count: number) => void) | undefined;
   onReady: () => void;
+  /** The recording's sizes: larger labels, drawn by the same renderer. */
+  record?: boolean | undefined;
   className: string | undefined;
 }
 
@@ -59,6 +66,7 @@ const GlobeCanvas = forwardRef<GlobeHandle, GlobeCanvasProps>(function GlobeCanv
     onSelectPoint,
     onUnlabelled,
     onReady,
+    record = false,
     className,
   },
   ref,
@@ -108,11 +116,14 @@ const GlobeCanvas = forwardRef<GlobeHandle, GlobeCanvasProps>(function GlobeCanv
       palette: readPalette(),
       atlas,
       loadDetail: loadDetailAtlas,
-      pixelRatio: Math.min(MAX_PIXEL_RATIO, window.devicePixelRatio || 1),
+      pixelRatio: currentRatio(),
       clock: () => performance.now(),
       requestFrame: (callback) => window.requestAnimationFrame(callback),
       cancelFrame: (handle) => {
         window.cancelAnimationFrame(handle);
+      },
+      delay: (ms, callback) => {
+        window.setTimeout(callback, ms);
       },
       onUnlabelled: (count) => {
         callbacks.current.onUnlabelled?.(count);
@@ -134,6 +145,28 @@ const GlobeCanvas = forwardRef<GlobeHandle, GlobeCanvasProps>(function GlobeCanv
       rendererRef.current?.setSize(size);
     }
   }, [size]);
+
+  // The device pixel ratio changes when the window moves to another display, or the zoom changes. The
+  // query is for the ratio in force now, so its change event fires once when the ratio leaves it.
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') {
+      return undefined;
+    }
+    let query: MediaQueryList | null = null;
+    const onChange = () => {
+      rendererRef.current?.setPixelRatio(currentRatio());
+      listen();
+    };
+    const listen = () => {
+      query?.removeEventListener('change', onChange);
+      query = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+      query.addEventListener('change', onChange);
+    };
+    listen();
+    return () => {
+      query?.removeEventListener('change', onChange);
+    };
+  }, []);
 
   useEffect(() => {
     const input: RendererInput = {
@@ -187,10 +220,13 @@ const GlobeCanvas = forwardRef<GlobeHandle, GlobeCanvasProps>(function GlobeCanv
     }
   };
 
+  const stageClass = [styles['stage'], record ? styles['record'] : null, className]
+    .filter(Boolean)
+    .join(' ');
   return (
     <div
       ref={plateRef}
-      className={className ? `${styles['stage']} ${className}` : styles['stage']}
+      className={stageClass}
       data-sphere-diameter={
         size === null ? undefined : Math.round(2 * sphereRadiusPx(size, MIN_ZOOM))
       }

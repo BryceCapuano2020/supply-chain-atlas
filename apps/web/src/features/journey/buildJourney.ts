@@ -12,6 +12,7 @@ import {
   type ChainTree,
 } from '../../data';
 
+import { bundleCounts, candidateSiteCount } from './counts';
 import {
   chainHasContent,
   figureModeFor,
@@ -20,10 +21,12 @@ import {
   type FigureMode,
 } from './figure';
 import {
+  categoryNoun,
   introStandfirst,
   materialsSentence,
   overviewLeadSentence,
   partSitesSentence,
+  prose,
 } from './sentences';
 import {
   CAPTION_BUDGET_CHARS,
@@ -131,9 +134,9 @@ function questionLines(bundle: Bundle, nodeId: string, limit: number): CaptionLi
     .map((gap) => ({ text: gap.title, tier: null }));
 }
 
-/** One candidate-site sentence for the makers of a part that operate sites (E1). */
-function siteLines(bundle: Bundle, nodeId: string): CaptionLine[] {
-  const makers = makerSites(bundle, nodeId);
+/** The candidate-site sentence for the makers of a part that operate sites (E1). */
+function siteLines(bundle: Bundle, hero: BundleNode): CaptionLine[] {
+  const makers = makerSites(bundle, hero.id);
   if (makers.length === 0) {
     return [];
   }
@@ -141,11 +144,24 @@ function siteLines(bundle: Bundle, nodeId: string): CaptionLine[] {
     {
       text: partSitesSentence(
         makers.map(({ maker, sites }) => ({ label: maker.label, sites: sites.length })),
+        prose(hero.label),
       ),
       tier: null,
       site: true,
     },
   ];
+}
+
+/**
+ * The "who makes it" sentence for one part, in the words the figure and the caption share: the candidate
+ * sites of its makers when there are any (E1), otherwise null. Record mode uses the same sentence.
+ */
+export function whoSentenceFor(bundle: Bundle, nodeId: string): string | null {
+  const hero = bundle.nodes.find((node) => node.id === nodeId);
+  if (hero === undefined || candidateSiteCount(bundle, [nodeId]) === 0) {
+    return null;
+  }
+  return siteLines(bundle, hero)[0]?.text ?? null;
 }
 
 /** Complete statements of claims, cited first, within the caption budget left after `used`. */
@@ -162,7 +178,7 @@ function statementLines(claims: readonly Claim[], used: number, max: number): Ca
       continue;
     }
     seen.add(text);
-    lines.push({ text, tier: claim.tier, status: claim.status });
+    lines.push({ text, tier: claim.tier, status: claim.status, scope: claim.scope });
     total += text.length;
   }
   return lines;
@@ -233,7 +249,11 @@ function whoStep(
   const chain = supplyChainFor(bundle, hero.id);
   const upstream = [...chain.makers, ...chain.sites];
   const leads = statementLines(leadClaims(bundle, hero.id), 0, MAX_STATEMENTS);
-  const lines = [...leads, ...siteLines(bundle, hero.id)].slice(0, MAX_STATEMENTS);
+  // The site sentence is the second line whenever there are sites, so no caption hides it (E1).
+  const lines = [...leads.slice(0, 1), ...siteLines(bundle, hero), ...leads.slice(1)].slice(
+    0,
+    MAX_STATEMENTS,
+  );
   const shown = lines.length > 0 ? lines : questionLines(bundle, hero.id, MAX_STATEMENTS);
   return buildStep(
     bundle,
@@ -259,16 +279,18 @@ function whatStep(
 ): JourneyStep {
   const chainIds = new Set<string>(treeIds(tree));
   const processes = bundle.processes.filter((step) => chainIds.has(step.node_id));
+  const ownSteps = processes.filter((step) => step.node_id === hero.id);
+  const materialSteps = processes.filter((step) => step.node_id !== hero.id);
+  const isProbable = (step: ProcessStep) => lineTier(step.claim_ids, index.claims) === 'probable';
   const direct = (tree?.children ?? [])
     .filter((child) => child.kind === 'material')
     .map((child) => child.node);
-  const probableSteps = processes.filter(
-    (step) => lineTier(step.claim_ids, index.claims) === 'probable',
-  ).length;
   const summary = materialsSentence({
     materials: direct.map((node) => node.label),
-    steps: processes.length,
-    probableSteps,
+    partSteps: ownSteps.length,
+    partProbable: ownSteps.filter(isProbable).length,
+    materialSteps: materialSteps.length,
+    materialProbable: materialSteps.filter(isProbable).length,
   });
   const materialClaims = citedFirst(
     resolve(
@@ -328,17 +350,17 @@ function overviewStep(
   heroes: readonly BundleNode[],
   title: string,
 ): JourneyStep {
-  const sites = unique(
-    heroes.flatMap((hero) =>
-      makerSites(bundle, hero.id).flatMap(({ sites: list }) => list.map((site) => site.id)),
-    ),
-  );
+  const counts = bundleCounts(bundle);
   const lead: CaptionLine[] = [
     {
       text: overviewLeadSentence({
-        parts: heroes.length,
-        sites: sites.length,
-        questions: bundle.gaps.length,
+        traced: counts.traced,
+        sites: candidateSiteCount(
+          bundle,
+          heroes.map((hero) => hero.id),
+        ),
+        questions: counts.openQuestions,
+        noun: categoryNoun(bundle.category),
       }),
       tier: null,
     },
@@ -371,11 +393,7 @@ export function buildJourney(bundle: Bundle): JourneyStep[] {
     const node = index.nodes.get(id);
     return node ? [node] : [];
   });
-  const introText = introStandfirst({
-    parts: bundle.nodes.filter((node) => node.kind === 'component').length,
-    places: bundle.places.length,
-    openQuestions: bundle.gaps.length,
-  });
+  const introText = introStandfirst(bundleCounts(bundle));
   const scope = completeSentences(bundle.product_scope, STANDFIRST_CHARS) ?? NO_SOURCE_LINE;
   const explodeTitle = bundle.journey?.explode_title ?? heroes.map((node) => node.label).join(', ');
   const overviewTitle = bundle.journey?.overview_title ?? bundle.title;

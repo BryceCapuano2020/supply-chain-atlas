@@ -108,3 +108,9 @@
     opacity: 1;
   }
 }
+
+/* The recording's leaders are 2 px, whatever their kind, so they read at a phone's width. */
+.record path,
+.record circle {
+  stroke-width: 2px !important;
+}

@@ -1,0 +1,8 @@
+{
+  "description": "a node with no claim_ids",
+  "ok": false,
+  "codes": [
+    "claim_not_attached",
+    "node_claims"
+  ]
+}

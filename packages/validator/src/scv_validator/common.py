@@ -16,10 +16,18 @@ from scv_validator.report import Findings
 ID_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}")
 COUNTRY_PATTERN = re.compile(r"[A-Z]{2}")
 MIN_QUOTE_CHARS = 4
-# Control characters and invisible format characters never belong in a URL.
+# Control and format characters never belong in a URL or in a displayed text. Line and paragraph
+# separators count as whitespace for the purposes of a quote or URL (see is_text_space).
 _URL_FORBIDDEN = frozenset({"Cc", "Cf"})
+_SPACE_CHARACTERS = frozenset("\t\n\v\f\r")
 
 Entities = dict[str, dict[str, Any]]
+
+
+def is_text_space(ch: str) -> bool:
+    """Whitespace as the contract counts it: tab, line feed, vertical tab, form feed, carriage
+    return, or any Unicode space, line or paragraph separator. The web app counts the same set."""
+    return ch in _SPACE_CHARACTERS or unicodedata.category(ch) in ("Zs", "Zl", "Zp")
 
 
 def is_int(value: object) -> TypeGuard[int]:
@@ -88,7 +96,7 @@ def safe_url(value: object) -> bool:
     """
     if not isinstance(value, str) or not value:
         return False
-    if any(ch.isspace() or unicodedata.category(ch) in _URL_FORBIDDEN for ch in value):
+    if any(is_text_space(ch) or unicodedata.category(ch) in _URL_FORBIDDEN for ch in value):
         return False
     try:
         parts = urlsplit(value)

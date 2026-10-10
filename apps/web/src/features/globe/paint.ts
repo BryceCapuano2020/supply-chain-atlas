@@ -1,12 +1,12 @@
 import { geoPath, type GeoPath, type GeoPermissibleObjects } from 'd3-geo';
 
+import { precisionPhrase, type GlobeArc, type GlobePoint } from './data';
 import { MIN_ZOOM } from './framing';
 import { withAlpha, type Palette } from './palette';
 import { pathProjection, screenPoint, sphereRadiusPx, type PlateSize } from './projection';
 
 import type { Atlas } from './atlas';
 import type { CameraView } from './camera';
-import type { GlobeArc, GlobePoint } from './data';
 
 /** The mini-globe in the corner, in px. */
 export const INSET_SIZE_PX = 56;
@@ -19,6 +19,11 @@ export interface PaintScene {
   size: PlateSize;
   palette: Palette;
   atlas: Atlas;
+  /**
+   * The 50m countries fading in over the 110m ones: `alpha` 0 to 1. Drawn over the base atlas, which
+   * `atlas` names, so the change is a cross-fade and never a pop.
+   */
+  fade?: { atlas: Atlas; alpha: number } | null;
   points: readonly GlobePoint[];
   arcs: readonly GlobeArc[];
   /** The overview: every place is a quiet dot, and the lines are faint. */
@@ -67,8 +72,13 @@ export function arcStyle(arc: GlobeArc, palette: Palette, opacity: number): ArcS
   };
 }
 
-/** The kind of mark a place gets. Overview places are all quiet dots; purchases are always a diamond. */
-export type MarkKind = 'industry' | 'quiet' | 'context' | 'site' | 'active' | 'purchase';
+/**
+ * The kind of mark a place gets. A purchase is always a diamond, and a company address always a grey square
+ * (it is no site). A candidate site is a ring; one known only to district, region or country precision is a
+ * softer, larger ring. Every other place is a quiet dot in the overview, and otherwise a dot when active.
+ */
+export type MarkKind =
+  'industry' | 'quiet' | 'context' | 'site' | 'siteSoft' | 'company' | 'active' | 'purchase';
 
 /**
  * The radius a mark takes on the plate, in px, with its stroke: a label keeps clear of it. Rings are
@@ -84,6 +94,10 @@ export function markRadius(kind: MarkKind): number {
       return 2.9;
     case 'site':
       return 6;
+    case 'siteSoft':
+      return 9;
+    case 'company':
+      return 5;
     case 'active':
       return 5;
     case 'purchase':
@@ -95,6 +109,8 @@ const DRAW_ORDER: Readonly<Record<MarkKind, number>> = {
   industry: 0,
   quiet: 1,
   context: 2,
+  company: 2.5,
+  siteSoft: 2.8,
   site: 3,
   active: 4,
   purchase: 5,
@@ -104,6 +120,12 @@ export function markKind(point: GlobePoint, overview: boolean): MarkKind {
   if (point.purchase) {
     return 'purchase';
   }
+  if (point.role === 'company') {
+    return 'company';
+  }
+  if (point.site === true) {
+    return precisionPhrase(point.precision) === null ? 'site' : 'siteSoft';
+  }
   if (overview) {
     return 'quiet';
   }
@@ -112,9 +134,6 @@ export function markKind(point: GlobePoint, overview: boolean): MarkKind {
   }
   if (point.role === 'context') {
     return 'context';
-  }
-  if (point.site === true) {
-    return 'site';
   }
   return point.active ? 'active' : 'quiet';
 }
@@ -188,6 +207,26 @@ function drawMark(
       ctx.stroke();
       return;
     }
+    case 'siteSoft': {
+      // A district, region or country site: a larger ring in a lighter stroke, so the coarser place reads as one.
+      ctx.arc(x, y, 8.5, 0, 2 * Math.PI);
+      ctx.fillStyle = withAlpha(palette.paper, 0.7);
+      ctx.fill();
+      ctx.strokeStyle = withAlpha(palette.accent, 0.6);
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      return;
+    }
+    case 'company': {
+      // A maker's own address: a small grey square, never a site and never on a line.
+      ctx.rect(x - 3.5, y - 3.5, 7, 7);
+      ctx.fillStyle = palette.muted;
+      ctx.fill();
+      ctx.strokeStyle = palette.paper;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      return;
+    }
     case 'active': {
       ctx.arc(x, y, 4.2, 0, 2 * Math.PI);
       ctx.fillStyle = palette.accent;
@@ -241,6 +280,19 @@ export function paintGlobe(ctx: CanvasRenderingContext2D, scene: PaintScene): vo
     dash: [],
     dashOffset: 0,
   });
+  if (scene.fade !== undefined && scene.fade !== null) {
+    const fade = scene.fade;
+    ctx.save();
+    ctx.globalAlpha = fade.alpha;
+    fillObject(ctx, path, fade.atlas.land, palette.land);
+    strokeObject(ctx, path, fade.atlas.borders, {
+      strokeStyle: palette.border,
+      lineWidth: 0.5,
+      dash: [],
+      dashOffset: 0,
+    });
+    ctx.restore();
+  }
   strokeObject(ctx, path, sphere, {
     strokeStyle: withAlpha(palette.ink, 0.8),
     lineWidth: 0.8,

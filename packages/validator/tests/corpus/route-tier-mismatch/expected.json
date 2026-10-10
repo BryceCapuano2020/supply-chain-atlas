@@ -1,0 +1,7 @@
+{
+  "description": "a route marked probable on cited claims alone (D2)",
+  "ok": false,
+  "codes": [
+    "route_tier_mismatch"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "description": "a claim whose citations are text",
+  "ok": false,
+  "codes": [
+    "citations_array",
+    "claim_without_citation"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "description": "a supply loop: the element feeds the kettle and the kettle feeds the element (R19b)",
+  "ok": false,
+  "codes": [
+    "edge_cycle"
+  ]
+}

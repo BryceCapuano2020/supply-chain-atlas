@@ -1,5 +1,7 @@
 import { countTierIds, farthestSite, placeName, purchasePlace, supplyChainFor } from '../../data';
 
+import { candidateSiteNodes } from './counts';
+
 import type { JourneyStep } from './buildJourney';
 import type { Bundle, BundleNode, Claim, Place } from '../../contract/types';
 
@@ -64,15 +66,15 @@ export function glanceFor(bundle: Bundle, step: JourneyStep): StepGlance {
       ...mix,
     };
   }
-  const sites = new Set(
-    bundle.nodes.filter((node) => node.kind === 'facility').map((node) => node.id),
-  );
+  // The whole study counts the candidate sites of its traced parts, the same union the overview states (E1).
+  const sites = candidateSiteNodes(bundle, bundle.hero_node_ids);
+  const siteIds = new Set(sites.map((node) => node.id));
   return {
     makers: bundle.nodes.filter(isMaker).length,
-    sites: sites.size,
+    sites: sites.length,
     materials: bundle.nodes.filter(isMaterial).length,
     openQuestions: bundle.gaps.length,
-    farthest: farthestGlance(purchase, placesOf(bundle, sites)),
+    farthest: farthestGlance(purchase, placesOf(bundle, siteIds)),
     ...mix,
   };
 }

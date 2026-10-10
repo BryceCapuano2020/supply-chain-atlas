@@ -1,0 +1,7 @@
+{
+  "description": "number 0 is not a catalog number",
+  "ok": false,
+  "codes": [
+    "item_number"
+  ]
+}

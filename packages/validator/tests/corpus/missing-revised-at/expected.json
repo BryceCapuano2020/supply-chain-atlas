@@ -1,0 +1,7 @@
+{
+  "description": "a schema 2.2 bundle without revised_at",
+  "ok": false,
+  "codes": [
+    "invalid_timestamp"
+  ]
+}

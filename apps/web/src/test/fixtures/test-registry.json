@@ -1,0 +1,29 @@
+{
+  "makers": [
+    {
+      "id": "mk-test-element-works",
+      "label": "Test Element Works",
+      "kind": "company",
+      "aliases": ["Test Cycle Co."],
+      "country": "DE"
+    },
+    {
+      "id": "mk-test-body-moulders",
+      "label": "Test Body Moulders",
+      "kind": "company",
+      "aliases": [],
+      "country": null
+    }
+  ],
+  "places": [
+    {
+      "id": "pl-test-hq",
+      "label": "Test City, Norway",
+      "lat": 59.9139,
+      "lon": 10.7522,
+      "country": "NO",
+      "precision": "city",
+      "coordinate_note": "City-centre marker for the fixture only."
+    }
+  ]
+}

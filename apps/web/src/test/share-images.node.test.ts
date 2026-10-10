@@ -52,7 +52,7 @@ describe('the item share image', () => {
       `>${testKettleEntry.counts.parts}</span><span class="figureLabel">parts`,
     );
     expect(html).toContain('Field note 098');
-    expect(html).toContain('Revised 23 Jan 2026');
+    expect(html).toContain('Revised Jan 23, 2026');
   });
 });
 

@@ -1,0 +1,8 @@
+{
+  "description": "a place whose node_ids is text",
+  "ok": false,
+  "codes": [
+    "place_orphan",
+    "reference_array"
+  ]
+}

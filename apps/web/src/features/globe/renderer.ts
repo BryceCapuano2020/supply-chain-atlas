@@ -1,4 +1,4 @@
-import { DEG, formatKm, greatCircleInterpolate } from '../../data';
+import { DEG, formatKm, greatCircleInterpolate, precisionRank } from '../../data';
 
 import { type Atlas } from './atlas';
 import { CameraAnimator, type CameraView, wrapLon } from './camera';
@@ -12,7 +12,6 @@ import {
   groupLabels,
   labelPriority,
   layoutLabels,
-  precisionRank,
   type GroupedLabel,
   type LabelCandidate,
   type PointLabel,
@@ -42,6 +41,12 @@ const DRAG_THRESHOLD_PX = 5;
 const MAX_DRAG_LAT = 85;
 /** A frame's elapsed time is capped, so a frame after a pause does not turn the globe far. */
 const MAX_STEP_MS = 100;
+/** The 50m countries are asked for at most this many times, then the 110m stay in place. */
+export const DETAIL_ATTEMPTS = 3;
+/** The first wait before the 50m countries are asked for again. It doubles after each failure. */
+export const DETAIL_BACKOFF_MS = 250;
+/** How long the 50m countries take to cross-fade in over the 110m ones, in ms. */
+export const DETAIL_FADE_MS = 200;
 
 /** What the renderer is told by its component, each time a prop changes. */
 export interface RendererInput {
@@ -72,6 +77,8 @@ export interface RendererOptions {
   clock: () => number;
   requestFrame: (callback: (now: number) => void) => number;
   cancelFrame: (handle: number) => void;
+  /** Runs a callback after a delay. Used only to retry the 50m countries. */
+  delay?: ((ms: number, callback: () => void) => void) | undefined;
   onUnlabelled: (count: number) => void;
 }
 
@@ -113,22 +120,44 @@ export class GlobeRenderer {
   private cursor = '';
   private unlabelled: number | null = null;
   private detail: Atlas | null = null;
-  private loadingDetail = false;
+  private detailLoading = false;
+  private detailAttempts = 0;
+  private detailRetryAt = 0;
+  /** The clock time the 50m countries arrived, while they fade in over the 110m ones. */
+  private fadeFrom: number | null = null;
+  private pixelRatio: number;
   private disposed = false;
 
   constructor(options: RendererOptions) {
     this.options = options;
+    this.pixelRatio = options.pixelRatio;
   }
 
   /** The plate changed size: the canvases are resized to the device pixels, and the globe redraws. */
   setSize(size: PlateSize): void {
-    const { pixelRatio, canvas, inset } = this.options;
+    const { canvas, inset } = this.options;
+    const pixelRatio = this.pixelRatio;
     this.size = size;
     canvas.width = Math.round(size.width * pixelRatio);
     canvas.height = Math.round(size.height * pixelRatio);
     inset.canvas.width = Math.round(INSET_SIZE_PX * pixelRatio);
     inset.canvas.height = Math.round(INSET_SIZE_PX * pixelRatio);
     this.request();
+  }
+
+  /**
+   * The device pixel ratio changed, for example when the window moves to another display. The canvases are
+   * resized to the new ratio on the next frame, and the globe is drawn sharp again.
+   */
+  setPixelRatio(ratio: number): void {
+    const capped = Math.max(1, Math.min(2, ratio));
+    if (capped === this.pixelRatio) {
+      return;
+    }
+    this.pixelRatio = capped;
+    if (this.size !== null) {
+      this.setSize(this.size);
+    }
   }
 
   /** The props changed. A new focus turns the view to it, over TRANSITION_MS unless the reader prefers less motion. */
@@ -146,11 +175,8 @@ export class GlobeRenderer {
     }
     if (this.clusterSource !== input.points) {
       this.clusterSource = input.points;
-      this.clusters = clusterPlaces(
-        input.points.filter(
-          (point) => !point.purchase && (point.role === 'site' || point.role === 'place'),
-        ),
-      );
+      // A cluster holds candidate sites only, so its count is the one the copy states (E1).
+      this.clusters = clusterPlaces(input.points.filter((point) => point.site === true));
     }
     this.input = input;
     if (!input.active) {
@@ -222,30 +248,64 @@ export class GlobeRenderer {
     this.cancel();
   }
 
-  /** The atlas for a zoom: the 50m once a close view needs it and it has loaded, else the 110m. */
-  private atlasFor(zoom: number): Atlas {
+  /**
+   * The atlas for a zoom: the 50m once a close view needs it and it has loaded, else the 110m. The 50m are
+   * asked for once, and again after a failure, at most DETAIL_ATTEMPTS times with a doubling wait. While
+   * they arrive, the 110m stay in place. Nothing is asked for on every frame.
+   */
+  private atlasFor(zoom: number, now: number): Atlas {
+    const base = this.options.atlas;
     if (zoom < DETAIL_ZOOM) {
-      return this.options.atlas;
+      return base;
     }
     if (this.detail !== null) {
       return this.detail;
     }
-    if (!this.loadingDetail) {
-      this.loadingDetail = true;
+    const canAsk =
+      !this.detailLoading && this.detailAttempts < DETAIL_ATTEMPTS && now >= this.detailRetryAt;
+    if (canAsk) {
+      this.detailLoading = true;
+      this.detailAttempts += 1;
       this.options.loadDetail().then(
         (detail) => {
+          this.detailLoading = false;
           if (!this.disposed) {
             this.detail = detail;
+            this.fadeFrom = this.options.clock();
             this.request();
           }
         },
         () => {
-          // The 110m countries stay in place: the close view is drawn less finely, never not at all.
-          this.loadingDetail = false;
+          this.detailLoading = false;
+          const wait = DETAIL_BACKOFF_MS * 2 ** (this.detailAttempts - 1);
+          this.detailRetryAt = this.options.clock() + wait;
+          if (this.detailAttempts < DETAIL_ATTEMPTS && !this.disposed) {
+            this.options.delay?.(wait, () => {
+              this.request();
+            });
+          }
         },
       );
     }
-    return this.options.atlas;
+    return base;
+  }
+
+  /** Whether the 50m countries are still fading in. A fade ends on its own time, even when the view is not zoomed. */
+  private fading(now: number): boolean {
+    return this.fadeFrom !== null && now - this.fadeFrom < DETAIL_FADE_MS;
+  }
+
+  /** The cross-fade of the 50m countries over the 110m, in 0 to 1. Null when no fade is running. */
+  private fadeAlpha(now: number): number | null {
+    if (this.fadeFrom === null) {
+      return null;
+    }
+    const alpha = (now - this.fadeFrom) / DETAIL_FADE_MS;
+    if (alpha >= 1) {
+      this.fadeFrom = null;
+      return null;
+    }
+    return Math.max(0, alpha);
   }
 
   private hitAt(x: number, y: number): string | null {
@@ -325,7 +385,12 @@ export class GlobeRenderer {
       });
     }
     this.paint(now);
-    if (this.animator.moving(now) || this.autoRotating(now) || this.flowing(input)) {
+    if (
+      this.animator.moving(now) ||
+      this.autoRotating(now) ||
+      this.flowing(input) ||
+      this.fading(now)
+    ) {
       this.request();
     }
   }
@@ -337,8 +402,10 @@ export class GlobeRenderer {
       return;
     }
     const view = this.animator.value(now);
-    const { context, inset, palette, pixelRatio } = this.options;
-    const atlas = this.atlasFor(view.zoom);
+    const { context, inset, palette } = this.options;
+    const pixelRatio = this.pixelRatio;
+    const atlas = this.atlasFor(view.zoom, now);
+    const alpha = view.zoom >= DETAIL_ZOOM ? this.fadeAlpha(now) : null;
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     const focused =
       input.points.some((point) => point.active) || input.arcs.some((arc) => arc.active);
@@ -347,7 +414,8 @@ export class GlobeRenderer {
       view,
       size,
       palette,
-      atlas,
+      atlas: alpha === null ? atlas : this.options.atlas,
+      fade: alpha === null || atlas === this.options.atlas ? null : { atlas, alpha },
       points: input.points,
       arcs: input.arcs,
       overview: input.overview,
@@ -358,7 +426,7 @@ export class GlobeRenderer {
     inset.canvas.style.display = zoomed ? '' : 'none';
     if (zoomed) {
       inset.context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-      paintInset(inset.context, { view, size, palette, atlas });
+      paintInset(inset.context, { view, size, palette, atlas: this.options.atlas });
     }
     this.paintLabels(view, size, input, focused);
   }
@@ -472,12 +540,14 @@ export class GlobeRenderer {
           cited: point.tier === 'cited',
           precisionRank: precisionRank(point.precision),
         }),
+        site: point.site === true,
+        company: point.role === 'company',
       });
     }
     return groupLabels(items);
   }
 
-  /** One label per cluster of places in view: its country, and how many sites it holds. */
+  /** One label per cluster of candidate sites in view: its country, and how many sites it holds. */
   private clusterLabels(view: CameraView, size: PlateSize): GroupedLabel[] {
     const labels: GroupedLabel[] = [];
     this.clusters.forEach((members, index) => {

@@ -1,23 +1,49 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react';
 
 import { placeName, supplyChainFor } from '../data';
 import { EvidenceDrawer, GapsPanel } from '../features/evidence';
-import { buildJourney, journeyReducer, useJourney, type JourneyAction } from '../features/journey';
+import {
+  beatOf,
+  buildJourney,
+  journeyReducer,
+  useJourney,
+  type JourneyAction,
+  type JourneyStep,
+} from '../features/journey';
 
-import { OverviewDossier, PartDossier } from './Chapter';
 import { buildDossier, overviewRows } from './chapterModel';
 import { Masthead } from './Masthead';
-import { Method } from './Method';
 import styles from './Page.module.css';
-import { Bibliography } from './sections/Bibliography';
-import { DisputeMatrixSection } from './sections/DisputeMatrix';
 import { disputeMatrix, disputesForPart } from './sections/disputes';
-import { PartsTable } from './sections/PartsTable';
 import { buildStageGlobe, Stage } from './Stage';
 import { chapterNodeId, stageView } from './stageView';
-import { useIdleCursor } from './useIdleCursor';
-import { useRecordView } from './useRecordView';
-import { useStepHash } from './useStepHash';
+import { pushStepHash, useStepHash } from './useStepHash';
+
+/** The recording composition is its own chunk: a reader who never records does not download it. */
+const RecordView = lazy(() =>
+  import('./record/RecordView').then((module) => ({ default: module.RecordView })),
+);
+/**
+ * The dossier and the sections below the stage are read after the journey, so they are their own chunks. The
+ * entry carries the stage and the first screen only.
+ */
+
+const PartDossier = lazy(() =>
+  import('./Chapter').then((module) => ({ default: module.PartDossier })),
+);
+const OverviewDossier = lazy(() =>
+  import('./Chapter').then((module) => ({ default: module.OverviewDossier })),
+);
+const Method = lazy(() => import('./Method').then((module) => ({ default: module.Method })));
+const Bibliography = lazy(() =>
+  import('./sections/Bibliography').then((module) => ({ default: module.Bibliography })),
+);
+const DisputeMatrixSection = lazy(() =>
+  import('./sections/DisputeMatrix').then((module) => ({ default: module.DisputeMatrixSection })),
+);
+const PartsTable = lazy(() =>
+  import('./sections/PartsTable').then((module) => ({ default: module.PartsTable })),
+);
 
 import type { Bundle, Claim } from '../contract/types';
 import type { GlobeHandle } from '../features/globe';
@@ -42,14 +68,23 @@ function revealSection(id: string): void {
   }
   target.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
 }
-/** The recording view holds each step for five seconds and loops. */
-const RECORD_INTERVAL_MS = 5000;
 /** The journey's controls. The shell's skip link on an item page points here. */
 export const CONTROLS_ID = 'journey-controls';
 
 interface EvidenceRequest {
   claimIds: string[];
   title: string;
+}
+
+/** The step announcement a reader hears: "Step 5 of 11: Frame, who makes it". */
+export function stepAnnouncement(steps: readonly JourneyStep[], index: number): string {
+  const step = steps[index];
+  if (step === undefined) {
+    return '';
+  }
+  const beat =
+    step.kind === 'part' || step.kind === 'materials' ? `, ${beatOf(step).toLowerCase()}` : '';
+  return `Step ${index + 1} of ${steps.length}: ${step.title}${beat}`;
 }
 
 interface ProductPageProps {
@@ -77,7 +112,7 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
     step,
     dispatch: dispatchJourney,
   } = useJourney(steps, {
-    intervalMs: record ? RECORD_INTERVAL_MS : DEFAULT_INTERVAL_MS,
+    intervalMs: DEFAULT_INTERVAL_MS,
   });
   const claims = useMemo(
     () => new Map<string, Claim>(bundle.claims.map((claim) => [claim.id, claim])),
@@ -85,16 +120,20 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
   );
   const globeRef = useRef<GlobeHandle>(null);
   const illustrationRef = useRef<IllustrationHandle>(null);
-  useIdleCursor(record);
   useStepHash({ stepIds, currentId: step.id, dispatch: dispatchJourney, enabled: !record });
-  useRecordView(record, state.playing, dispatchJourney);
 
   const [pick, setPick] = useState<{ nodeId: string; index: number } | null>(null);
   const [evidence, setEvidence] = useState<EvidenceRequest | null>(null);
+  // The drawer is mounted on the first open, so its chunk loads then, and stays mounted after that.
+  const [drawerMounted, setDrawerMounted] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
   const [announcement, setAnnouncement] = useState('');
+  // The control that opened the evidence drawer, so closing it returns focus there (WCAG 2.4.3).
+  const openerRef = useRef<HTMLElement | null>(null);
   // Counts the reader's part selections. Each one scrolls the dossier into view, even a repeat.
   const [dossierRequest, setDossierRequest] = useState(0);
+  // Set by a selection made from the parts table or the matrix, and read once the dossier is in the page.
+  const revealPending = useRef(false);
 
   // A reader's pick applies to the step it was made on. Moving on clears it.
   const pickedNodeId = pick !== null && pick.index === state.index ? pick.nodeId : null;
@@ -112,15 +151,16 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
   );
   const overview = useMemo(() => overviewRows(bundle), [bundle]);
 
-  useEffect(() => {
-    if (dossierRequest > 0) {
+  const onDossierShown = useCallback(() => {
+    if (revealPending.current) {
+      revealPending.current = false;
       revealSection('dossier');
     }
-  }, [dossierRequest]);
+  }, []);
 
   /**
-   * Every change the reader makes goes through here. A step change the reader made is announced
-   * in words, and a pause the reader made stops the globe as well.
+   * Every change the reader makes goes through here. A step change the reader made is announced in words,
+   * and it is a history entry, so Back returns to the step before. A pause the reader made stops the globe.
    */
   const readerDispatch = useCallback(
     (action: JourneyAction) => {
@@ -134,23 +174,43 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
         setUserPaused(true);
       }
       if (next.index !== state.index) {
-        const target = steps[next.index];
-        if (target !== undefined) {
-          setAnnouncement(`Step ${next.index + 1} of ${steps.length}: ${target.title}`);
+        setAnnouncement(stepAnnouncement(steps, next.index));
+        if (!record) {
+          const target = steps[next.index];
+          if (target !== undefined) {
+            pushStepHash(target.id);
+          }
         }
       }
     },
-    [dispatchJourney, reducer, state, steps],
+    [dispatchJourney, record, reducer, state, steps],
   );
 
   const openEvidence = useCallback(
     (claimIds: string[], title: string) => {
       // Opening evidence pauses playback, so the statement shown in the drawer stays the one behind it.
+      const active = document.activeElement;
+      openerRef.current = active instanceof HTMLElement ? active : null;
       dispatchJourney({ type: 'pause' });
+      setDrawerMounted(true);
       setEvidence({ claimIds, title });
     },
     [dispatchJourney],
   );
+
+  const closeEvidence = useCallback(() => {
+    setEvidence(null);
+    const opener = openerRef.current;
+    openerRef.current = null;
+    // The drawer restores focus itself; this covers an opener that was re-rendered away while it was open.
+    if (opener?.isConnected === true) {
+      window.requestAnimationFrame(() => {
+        if (opener.isConnected && document.activeElement?.tagName === 'BODY') {
+          opener.focus({ preventScroll: true });
+        }
+      });
+    }
+  }, []);
 
   const selectNode = useCallback(
     (nodeId: string) => {
@@ -166,9 +226,32 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
     [dispatchJourney, readerDispatch, steps, state.index],
   );
 
+  /**
+   * An illustration part. A traced part opens its own step. A part with no trace is selected, so the
+   * dossier below follows it, and its evidence opens: the hotspot does something, or it is not a button.
+   */
+  const selectIllustrationPart = useCallback(
+    (nodeId: string) => {
+      const traced = steps.some((item) => item.kind === 'part' && item.nodeId === nodeId);
+      if (traced) {
+        selectNode(nodeId);
+        return;
+      }
+      const node = bundle.nodes.find((candidate) => candidate.id === nodeId);
+      if (node === undefined) {
+        return;
+      }
+      dispatchJourney({ type: 'pause' });
+      setPick({ nodeId, index: state.index });
+      openEvidence(node.claim_ids, node.label);
+    },
+    [bundle, dispatchJourney, openEvidence, selectNode, state.index, steps],
+  );
+
   /** A part chosen from the page (the table or the matrix): its dossier opens and is scrolled to. */
   const selectPart = useCallback(
     (nodeId: string) => {
+      revealPending.current = true;
       selectNode(nodeId);
       setDossierRequest((count) => count + 1);
     },
@@ -204,9 +287,18 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
   const svgUrl = `${productBase(baseUrl, bundle.id)}${bundle.illustration.asset}`;
   const motion = !userPaused;
 
+  if (record) {
+    // The recording is a composition of its own, not this page with its chrome hidden.
+    return (
+      <Suspense fallback={null}>
+        <RecordView bundle={bundle} svgUrl={svgUrl} />
+      </Suspense>
+    );
+  }
+
   return (
     <>
-      <main id="main" tabIndex={-1} className={record ? styles['recording'] : styles['page']}>
+      <main id="main" tabIndex={-1} className={styles['page']}>
         <Masthead bundle={bundle} />
 
         <Stage
@@ -220,7 +312,7 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
           globe={globe}
           motion={motion}
           announcement={announcement}
-          onSelectNode={selectNode}
+          onSelectNode={selectIllustrationPart}
           onSelectPlace={selectPlace}
           onOpenEvidence={openEvidence}
           illustrationRef={illustrationRef}
@@ -228,56 +320,62 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
           controlsId={CONTROLS_ID}
         />
 
-        {!record && dossier !== null && (
-          <PartDossier
-            bundle={bundle}
-            dossier={dossier}
-            disputes={partDisputes}
-            onOpenEvidence={openEvidence}
-          />
-        )}
+        <Suspense fallback={null}>
+          {dossier !== null && (
+            <PartDossier
+              bundle={bundle}
+              dossier={dossier}
+              disputes={partDisputes}
+              onOpenEvidence={openEvidence}
+              revealRequest={dossierRequest}
+              onShown={onDossierShown}
+            />
+          )}
 
-        {!record && dossier === null && (
-          <OverviewDossier
-            rows={overview}
-            onSelectNode={selectPart}
-            onOpenEvidence={openEvidence}
-          />
-        )}
+          {dossier === null && (
+            <OverviewDossier
+              rows={overview}
+              onSelectNode={selectPart}
+              onOpenEvidence={openEvidence}
+            />
+          )}
+        </Suspense>
 
-        {!record && (
+        <Suspense fallback={null}>
           <DisputeMatrixSection
             matrix={matrix}
             activeNodeId={chapterId}
             onSelectPart={selectPart}
             onOpenEvidence={openEvidence}
           />
-        )}
 
-        {!record && (
           <PartsTable
             bundle={bundle}
             activeNodeId={chapterId}
             onSelectPart={selectPart}
             onOpenEvidence={openEvidence}
           />
-        )}
+        </Suspense>
 
-        {!record && <GapsPanel bundle={bundle} headingLevel={2} />}
+        <GapsPanel bundle={bundle} headingLevel={2} />
 
-        {!record && <Bibliography bundle={bundle} onOpenEvidence={openEvidence} />}
+        <Suspense fallback={null}>
+          <Bibliography bundle={bundle} onOpenEvidence={openEvidence} />
 
-        {!record && <Method bundle={bundle} bundleUrl={bundleUrl} />}
+          <Method bundle={bundle} bundleUrl={bundleUrl} />
+        </Suspense>
       </main>
 
-      <EvidenceDrawer
-        bundle={bundle}
-        claimIds={evidence?.claimIds ?? null}
-        title={evidence?.title}
-        onClose={() => {
-          setEvidence(null);
-        }}
-      />
+      {drawerMounted && (
+        <Suspense fallback={null}>
+          <EvidenceDrawer
+            bundle={bundle}
+            claimIds={evidence?.claimIds ?? null}
+            title={evidence?.title}
+            onClose={closeEvidence}
+          />
+        </Suspense>
+      )}
     </>
   );
 }

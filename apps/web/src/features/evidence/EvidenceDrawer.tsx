@@ -9,7 +9,7 @@ import {
   TIER_NOTE,
   unique,
   unverifiedCitationCount,
-  unverifiedSentence,
+  unverifiedCountSentence,
 } from '../../data';
 
 import { ClaimCard } from './ClaimCard';
@@ -222,7 +222,7 @@ function ClaimGroup({ bundle, tier, claims, listed, onJump }: ClaimGroupProps): 
           {TIER_LABEL[tier]} <span className={styles['count']}>{claims.length}</span>
         </h3>
         <p className={shared['muted']}>{TIER_NOTE[tier]}</p>
-        {unverified > 0 && <p className={shared['muted']}>{unverifiedSentence(unverified)}</p>}
+        {unverified > 0 && <p className={shared['muted']}>{unverifiedCountSentence(unverified)}</p>}
       </div>
       {claims.length === 0 ? (
         <p className={shared['muted']}>None in this selection.</p>

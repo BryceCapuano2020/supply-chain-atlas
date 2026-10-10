@@ -1,0 +1,8 @@
+{
+  "description": "a step with a blank title",
+  "ok": false,
+  "codes": [
+    "display_whitespace",
+    "text_not_meaningful"
+  ]
+}

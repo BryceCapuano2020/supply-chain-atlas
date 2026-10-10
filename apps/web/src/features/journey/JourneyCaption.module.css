@@ -76,12 +76,9 @@
 }
 
 /* The lead statement: serif, 20 px, at most two lines. */
+/* Never clamped: a statement wraps in full rather than ending in an ellipsis. */
 .lead {
   margin: 0;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
   font-family: var(--font-serif);
   font-size: 20px;
   line-height: 1.25;
@@ -91,10 +88,6 @@
 /* The second statement: one line of sans text. The evidence holds the rest. */
 .line {
   margin: 0;
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
   font-family: var(--font-sans);
   font-size: 13px;
   line-height: 1.4;
@@ -118,6 +111,18 @@
 }
 
 .probableTag {
+  color: var(--color-muted);
+}
+
+.contextTag {
+  display: inline-block;
+  margin-right: 6px;
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  line-height: 1;
+  vertical-align: 1px;
   color: var(--color-muted);
 }
 
@@ -192,6 +197,11 @@
 
   .body {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* One column: the controls come first, directly under the figure, and the step's words follow them. */
+  .side {
+    order: -1;
   }
 
   .hook {

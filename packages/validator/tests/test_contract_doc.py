@@ -40,6 +40,9 @@ def _code_of(call: ast.Call) -> str | None:
     return None
 
 
+DISPLAY_CODE = re.compile(r"display_[a-z]+")
+
+
 def _emitted_codes() -> list[str]:
     codes: list[str] = []
     for source in sorted(PACKAGE.glob("*.py")):
@@ -48,6 +51,15 @@ def _emitted_codes() -> list[str]:
                 code = _code_of(node)
                 if code is not None:
                     codes.append(code)
+    # display.py returns its codes as (code, message) pairs, which the calls above cannot see.
+    display = ast.parse((PACKAGE / "display.py").read_text(encoding="utf-8"))
+    for node in ast.walk(display):
+        if (
+            isinstance(node, ast.Constant)
+            and isinstance(node.value, str)
+            and DISPLAY_CODE.fullmatch(node.value)
+        ):
+            codes.append(node.value)
     return codes
 
 

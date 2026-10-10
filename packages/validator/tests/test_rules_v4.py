@@ -169,12 +169,12 @@ def test_n2_refuses_a_summary_that_is_not_one_sentence(summary: str) -> None:
     assert "summary_sentence" in codes(bundle)
 
 
-def test_is_one_sentence_accepts_a_closing_mark_and_rejects_breaks() -> None:
+def test_is_one_sentence_needs_a_full_stop_and_no_break() -> None:
     assert is_one_sentence("One sentence, one full stop.")
-    assert is_one_sentence("  Padded with spaces, still one sentence!  ")
-    assert is_one_sentence("Is it one sentence?")
+    assert is_one_sentence("Made by Acme vs. Beta in Taiwan, traced for the owner.")
     assert not is_one_sentence("")
     assert not is_one_sentence("No closing mark")
+    assert not is_one_sentence("Is it one sentence?")
     assert not is_one_sentence("Two. Sentences here.")
     assert not is_one_sentence("Line one.\rLine two.")
 

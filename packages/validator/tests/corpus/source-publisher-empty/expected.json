@@ -1,0 +1,7 @@
+{
+  "description": "a source with no publisher",
+  "ok": false,
+  "codes": [
+    "source_publisher"
+  ]
+}

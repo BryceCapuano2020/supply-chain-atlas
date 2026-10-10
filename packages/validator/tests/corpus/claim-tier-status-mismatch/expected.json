@@ -1,0 +1,8 @@
+{
+  "description": "a probable claim recorded as cited",
+  "ok": false,
+  "codes": [
+    "cited_claim_industry_only",
+    "tier_status_mismatch"
+  ]
+}

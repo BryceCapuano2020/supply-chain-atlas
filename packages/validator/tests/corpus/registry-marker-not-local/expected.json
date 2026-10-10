@@ -1,0 +1,9 @@
+{
+  "description": "a registry marker other than local",
+  "ok": false,
+  "codes": [
+    "registry_marker",
+    "registry_reason",
+    "registry_required"
+  ]
+}

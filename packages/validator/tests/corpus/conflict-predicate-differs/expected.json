@@ -1,0 +1,7 @@
+{
+  "description": "a conflict across predicates (review M5)",
+  "ok": false,
+  "codes": [
+    "conflict_predicate"
+  ]
+}

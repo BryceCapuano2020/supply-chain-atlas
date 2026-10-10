@@ -1,0 +1,7 @@
+{
+  "description": "two chapters with the same id",
+  "ok": false,
+  "codes": [
+    "duplicate_id"
+  ]
+}

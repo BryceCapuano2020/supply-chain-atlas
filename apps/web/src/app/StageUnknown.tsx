@@ -57,7 +57,7 @@ export function StageUnknown({
                 setExpanded((value) => !value);
               }}
             >
-              {expanded ? 'Show fewer questions' : `All ${questions.length} open questions`}
+              {expanded ? 'Show fewer' : `Show all ${questions.length} open questions`}
             </button>
           )}
         </div>

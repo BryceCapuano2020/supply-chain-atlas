@@ -1,16 +1,16 @@
 import { useId, useState, type ReactNode, type JSX } from 'react';
 
 import {
-  formatUtc,
   indexBundle,
   isUnverifiedSnapshot,
   resolve,
   SCOPE_LABEL,
+  formatUtc,
   shortHash,
   STATUS_LABEL,
-  UNVERIFIED_LABEL,
-  UNVERIFIED_NOTE,
   unique,
+  UNVERIFIED_NOTE,
+  UNVERIFIED_TAG,
   type BundleIndex,
 } from '../../data';
 
@@ -62,7 +62,7 @@ export function ClaimCard({ bundle, claim, listed, onJump }: ClaimCardProps): JS
       </p>
 
       {claim.citations.length === 0 ? (
-        <p className={shared['muted']}>No citation is recorded for this claim.</p>
+        <p className={shared['muted']}>No citation is recorded for this statement.</p>
       ) : (
         <ol className={styles['citations']} aria-label="Citations">
           {claim.citations.map((citation, position) => (
@@ -120,7 +120,7 @@ function CitationItem({ citation, position, total, index }: CitationItemProps): 
 
       {unverified && (
         <p className={styles['unverified']}>
-          <span className={styles['unverifiedTag']}>{UNVERIFIED_LABEL}</span>
+          <span className={styles['unverifiedTag']}>{UNVERIFIED_TAG}</span>
           <span>{UNVERIFIED_NOTE}</span>
         </p>
       )}
@@ -138,23 +138,23 @@ function CitationItem({ citation, position, total, index }: CitationItemProps): 
         </div>
         {captured !== undefined && (
           <div>
-            <dt className={shared['kicker']}>Captured</dt>
+            <dt className={shared['kicker']}>Checked on</dt>
             <dd>
               <time dateTime={captured}>{formatUtc(captured)}</time>
             </dd>
           </div>
         )}
         <div>
-          <dt className={shared['kicker']}>Fingerprint</dt>
+          <dt className={shared['kicker']}>Record ID</dt>
           <dd>
-            <Fingerprint snapshot={snapshot} snapshotId={citation.snapshot_id} />
+            <RecordId snapshot={snapshot} snapshotId={citation.snapshot_id} />
           </dd>
         </div>
       </dl>
 
       {snapshot !== undefined && (
         <details className={styles['excerpt']}>
-          <summary className={styles['excerptSummary']}>Show the captured passage</summary>
+          <summary className={styles['excerptSummary']}>Show the quoted passage</summary>
           <p className={styles['excerptText']}>
             {highlightQuote(snapshot.content, citation.quote)}
           </p>
@@ -197,10 +197,10 @@ function SourceName({
 }
 
 /**
- * The fingerprint of the captured page: its first twelve hash characters, with the full hash copied
- * on request. The snapshot's internal id is kept in the title, out of the reader's way.
+ * The record ID of the checked page: its first twelve characters of the SHA-256 hash, with the full hash
+ * copied on request. The snapshot's internal id is kept in the title, out of the reader's way.
  */
-function Fingerprint({
+function RecordId({
   snapshot,
   snapshotId,
 }: {
@@ -212,10 +212,7 @@ function Fingerprint({
   }
   return (
     <span className={styles['snapshot']}>
-      <code
-        className={styles['hash']}
-        title={`Full fingerprint ${snapshot.sha256}. Snapshot ${snapshot.id}`}
-      >
+      <code className={styles['hash']} title={`Full record ID ${snapshot.sha256}`}>
         {shortHash(snapshot.sha256)}
       </code>
       <CopyButton value={snapshot.sha256} />
@@ -242,7 +239,7 @@ function CopyButton({ value }: { value: string }): JSX.Element {
       <button
         type="button"
         className={shared['textButton']}
-        aria-label="Copy full sha256 hash"
+        aria-label="Copy the full record ID"
         onClick={() => void copy()}
       >
         Copy
@@ -310,7 +307,7 @@ function RelatedClaims({
                     onJump(claim.id);
                   }}
                 >
-                  Show it in this list
+                  Show in this list
                 </button>
               )}
             </li>

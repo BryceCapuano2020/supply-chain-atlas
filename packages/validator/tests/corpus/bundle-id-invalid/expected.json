@@ -1,0 +1,7 @@
+{
+  "description": "a bundle id that is a path",
+  "ok": false,
+  "codes": [
+    "invalid_id"
+  ]
+}

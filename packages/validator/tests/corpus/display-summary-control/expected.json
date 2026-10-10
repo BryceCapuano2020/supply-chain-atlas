@@ -1,0 +1,7 @@
+{
+  "description": "a bell character in the summary (review probe 04)",
+  "ok": false,
+  "codes": [
+    "display_control"
+  ]
+}

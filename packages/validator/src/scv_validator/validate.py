@@ -11,7 +11,7 @@ from __future__ import annotations
 import hashlib
 from datetime import UTC, datetime
 
-from scv_validator import hardening, rules_v1, rules_v2, rules_v3, rules_v4
+from scv_validator import hardening, rules_v1, rules_v2, rules_v3, rules_v4, rules_v5
 from scv_validator.context import Context
 from scv_validator.jsonio import canonical_sha256
 from scv_validator.report import Findings, Report, make_report
@@ -70,6 +70,9 @@ def validate_bundle(bundle: object, *, now: datetime | None = None) -> Report:
     rules_v4.check_item_fields(ctx)
     rules_v4.check_lead_claims(ctx)
     rules_v4.check_hero_leads(ctx)
+    rules_v5.check_display_text(ctx)
+    rules_v5.check_conflict_pairs(ctx)
+    rules_v5.check_registry_fields(ctx)
     hardening.check_unknown_fields(ctx)
     hardening.check_future_timestamps(ctx)
 

@@ -56,8 +56,8 @@ describe('SiteFrame', () => {
     );
     const footer = screen.getByRole('contentinfo');
     expect(within(footer).getByText('Researched')).toBeInTheDocument();
-    expect(within(footer).getByText('20 Jan 2026')).toBeInTheDocument();
-    expect(within(footer).getByText('3 Feb 2026')).toBeInTheDocument();
+    expect(within(footer).getByText('Jan 20, 2026')).toBeInTheDocument();
+    expect(within(footer).getByText('Feb 3, 2026')).toBeInTheDocument();
     expect(within(footer).getByRole('link', { name: 'Data (JSON)' })).toHaveAttribute(
       'href',
       '/products/test-bike/bundle.json',
@@ -94,8 +94,55 @@ describe('SiteFrame', () => {
         <main id="main">page</main>
       </SiteFrame>,
     );
-    const link = screen.getByRole('link', { name: 'How this was researched' });
-    expect(link).toHaveAttribute('href', '#method');
+    const links = screen.getAllByRole('link', { name: 'Method' });
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) {
+      expect(link).toHaveAttribute('href', '#method');
+    }
+  });
+
+  it('offers a skip link for each of the first focus stops, in order', () => {
+    render(
+      <SiteFrame
+        base="/"
+        item={item}
+        skips={[
+          { href: '#journey-controls', label: 'Skip to the journey controls' },
+          { href: '#parts', label: 'Skip to the parts table' },
+        ]}
+      >
+        <main id="main">page</main>
+      </SiteFrame>,
+    );
+    const links = screen.getAllByRole('link').filter((link) => link.className.includes('skip'));
+    expect(links.map((link) => link.textContent)).toEqual([
+      'Skip to the journey controls',
+      'Skip to the parts table',
+    ]);
+    expect(links[1]).toHaveAttribute('href', '#parts');
+  });
+
+  it('does not link the catalog footer to itself, and offers the method there instead', () => {
+    render(
+      <SiteFrame base="/">
+        <section id="method">
+          <h2>Method</h2>
+        </section>
+        <main id="main">page</main>
+      </SiteFrame>,
+    );
+    const footer = screen.getByRole('navigation', { name: 'Footer' });
+    expect(within(footer).queryByRole('link', { name: 'All studies' })).not.toBeInTheDocument();
+    expect(within(footer).getByRole('link', { name: 'Method' })).toHaveAttribute('href', '#method');
+  });
+
+  it('links an item footer back to the catalog as All studies', () => {
+    render(
+      <SiteFrame base="/" item={item}>
+        <main id="main">page</main>
+      </SiteFrame>,
+    );
+    expect(screen.getByRole('link', { name: 'All studies' })).toHaveAttribute('href', '/');
   });
 });
 

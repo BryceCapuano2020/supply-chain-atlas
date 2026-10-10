@@ -9,8 +9,8 @@ This project uses trunk-based development. `main` is the only long-lived branch.
 - **[uv](https://docs.astral.sh/uv/) 0.9.28**. CI pins this version and Python 3.14. `packages/validator/uv.lock` fixes the Python dependencies.
 - **make**.
 - **actionlint 1.7.12** and **shellcheck** for `make lint-actions`: `brew install actionlint shellcheck`.
-- **Chromium** for the end-to-end tests and the share images: `make browsers`, once per machine.
-- **Google Chrome** for `make lighthouse`. Lighthouse CI finds it where it is installed, or at the path in `CHROME_PATH`.
+- **Chromium** for the end-to-end tests, the share images and `make lighthouse`: `make browsers`, once per machine. Lighthouse uses the Chromium that Playwright installs, so its browser version is the one this repository pins. `CHROME_PATH` overrides it.
+- **git**, for `make clean-clone-check`, which exports `HEAD` with `git archive`.
 
 ## Setup
 
@@ -48,9 +48,9 @@ A tag is made by hand, on a commit whose deploy has succeeded, with an annotated
 
 ### The bundle contract
 
-The bundle contract has its own version, the bundle's `schema_version`. It is **2.1** today. Its policy is in [CONTRACT.md](CONTRACT.md#versioning-policy):
+The bundle contract has its own version, the bundle's `schema_version`. It is **2.2** today. Its policy is in [CONTRACT.md](CONTRACT.md#versioning-policy):
 
-- A **minor** version (2.2, 2.3) is additive. Bundles that carry none of its new fields keep passing the gate.
+- A **minor** version (2.3, 2.4) is additive. Bundles that carry none of its new fields keep passing the gate.
 - A **major** version (3.0) changes or removes a field, or changes what a rule means. It needs a migration script under `scripts/` and a decision record in [DECISIONS.md](DECISIONS.md).
 
 The contract is versioned by the code that enforces it, so a change to a version comes with its rules, their tests, the schema in `apps/web/src/contract/` and the fixtures, in one change. The site release that first ships a new contract version names it in its CHANGELOG entry.
@@ -63,6 +63,8 @@ An item's study has no version number. It has two dates and one file:
 - `revised_at`, the last change to the study. Set by hand in `research/<id>/meta.json` when it is given, and otherwise taken from the latest snapshot (decision D8 in CONTRACT.md). It is never earlier than `researched_at`, and the reader sees it on the item's page, in the catalog and in the page's `dateModified`.
 - `research/<id>/CHANGELOG.md`, the study's own changelog, in Keep a Changelog form. Each revision has one entry, headed by its `revised_at` date. An entry lists what changed in the study, in short lines that name each source, claim or gap it adds, changes or removes, and the reason for each change. A correction that a reader raised through the correction form is recorded here too, with the reference to its issue.
 
+**A change to a study updates its changelog and its `revised_at`.** When a pull request changes a study's bundle, its claims or its findings, it sets `revised_at` in `research/<id>/meta.json` to the time of the change and adds a dated entry to `research/<id>/CHANGELOG.md`. `make data-check` runs `scripts/check_acknowledged.py changelog`, which fails when the day of `revised_at` is later than the newest heading in the changelog. The check is deliberately simple: it compares dates, and a reviewer checks that the entry says what changed.
+
 The file is not created by `make new-product`. Its first entry is written with the first revision, so there is no empty changelog to maintain. A revision that changes a claim's statement, its tier, its lead claims or its summary is a revision, and a change that only moves the layout of the page is not.
 
 ## Release checklist
@@ -72,9 +74,9 @@ Before a site version is tagged:
 1. The CI run on the commit is green (`ci-ok`), and the deploy run for it succeeded.
 2. At the Pages address, the front page and each study load, and each study's share image opens.
 3. `make ci` passed locally, or the PR says that CI is the authority and why.
-4. `make lighthouse` meets the budgets in `apps/web/lighthouserc.json`. An assertion that fails is written into the release's CHANGELOG entry, with its measured value and its reason.
+4. `make lighthouse` passes. A warning in its report (performance or the largest contentful paint, see [Lighthouse](#lighthouse)) that is over its budget is written into the release's CHANGELOG entry, with its measured value and why it is accepted.
 5. `make lint-docs` passes, and the deployment variables in the README match the workflows.
-6. The most recent weekly `revalidate` run is green, or each failure is recorded in the release notes with what is being done about it.
+6. The most recent weekly `revalidate` run is green, or each new acknowledgement it asked for is recorded in the release notes, with its review date (see [Revalidation](#revalidation)).
 7. [CHANGELOG.md](../CHANGELOG.md) has the release's entries under a new heading with its version and date, above a fresh, empty `[Unreleased]` heading. Each entry names its PR.
 8. The tag is made on the commit that was deployed: `git tag -a vX.Y.Z <commit> -m "Release X.Y.Z"`, then `git push origin vX.Y.Z`.
 9. If the bundle contract changed, the release names the schema version. If a study changed, its `revised_at` and its `research/<id>/CHANGELOG.md` entry are in `main`.
@@ -144,7 +146,7 @@ The hooks are a convenience. CI is the authority: a commit that skips the hooks 
 | `make lint-py` | Ruff check and format for `packages/validator`, then for all of `scripts/` with the validator's configuration |
 | `make lint-actions` | `lint-hooks`, then actionlint on `.github/workflows` |
 | `make lint-hooks` | shellcheck on `.githooks/*` |
-| `make lint-docs` | `scripts/check_docs.py`: every path, link and `make` target that `README.md` and `docs/*.md` name must exist, every `SCV_` or `E2E_` variable they name must be read by the code or the workflows, and every `npm run` script must exist in the package it runs in |
+| `make lint-docs` | `scripts/check_docs.py`: every path, link and `make` target that `README.md` and `docs/*.md` name must exist, every `SCV_` or `E2E_` variable they name must be read by the code or the workflows, and every `npm run` script must exist in the package it runs in. A path passes when it exists, when git ignores it, or when `GENERATED_OUTPUTS` in the script declares it. That list holds the generated and optional output, with the reason for each entry |
 | `make typecheck` | `typecheck-web` (`tsc --noEmit`) and `typecheck-py` (mypy, strict, over the validator and all of `scripts/`) |
 | `make typecheck-web` | `npm run typecheck`: `tsc --noEmit` for the app and its Node-side config |
 | `make typecheck-py` | mypy, strict, over the validator and all of `scripts/` |
@@ -153,7 +155,7 @@ The hooks are a convenience. CI is the authority: a commit that skips the hooks 
 | `make test-py` | pytest for the validator and the scripts, then `coverage-py` |
 | `make coverage-py` | fails below 95% line coverage of the validator package; prints the scripts' coverage separately |
 | `make validate-data` | the integrity gate on every bundle, the product folder check, and both web test fixtures (`TEST_FIXTURES` in the Makefile). `VALIDATOR_FLAGS=--strict` makes warnings fail too |
-| `make data-check` | `merge_findings.py --check` and `scripts/illustrations/xlab_rs7.py --check`: rebuilds the bundle, index and illustration in memory and fails if a committed file differs |
+| `make data-check` | `merge_findings.py --check`, `xlab_rs7.py --check`, `check_illustration.py --check --all` (every item's illustration against the standard, and its findings against the drawing), and `check_acknowledged.py changelog` (each revised study has a changelog entry). It rebuilds the bundle in memory and fails if a committed file differs |
 | `make new-product` | `scripts/new_product.py`: scaffolds `research/<id>/` with `ID=`, `NUMBER=`, `TITLE=` and `CATEGORY=`. It never overwrites a folder and never writes a bundle |
 | `make build` | `sync_products.py --require-products`, then the production build of `apps/web`, including `postbuild.js` |
 | `make size` | the gzipped JavaScript budget check, after a build |
@@ -161,7 +163,10 @@ The hooks are a convenience. CI is the authority: a commit that skips the hooks 
 | `make e2e-run` | `npm run e2e`: Playwright, against the existing `apps/web/dist`. It does not run the visual suite |
 | `make visual` | builds, then `npm run visual -w apps/web`: the visual suite, in the pinned Playwright image when Docker runs (see [Visual regression](#visual-regression)) |
 | `make visual-update` | builds, then `npm run visual:update -w apps/web`: the same suite, writing new baselines |
-| `make lighthouse` | `npx @lhci/cli@0.15.1 autorun` on `apps/web/dist`, with the budgets in `apps/web/lighthouserc.json`. It fails when the dist is missing |
+| `make lighthouse` | `npx @lhci/cli@0.15.1 autorun` on `apps/web/dist`, for the home page and the first two items of `apps/web/dist/products/catalog.json`, with the Chromium that `make browsers` installs (`CHROME_PATH` overrides it). It fails on an error-level assertion, and records the warnings in the report |
+| `make illustration-check ID=<id>` | `check_illustration.py --check <id>`: one item's illustration against [ILLUSTRATIONS.md](ILLUSTRATIONS.md), its bundle and its findings. `ID` is required |
+| `make revalidate` | `make validate-data`, then `scv_validator --json` over every bundle and fixture, then `check_acknowledged.py warnings` and `check_acknowledged.py changelog`. The gate's errors fail, and its warnings fail unless they are acknowledged in time. See [Revalidation](#revalidation) |
+| `make clean-clone-check` | Exports `HEAD` into a temporary directory, overlays the tracked files that differ from `HEAD` in the working tree, and runs `install`, `lint`, `typecheck`, `test`, `validate-data`, `data-check`, `build` and `size` there. See [Clean-clone check](#clean-clone-check) |
 | `make ci` | `lint typecheck test validate-data data-check build size e2e lighthouse`, in CI order |
 | `make help` | the list of every target |
 
@@ -180,15 +185,15 @@ Workflows are in `.github/workflows/`. CI and `make ci` run the same Makefile ta
 
 | Job | Runs | Notes |
 | --- | --- | --- |
-| `lint` | `make lint-web lint-py lint-docs lint-hooks`, then actionlint | Ruff for `scripts/` uses the validator's configuration |
+| `lint` | `make lint-web lint-py lint-docs lint-hooks`, then actionlint | Ruff for `scripts/` uses the validator's configuration. `lint-docs` checks the documents against the working tree, and the clean-clone check runs it on a fresh copy |
 | `typecheck` | `make typecheck` | Includes mypy over `scripts/` |
 | `test-web` | `make test-web` | Coverage is uploaded as `web-coverage` |
 | `test-validator` | `make test-py` | Enforces the 95% floor on the validator package, and runs `check_docs.py`'s tests |
-| `data` | `make validate-data`, then `make data-check` | Fails when no bundle is found, or when a committed bundle, index or illustration differs from what the scripts build. It runs without the private raw captures, which a fresh clone does not have |
+| `data` | `make validate-data`, then `make data-check` | Fails when no bundle is found, when a committed bundle, index or illustration differs from what the scripts build, when an illustration breaks the standard, or when a revised study has no changelog entry. It runs without the private raw captures, which a fresh clone does not have |
 | `build` | `make build size` | Uploads `web-dist`. It fails if the upload finds no files |
 | `e2e` | `make e2e-run` on the `web-dist` artifact | Playwright on `vite preview`, with the same build that passed `build`. The report is uploaded on failure |
-| `visual` | `make visual`, in the Playwright image for the installed version | The visual suite. Not in `needs` of `ci-ok` yet, and `continue-on-error` until its Linux baselines are committed. See [Visual regression](#visual-regression) |
-| `lighthouse` | `make lighthouse` on the `web-dist` artifact | Lighthouse CI on the front page and the first study, against `apps/web/lighthouserc.json`. The reports are uploaded whether or not the assertions pass |
+| `visual` | `make visual`, in the Playwright image for the installed version | **Manual dispatch only, and not required.** It runs from the Actions tab, and it fails with a message until the Linux baselines are committed. See [Visual regression](#visual-regression) |
+| `lighthouse` | `make lighthouse` on the `web-dist` artifact, after `make browsers` | The home page and the first two items of the catalog. Accessibility, best practices, SEO and the total bytes are errors. Performance and the largest contentful paint are warnings in the report. The reports are uploaded whether or not the assertions pass |
 | `dependency-review` | Pull requests only | Blocks high-severity advisories and licences outside the allow list |
 | `ci-ok` | Requires every job above to pass | The required check. A skipped job passes only when it is `dependency-review` on a non-PR event |
 
@@ -199,64 +204,90 @@ Other workflows:
 - `codeql.yml`: CodeQL for JavaScript/TypeScript and Python, on pull requests, on `main`, and weekly. It is not a required check, as described above.
 - `pr-title.yml`: the Conventional Commits check, required by the ruleset.
 - `links.yml`: a weekly, report-only check that the source URLs in the bundles still answer. It opens no issue and is not required. The report is the `link-report` artifact.
-- `revalidate.yml`: weekly, and on demand. It runs the gate with `--strict` on every bundle and fixture and checks every source link, and it fails the run when either fails. Its header says what each failure means. It opens no issue.
+- `revalidate.yml`: weekly, and on demand. It runs `make revalidate` (the gate, with the warnings compared with the acknowledged list), checks every source link against the acknowledged list, and fails only on a new problem or an expired acknowledgement. See [Revalidation](#revalidation). It opens no issue.
 - `deploy.yml`: the Pages deployment, described above.
 
-**Adding a CI job.** Every new job must be added to `needs` of `ci-ok` in `.github/workflows/ci.yml`. A job that is not listed is not enforced. The comment at the top of that file says the same. The one exception is `visual`, which stays out until its baselines exist; the comment on that job says what to change when they do.
+**Adding a CI job.** Every new job must be added to `needs` of `ci-ok` in `.github/workflows/ci.yml`. A job that is not listed is not enforced. The comment at the top of that file says the same. The one exception is `visual`, which stays out until its baselines exist, and runs only from the Actions tab until then. The comment on that job says what to change when they do.
 
 **Coverage that is reported, not gated.** The validator package has a 95% line floor, enforced by `make coverage-py`. The repository scripts are measured and printed, and no number gates them. Their coverage is informational.
 
 ## Bundle size budget
 
-`make size` checks the gzipped JavaScript against two budgets, `ENTRY_BUDGET_KB` (the entry script and its preloads) and `TOTAL_BUDGET_KB` (all JavaScript). Both are set in the Makefile and repeated as defaults in `scripts/check_bundle_size.py`, which must be changed in the same PR.
+`make size` checks the gzipped JavaScript after a build against two budgets, `ENTRY_BUDGET_KB` (the entry script and its preloads) and `TOTAL_BUDGET_KB` (all JavaScript). Both are set once, in the Makefile, and `make size` prints the sizes it measures. The numbers are not written in this document, because they change with every feature. [ARCHITECTURE.md](ARCHITECTURE.md#performance-notes) says what the entry contains and which parts could be loaded later.
 
-The budgets were set on 2026-10-10 from a measured build, about 15 percent above it:
+A budget is raised only in the same pull request that causes the growth, and the reason is written in that pull request. A budget is set from a measured build with some margin, not from a guess. The lazy chunks, the canvas globe and the 50m country atlas, count toward the total, because a reader who zooms in downloads them.
 
-| Measured | Gzip | Budget |
+## Lighthouse
+
+`apps/web/lighthouserc.json` holds the assertions, and `make lighthouse` runs them. It audits the home page and the first two items of the built `apps/web/dist/products/catalog.json` (one item, if the catalog has one), three runs each, and it uses the median. A second item is measured without an edit to any file. The browser is the Chromium that Playwright installs with `make browsers`, so its version is the one the repository pins, and `CHROME_PATH` is only for a local override.
+
+| Assertion | Level | What it means |
 | --- | --- | --- |
-| Entry script and preloads | 105.74 KiB | 122 KiB |
-| All JavaScript | 386.06 KiB | 444 KiB |
+| Accessibility | error, exactly 1 | The page has no accessibility finding that Lighthouse can check. |
+| Best practices | error, at least 0.95 | Security and browser-compatibility checks. |
+| SEO | error, at least 0.95 | Titles, descriptions, links and crawlability. |
+| Total byte weight | error, at most the budget in the file | The bytes a page downloads. It does not depend on the runner's speed. |
+| Performance score | warning, at least 0.9 | Speed on a simulated phone. It depends on the runner, so it does not fail the run. |
+| Largest contentful paint | warning, at most the budget in the file | The time to the largest element. It depends on the runner, so it does not fail the run. |
 
-The stage rebuild that followed was measured on the same day, before it was finished, at 116.22 KiB and 396.59 KiB. Both are inside the budgets, and the entry has about 6 KiB of room left. A later measurement replaces these numbers, and a budget raised to fit a growth needs its reason in the same change.
+The errors are the assertions that are the same on any machine, so a failure is a change in the page. The two warnings are the measures that move with the runner's speed. A run with a warning still passes, and the warning is in the report.
 
-Of the total, the lazy canvas renderer is about 55.55 KiB gzip and the lazy 50m country atlas is about 224.77 KiB gzip. The total includes the atlas, because a reader who zooms in downloads it. The atlas is the one chunk over Vite's 500 kB warning, so `apps/web/vite.config.ts` raises `chunkSizeWarningLimit` to 800 kB and names it in a comment.
+**Reading the report.** `make lighthouse` writes one HTML report and one JSON report for each run into `lighthouse-report/`. The CI job uploads the folder as the `lighthouse-report` artifact. Open the HTML report for the page. The scores are at the top, and each audit under a score says what it measures and what it found. The LHCI summary in the log lists each assertion with its level, so a warning is visible there as well.
 
-Set a budget from a measured build, and raise a budget in the same PR that causes the growth, with the reason. The measured sizes are the output of `make size` after `make build`, not a number in this document.
+**When to act on a drop.** A drop in the performance score is not, by itself, a reason to change the code. Act when all of these hold:
 
-## Lighthouse budgets
+- the drop repeats on the next run of the same commit, or on a second run on a local machine;
+- the page's bytes or its layout changed in the same pull request, which the byte-weight error and the bundle budget already show;
+- the largest contentful paint moved with the score, and the report's opportunities name the cause.
 
-`apps/web/lighthouserc.json` audits two pages on a simulated mobile device, three runs each, and takes the median: the front page at `/` and the first study at `/items/xlab-rs7/`. Its assertions are:
+When the cause is the page, fix it in the same pull request, or lower the score's expectation with its reason in that pull request. When the cause is the runner, record it in the release notes and leave the budget as it is. The byte-weight error is the one to act on first, because it does not depend on the runner.
 
-| Assertion | Budget |
-| --- | --- |
-| Performance score | at least 0.9 |
-| Accessibility score | exactly 1 |
-| Best practices score | at least 0.95 |
-| SEO score | at least 0.95 |
-| Total byte weight | at most 600,000 bytes |
-| Largest contentful paint | at most 3,500 ms |
+## Visual regression
 
-The run of 2026-10-10 on the build with the stage still being rebuilt, a default build with no site origin, gave these medians of three runs each. Each assertion passed:
+`apps/web/e2e/visual.spec.ts` takes screenshots of the catalog (desktop and phone), an item at its intro, one globe step, one chain step, one unknown step, the dossier, the disagreements matrix, the parts table, the sources, the method, the evidence drawer and the not-found page, and compares them with the baselines in `apps/web/e2e/visual.spec.ts-snapshots/`. It catches a layout or colour change that no assertion names.
 
-| Page | Performance | Accessibility | Best practices | SEO | Largest contentful paint | Bytes |
-| --- | --- | --- | --- | --- | --- | --- |
-| `/` | 0.93 | 1 | 1 | 1 | 3,017 ms | 327,658 |
-| `/items/xlab-rs7/` | 0.91 | 1 | 1 | 1 | 3,010 ms | 426,854 |
+**What runs.** The suite is a Playwright project called `visual`. It runs only when `SCV_VISUAL=1` is set, which `npm run visual` does, so `npm run e2e` and `make e2e` never compare screenshots. Each shot is taken with reduced motion, a light colour scheme, the UTC time zone, the fonts loaded (`document.fonts.ready`), the animations finished, and the caret hidden. The journey starts paused and the shots never press play. A shot passes when at most 0.2 percent of its pixels differ (`maxDiffPixelRatio: 0.002`).
 
-The item page's performance runs were 0.90, 0.91 and 0.91 against the 0.9 floor, so a small rise in its script weight would fail the gate. A run on the globe change alone, before the stage was rebuilt, gave 0.92 and 0.94.
+**One platform, one image.** Font rasterisation differs between macOS and Linux, so a baseline is valid for one platform only. Playwright names each file for its platform (`...-visual-linux.png`, `...-visual-darwin.png`), and CI compares only the Linux files. The suite runs in the Playwright image that matches the installed Playwright version (`mcr.microsoft.com/playwright:v<version>-jammy`), so the Linux pixels are the same on every run. `make visual` runs in that image when Docker is running. Without Docker it runs on the host and says so, and its files are then the host's platform only.
 
-**Measured with the pre-rendered skeleton** (the build of the same day, three runs each, medians unless shown). Before the skeleton, the front page had its first text after the script ran: its largest contentful paint (LCP) was 2,863 ms, and the item's was 3,007 ms with a cumulative layout shift of 0.031.
+**Status.** The `visual` job is manual and not required. It runs only from the Actions tab, and it fails with a message until the Linux baselines are committed. Its macOS baselines are not what CI compares.
 
-| Page | Performance | LCP | Cumulative layout shift | Bytes |
-| --- | --- | --- | --- | --- |
-| `/`, before | 0.92 | 2,863 ms | 0 | 327,528 |
-| `/`, with the skeleton | 0.91 | 2,856 ms (1,812 ms in one run) | 0.013 | 330,706 |
-| `/items/xlab-rs7/`, before | 0.91 | 3,007 ms | 0.031 | 426,720 |
-| `/items/xlab-rs7/`, with the skeleton | 0.93 | 2,555 ms (1,809 ms in one run) | 0 | 429,830 |
+**Creating the Linux baselines, and making the job required.** Three steps, in order:
 
-**Finding.** The largest contentful paint is still above the 2.5 s threshold, so the budget stays at 3.5 s and is not tightened. The skeleton puts the title and the summary in the built HTML, but the first paint on the simulated link waits for the render-blocking stylesheet (about 83 KB raw, 13 KB gzip), so the paint remains near 2.5 s. The runs split between about 1.8 s and about 2.9 s. A budget of 2.5 s needs the stylesheet's critical part inlined or split, which is a separate change.
+1. Run the `CI` workflow from the Actions tab with **Run workflow**, and set `update_snapshots` to true. The `visual` job writes every baseline and uploads them as the `visual-snapshots` artifact. With Docker running on a laptop, `make visual-update` writes the same files locally, in the pinned image.
+2. Download the `visual-snapshots` artifact, open each image and check it, copy the `*-visual-linux.png` files into `apps/web/e2e/visual.spec.ts-snapshots/`, and commit them in a pull request. Then run the `CI` workflow again without `update_snapshots`, and wait for the `visual` job to pass.
+3. In the same pull request, make the job required. In `.github/workflows/ci.yml`, remove the `if: github.event_name == 'workflow_dispatch'` line from the `visual` job, add `visual` to `needs` of `ci-ok`, and update the comment at the top of the job.
 
-Lighthouse measures a simulated device, and a reader on a fast connection sees a shorter paint. The reports are in the `lighthouse-report` artifact of each run.
+**Changing a baseline.** A pull request that changes how the site looks changes its baselines in the same pull request, and says in its description which images changed and why. Open each changed image and look at it. A change to a baseline is never the way to make a failing test pass by itself: if an image changed and the change was not meant, fix the code. `make visual` prints the failing shots, and the report is in `apps/web/playwright-report` (the `visual-report` artifact in CI).
+
+**Refreshing after a redesign.** `make visual-update` rewrites every baseline in the pinned image. It is for a deliberate change to the look, after the new images have been reviewed. It is not a retry.
+
+**The skeleton is in the shots.** The front page and the item are shot after the app has its content, so the skeleton is not in the baselines. The layout-shift assertion in `smoke.spec.ts` checks the handover.
+
+## Revalidation
+
+The weekly `revalidate` workflow and `make revalidate` run the same checks. The gate's errors fail. Its warnings fail only when they are **new** or **past their review date**. A link check works the same way.
+
+A warning in use is `snapshot_unverified_capture`: a source whose quotes could not be re-read when it was last captured. Each such warning is acknowledged in the study's `research/<id>/verification.json`, in two lists:
+
+- `acknowledged_warnings`: each entry has `code` and `snapshot_id` (which match the warning), `reason`, `acknowledged` and `review_by`.
+- `acknowledged_links`: each entry has `url`, `reason`, `acknowledged` and `review_by`. These are the sources that the link checker cannot reach.
+
+`review_by` falls after `acknowledged`, and at most 180 days later. The reason says what was tried and what happened, in words, on the day of the attempt. A reason that says less, such as "unverified", is not accepted by a reviewer.
+
+**To re-read a source and clear its warning.** Capture it again (`scripts/capture_source.py`), check each quote against the capture, and record the result in `verified` with the method. If every quote is found, the snapshot is no longer unverified, and the warning and its acknowledgement are removed in the same change. The notice that `make revalidate` prints for a stale acknowledgement says so.
+
+**To acknowledge a warning that cannot be cleared yet.** Add the entry with the day, a reason and a review date. The owner decides whether a claim that rests on an unverified source stays, and that decision is recorded in the reason. A pull request that adds an acknowledgement says why in its description.
+
+**What the checks do not do.** They do not weaken the gate, and they do not hide a warning. A sixth warning fails the run, even when the other five are acknowledged. `make revalidate` runs the gate itself, so the local check and the weekly run agree.
+
+## Clean-clone check
+
+CI runs every job on a clean runner, so a file that exists only on one machine cannot pass CI unnoticed. `make clean-clone-check` is for a local proof of the same thing before a push, and CI does not use it.
+
+It exports `HEAD` with `git archive` into a temporary directory, then copies over the files that differ from `HEAD` in the working tree: the modified tracked files, and the new files that git does not ignore, so a change that is not committed yet is tested too. It lists the untracked files it copied, because a fresh clone of `HEAD` does not have them until they are committed. It then runs `install`, `lint`, `typecheck`, `test`, `validate-data`, `data-check`, `build` and `size` in that directory, with the lockfiles and the usual npm and uv caches. It prints each step's result and the last lines of a step that fails. The working tree and the repository are not changed. Set `CLEAN_CLONE_KEEP=1` to keep the copy and its logs for inspection.
+
+A failure that appears only in the clean copy means the change depends on a file that is not committed, a generated file, or a setting of the machine. Fix the dependency, or declare it in `GENERATED_OUTPUTS` in `scripts/check_docs.py` if the file is generated.
 
 ## Monorepo layout
 
@@ -297,7 +328,7 @@ An item is a product in the code and the scripts, and this section adds one to t
 1. **Scaffold.** From the repository root, run `make new-product ID=<id> NUMBER=<n> TITLE="<title>" CATEGORY="<category>"`. The id matches `[A-Za-z0-9][A-Za-z0-9_-]{0,127}`, and it is also the folder name. The number is chosen by a person, unique across the catalog, and the script refuses an existing folder. The scaffold writes `research/<id>/` with `meta.json` (the number and category, and an empty summary), `base.json`, `chapters.json`, `findings/` and a README. It writes nothing under `data/products/`.
 2. **Meta.** Write `summary` in `meta.json`: one sentence of 20 to 160 characters. Set `journey` if the two steps without a part need titles. Choose each hero part's lead claims once the claims exist, and set `revised_at` when a revision is made.
 3. **Research and findings.** Capture each source, write the findings, and merge them. [research/README.md](../research/README.md) describes each file, and the "Adding a claim, end to end" section below describes the steps for one claim. Start with the maker and the selling retailer. Where sources disagree, keep each claim and link the two with `conflicts_with`. Chapters are 6 to 8, and each names the nodes and claims it keeps.
-4. **Illustration.** Write a generator in `scripts/illustrations/`, following `scripts/illustrations/xlab_rs7.py`, or draw an SVG by hand. Either way the file has one `<g>` per part, with an `id` that starts with `part-`, and a `viewBox` that matches the `view_box` in the findings. The file may not contain `script`, `foreignObject`, event-handler attributes or external `href`s. CATALOG.md has the drawing standard. A generator writes its SVG to `data/products/<id>/illustration.svg` and its findings JSON to `research/<id>/findings/illustration.json`, and it gets a `--check` mode like the RS7 generator's. Add that mode to `make data-check` in the same change.
+4. **Illustration.** Draw an SVG by hand, from `scripts/illustrations/template.svg`, or write a generator in `scripts/illustrations/` that writes the same file. [ILLUSTRATIONS.md](ILLUSTRATIONS.md) is the standard: one group per part, the palette tokens, the three stroke weights, and no text, scripts or external references. `python3 scripts/illustrations/check_illustration.py --write <id>` proposes the hotspots and explode offsets, and `scripts/merge_findings.py` copies them into the bundle. `make illustration-check ID=<id>` must pass. The item 001 generator, `scripts/illustrations/xlab_rs7.py`, keeps its own `--check`, which `make data-check` runs.
 5. **Merge.** Run `python3 scripts/merge_findings.py --product <id>`. The script writes `data/products/<id>/bundle.json` and rebuilds `data/products/index.json`, which then lists the product. It fails with every violation it finds, and writes nothing.
 6. **Check.** Run `make data-check` and `make validate-data`. Fix every finding, and run `make validate-data VALIDATOR_FLAGS=--strict` before the study is published. Run `make dev` and read the study in the browser at a desktop width and at 390 pixels.
 7. **Gate.** Run `make ci`.
@@ -331,29 +362,6 @@ A claim is only as good as the excerpt behind it. The bundle keeps short excerpt
 8. **Merge and check.** Run `python3 scripts/merge_findings.py --product <id>`, then `make data-check` and `make validate-data`.
 9. **Record the capture.** If the source was re-read, record it in `research/<id>/verification.json` with `verified` set to true and the method. If its quotes could not be found, set `verified` to false, mark its snapshots `web_extraction_unverified` through `base-patches.json` or the findings, and say so in each statement, as [research/README.md](../research/README.md) describes.
 
-## Visual regression
-
-`apps/web/e2e/visual.spec.ts` takes screenshots of the catalog (desktop and phone), an item at its intro, one globe step, one chain step, one unknown step, the dossier, the disagreements matrix, the parts table, the sources, the method, the evidence drawer and the not-found page, and compares them with the baselines in `apps/web/e2e/visual.spec.ts-snapshots/`. It catches a layout or colour change that no assertion names, which is what three rounds of parallel design work need.
-
-**What runs.** The suite is a Playwright project called `visual`. It runs only when `SCV_VISUAL=1` is set, which `npm run visual` does, so `npm run e2e` and `make e2e` never compare screenshots. Each shot is taken with reduced motion, a light colour scheme, the UTC time zone, the fonts loaded (`document.fonts.ready`), the animations finished, and the caret hidden. The journey starts paused and the shots never press play. The desktop viewport is 1440 by 900, and the phone one is 390 by 844. A shot passes when at most 0.2 percent of its pixels differ (`maxDiffPixelRatio: 0.002`). That is small enough to catch a moved rule or a new colour, and large enough for the anti-aliasing of one renderer. The globe is in the shots and is not masked: the suite ran three times over, on the same build, and every globe shot matched its baseline each time.
-
-**One platform, one image.** Font rasterisation differs between macOS and Linux, so a baseline is valid for one platform only. Playwright names each file for its platform (`...-visual-linux.png`, `...-visual-darwin.png`), and CI compares only the Linux files. The suite runs in the Playwright image that matches the installed Playwright version (`mcr.microsoft.com/playwright:v<version>-jammy`), so the Linux pixels are the same on every run. `make visual` runs in that image when Docker is running, with its own `node_modules`. Without Docker it runs on the host and says so. Its files are then the host's platform only, and they are not what CI compares.
-
-**Creating the baselines.** The baselines for Linux are made by CI, once:
-
-1. Merge the change that adds the suite, with the visual job still `continue-on-error` and not in `ci-ok`.
-2. Run the `CI` workflow from the Actions tab with **Run workflow**, and set `update_snapshots` to true. The `visual` job writes every baseline and uploads them as the `visual-snapshots` artifact.
-3. Download the artifact, check each image, copy the `*-visual-linux.png` files into `apps/web/e2e/visual.spec.ts-snapshots/`, and commit them in a pull request.
-4. Run the workflow again without `update_snapshots`. The job must pass. Then remove its `continue-on-error`, and add `visual` to `needs` of `ci-ok` in `.github/workflows/ci.yml` in the same change.
-
-With Docker on a laptop, `make visual-update` writes the Linux baselines directly, and they can be committed from there. Check every image it writes before you commit it.
-
-**Changing a baseline.** A pull request that changes how the site looks changes its baselines in the same pull request, and says in its description which images changed and why. Open each changed image and look at it. A change to a baseline is never the way to make a failing test pass by itself: if an image changed and the change was not meant, fix the code. `make visual` prints the failing shots, and the report is in `apps/web/playwright-report` (the `visual-report` artifact in CI).
-
-**Refreshing after a redesign.** `make visual-update` rewrites every baseline in the pinned image. It is for a deliberate change to the look, after the new images have been reviewed. It is not a retry.
-
-**The skeleton is in the shots.** The front page and the item are shot after the app has its content, so the skeleton is not in the baselines. The layout-shift assertion in `smoke.spec.ts` checks the handover.
-
 ## Review checklist
 
 A reviewer checks the following. The PR template repeats the evidence and catalog items when a PR touches a study.
@@ -383,7 +391,7 @@ Three forms are in `.github/ISSUE_TEMPLATE/`. Blank issues are off, so a report 
 
 ## Generated output
 
-Do not commit generated output: `apps/web/public/products/`, `apps/web/dist/`, `apps/web/coverage/`, `apps/web/playwright-report/`, `apps/web/test-results/` are ignored by git, and the `lighthouse-report/` folder that `make lighthouse` writes is not committed. `data/products/` is the exception. The bundle, the index and the illustration are generated, but they are committed, because the gate and the app read them and `make data-check` proves they match their inputs.
+Do not commit generated output: `apps/web/public/products/`, `apps/web/dist/`, `apps/web/coverage/`, `apps/web/playwright-report/`, `apps/web/test-results/` are ignored by git, and the `lighthouse-report/` folder that `make lighthouse` writes is not committed. `make lint-docs` accepts these paths when a fresh checkout does not have them, because `GENERATED_OUTPUTS` in `scripts/check_docs.py` lists them, with the reason for each. A new generated output is added to that list in the same change. `data/products/` is the exception. The bundle, the index and the illustration are generated, but they are committed, because the gate and the app read them and `make data-check` proves they match their inputs.
 
 ## Before the first public push
 

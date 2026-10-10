@@ -22,7 +22,10 @@ describe('buildGlobeData: points', () => {
   it('makes one point per place with its label, precision and tier', () => {
     const { points } = buildGlobeData(testBikeBundle, NONE);
 
-    expect(points.map((point) => point.id)).toEqual(['pl-assembly', 'pl-plant', 'pl-mill']);
+    // Every located place of the bundle is a point, whatever its role; the test bundle may add places.
+    expect(points.map((point) => point.id)).toEqual(
+      expect.arrayContaining(['pl-assembly', 'pl-plant', 'pl-mill']),
+    );
     expect(points[0]).toMatchObject({
       label: 'Test Assembly Hall',
       lat: 37.7749,

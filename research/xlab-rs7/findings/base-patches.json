@@ -898,19 +898,19 @@
       "collection": "claims",
       "records": {
         "gov-xds": {
-          "statement": "A 2021 Guangming District government profile says Xidesheng was founded in 1995 and covers bicycle R&D, manufacturing, sales and service (as extracted on 10 October 2026; the page could not be re-read to confirm)."
+          "statement": "A 2021 Guangming District government profile says Xidesheng was founded in 1995 and covers bicycle R&D, manufacturing, sales and service (seen Oct 10, 2026; the page could not be opened again to confirm)."
         },
         "gov-carbon": {
-          "statement": "The same profile names a carbon-technology subsidiary, Shenzhen Xidesheng Carbon Technology. This is company context, not evidence of the frame's plant (as extracted on 10 October 2026; the page could not be re-read to confirm)."
+          "statement": "The same profile names a carbon-technology subsidiary, Shenzhen Xidesheng Carbon Technology. This is company context, not evidence of the frame's plant (seen Oct 10, 2026; the page could not be opened again to confirm)."
         },
         "sumc-maker": {
-          "statement": "SUMC's company description, seen only through a third-party index copy, says it specializes in high-end bicycle chains. It is not a batch certificate for this chain (as extracted on 10 October 2026; the page could not be re-read to confirm)."
+          "statement": "SUMC's company description, seen only through a third-party index copy, says it specializes in high-end bicycle chains. It is not a batch certificate for this chain (seen Oct 10, 2026; the page could not be opened again to confirm)."
         },
         "sumc-sx12": {
-          "statement": "SUMC's product series, seen in a third-party index copy, lists the SX12. This supports the model link, not batch provenance (as extracted on 10 October 2026; the page could not be re-read to confirm)."
+          "statement": "SUMC's product series, seen in a third-party index copy, lists the SX12. This supports the model link, not batch provenance (seen Oct 10, 2026; the page could not be opened again to confirm)."
         },
         "sumc-address": {
-          "statement": "SUMC's contact details, seen in a third-party index copy, list an address in Tangxia Town, Dongguan. This is a listed address, not a production site (as extracted on 10 October 2026; the page could not be re-read to confirm)."
+          "statement": "SUMC's contact details, seen in a third-party index copy, list an address in Tangxia Town, Dongguan. This is a listed address, not a production site (seen Oct 10, 2026; the page could not be opened again to confirm)."
         }
       },
       "reason": "Capture of this source failed on 10 October 2026 (research/xlab-rs7/verification.json), so the statement says the text was only extracted and was not re-read."
@@ -976,6 +976,70 @@
         }
       },
       "reason": "The company page could not be captured, and the text in the snapshots was read from an indexed search-result extract whose address was not recorded (legacy v1 record, locator note). The title says so; the URL is kept because original_url must match it."
+    },
+    {
+      "op": "set_fields",
+      "collection": "nodes",
+      "records": {
+        "xds": {
+          "label": "XDS (Xidesheng)",
+          "registry_id": "mk-xds"
+        },
+        "xlab": {
+          "registry_id": "mk-xlab"
+        },
+        "branta": {
+          "registry_id": "mk-branta"
+        },
+        "toray": {
+          "registry_id": "mk-toray"
+        },
+        "shimano": {
+          "registry_id": "mk-shimano"
+        },
+        "sumc": {
+          "registry_id": "mk-sumc"
+        },
+        "sports_basement": {
+          "registry_id": "mk-sports-basement"
+        },
+        "xds_cambodia": {
+          "registry_id": "mk-xds-cambodia"
+        }
+      },
+      "reason": "Schema 2.2: each maker is named by its record in data/registry/makers.json. The XDS label drops the place from the name, since the place belongs to the company row."
+    },
+    {
+      "op": "set_fields",
+      "collection": "places",
+      "records": {
+        "san-francisco": {
+          "registry_id": "pl-san-francisco"
+        },
+        "shenzhen": {
+          "registry_id": "pl-shenzhen"
+        },
+        "dongguan": {
+          "registry_id": "pl-dongguan"
+        },
+        "svay-rieng": {
+          "registry_id": "pl-svay-rieng"
+        }
+      },
+      "reason": "Schema 2.2: each place is named by its record in data/registry/places.json."
+    },
+    {
+      "op": "set_fields",
+      "collection": "sources",
+      "records": {
+        "sb": {
+          "title": "RS7 listing"
+        },
+        "xlab": {
+          "title": "RS7 product page"
+        }
+      },
+      "reason": "Two sources were both titled RS7. Each title now names the page: the retailer's listing and the maker's product page."
     }
   ]
 }

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-labelledby="template-title">
+<title id="template-title">Template: a frame, a fork and a wheel</title>
+<g id="ground"><ellipse cx="300" cy="352" rx="240" ry="6" fill="#dcd6cb" fill-opacity="0.7"/></g>
+<g id="part-frame" data-node-id="frame"><path d="M130 280 L270 150 L390 280 Z" fill="none" stroke="#b64f2c" stroke-width="2.4" stroke-linejoin="round"/></g>
+<g id="part-fork" data-node-id="fork"><line x1="390" y1="280" x2="430" y2="130" stroke="#24221e" stroke-width="6" stroke-linecap="round"/></g>
+<g id="part-wheel" data-node-id="wheel"><circle cx="170" cy="300" r="50" fill="none" stroke="#24221e" stroke-width="2.4"/><circle cx="170" cy="300" r="5" fill="#24221e"/><line x1="120" y1="300" x2="220" y2="300" stroke="#67635b" stroke-width="0.6"/></g>
+</svg>

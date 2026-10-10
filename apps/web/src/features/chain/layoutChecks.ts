@@ -122,9 +122,13 @@ export function expectChainInvariants(layout: ChainLayout): void {
     );
   }
   for (const chip of layout.chips) {
-    expect(monoWidth(chip.label), `${chip.id} label fits its chip`).toBeLessThanOrEqual(
-      chip.width - m.chipPadX * 2 - 2 + 0.01,
-    );
+    // Each line of a chip's text fits its width. A long step wraps onto more lines; it is never cut.
+    for (const line of chip.lines) {
+      expect(monoWidth(line), `${chip.id} line fits its chip`).toBeLessThanOrEqual(
+        chip.width - m.chipPadX * 2 - 2 + 0.01,
+      );
+    }
+    expect(chip.lines.join(' ')).not.toContain('…');
   }
 
   const byId = new Map(layout.boxes.map((box) => [box.id, box]));

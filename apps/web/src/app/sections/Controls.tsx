@@ -3,26 +3,29 @@ import styles from './Controls.module.css';
 import type { JSX, ReactNode } from 'react';
 
 interface EvidenceButtonProps {
-  /** What the evidence is for, read out with the button: "Evidence for Frame". */
-  label: string;
+  /**
+   * The button's full accessible name, which says what the evidence is for: "View evidence: the frame's maker".
+   * Callers pass a name for their own context, so no two controls on the page read the same.
+   */
+  name: string;
   disabled?: boolean;
   onClick: () => void;
-  /** Overrides the visible text, which is "Evidence" by default. */
+  /** The visible text. It stays short; the name carries the context. */
   children?: ReactNode;
 }
 
-/** The control that opens a set of statements in the evidence drawer. Its name always says what it opens. */
+/** The control that opens a set of statements in the evidence drawer. Its visible text is short; its name says what it opens. */
 export function EvidenceButton({
-  label,
+  name,
   disabled = false,
   onClick,
-  children = 'Evidence',
+  children = 'View evidence',
 }: EvidenceButtonProps): JSX.Element {
   return (
     <button
       type="button"
       className={styles['evidence']}
-      aria-label={`Evidence for ${label}`}
+      aria-label={name}
       disabled={disabled}
       onClick={onClick}
     >

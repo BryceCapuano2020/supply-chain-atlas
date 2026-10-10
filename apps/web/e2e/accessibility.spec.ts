@@ -12,6 +12,24 @@ async function expectNoViolations(page: Page, state: string): Promise<void> {
   expect(summary, `axe violations in the ${state} state`).toEqual([]);
 }
 
+test.describe('the first focus stops of an item page', () => {
+  test('the skip links come first, in order: the journey controls, then the parts table', async ({
+    page,
+  }) => {
+    await gotoItem(page, '#step=intro');
+    // The skeleton has the same skip links, but the app replaces it once it has loaded, so the first Tab
+    // waits for the app: a focus on the skeleton's link would be lost when the skeleton is removed.
+    await expect(page.getByRole('region', { name: 'The stage' })).toBeVisible();
+    await page.keyboard.press('Tab');
+    const first = page.getByRole('link', { name: 'Skip to the journey controls' });
+    await expect(first).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'Skip to the parts table' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#parts')).toBeInViewport({ ratio: 0.1 });
+  });
+});
+
 test.describe('axe scan of the product page', () => {
   test('the initial state has no violations', async ({ page }) => {
     await gotoItem(page, '#step=intro');
@@ -29,7 +47,7 @@ test.describe('axe scan of the product page', () => {
     page,
   }) => {
     await gotoItem(page, '#step=intro');
-    const parts = page.getByRole('region', { name: 'Parts index' });
+    const parts = page.getByRole('region', { name: 'Parts', exact: true });
     await parts.getByRole('button', { name: 'Wheelset' }).first().click();
     await expect(page.locator('#dossier h2')).toHaveText('Wheelset');
     await expect(page.locator('#dossier h2')).toBeInViewport();

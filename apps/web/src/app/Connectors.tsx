@@ -30,6 +30,8 @@ interface ConnectorsProps {
   siteCount?: number;
   /** False when the stage is off screen or the tab is hidden: no frames are scheduled. */
   active?: boolean;
+  /** The recording's leaders are 2 px, so they read at a phone's width. */
+  record?: boolean;
 }
 
 /**
@@ -43,6 +45,7 @@ export function Connectors({
   targets,
   siteCount = 0,
   active = true,
+  record = false,
 }: ConnectorsProps) {
   const svg = useRef<SVGSVGElement>(null);
   const tag = useRef<HTMLSpanElement>(null);
@@ -52,7 +55,12 @@ export function Connectors({
 
   return (
     <>
-      <svg ref={svg} className={styles['overlay']} aria-hidden="true" focusable="false">
+      <svg
+        ref={svg}
+        className={record ? `${styles['overlay']} ${styles['record']}` : styles['overlay']}
+        aria-hidden="true"
+        focusable="false"
+      >
         <circle
           data-role="origin"
           className={styles['origin']}

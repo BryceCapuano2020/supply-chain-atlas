@@ -1,0 +1,7 @@
+{
+  "description": "zero-width characters before a letter",
+  "ok": false,
+  "codes": [
+    "display_control"
+  ]
+}

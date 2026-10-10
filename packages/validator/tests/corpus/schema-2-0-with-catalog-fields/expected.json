@@ -1,0 +1,7 @@
+{
+  "description": "a schema 2.0 bundle that still carries the 2.1 fields is refused as unknown fields",
+  "ok": false,
+  "codes": [
+    "unknown_field"
+  ]
+}

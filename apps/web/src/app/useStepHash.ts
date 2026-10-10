@@ -67,3 +67,19 @@ export function useStepHash({ stepIds, currentId, dispatch, enabled }: StepHashI
     }
   }, [enabled, currentId]);
 }
+
+/**
+ * A step the reader chose is a history entry, so Back returns to the step before it. Autoplay never calls
+ * this: it moves the journey without adding history. Other query and hash state is kept.
+ */
+export function pushStepHash(stepId: string): void {
+  const next = stepHash(stepId);
+  if (window.location.hash === next) {
+    return;
+  }
+  window.history.pushState(
+    window.history.state,
+    '',
+    `${window.location.pathname}${window.location.search}${next}`,
+  );
+}

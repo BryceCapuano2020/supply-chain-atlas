@@ -25,8 +25,10 @@ export type SourceKind =
   | 'trade_statistics'
   | 'government_data';
 export type TransportMode = 'sea' | 'air' | 'road' | 'rail' | 'unknown';
-/** Schema 2.0 is still read. Schema 2.1 adds the catalog fields (see Bundle). */
-export type SchemaVersion = '2.0' | '2.1';
+/** Schema 2.0 and 2.1 are still read. Schema 2.1 adds the catalog fields, 2.2 the registry ids. */
+export type SchemaVersion = '2.0' | '2.1' | '2.2';
+/** The local marker of a node or place with no registry record. The reason says why. */
+export type RegistryMarker = 'local';
 
 /** `url` is null only for owner statements that have no public URL. */
 export interface Source {
@@ -75,6 +77,13 @@ export interface BundleNode {
   /** Schema 2.1: up to three claims, in order, that say the first things about this node. */
   lead_claim_ids?: string[] | undefined;
   hotspot?: { x: number; y: number } | undefined;
+  /** Schema 2.2: the maker record (mk-) of an actor, or of a facility. */
+  registry_id?: string | undefined;
+  /** Schema 2.2: the place record (pl-) of a facility. */
+  place_registry_id?: string | undefined;
+  /** Schema 2.2: 'local' for an actor with no maker record, with a registry_reason. */
+  registry?: RegistryMarker | undefined;
+  registry_reason?: string | undefined;
 }
 export interface Edge {
   id: string;
@@ -94,6 +103,11 @@ export interface Place {
   claim_ids: string[];
   node_ids: string[];
   coordinate_note?: string | undefined;
+  /** Schema 2.2: the place record (pl-) this place is. Required unless the place is local. */
+  registry_id?: string | undefined;
+  /** Schema 2.2: 'local' for a place with no place record, with a registry_reason. */
+  registry?: RegistryMarker | undefined;
+  registry_reason?: string | undefined;
 }
 export interface ProcessStep {
   id: string;
@@ -141,6 +155,35 @@ export interface JourneyTitles {
   overview_title: string;
 }
 
+/** A maker record in data/registry/makers.json: a company, a brand or a retailer, by a stable id. */
+export interface MakerRecord {
+  id: string;
+  label: string;
+  kind: 'company' | 'brand' | 'retailer';
+  aliases: string[];
+  country: string | null;
+}
+
+/** A place record in data/registry/places.json: one coordinate and precision for each place. */
+export interface PlaceRecord {
+  id: string;
+  label: string;
+  lat: number;
+  lon: number;
+  country: string;
+  precision: string;
+  coordinate_note: string;
+}
+
+/**
+ * apps/web/public/products/registry-index.json: for each maker and place id, the sorted ids of the
+ * studies that name it.
+ */
+export interface RegistryIndex {
+  makers: Record<string, string[]>;
+  places: Record<string, string[]>;
+}
+
 /**
  * One product bundle. The four catalog fields and `journey` are required by schema 2.1 (number,
  * category, summary and revised_at) or absent in 2.0; the zod schema and the gate enforce which.
@@ -152,7 +195,7 @@ export interface Bundle {
   subtitle: string;
   /** Schema 2.1: the catalog number, a positive integer. Shown as "Field note 001". */
   number?: number | undefined;
-  /** Schema 2.1: the kind of object, for example "Electric kettle". */
+  /** Schema 2.1: the kind of object, for example "Footwear". */
   category?: string | undefined;
   /** Schema 2.1: one plain sentence of 20 to 160 characters: the page's standfirst. */
   summary?: string | undefined;

@@ -205,19 +205,6 @@ export function labelPriority(input: {
   return (input.active ? 0 : 1000) + (input.cited ? 0 : 100) + input.precisionRank * 10;
 }
 
-const PRECISION_RANK: Readonly<Record<string, number>> = {
-  site: 0,
-  city: 1,
-  region: 2,
-  country: 3,
-};
-const UNRANKED = 4;
-
-/** How precise a place's bundle precision is: a site ranks first, an unknown precision last. */
-export function precisionRank(precision: string): number {
-  return PRECISION_RANK[precision] ?? UNRANKED;
-}
-
 /**
  * Groups items that lie within `threshold` px of each other, directly or through a chain of others.
  * Each group keeps the order its members were given in; groups come out in the order of their first
@@ -273,6 +260,10 @@ export interface PointLabel {
   detail: string | null;
   active: boolean;
   priority: number;
+  /** A candidate site (E1). A merged label counts only its candidate sites. */
+  site?: boolean | undefined;
+  /** A company address, which is never a site and is named only where no site shares its spot. */
+  company?: boolean | undefined;
 }
 
 /** One label on the globe: a place, or several places that share one spot on screen. */
@@ -289,10 +280,18 @@ export interface GroupedLabel {
 
 /**
  * One label per spot. Places closer than MERGE_PX share a label: its name is the place that ranks
- * first, with the count ("Shenzhen · 2 sites"), and its second line is the range of distances.
+ * first, with the count ("Harbor Town · 2 sites"), and its second line is the range of distances.
  */
 export function groupLabels(items: readonly PointLabel[], threshold = MERGE_PX): GroupedLabel[] {
-  return mergeCoLocated(items, threshold).map((members) => {
+  // A company address on the spot of a candidate site is not named: the site is the place the reader needs,
+  // and the address is still drawn as its own square.
+  const sites = items.filter((item) => item.site === true);
+  const shown = items.filter(
+    (item) =>
+      item.company !== true ||
+      !sites.some((site) => Math.hypot(site.x - item.x, site.y - item.y) < threshold),
+  );
+  return mergeCoLocated(shown, threshold).map((members) => {
     const ranked = [...members].sort((a, b) => a.priority - b.priority || compareIds(a.id, b.id));
     const first = ranked[0];
     if (first === undefined) {
@@ -312,10 +311,13 @@ export function groupLabels(items: readonly PointLabel[], threshold = MERGE_PX):
     }
     const kms = members.map((member) => member.km);
     const known = kms.every((km): km is number => km !== null);
+    const sites = members.filter((member) => member.site === true).length;
+    const counted =
+      sites === members.length ? `${sites} candidate sites` : `${members.length} places`;
     return {
       ...base,
       key: base.members.join('+'),
-      name: `${first.name} · ${members.length} sites`,
+      name: `${first.name} · ${counted}`,
       detail: known && base.active ? kmRange(Math.min(...kms), Math.max(...kms)) : null,
     };
   });
@@ -330,7 +332,7 @@ export function kmRange(low: number, high: number): string {
 }
 
 /**
- * The country a place is in, read from its bundle label: "Shenzhen, China" gives "China", and a
+ * The country a place is in, read from its bundle label: "Harbor Town, Ruritania" gives "Ruritania", and a
  * label with no comma is its own country.
  */
 export function countryOf(label: string): string {
@@ -343,27 +345,16 @@ export function countryOf(label: string): string {
 }
 
 /**
- * The label of a cluster from the country of each of its places. One country reads "China · 7 sites".
- * Several countries read "10 sites in 3 countries · most in China": the bundle gives no region names,
- * so the count and the country with the most sites are what can be said.
+ * The label of a cluster of candidate sites, from the country of each of its sites: "7 candidate sites in
+ * China", or "10 candidate sites in 5 countries". The count is the number of sites, and nothing else is
+ * said about the cluster, so the label never implies that a country is the origin of the part.
  */
 export function clusterCaption(countries: readonly string[]): string {
-  const counts = new Map<string, number>();
-  for (const country of countries) {
-    counts.set(country, (counts.get(country) ?? 0) + 1);
-  }
+  const counts = new Set(countries);
   const total = countries.length;
-  const sites = total === 1 ? '1 site' : `${total} sites`;
-  if (counts.size <= 1) {
-    return `${[...counts.keys()][0] ?? ''} · ${sites}`;
+  const sites = total === 1 ? '1 candidate site' : `${total} candidate sites`;
+  if (counts.size === 1) {
+    return `${sites} in ${[...counts][0] ?? ''}`;
   }
-  let most = '';
-  let mostCount = 0;
-  for (const [country, count] of counts) {
-    if (count > mostCount) {
-      most = country;
-      mostCount = count;
-    }
-  }
-  return `${total} sites in ${counts.size} countries · most in ${most}`;
+  return `${sites} in ${counts.size} countries`;
 }

@@ -1,0 +1,7 @@
+{
+  "description": "a place that names a claim that does not exist",
+  "ok": false,
+  "codes": [
+    "missing_reference"
+  ]
+}

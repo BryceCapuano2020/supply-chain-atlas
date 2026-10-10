@@ -1,0 +1,7 @@
+{
+  "description": "two steps of one node with the same order",
+  "ok": false,
+  "codes": [
+    "process_order_duplicate"
+  ]
+}

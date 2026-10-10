@@ -1,0 +1,8 @@
+{
+  "description": "a hero that names no node",
+  "ok": false,
+  "codes": [
+    "hero_node_unknown",
+    "hero_without_part"
+  ]
+}

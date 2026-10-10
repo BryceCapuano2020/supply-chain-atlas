@@ -13,7 +13,7 @@ export function propertyLabel(predicate: string): string {
   return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
 }
 
-/** The value a source gives, as an evidence button. Its name says the source, the part and the value. */
+/** The value a source gives, as an evidence button. Its name says the part, the property and the source. */
 function ValueCell({
   cell,
   partLabel,
@@ -24,9 +24,10 @@ function ValueCell({
   onOpenEvidence: OpenEvidence;
 }): JSX.Element {
   const source = cell.publisher ?? 'No source recorded';
+  const property = propertyLabel(cell.claim.predicate).toLowerCase();
   return (
     <EvidenceButton
-      label={`${source} on ${partLabel}: ${cell.value}`}
+      name={`View evidence: the ${partLabel}'s ${property} in ${source}`}
       onClick={() => {
         onOpenEvidence([cell.claim.id], source);
       }}
@@ -93,7 +94,7 @@ export function DisputeMatrixSection({
       id="disagreements"
       eyebrow="Disagreements"
       title="Where the sources disagree"
-      lede="Each row is a part and one property that two or more sources state differently. Each value is that source's own. Nothing is settled here, and a dash means the source does not state it."
+      lede="Each row is a part and a property that two or more sources state differently. Each value is that source's own. Nothing is settled here, and a dash means the source does not state it."
     >
       {rows.length === 0 ? (
         <p className={styles['empty']}>No two sources disagree in this study.</p>

@@ -1,0 +1,7 @@
+{
+  "description": "two nodes with the same id",
+  "ok": false,
+  "codes": [
+    "duplicate_id"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "description": "researched_at with no timezone",
+  "ok": false,
+  "codes": [
+    "invalid_timestamp"
+  ]
+}

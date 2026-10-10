@@ -1,0 +1,7 @@
+{
+  "description": "an owner's claim that cites no owner statement",
+  "ok": false,
+  "codes": [
+    "owner_status_source"
+  ]
+}

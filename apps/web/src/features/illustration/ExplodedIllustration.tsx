@@ -52,6 +52,15 @@ export interface ExplodedIllustrationProps {
   className?: string;
   /** Accessible name of the figure, normally the product title. */
   title?: string;
+  /**
+   * The explode progress, 0 (assembled) to 1 (exploded), set directly. With it the drawing does not animate:
+   * the recording sets it from its own clock, so each frame is the same whenever it is drawn.
+   */
+  progress?: number | undefined;
+  /** Still: no motion at all, the drawing is in its final state at once (the recording's frozen frames). */
+  still?: boolean | undefined;
+  /** Called once the drawing is in the page, so a capture can wait for it. */
+  onReady?: (() => void) | undefined;
 }
 
 function cx(...names: (string | false | null | undefined)[]): string {
@@ -140,6 +149,9 @@ export const ExplodedIllustration = forwardRef<IllustrationHandle, ExplodedIllus
       onHoverNode,
       className,
       title,
+      progress,
+      still,
+      onReady,
     },
     ref,
   ) {
@@ -147,15 +159,25 @@ export const ExplodedIllustration = forwardRef<IllustrationHandle, ExplodedIllus
     const stageRef = useRef<HTMLDivElement>(null);
     const hotspotRefs = useRef(new Map<string, HTMLButtonElement>());
     const labelRefs = useRef(new Map<string, HTMLSpanElement>());
-    const reduced = usePrefersReducedMotion();
+    const reducedPreference = usePrefersReducedMotion();
+    const reduced = reducedPreference || still === true || progress !== undefined;
     const plateAspect = usePlateAspect(stageRef);
     const { state: mount, retry } = useSvgMount(hostRef, svgUrl, illustration);
     const ready = mount?.status === 'ready' ? mount : null;
     const failure = mount?.status === 'error' ? mount : null;
+    const readyCallback = useRef(onReady);
+    useEffect(() => {
+      readyCallback.current = onReady;
+    });
+    useEffect(() => {
+      if (ready !== null) {
+        readyCallback.current?.();
+      }
+    }, [ready]);
 
     const [hoveredId, setHoveredId] = useState<string | null>(null);
     const [rovingId, setRovingId] = useState<string | null>(null);
-    const target = exploded ? 1 : 0;
+    const target = progress ?? (exploded ? 1 : 0);
 
     const offsets = useMemo(
       () => staggerOffsets(illustration.parts, heroNodeIds),

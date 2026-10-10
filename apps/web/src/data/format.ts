@@ -1,26 +1,25 @@
-const UTC_DAY = new Intl.DateTimeFormat('en-GB', {
+const UTC_DAY = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
   day: 'numeric',
   month: 'short',
   year: 'numeric',
 });
 
-const UTC_TIME = new Intl.DateTimeFormat('en-GB', {
+const UTC_TIME = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
-  hour: '2-digit',
+  hour: 'numeric',
   minute: '2-digit',
-  hourCycle: 'h23',
 });
 
 const KM = new Intl.NumberFormat('en-US');
 
-/** A bundle date (`2026-01-15`) as a day in UTC, for example `15 Jan 2026`. Unreadable input is returned as it is. */
+/** A bundle date (`2026-01-15`) as a day in UTC, for example `Jan 15, 2026`. Unreadable input is returned as it is. */
 export function formatDay(value: string): string {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? value : UTC_DAY.format(date);
 }
 
-/** Formats a bundle date or timestamp (`2026-10-10T03:17:03Z`) in UTC, with the time when there is one. */
+/** Formats a bundle date or timestamp (`2026-10-10T03:17:03Z`) in UTC, as `Oct 10, 2026, 3:17 AM UTC`. */
 export function formatUtc(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {

@@ -18,7 +18,7 @@ Each item carries the fields below. Who writes each one matters: `meta.json` is 
 | --- | --- | --- |
 | `number` | `research/<id>/meta.json` | A positive integer, unique across the catalog. A person assigns it. `make new-product` takes it as an argument, and nothing picks one for you. Shown as "Field note 001". |
 | `category` | `meta.json` | The kind of object, 1 to 40 characters with a letter or digit, for example "Road bicycle". |
-| `summary` | `meta.json` | One sentence, 20 to 160 characters, that ends in a full stop, a question mark or an exclamation mark, with no sentence break inside. It says what the object is and what the study found. It is the standfirst on the page and the meta description, so it asserts nothing the claims do not. |
+| `summary` | `meta.json` | One sentence, 20 to 160 characters, that ends in a full stop, with no sentence break inside. It says what the object is and what the study found. It is the standfirst on the page and the meta description, so it asserts nothing the claims do not. |
 | `revised_at` | `meta.json`, or the latest snapshot | The last change to the study, an ISO timestamp with a timezone, never earlier than `researched_at`. |
 | `journey` | `meta.json` | Two short titles, `explode_title` and `overview_title`, for the journey steps that have no single part. Each is at most 60 characters. |
 | `lead_claim_ids` | `meta.json`, per node | Up to three claims, in order, chosen as the first things to say about the node (see below). Every hero part needs at least one. |
@@ -86,21 +86,21 @@ These are enforced by the merge script (P1, G1, L1, C1, K1). Keep to them when y
 - **Statement length.** Most statements are one sentence. In the first item, the median statement is about 160 characters, and the longest is about 300. The merge lists every statement over 200 characters, so it can be reviewed. Split a long statement rather than join two claims.
 - **Gaps are questions.** A gap title is a question of at most 60 characters, such as "Which factory built this frame?". Its description is at most 220 characters, and it lists its hero parts first. The page shows each gap as an open question, so it is written as one.
 - **Places.** A place label is "City, Country" or "Region, Country", with the country name from the merge script's table. A country-precision place carries the bare country name. A coordinate note is one sentence that ends in a full stop.
-- **Conflicts.** Two claims that disagree share a predicate, and each value is at most 60 characters, so the two values sit side by side on the page.
+- **Conflicts.** Two claims that disagree share a subject and a predicate, and each value is at most 80 characters, so the two values sit side by side on the page.
 - **Titles and labels are navigation.** Factual copy comes from the claim statements, not from titles.
 
 ## The illustration
 
-The illustration is a flat, exploded drawing of the object in one SVG file, `data/products/<id>/illustration.svg`, and its bundle records its view box and its parts.
+The illustration is a flat, exploded drawing of the object in one SVG file, `data/products/<id>/illustration.svg`, and its bundle records its view box and its parts. The standard for the file is [ILLUSTRATIONS.md](ILLUSTRATIONS.md), and the checker enforces it. This section says what the drawing may show.
 
-- **View.** One orthographic side view of the assembled object, centred in the view box, with the exploded parts moved outward from it. The first item uses a 1400 by 800 view box.
+- **View.** One flat view, side or three-quarter, of the assembled object, centred in the view box, with the exploded parts moved outward from it. The first item uses a 1400 by 800 view box.
 - **Palette.** Take the colours from the design tokens in `apps/web/src/styles/tokens.css`: ink (`#24221e`) for outlines, line (`#dcd6cb`) for filled surfaces, paper (`#f4f0e8`) for the ground, and the accent (`#b64f2c`) for the object's main structure, such as the first item's frame tubes. Fine detail is grey. The first item's generator uses `#77736b` for that, which is not a token, so a new drawing should use the muted token (`#67635b`) instead. Do not introduce other colours.
 - **Stroke weights.** Three weights only, so the drawing reads as one hand: a hairline for detail, a mid weight for outlines and a heavy weight for the main silhouette. Tubes and bars are strokes sized to their real diameter, not outlines.
 - **Groups.** Each part is one `<g>` with a unique `id` that starts with `part-`, for example `part-frame`. Put `data-node-id` on the group with the node it shows. A node may have several parts (a front and a rear wheel), and each part has its own `group_id`. A group that is not a part, such as the ground, has no `part-` prefix and no `data-node-id`.
-- **Explode offsets.** Each part's `explode` is the offset, in view-box units, that it moves when the reader explodes the object. Move a part away from the centre along the direction it comes off in reality. The first item moves the wheels sideways by up to 285 units and the chain down and back. Keep the offsets small enough that the exploded drawing still fits its view box.
+- **Explode offsets.** Each part's `explode` is the offset, in view-box units, that it moves when the reader explodes the object. The checker proposes it from the drawing's geometry, so that parts move radially from the centre and stay inside the view box (see [ILLUSTRATIONS.md](ILLUSTRATIONS.md#hotspots-and-explode-offsets)). The first item's offsets come from its own generator, which places the wheels sideways and the chain down and back.
 - **Hotspots.** A node's `hotspot` is its position on the drawing, as a percentage of the view box, so that a label can point at it.
 - **What the file may contain.** No `script`, no `foreignObject`, no event-handler attributes and no `href` that points outside the file. The page's sanitiser also removes `<title>`, `<desc>`, `<style>` and any `xml:base`, and it rewrites ids with a prefix, so do not rely on them.
-- **Generation.** The first item's drawing is written by `scripts/illustrations/xlab_rs7.py`, which has a `--check` mode. A hand-drawn SVG is equally valid. It must satisfy the same rules and pass `make validate-data`.
+- **Generation.** The first item's drawing is written by its own script, `scripts/illustrations/xlab_rs7.py`, which has a `--check` mode. Any other drawing is drawn by hand from `scripts/illustrations/template.svg`, and it must pass `make illustration-check ID=<id>` as well as `make validate-data`.
 
 ## The quality bar
 

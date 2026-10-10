@@ -1,0 +1,8 @@
+{
+  "description": "an unknown claim that does not say it is unknown",
+  "ok": false,
+  "codes": [
+    "unknown_certainty",
+    "unknown_claim_on_line"
+  ]
+}

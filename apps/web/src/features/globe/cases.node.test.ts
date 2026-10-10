@@ -4,12 +4,12 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { greatCircleAngle } from '../../data';
+import { greatCircleAngle, precisionRank } from '../../data';
 
 import { clusterPlaces } from './clusters';
 import { buildGlobeData } from './data';
 import { frameView, MAX_ZOOM, MIN_ZOOM } from './framing';
-import { groupLabels, layoutLabels, labelPriority, precisionRank, type PointLabel } from './labels';
+import { groupLabels, layoutLabels, labelPriority, type PointLabel } from './labels';
 import { screenPoint, type PlateSize } from './projection';
 
 import type { Bundle } from '../../contract/types';

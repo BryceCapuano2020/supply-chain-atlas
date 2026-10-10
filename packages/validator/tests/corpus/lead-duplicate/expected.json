@@ -1,0 +1,7 @@
+{
+  "description": "a lead repeated",
+  "ok": false,
+  "codes": [
+    "lead_claims_duplicate"
+  ]
+}

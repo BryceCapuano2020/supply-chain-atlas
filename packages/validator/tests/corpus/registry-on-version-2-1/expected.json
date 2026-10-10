@@ -1,0 +1,7 @@
+{
+  "description": "registry fields on a 2.1 bundle",
+  "ok": false,
+  "codes": [
+    "unknown_field"
+  ]
+}

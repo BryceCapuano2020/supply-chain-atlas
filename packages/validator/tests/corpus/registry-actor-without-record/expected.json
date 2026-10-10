@@ -1,0 +1,7 @@
+{
+  "description": "an actor with no maker record and no local marker",
+  "ok": false,
+  "codes": [
+    "registry_required"
+  ]
+}

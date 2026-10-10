@@ -1,0 +1,7 @@
+{
+  "description": "a lead id that differs in case",
+  "ok": false,
+  "codes": [
+    "lead_claim_unknown"
+  ]
+}

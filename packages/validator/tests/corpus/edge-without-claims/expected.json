@@ -1,0 +1,7 @@
+{
+  "description": "an edge with no claim",
+  "ok": false,
+  "codes": [
+    "edge_claims"
+  ]
+}

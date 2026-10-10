@@ -8,7 +8,7 @@ async function pageHeight(page: Page): Promise<number> {
 }
 
 function partsRegion(page: Page) {
-  return page.getByRole('region', { name: 'Parts index' });
+  return page.getByRole('region', { name: 'Parts', exact: true });
 }
 
 function dossierHeading(page: Page) {
@@ -21,17 +21,19 @@ test('the parts table sorts by part name from its header, and marks the sorted c
   await page.setViewportSize({ width: 1440, height: 900 });
   await gotoItem(page, '#step=intro');
   const table = partsRegion(page).getByRole('table');
-  const partHeader = table.getByRole('columnheader', { name: 'Part', exact: true });
-  await partHeader.getByRole('button', { name: 'Part', exact: true }).click();
+  // The header's name changes when it is sorted ("Part, sorted ..."), so it is found by its column, which
+  // is the second one: the number column comes first.
+  const partHeader = table.getByRole('columnheader').nth(1);
+  await partHeader.getByRole('button', { name: /^Part/ }).click();
   await expect(partHeader).toHaveAttribute('aria-sort', 'ascending');
 
   const names = await table
     .locator('tbody tr th[scope="row"]')
-    .evaluateAll((rows) => rows.map((row) => row.textContent.replace('traced', '').trim()));
+    .evaluateAll((rows) => rows.map((row) => row.textContent.replace('in depth', '').trim()));
   expect(names.length).toBeGreaterThan(1);
   expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
 
-  await partHeader.getByRole('button', { name: 'Part', exact: true }).click();
+  await partHeader.getByRole('button', { name: /^Part/ }).click();
   await expect(partHeader).toHaveAttribute('aria-sort', 'descending');
 });
 
@@ -80,11 +82,11 @@ test('a value in the disagreements matrix opens the statement behind it in the d
   await gotoItem(page, '#step=intro');
   const matrix = page.getByRole('region', { name: 'Where the sources disagree' });
   await matrix
-    .getByRole('button', { name: 'Evidence for Sports Basement on Frame: Toray T-700' })
+    .getByRole('button', { name: /^View evidence: the Frame's .* in Sports Basement$/ })
     .click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('heading', { level: 2, name: 'Sports Basement' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { level: 2, name: /Sports Basement/ })).toBeVisible();
   await expect(dialog.getByText('Toray T-700', { exact: false }).first()).toBeVisible();
 
   await page.keyboard.press('Escape');
@@ -96,7 +98,7 @@ test('the sources list shows five per kind, and "Show all" reveals the rest', as
   await gotoItem(page, '#step=intro');
   const manufacturer = page.getByRole('region', { name: 'Manufacturer', exact: true });
   await expect(manufacturer.getByRole('listitem')).toHaveCount(5);
-  await manufacturer.getByRole('button', { name: 'Show all 15' }).click();
+  await manufacturer.getByRole('button', { name: 'Show all 15 sources' }).click();
   await expect(manufacturer.getByRole('listitem')).toHaveCount(15);
   await manufacturer.getByRole('button', { name: 'Show fewer' }).click();
   await expect(manufacturer.getByRole('listitem')).toHaveCount(5);
@@ -107,11 +109,11 @@ test("a source's statement count opens the statements that cite it", async ({ pa
   await gotoItem(page, '#step=intro');
   await page
     .getByRole('region', { name: 'Manufacturer', exact: true })
-    .getByRole('button', { name: 'Show the 8 statements citing RS7' })
+    .getByRole('button', { name: /^8 statements citing RS7 product page$/ })
     .click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('heading', { level: 2, name: 'RS7' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { level: 2, name: /RS7 product page$/ })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
 });
@@ -145,7 +147,7 @@ test('the parts table becomes a stacked list below 720 px, with the same parts a
   const items = region.locator('ol > li');
   await expect(items.first()).toBeVisible();
   expect(await items.count()).toBe(16);
-  await expect(items.first().getByRole('button', { name: /Evidence for/ })).toBeVisible();
+  await expect(items.first().getByRole('button', { name: /^All evidence/ })).toBeVisible();
 
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,

@@ -1,0 +1,7 @@
+{
+  "description": "two source ids that differ only by letter case",
+  "ok": false,
+  "codes": [
+    "duplicate_id_case"
+  ]
+}

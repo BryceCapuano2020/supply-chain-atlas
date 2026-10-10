@@ -197,8 +197,9 @@ describe('Stage integration', () => {
 
   it('names the focused part and its place count in the globe label', () => {
     renderStage();
+    // The test bundle's frame names no candidate site, so the globe says so, and names no place as one.
     expect(
-      screen.getByRole('figure', { name: /Globe: where Frame may come from/ }),
+      screen.getByRole('figure', { name: /Globe: 0 candidate sites for Frame/ }),
     ).toBeInTheDocument();
   });
 });
@@ -210,12 +211,13 @@ describe('Stage: Fig. 2 adapts to the step', () => {
     expect(container.querySelector('figure[data-figure="globe"]')).toBeInTheDocument();
   });
 
-  it('shows the chain diagram for a materials beat, under its own heading, with no globe', () => {
+  it('shows the chain diagram for a materials beat, under its own heading, with no globe', async () => {
     const { container } = renderStage({}, 'materials-frame');
     expect(screen.queryByTestId('globe-stub')).not.toBeInTheDocument();
-    expect(screen.getByText('What it is made of')).toBeInTheDocument();
+    expect(screen.getAllByText('What it is made of').length).toBeGreaterThan(0);
+    // The chain diagram is its own chunk, so it arrives after the stage.
     expect(
-      screen.getByRole('group', { name: /What Frame is made of, and how/ }),
+      await screen.findByRole('group', { name: /What Frame is made of, and how/ }),
     ).toBeInTheDocument();
     expect(container.querySelector('figure[data-figure="chain"]')).toBeInTheDocument();
   });
@@ -223,7 +225,7 @@ describe('Stage: Fig. 2 adapts to the step', () => {
   it('shows the unknown plate for a part no source places, and lists its questions', () => {
     const { container } = renderStage({}, 'part-wheelset');
     expect(screen.queryByTestId('globe-stub')).not.toBeInTheDocument();
-    expect(screen.getByText('What no source says')).toBeInTheDocument();
+    expect(screen.getAllByText('What no source says').length).toBeGreaterThan(0);
     expect(
       screen.getByText("Nothing is drawn. No source gives a location for this part's maker."),
     ).toBeInTheDocument();

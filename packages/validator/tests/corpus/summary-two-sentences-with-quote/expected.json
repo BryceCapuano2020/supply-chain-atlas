@@ -1,0 +1,7 @@
+{
+  "description": "a quotation mark does not hide a break",
+  "ok": false,
+  "codes": [
+    "summary_sentence"
+  ]
+}

@@ -28,6 +28,7 @@ export {
   kmFromPurchase,
   placeName,
   placeRoles,
+  precisionRank,
   primaryPlaceByNode,
   purchasePlace,
   type PlaceRole,
@@ -38,16 +39,16 @@ export { chainClaimIds, headlineClaim, leadClaims } from './claims';
 export { chainTree, type ChainTree } from './chain';
 export { catalogNumberLabel, formatDay, formatKm, formatUtc, padNumber, shortHash } from './format';
 export { sourceKindCounts } from './sources';
-export { isUnverifiedSnapshot, unverifiedCitationCount, unverifiedSentence } from './captures';
+export { isUnverifiedSnapshot, unverifiedCitationCount, unverifiedCountSentence } from './captures';
 export {
   LEGEND_ITEMS,
   SCOPE_LABEL,
   SOURCE_KIND_LABEL,
   STATUS_LABEL,
   TIER_LABEL,
-  UNVERIFIED_LABEL,
-  UNVERIFIED_NOTE,
   TIER_NOTE,
+  UNVERIFIED_NOTE,
+  UNVERIFIED_TAG,
   type LegendItem,
   type LegendKind,
 } from './labels';

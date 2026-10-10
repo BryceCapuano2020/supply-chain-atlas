@@ -1,0 +1,8 @@
+{
+  "description": "a node label that is blank",
+  "ok": false,
+  "codes": [
+    "display_whitespace",
+    "text_not_meaningful"
+  ]
+}

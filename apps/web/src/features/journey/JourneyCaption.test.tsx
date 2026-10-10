@@ -41,7 +41,7 @@ describe('JourneyCaption', () => {
     renderAt(3);
     const band = screen.getByRole('region', { name: 'Current step' });
     expect(band).toHaveTextContent(
-      /(Made from .+|No material is named for this part); .*manufacturing steps? (is|are) described|no manufacturing step is described/,
+      /(Made from .+\.|No material is named for this part\.) .*(own process|No step is described|No manufacturing step is described)/,
     );
     expect(band).toHaveTextContent(/Cited|Probable/);
   });
@@ -61,7 +61,7 @@ describe('JourneyCaption', () => {
 
   it('shows the intro standfirst as the large line, with the product name as the eyebrow', () => {
     renderAt(0);
-    expect(screen.getByText(/parts\. .* places we can name/)).toBeInTheDocument();
+    expect(screen.getByText(/traced in depth\./)).toBeInTheDocument();
   });
 
   it('opens the evidence for the step claims', async () => {

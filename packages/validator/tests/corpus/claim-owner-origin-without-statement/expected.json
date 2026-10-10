@@ -1,0 +1,7 @@
+{
+  "description": "an owner's claim that asserts origin, citing a manufacturer only",
+  "ok": false,
+  "codes": [
+    "owner_origin_scope"
+  ]
+}

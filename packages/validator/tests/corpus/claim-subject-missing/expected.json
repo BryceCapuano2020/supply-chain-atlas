@@ -1,0 +1,10 @@
+{
+  "description": "a claim about a node that does not exist",
+  "ok": false,
+  "codes": [
+    "claim_subject",
+    "edge_claim_subject",
+    "lead_claim_subject",
+    "node_claim_subject"
+  ]
+}

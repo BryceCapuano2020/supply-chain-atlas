@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.1",
+  "schema_version": "2.2",
   "id": "test-bike",
   "title": "Test Bike",
   "subtitle": "A fictional bicycle used only as a test fixture",
@@ -99,11 +99,11 @@
       "category": "frame",
       "chain_tier": 1,
       "claim_ids": ["c-frame-spec", "c-frame-ship"],
+      "lead_claim_ids": ["c-frame-spec"],
       "hotspot": {
         "x": 40,
         "y": 55
-      },
-      "lead_claim_ids": ["c-frame-spec"]
+      }
     },
     {
       "id": "wheelset",
@@ -112,11 +112,11 @@
       "category": "wheels",
       "chain_tier": 1,
       "claim_ids": ["c-wheel-industry"],
+      "lead_claim_ids": ["c-wheel-industry"],
       "hotspot": {
         "x": 70,
         "y": 72
-      },
-      "lead_claim_ids": ["c-wheel-industry"]
+      }
     },
     {
       "id": "frame_plant",
@@ -138,6 +138,7 @@
       "id": "test_cycle",
       "label": "Test Cycle Co.",
       "kind": "actor",
+      "registry_id": "mk-test-element-works",
       "category": "brand",
       "chain_tier": null,
       "claim_ids": ["c-company"]
@@ -332,7 +333,9 @@
       "precision": "city",
       "role": "assembly",
       "claim_ids": ["c-bike-assembled"],
-      "node_ids": ["bike", "test_cycle"]
+      "node_ids": ["bike", "test_cycle"],
+      "registry": "local",
+      "registry_reason": "Fixture place: a one-off location for the test, not a real site."
     },
     {
       "id": "pl-plant",
@@ -344,7 +347,9 @@
       "role": "component_factory",
       "claim_ids": ["c-frame-plant"],
       "node_ids": ["frame", "frame_plant"],
-      "coordinate_note": "City-centre marker for the fixture only."
+      "coordinate_note": "City-centre marker for the fixture only.",
+      "registry": "local",
+      "registry_reason": "Fixture place: a one-off location for the test, not a real site."
     },
     {
       "id": "pl-mill",
@@ -356,7 +361,22 @@
       "role": "raw_material",
       "claim_ids": ["c-material-industry"],
       "node_ids": ["material_aluminium"],
-      "coordinate_note": "Region-centre marker for the fixture only."
+      "coordinate_note": "Region-centre marker for the fixture only.",
+      "registry": "local",
+      "registry_reason": "Fixture place: a one-off location for the test, not a real site."
+    },
+    {
+      "id": "test-hq",
+      "label": "Test City, Norway",
+      "lat": 59.9139,
+      "lon": 10.7522,
+      "country": "NO",
+      "precision": "city",
+      "role": "company_headquarters",
+      "claim_ids": ["c-company"],
+      "node_ids": ["test_cycle"],
+      "coordinate_note": "City-centre marker for the fixture only.",
+      "registry_id": "pl-test-hq"
     }
   ],
   "processes": [

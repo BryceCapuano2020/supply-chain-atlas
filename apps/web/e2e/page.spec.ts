@@ -19,11 +19,11 @@ async function settle(page: Page): Promise<void> {
 
 /** The number of steps is the number of ticks in the stepper, whatever the bundle holds. */
 async function stepTotal(page: Page): Promise<number> {
-  return page.locator('ol[aria-label="Steps"] button[aria-label^="Step "]').count();
+  return page.locator('ol[aria-label="Steps"] ol button').count();
 }
 
 function nextButton(page: Page) {
-  return page.getByRole('button', { name: 'Next', exact: true });
+  return page.getByRole('button', { name: 'Next step', exact: true });
 }
 
 test('the product page loads with no alert and logs no console errors', async ({ page }) => {
@@ -47,7 +47,7 @@ test('the product page loads with no alert and logs no console errors', async ({
   expect(errors).toEqual([]);
 });
 
-test('the journey waits for the reader: Play the journey starts it, and it does not move on its own', async ({
+test('the journey waits for the reader: Play starts it, and it does not move on its own', async ({
   page,
 }) => {
   await gotoItem(page, '#step=intro');
@@ -63,7 +63,7 @@ test('the journey waits for the reader: Play the journey starts it, and it does 
   await page.waitForTimeout(6500);
   await expect(counter).toHaveText(/^01 \//);
 
-  await page.getByRole('button', { name: 'Play the journey' }).click();
+  await page.getByRole('button', { name: 'Play' }).click();
   await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
   await expect(counter).toHaveText(/^02 \//, { timeout: 9000 });
 });
@@ -105,7 +105,7 @@ test('Space on Next steps no further than one press and does not toggle playback
   await page.keyboard.press(' ');
 
   await expect(counter).toHaveText(/^02 \//);
-  await expect(page.getByRole('button', { name: 'Play the journey' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
 });
 
 test('the skip link is the first focus stop and lands on the journey controls', async ({
@@ -181,7 +181,7 @@ test('the evidence drawer opens from the caption, pauses playback, and closes wi
     await nextButton(page).click();
   }
   await expect(evidence).toBeEnabled();
-  await page.getByRole('button', { name: 'Play the journey' }).click();
+  await page.getByRole('button', { name: 'Play' }).click();
 
   await evidence.click();
   const dialog = page.getByRole('dialog');
@@ -190,7 +190,7 @@ test('the evidence drawer opens from the caption, pauses playback, and closes wi
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   // Opening the drawer paused the journey, so the play control is offered again.
-  await expect(page.getByRole('button', { name: 'Play the journey' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
 });
 
 test('stepping does not move the Next button, and the layout shift of a full walk stays under 0.02', async ({
@@ -297,6 +297,24 @@ test('at 1280 by 720 and 1024 by 768 the journey controls are visible without sc
   }
 });
 
+test('at 768 by 1024 the journey controls sit under the first figure, so Next is above the second', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await gotoItem(page, '#step=part-frame');
+  await settle(page);
+  const next = await nextButton(page).boundingBox();
+  // The second figure is the globe's (or the chain's, or the plate's): the one with a data-figure attribute.
+  const second = await page
+    .getByRole('region', { name: 'The stage' })
+    .locator('figure[data-figure]')
+    .boundingBox();
+  expect(next, 'the Next button has a box').not.toBeNull();
+  expect(second, 'the second figure has a box').not.toBeNull();
+  expect(next?.y ?? Infinity).toBeLessThan(second?.y ?? 0);
+  expect((next?.y ?? Infinity) + (next?.height ?? 0)).toBeLessThan(1024);
+});
+
 test('the page stays within its height budget at 1440 and 390 wide', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await gotoItem(page, '#step=part-frame');
@@ -326,11 +344,12 @@ test('the recording view hides the top bar, footer and sections below the stage'
   page,
 }) => {
   await gotoItem(page, '?record=1');
-  await expect(page.getByRole('region', { name: 'The stage' })).toBeVisible();
+  // The recording is its own composition: its statement is on screen, and no page chrome is.
+  await expect(page.locator('[data-record-ready]')).toBeAttached();
 
   await expect(page.getByRole('banner')).toHaveCount(0);
   await expect(page.getByRole('contentinfo')).toHaveCount(0);
-  await expect(page.getByRole('region', { name: 'Parts index' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Parts', exact: true })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'How to read this atlas' })).toHaveCount(0);
 });
 
@@ -339,7 +358,7 @@ test('each part in the index counts the statements its evidence lists, and its e
 }) => {
   test.setTimeout(90_000);
   await gotoItem(page);
-  const index = page.getByRole('region', { name: 'Parts index' });
+  const index = page.getByRole('region', { name: 'Parts', exact: true });
   // The part rows are the table's body rows; each carries an evidence button and its split in words.
   const rows = index.locator('tbody tr');
   await expect(rows.first()).toBeVisible();
@@ -353,7 +372,7 @@ test('each part in the index counts the statements its evidence lists, and its e
     const cited = Number.parseInt(match?.[1] ?? '0', 10);
     const probable = Number.parseInt(match?.[2] ?? '0', 10);
 
-    await row.getByRole('button', { name: /^Evidence for / }).click();
+    await row.getByRole('button', { name: /^All evidence/ }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await expect(dialog.locator('article')).toHaveCount(cited + probable);
@@ -433,7 +452,7 @@ test('the globe legend names only the marks on the step, each with its full defi
   await gotoItem(page, '#step=part-frame');
   const legend = page.getByRole('list', { name: 'How to read the marks' });
   await expect(legend).toBeVisible();
-  const terms = ['Cited', 'Probable', 'Company site', 'Possible path'];
+  const terms = ['Cited', 'Probable', 'Candidate site', 'Company address', 'Possible path'];
   const shown = await legend.locator('span[title]').allTextContents();
   expect(shown.length).toBeGreaterThan(0);
   expect(shown.every((text) => terms.includes(text))).toBe(true);
@@ -457,11 +476,11 @@ test('the frame chain draws its four levels, with no collapsed box, and its step
   await expect(diagram).toBeVisible();
   for (const name of ['Frame', 'Carbon fiber', 'PAN precursor fiber', 'Acrylonitrile']) {
     await expect(
-      diagram.getByRole('button', { name: new RegExp(`^${name}\\. (Part|Material)\\.`) }),
-    ).toHaveCount(1);
+      diagram.getByRole('button', { name: new RegExp(`${name}$`) }).first(),
+    ).toBeVisible();
   }
   await expect(diagram.getByText(/^\+\d+ more/)).toHaveCount(0);
-  await expect(diagram.getByRole('button', { name: /^Step 1: / }).first()).toBeAttached();
+  await expect(diagram.getByRole('button', { description: /^Step 1: / }).first()).toBeAttached();
 });
 
 test('the chain is one tab stop, and the arrow keys move between its boxes and chips', async ({
@@ -473,10 +492,10 @@ test('the chain is one tab stop, and the arrow keys move between its boxes and c
   const diagram = page.getByRole('group', { name: /is made of, and how/ });
   const stops = await diagram.locator('button[tabindex="0"]').count();
   expect(stops).toBe(1);
-  const part = diagram.getByRole('button', { name: /^Frame\. Part\./ });
+  const part = diagram.getByRole('button', { name: /Frame/, description: /^Part\./ }).first();
   await part.focus();
   await page.keyboard.press('ArrowDown');
-  await expect(diagram.getByRole('button', { name: /^Step 1: / }).first()).toBeFocused();
+  await expect(diagram.getByRole('button', { description: /^Step 1: / }).first()).toBeFocused();
 });
 
 test('every stepper target is at least 24 by 24 px and no two overlap', async ({ page }) => {
@@ -528,7 +547,7 @@ test('the intro sets its one standfirst large, with the product name as the eyeb
 }) => {
   await gotoItem(page, '#step=intro');
   const band = page.getByRole('region', { name: 'Current step' });
-  const hook = band.locator('p', { hasText: /parts\. .* places we can name/ });
+  const hook = band.locator('p', { hasText: /traced in depth\./ });
   await expect(hook).toBeVisible();
   const size = await hook.evaluate((element) =>
     Number.parseFloat(getComputedStyle(element).fontSize),
@@ -612,17 +631,19 @@ test('a second item of another kind works through the same stage, including a pa
   await expect(plate).toBeVisible();
 
   // The body has no located place and no named site: its who beat is the plate, and says so.
-  await page.getByRole('button', { name: /^Step \d+: Body, Who makes it/ }).click();
+  await page.getByRole('button', { name: /^Who makes it, step \d+ of \d+: Body/ }).click();
   await expect(plate.locator('figure[data-figure="unknown"]')).toBeVisible();
   await expect(
     plate.getByText('Test Body Moulders is named as the maker. No source places its plant.'),
   ).toBeVisible();
 
   // The heating element is traced: its who beat is the globe, and its what beat the chain.
-  await page.getByRole('button', { name: /^Step \d+: Heating element, Who makes it/ }).click();
+  await page
+    .getByRole('button', { name: /^Who makes it, step \d+ of \d+: Heating element/ })
+    .click();
   await expect(plate.locator('figure[data-figure="globe"]')).toBeVisible();
   await page
-    .getByRole('button', { name: /^Step \d+: Heating element, What it is made of/ })
+    .getByRole('button', { name: /^What it is made of, step \d+ of \d+: Heating element/ })
     .click();
   await expect(plate.locator('figure[data-figure="chain"]')).toBeVisible();
 

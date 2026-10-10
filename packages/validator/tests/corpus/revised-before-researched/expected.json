@@ -1,0 +1,7 @@
+{
+  "description": "revised_at one second before researched_at",
+  "ok": false,
+  "codes": [
+    "revised_before_researched"
+  ]
+}

@@ -21,28 +21,41 @@ export interface ChainDiagramProps {
   /** Opens the evidence behind a plate or a step: its claims, its link and its steps. */
   onOpenEvidence: (claimIds: string[], title: string) => void;
   className?: string | undefined;
+  /**
+   * How much the diagram is enlarged on its plate, for the recording. The layout is made at its own size and
+   * the drawing is scaled as a whole. Below MIN_CHIP_PX the step chips are not drawn.
+   */
+  scale?: number | undefined;
 }
 
-/** A plate's name for a screen reader: its name, its kind, its tier, and its steps in full. */
-function boxName(box: ChainBox): string {
+/**
+ * A plate's description for a screen reader: its kind, its tier, and its steps in full. The plate's name is
+ * its visible text, so a reader hears what a sighted reader sees, and the steps follow as the description.
+ */
+function boxDescription(box: ChainBox): string {
   if (box.kind === 'more') {
-    return `${box.label}, not drawn. Opens the evidence for the part.`;
+    return `Not drawn. Opens the evidence for the part.`;
   }
   const steps =
     box.steps.length === 0
       ? ''
       : ` Steps: ${box.steps.map((step) => `${step.order} ${step.title}`).join('; ')}.`;
   if (box.kind === 'part') {
-    return `${box.label}. Part.${steps}`;
+    return `Part.${steps}`;
   }
   const tier = box.tier === null ? '' : ` ${TIER_LABEL[box.tier]}.`;
-  return `${box.label}. Material.${tier}${steps}`;
+  return `Material.${tier}${steps}`;
 }
 
-/** A step chip's name: its number, its full title, and its tier in words. */
-function chipName(chip: ChainChip): string {
+/** A step chip's description: its full title and its tier in words. Its name is its visible text. */
+function chipDescription(chip: ChainChip): string {
   return `Step ${chip.number}: ${chip.title}, ${TIER_LABEL[chip.tier].toLowerCase()}. Opens its evidence.`;
 }
+
+/** Below this many px a step's text is too small to read at the output size, so the chip is not drawn. */
+export const MIN_CHIP_PX = 14;
+/** The chip's text size on the plate, in px, before any scale. */
+const CHIP_PX = 11;
 
 /** The class of a plate's border: the part, a cited material, a probable one, or a collapsed box. */
 function boxClass(box: ChainBox): string {
@@ -73,20 +86,28 @@ function dropClass(more: boolean, tier: Tier | null): string {
  *
  * The figure is one tab stop: arrow keys move between the boxes and chips in reading order.
  */
-export function ChainDiagram({ bundle, nodeId, onOpenEvidence, className }: ChainDiagramProps) {
+export function ChainDiagram({
+  bundle,
+  nodeId,
+  onOpenEvidence,
+  className,
+  scale = 1,
+}: ChainDiagramProps) {
   const host = useRef<HTMLDivElement>(null);
   const measured = useElementSize(host, FALLBACK_SIZE);
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const model = useMemo(() => buildChainModel(bundle, nodeId), [bundle, nodeId]);
+  // The page draws its chips at their own size. Only an enlarged or reduced plate hides chips too small to read.
+  const chipsDrawn = scale === 1 || CHIP_PX * scale >= MIN_CHIP_PX;
   const laid: ChainLayout | null = useMemo(
     () =>
       model === null
         ? null
         : layoutChain(model, {
-            width: Math.max(0, measured.width - PAD * 2),
-            height: Math.max(0, measured.height - PAD * 2),
+            width: Math.max(0, (measured.width - PAD * 2) / scale),
+            height: Math.max(0, (measured.height - PAD * 2) / scale),
           }),
-    [model, measured.width, measured.height],
+    [model, measured.width, measured.height, scale],
   );
   const [roving, setRoving] = useState<string | null>(null);
   const refs = useRef(new Map<string, HTMLButtonElement>());
@@ -140,7 +161,12 @@ export function ChainDiagram({ bundle, nodeId, onOpenEvidence, className }: Chai
     >
       <div
         className={styles['canvas']}
-        style={{ width: laid.width, height: laid.height }}
+        style={{
+          width: laid.width,
+          height: laid.height,
+          transform: scale === 1 ? undefined : `scale(${scale})`,
+          transformOrigin: 'top left',
+        }}
         role="group"
         aria-label={`What ${partLabel} is made of, and how`}
       >
@@ -205,8 +231,7 @@ export function ChainDiagram({ bundle, nodeId, onOpenEvidence, className }: Chai
             type="button"
             className={`${styles['box']} ${boxClass(box)}`}
             style={{ left: box.x, top: box.y, width: box.width, height: box.height }}
-            aria-label={boxName(box)}
-            aria-describedby={box.noteHidden ? `${plateIdBase}-${box.id}` : undefined}
+            aria-describedby={`${plateIdBase}-d-${box.id}`}
             data-focus-id={box.id}
             data-plate={box.id}
             data-kind={box.kind}
@@ -241,41 +266,46 @@ export function ChainDiagram({ bundle, nodeId, onOpenEvidence, className }: Chai
           </button>
         ))}
 
-        {laid.chips.map((chip) => {
-          const owner = plateById.get(chip.boxId);
-          return (
-            <button
-              key={chip.id}
-              ref={(element) => {
-                if (element === null) {
-                  refs.current.delete(chip.id);
-                } else {
-                  refs.current.set(chip.id, element);
-                }
-              }}
-              type="button"
-              className={`${styles['chip']} ${chip.tier === 'probable' ? (styles['chipProbable'] ?? '') : (styles['chipCited'] ?? '')}`}
-              style={{ left: chip.x, top: chip.y, width: chip.width, height: chip.height }}
-              aria-label={chipName(chip)}
-              title={chip.title}
-              data-focus-id={chip.id}
-              data-tier={chip.tier}
-              data-owner={owner?.id}
-              tabIndex={chip.id === current ? 0 : -1}
-              onKeyDown={onKeyDown}
-              onFocus={() => {
-                setRoving(chip.id);
-              }}
-              onClick={() => {
-                if (chip.claimIds.length > 0) {
-                  onOpenEvidence(chip.claimIds, chip.title);
-                }
-              }}
-            >
-              {chip.label}
-            </button>
-          );
-        })}
+        {chipsDrawn &&
+          laid.chips.map((chip) => {
+            const owner = plateById.get(chip.boxId);
+            return (
+              <button
+                key={chip.id}
+                ref={(element) => {
+                  if (element === null) {
+                    refs.current.delete(chip.id);
+                  } else {
+                    refs.current.set(chip.id, element);
+                  }
+                }}
+                type="button"
+                className={`${styles['chip']} ${chip.tier === 'probable' ? (styles['chipProbable'] ?? '') : (styles['chipCited'] ?? '')}`}
+                style={{ left: chip.x, top: chip.y, width: chip.width, height: chip.height }}
+                aria-describedby={`${plateIdBase}-c-${chip.id}`}
+                title={chip.title}
+                data-focus-id={chip.id}
+                data-tier={chip.tier}
+                data-owner={owner?.id}
+                tabIndex={chip.id === current ? 0 : -1}
+                onKeyDown={onKeyDown}
+                onFocus={() => {
+                  setRoving(chip.id);
+                }}
+                onClick={() => {
+                  if (chip.claimIds.length > 0) {
+                    onOpenEvidence(chip.claimIds, chip.title);
+                  }
+                }}
+              >
+                {chip.lines.map((line, index) => (
+                  <span key={index} className={styles['chipLine']}>
+                    {line}
+                  </span>
+                ))}
+              </button>
+            );
+          })}
 
         {laid.notes.map((note) => (
           <span
@@ -287,15 +317,24 @@ export function ChainDiagram({ bundle, nodeId, onOpenEvidence, className }: Chai
           </span>
         ))}
 
-        {laid.boxes
-          .filter((box) => box.noteHidden && box.railNote !== null)
-          .map((box) => (
+        {laid.boxes.map((box) => (
+          <span
+            key={`described-${box.id}`}
+            id={`${plateIdBase}-d-${box.id}`}
+            className={styles['srOnly']}
+          >
+            {boxDescription(box)}
+            {box.noteHidden && box.railNote !== null ? ` ${box.railNote}.` : ''}
+          </span>
+        ))}
+        {chipsDrawn &&
+          laid.chips.map((chip) => (
             <span
-              key={`described-${box.id}`}
-              id={`${plateIdBase}-${box.id}`}
+              key={`chip-d-${chip.id}`}
+              id={`${plateIdBase}-c-${chip.id}`}
               className={styles['srOnly']}
             >
-              {box.railNote}
+              {chipDescription(chip)}
             </span>
           ))}
       </div>

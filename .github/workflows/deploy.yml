@@ -112,11 +112,13 @@ jobs:
         run: make build size
       - name: Smoke-test the build under the Pages base path
         # Serves dist the way Pages will, under the base path. It fails the deploy unless the index page, a hashed
-        # script, the product data, the item page, the sitemap, robots.txt, the not-found page and the share images
-        # answer 200, and unless the first item's canonical link and og:image name the Pages origin and not localhost.
+        # script, the product data, the item page (by its file and by its directory address), the sitemap,
+        # robots.txt, the not-found page and the share images answer 200, unless an unknown item answers 404, and
+        # unless the first item's canonical link and og:image name the Pages origin and not localhost.
         env:
           SCV_BASE: ${{ steps.pages.outputs.base_path }}
           SCV_SITE_ORIGIN: ${{ steps.pages.outputs.origin }}
+          SCV_SHARE_IMAGES: '1'
         run: |
           set -eu
           base="${SCV_BASE%/}"
@@ -155,6 +157,7 @@ jobs:
             "$base/products/index.json" \
             "$base/products/catalog.json" \
             "$base/items/$id/index.html" \
+            "$base/items/$id/" \
             "$base/sitemap.xml" \
             "$base/robots.txt" \
             "$base/404.html" \
@@ -186,6 +189,23 @@ jobs:
           case "$canonical $image" in
             *localhost*|*127.0.0.1*) echo "::error::the item page names a local address"; fail=1 ;;
           esac
+          # An item that does not exist must answer 404, with the not-found page. The status is what a reader
+          # and a crawler see, so it is checked, not the presence of the file.
+          unknown="$base/items/no-such-item-smoke-test/"
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$origin$unknown")
+          echo "$code $unknown (an unknown item, expected 404)"
+          if [ "$code" != 404 ]; then
+            echo "::error::expected 404 for an unknown item, got $code"
+            fail=1
+          fi
+          # The shared checker of the built site (apps/web/scripts/check-dist.js), when this checkout has it.
+          if [ -f apps/web/scripts/check-dist.js ]; then
+            share_flag=""
+            if [ "${SCV_SHARE_IMAGES:-}" = 1 ]; then share_flag="--share-images"; fi
+            node apps/web/scripts/check-dist.js "$dist" "$SCV_BASE" "$SCV_SITE_ORIGIN" $share_flag || fail=1
+          else
+            echo "::notice::apps/web/scripts/check-dist.js is not in this checkout; its checks did not run"
+          fi
           exit "$fail"
       - name: Upload the Pages artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

@@ -1,0 +1,8 @@
+{
+  "description": "two claim ids that differ only by case",
+  "ok": false,
+  "codes": [
+    "claim_not_attached",
+    "duplicate_id_case"
+  ]
+}

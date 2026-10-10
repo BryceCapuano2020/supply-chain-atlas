@@ -106,5 +106,62 @@
         "frm-sznews-guangming"
       ]
     }
+  ],
+  "acknowledged_warnings": [
+    {
+      "code": "snapshot_unverified_capture",
+      "snapshot_id": "gov-established",
+      "reason": "The capture tool failed on 2026-10-10 (TLS handshake error on both attempts), so the quote was not re-checked. A plain HTTPS request the same day returned the page, and its text contains this excerpt, but that is not a recorded capture. The snapshot stays unverified until a capture verifies it.",
+      "acknowledged": "2026-10-10",
+      "review_by": "2027-01-08"
+    },
+    {
+      "code": "snapshot_unverified_capture",
+      "snapshot_id": "gov-carbon",
+      "reason": "The capture tool failed on 2026-10-10 (TLS handshake error on both attempts), so the quote was not re-checked. A plain HTTPS request the same day returned the page, and its text contains this excerpt, but that is not a recorded capture. The snapshot stays unverified until a capture verifies it.",
+      "acknowledged": "2026-10-10",
+      "review_by": "2027-01-08"
+    },
+    {
+      "code": "snapshot_unverified_capture",
+      "snapshot_id": "sumc-model",
+      "reason": "The capture failed on 2026-10-10: the site's certificate is self-signed, and the certificate was not bypassed. The page could not be opened again, so the excerpt is not re-checked. The statement says so, and the owner decides whether the claim stays.",
+      "acknowledged": "2026-10-10",
+      "review_by": "2027-01-08"
+    },
+    {
+      "code": "snapshot_unverified_capture",
+      "snapshot_id": "sumc-maker",
+      "reason": "The capture failed on 2026-10-10: the site's certificate is self-signed, and the certificate was not bypassed. The page could not be opened again, so the excerpt is not re-checked. The statement says so, and the owner decides whether the claim stays.",
+      "acknowledged": "2026-10-10",
+      "review_by": "2027-01-08"
+    },
+    {
+      "code": "snapshot_unverified_capture",
+      "snapshot_id": "sumc-city",
+      "reason": "The capture failed on 2026-10-10: the site's certificate is self-signed, and the certificate was not bypassed. The page could not be opened again, so the excerpt is not re-checked. The statement says so, and the owner decides whether the claim stays.",
+      "acknowledged": "2026-10-10",
+      "review_by": "2027-01-08"
+    }
+  ],
+  "acknowledged_links": [
+    {
+      "url": "https://sumc-chain.com/en/",
+      "reason": "A scripted HTTPS request on 2026-10-10 failed: the certificate is self-signed. The certificate was not bypassed.",
+      "acknowledged": "2026-10-10",
+      "review_by": "2027-01-08"
+    },
+    {
+      "url": "https://fccid.io/2BTR6-T901/Internal-Photos/Internal-photos-9074328",
+      "reason": "A scripted request on 2026-10-10 was refused with HTTP 403. The capture tool read this page on the same day and its quotes matched, so the page is reachable for the tool but refuses some clients.",
+      "acknowledged": "2026-10-10",
+      "review_by": "2027-01-08"
+    },
+    {
+      "url": "https://www.compositesworld.com/news/ata-2025-global-carbon-fiber-composites-market-report-documents-record-demand",
+      "reason": "A scripted request on 2026-10-10 was refused with HTTP 403. The page has no recorded capture in this file, so its quotes are not re-checked.",
+      "acknowledged": "2026-10-10",
+      "review_by": "2027-01-08"
+    }
   ]
 }

@@ -9,6 +9,7 @@ from __future__ import annotations
 import gzip
 import json
 import random
+import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -442,6 +443,14 @@ def test_a_missing_build_exits_two(tmp_path: Path, capsys: pytest.CaptureFixture
     assert "run the web build first" in capsys.readouterr().err
 
 
-def test_default_budgets_are_the_documented_ones() -> None:
-    assert size.DEFAULT_ENTRY_BUDGET_KB == 122
-    assert size.DEFAULT_TOTAL_BUDGET_KB == 444
+def test_default_budgets_equal_the_makefile_budgets() -> None:
+    # The Makefile is the only place the budgets are set, so the defaults are read from it here.
+    makefile = (Path(__file__).resolve().parents[3] / "Makefile").read_text(encoding="utf-8")
+
+    def budget(name: str) -> float:
+        match = re.search(rf"^{name} \?= (\d+(?:\.\d+)?)$", makefile, re.MULTILINE)
+        assert match is not None, f"the Makefile sets {name} with ?="
+        return float(match.group(1))
+
+    assert budget("ENTRY_BUDGET_KB") == size.DEFAULT_ENTRY_BUDGET_KB
+    assert budget("TOTAL_BUDGET_KB") == size.DEFAULT_TOTAL_BUDGET_KB

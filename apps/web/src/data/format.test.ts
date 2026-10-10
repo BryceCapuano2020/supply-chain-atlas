@@ -6,8 +6,8 @@ import { catalogNumberLabel, formatDay, formatKm, formatUtc, padNumber, shortHas
 
 describe('formatDay', () => {
   it('formats a date or a timestamp as a UTC day', () => {
-    expect(formatDay('2026-01-15')).toBe('15 Jan 2026');
-    expect(formatDay('2026-10-10T23:30:00+02:00')).toBe('10 Oct 2026');
+    expect(formatDay('2026-01-15')).toBe('Jan 15, 2026');
+    expect(formatDay('2026-10-10T23:30:00+02:00')).toBe('Oct 10, 2026');
   });
 
   it('returns unparseable input unchanged', () => {
@@ -17,15 +17,15 @@ describe('formatDay', () => {
 
 describe('formatUtc', () => {
   it('formats a date-only value', () => {
-    expect(formatUtc('2026-01-15')).toBe('15 Jan 2026 UTC');
+    expect(formatUtc('2026-01-15')).toBe('Jan 15, 2026 UTC');
   });
 
   it('formats a UTC timestamp with its time', () => {
-    expect(formatUtc('2026-10-10T03:17:03Z')).toBe('10 Oct 2026, 03:17 UTC');
+    expect(formatUtc('2026-10-10T03:17:03Z')).toBe('Oct 10, 2026, 3:17 AM UTC');
   });
 
   it('converts an offset timestamp to UTC', () => {
-    expect(formatUtc('2026-10-10T05:17:03+02:00')).toBe('10 Oct 2026, 03:17 UTC');
+    expect(formatUtc('2026-10-10T05:17:03+02:00')).toBe('Oct 10, 2026, 3:17 AM UTC');
   });
 
   it('returns unparseable input unchanged', () => {

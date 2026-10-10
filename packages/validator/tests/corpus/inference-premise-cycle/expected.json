@@ -1,0 +1,7 @@
+{
+  "description": "two inferences that rest on each other",
+  "ok": false,
+  "codes": [
+    "premise_cycle"
+  ]
+}

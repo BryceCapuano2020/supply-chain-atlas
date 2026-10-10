@@ -1,0 +1,8 @@
+{
+  "description": "a null url on a retailer source (D1)",
+  "ok": false,
+  "codes": [
+    "snapshot_url_null",
+    "source_url"
+  ]
+}

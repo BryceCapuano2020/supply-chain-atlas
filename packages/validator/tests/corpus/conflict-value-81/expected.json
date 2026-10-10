@@ -1,0 +1,7 @@
+{
+  "description": "a conflicting value of 81 characters is too long",
+  "ok": false,
+  "codes": [
+    "conflict_value"
+  ]
+}

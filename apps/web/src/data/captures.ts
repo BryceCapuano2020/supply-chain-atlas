@@ -23,7 +23,7 @@ export function unverifiedCitationCount(
   );
 }
 
-/** The count in words: "1 quote could not be re-verified", "5 quotes could not be re-verified". */
-export function unverifiedSentence(count: number): string {
-  return `${count} ${count === 1 ? 'quote' : 'quotes'} could not be re-verified`;
+/** The count in words: "1 quote could not be checked again", "5 quotes could not be checked again". */
+export function unverifiedCountSentence(count: number): string {
+  return `${count} ${count === 1 ? 'quote' : 'quotes'} could not be checked again`;
 }

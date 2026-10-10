@@ -1,0 +1,7 @@
+{
+  "description": "an unknown top-level key",
+  "ok": false,
+  "codes": [
+    "unknown_field"
+  ]
+}

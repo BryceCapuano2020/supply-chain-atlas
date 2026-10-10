@@ -1,0 +1,7 @@
+{
+  "description": "no full stop at the end",
+  "ok": false,
+  "codes": [
+    "summary_sentence"
+  ]
+}

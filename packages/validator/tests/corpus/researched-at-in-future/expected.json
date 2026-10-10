@@ -1,0 +1,8 @@
+{
+  "description": "researched_at in 2099",
+  "ok": false,
+  "codes": [
+    "revised_before_researched",
+    "timestamp_in_future"
+  ]
+}

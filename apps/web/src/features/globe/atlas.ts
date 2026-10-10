@@ -39,6 +39,19 @@ export const atlas: Atlas = buildAtlas(countriesTopology);
  * The 50m countries, for the close views, where the 110m coastline shows its facets. Loaded on first
  * use, so only a globe that is zoomed in pays for the larger chunk.
  */
+let detailPromise: Promise<Atlas> | null = null;
+
+/**
+ * The same promise for every caller once it has resolved. A failed import clears the cache, so the
+ * renderer's own retries, with their backoff, start a new import.
+ */
 export function loadDetailAtlas(): Promise<Atlas> {
-  return import('world-atlas/countries-50m.json').then((module) => buildAtlas(module.default));
+  detailPromise ??= import('world-atlas/countries-50m.json').then(
+    (module) => buildAtlas(module.default),
+    (error: unknown) => {
+      detailPromise = null;
+      throw error;
+    },
+  );
+  return detailPromise;
 }

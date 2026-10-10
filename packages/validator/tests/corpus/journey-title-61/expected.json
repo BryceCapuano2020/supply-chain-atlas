@@ -1,0 +1,7 @@
+{
+  "description": "a journey title of 61 characters",
+  "ok": false,
+  "codes": [
+    "journey_title_length"
+  ]
+}

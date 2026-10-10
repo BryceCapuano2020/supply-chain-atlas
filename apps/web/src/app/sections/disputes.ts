@@ -147,21 +147,43 @@ function shortPublisher(publisher: string): string {
 export function disputeMatrix(bundle: Bundle): DisputeMatrix {
   const index = indexBundle(bundle);
   const claimsById = index.claims;
-  const byKey = new Map<string, { subjectId: string; predicate: string; ids: string[] }>();
+  const byKey = new Map<
+    string,
+    { subjectId: string; label?: string; predicate: string; ids: string[] }
+  >();
   for (const component of conflictComponents(bundle)) {
-    for (const id of component) {
-      const claim = claimsById.get(id);
-      if (claim === undefined) {
-        continue;
-      }
+    const members = component
+      .map((id) => claimsById.get(id))
+      .filter((claim): claim is Claim => claim !== undefined);
+    const pairs = new Set(members.map((claim) => `${claim.subject_id}\u0000${claim.predicate}`));
+    if (pairs.size > 1) {
+      // A conflict across predicates, or across parts, is one explicit row. Its label names every
+      // predicate and part, so the disagreement is shown once and not as two one-sided rows.
+      const subjects = [...new Set(members.map((claim) => claim.subject_id))];
+      const predicates = [...new Set(members.map((claim) => claim.predicate))];
+      byKey.set(
+        `mixed\u0000${members
+          .map((claim) => claim.id)
+          .sort()
+          .join('\u0001')}`,
+        {
+          subjectId: subjects[0] ?? '',
+          label: subjects.map((id) => index.nodes.get(id)?.label ?? id).join(' and '),
+          predicate: predicates.join(' and '),
+          ids: members.map((claim) => claim.id),
+        },
+      );
+      continue;
+    }
+    for (const claim of members) {
       const key = `${claim.subject_id}\u0000${claim.predicate}`;
       const entry = byKey.get(key) ?? {
         subjectId: claim.subject_id,
         predicate: claim.predicate,
         ids: [],
       };
-      if (!entry.ids.includes(id)) {
-        entry.ids.push(id);
+      if (!entry.ids.includes(claim.id)) {
+        entry.ids.push(claim.id);
       }
       byKey.set(key, entry);
     }
@@ -185,7 +207,7 @@ export function disputeMatrix(bundle: Bundle): DisputeMatrix {
     return {
       key,
       subjectId: entry.subjectId,
-      label: index.nodes.get(entry.subjectId)?.label ?? entry.subjectId,
+      label: entry.label ?? index.nodes.get(entry.subjectId)?.label ?? entry.subjectId,
       predicate: entry.predicate,
       cells,
       listings: listingKeys.size,

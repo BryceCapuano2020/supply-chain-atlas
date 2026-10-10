@@ -1,0 +1,7 @@
+{
+  "description": "a source kind the contract does not list",
+  "ok": false,
+  "codes": [
+    "source_kind"
+  ]
+}

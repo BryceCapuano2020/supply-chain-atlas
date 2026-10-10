@@ -1,0 +1,7 @@
+{
+  "description": "a registry id on the product node",
+  "ok": false,
+  "codes": [
+    "registry_kind"
+  ]
+}

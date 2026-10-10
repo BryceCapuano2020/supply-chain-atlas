@@ -12,7 +12,7 @@
 Complete this when the PR adds a study, or changes one's bundle, catalog fields or illustration. Otherwise delete it.
 
 - [ ] New study: `research/<id>/meta.json` has a `number` that no other study has (`data/products/index.json` lists them), a `category`, a one-sentence `summary`, and lead claims for every hero part.
-- [ ] Illustration: `data/products/<id>/illustration.svg` has one `part-` group for each part in the bundle, and `make validate-data` passes.
+- [ ] Illustration: `data/products/<id>/illustration.svg` has one `part-` group for each part in the bundle, `make illustration-check ID=<id>` passes, and `make validate-data` passes (docs/ILLUSTRATIONS.md).
 - [ ] Lead claims: each is about its node or an upstream node, and none has the status `unknown`.
 - [ ] Share image renders: `SCV_SHARE_IMAGES=1 make build` writes `apps/web/dist/share/<id>.png`, and it reads well.
 - [ ] Revision: `revised_at` is updated, and `research/<id>/CHANGELOG.md` has its entry (docs/CONTRIBUTING.md, Each item's study).

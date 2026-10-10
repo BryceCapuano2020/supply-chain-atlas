@@ -2,149 +2,172 @@ import { describe, expect, it } from 'vitest';
 
 import {
   candidateSentence,
-  countWord,
+  categoryNoun,
   introStandfirst,
   joinNames,
   materialsSentence,
   overviewLeadSentence,
+  partSitesSentence,
   prose,
 } from './sentences';
-import { countOf } from './statements';
 
 describe('introStandfirst', () => {
-  it('writes the three counts in the agreed pattern', () => {
-    expect(introStandfirst({ parts: 16, places: 19, openQuestions: 22 })).toBe(
-      '16 parts. 19 places we can name. 22 things no source would tell us.',
+  it('states the three counts in words, with no places-we-can-name line', () => {
+    expect(introStandfirst({ parts: 16, traced: 4, openQuestions: 23 })).toBe(
+      'Sixteen parts. Four traced in depth. Twenty-three open questions.',
     );
   });
 
-  it('uses singular forms for a count of one', () => {
-    expect(introStandfirst({ parts: 1, places: 1, openQuestions: 1 })).toBe(
-      '1 part. 1 place we can name. 1 thing no source would tell us.',
+  it('writes the singular for one part and one question', () => {
+    expect(introStandfirst({ parts: 1, traced: 1, openQuestions: 1 })).toBe(
+      'One part. One traced in depth. One open question.',
     );
-  });
-
-  it('writes zero in the plural', () => {
-    expect(introStandfirst({ parts: 0, places: 0, openQuestions: 0 })).toBe(
-      '0 parts. 0 places we can name. 0 things no source would tell us.',
-    );
-  });
-});
-
-describe('candidateSentence', () => {
-  it('names the maker and the count, and says no source ties a site to the part', () => {
-    expect(candidateSentence('Shimano', 7)).toBe(
-      'Shimano operates 7 sites. No source says which one made this part.',
-    );
-  });
-
-  it('uses the singular for one site', () => {
-    expect(candidateSentence('XDS', 1)).toBe(
-      'XDS operates 1 site. No source says that it made this part.',
-    );
-  });
-});
-
-describe('countOf', () => {
-  it('pluralises by count', () => {
-    expect(countOf(2, 'source')).toBe('2 sources');
-    expect(countOf(1, 'source')).toBe('1 source');
   });
 });
 
 describe('overviewLeadSentence', () => {
-  it('writes the three counts in the agreed pattern', () => {
-    expect(overviewLeadSentence({ parts: 4, sites: 8, questions: 23 })).toBe(
-      '4 parts traced. 8 sites that might have made them. 23 questions no source answers.',
+  it('names the noun, the site count and the question count', () => {
+    expect(overviewLeadSentence({ traced: 4, sites: 8, questions: 23, noun: 'road bicycle' })).toBe(
+      'Four parts in depth. Eight candidate sites, none confirmed for this road bicycle. Twenty-three open questions.',
     );
   });
 
-  it('uses the singular for one of each', () => {
-    expect(overviewLeadSentence({ parts: 1, sites: 1, questions: 1 })).toBe(
-      '1 part traced. 1 site that might have made them. 1 question no source answers.',
+  it('writes zero and one site without a plural', () => {
+    expect(overviewLeadSentence({ traced: 2, sites: 0, questions: 3, noun: 'kettle' })).toBe(
+      'Two parts in depth. No candidate site is named for this kettle. Three open questions.',
     );
+    expect(overviewLeadSentence({ traced: 1, sites: 1, questions: 1, noun: 'kettle' })).toBe(
+      'One part in depth. One candidate site, not confirmed for this kettle. One open question.',
+    );
+  });
+});
+
+describe('categoryNoun', () => {
+  it('lower-cases the category and falls back to "object"', () => {
+    expect(categoryNoun('Road bicycle')).toBe('road bicycle');
+    expect(categoryNoun('  ')).toBe('object');
+    expect(categoryNoun(undefined)).toBe('object');
+  });
+});
+
+describe('candidateSentence and partSitesSentence', () => {
+  it('names the maker, the plant count and that no source says which one', () => {
+    expect(candidateSentence('Shimano', 7, 'rear derailleur')).toBe(
+      'Shimano operates seven plants. No source says which one made this rear derailleur.',
+    );
+  });
+
+  it('says one plant without claiming that it made the part', () => {
+    expect(candidateSentence('XDS', 1, 'frame')).toBe(
+      'XDS operates one plant. No source says whether it made this frame.',
+    );
+  });
+
+  it('names several makers together, with their combined sites', () => {
+    expect(
+      partSitesSentence(
+        [
+          { label: 'Shimano', sites: 2 },
+          { label: 'SRAM', sites: 1 },
+        ],
+        'chain',
+      ),
+    ).toBe(
+      'Shimano and SRAM operate three candidate sites. No source says which one made this chain.',
+    );
+  });
+});
+
+describe('joinNames and prose', () => {
+  it('joins names with commas and "and"', () => {
+    expect(joinNames(['A'])).toBe('A');
+    expect(joinNames(['A', 'B'])).toBe('A and B');
+    expect(joinNames(['A', 'B', 'C'])).toBe('A, B and C');
+    expect(joinNames([])).toBe('');
+  });
+
+  it('lower-cases a label but keeps acronyms and inner capitals', () => {
+    expect(prose('Carbon fiber')).toBe('carbon fiber');
+    expect(prose('USGS survey')).toBe('USGS survey');
+    expect(prose('PAN precursor fiber')).toBe('PAN precursor fiber');
   });
 });
 
 describe('materialsSentence', () => {
-  it('reads a single material in lower case, and a list with a last "and"', () => {
-    expect(materialsSentence({ materials: ['Steel'], steps: 0, probableSteps: 0 })).toBe(
-      'Made from steel.',
-    );
-    expect(
-      materialsSentence({ materials: ['Aluminum', 'Steel'], steps: 0, probableSteps: 0 }),
-    ).toBe('Made from aluminum and steel.');
-  });
-
-  it('writes the number of steps in words, and the probable ones as "three of them"', () => {
+  it('separates the part own steps from the material steps', () => {
     expect(
       materialsSentence({
         materials: ['Carbon fiber'],
-        steps: 6,
-        probableSteps: 3,
+        partSteps: 2,
+        partProbable: 0,
+        materialSteps: 4,
+        materialProbable: 4,
       }),
     ).toBe(
-      'Made from carbon fiber; six manufacturing steps are described, three of them from industry-level sources.',
+      "Made from carbon fiber. The part's own process is described in two steps; the carbon fiber's production in four steps, from industry-level sources.",
     );
   });
 
-  it('says "none from industry-level sources" when no step is probable, and "all" when every one is', () => {
-    expect(materialsSentence({ materials: ['Steel'], steps: 3, probableSteps: 0 })).toBe(
-      'Made from steel; three manufacturing steps are described, none from industry-level sources.',
-    );
-    expect(materialsSentence({ materials: ['Steel'], steps: 2, probableSteps: 2 })).toBe(
-      'Made from steel; two manufacturing steps are described, all from industry-level sources.',
-    );
-  });
-
-  it('reads one step singular, with its own clause', () => {
-    expect(materialsSentence({ materials: ['Steel'], steps: 1, probableSteps: 0 })).toBe(
-      'Made from steel; one manufacturing step is described, none from industry-level sources.',
-    );
-    expect(materialsSentence({ materials: ['Steel'], steps: 1, probableSteps: 1 })).toBe(
-      'Made from steel; one manufacturing step is described, all from industry-level sources.',
-    );
-  });
-
-  it('keeps the capitals of acronyms and of names with a capital after the first letter', () => {
+  it('says when the part has no own step, and does not give the material steps to the part', () => {
     expect(
       materialsSentence({
-        materials: ['PAN precursor fiber', 'USGS data'],
-        steps: 0,
-        probableSteps: 0,
+        materials: ['Carbon fiber'],
+        partSteps: 0,
+        partProbable: 0,
+        materialSteps: 3,
+        materialProbable: 1,
       }),
-    ).toBe('Made from PAN precursor fiber and USGS data.');
-  });
-
-  it('says when no material is named, and drops the step clause when there are no steps', () => {
-    expect(materialsSentence({ materials: [], steps: 0, probableSteps: 0 })).toBe(
-      'No material is named for this part.',
-    );
-    expect(materialsSentence({ materials: [], steps: 10, probableSteps: 0 })).toBe(
-      'No material is named for this part; 10 manufacturing steps are described, none from industry-level sources.',
+    ).toBe(
+      "Made from carbon fiber. No step is described for the part's own process; the carbon fiber's production in three steps, one of them from industry-level sources.",
     );
   });
-});
 
-describe('countWord and prose', () => {
-  it('spells a count under ten, and keeps figures from ten on', () => {
-    expect(countWord(0)).toBe('zero');
-    expect(countWord(9)).toBe('nine');
-    expect(countWord(10)).toBe('10');
+  it('handles a part with no material and no step', () => {
+    expect(
+      materialsSentence({
+        materials: [],
+        partSteps: 0,
+        partProbable: 0,
+        materialSteps: 0,
+        materialProbable: 0,
+      }),
+    ).toBe('No material is named for this part. No manufacturing step is described.');
   });
 
-  it('lower-cases a label only when it is an ordinary name', () => {
-    expect(prose('Carbon fiber')).toBe('carbon fiber');
-    expect(prose('USGS')).toBe('USGS');
-    expect(prose('iPhone glass')).toBe('iPhone glass');
+  it('handles materials with no step, and a part with steps and no named material', () => {
+    expect(
+      materialsSentence({
+        materials: ['Steel'],
+        partSteps: 0,
+        partProbable: 0,
+        materialSteps: 0,
+        materialProbable: 0,
+      }),
+    ).toBe('Made from steel. No manufacturing step is described.');
+    expect(
+      materialsSentence({
+        materials: [],
+        partSteps: 1,
+        partProbable: 1,
+        materialSteps: 0,
+        materialProbable: 0,
+      }),
+    ).toBe(
+      "No material is named for this part. The part's own process is described in one step, from industry-level sources.",
+    );
   });
-});
 
-describe('joinNames', () => {
-  it('joins one, two and more names as a plain list', () => {
-    expect(joinNames([])).toBe('');
-    expect(joinNames(['A'])).toBe('A');
-    expect(joinNames(['A', 'B'])).toBe('A and B');
-    expect(joinNames(['A', 'B', 'C', 'D'])).toBe('A, B, C and D');
+  it('uses the materials, not the material, for several materials', () => {
+    expect(
+      materialsSentence({
+        materials: ['Steel', 'Aluminum'],
+        partSteps: 0,
+        partProbable: 0,
+        materialSteps: 2,
+        materialProbable: 0,
+      }),
+    ).toBe(
+      "Made from steel and aluminum. No step is described for the part's own process; the materials' production in two steps.",
+    );
   });
 });

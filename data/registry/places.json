@@ -1,0 +1,173 @@
+[
+  {
+    "id": "pl-san-francisco",
+    "label": "San Francisco, United States",
+    "lat": 37.7749,
+    "lon": -122.4194,
+    "country": "US",
+    "precision": "city",
+    "coordinate_note": "Schematic city-center marker, not the store's geocode; the store's city and address are source-backed."
+  },
+  {
+    "id": "pl-shenzhen",
+    "label": "Shenzhen, China",
+    "lat": 22.5431,
+    "lon": 114.0579,
+    "country": "CN",
+    "precision": "city",
+    "coordinate_note": "Schematic city-center marker, not a factory coordinate; the company's link to Shenzhen is source-backed."
+  },
+  {
+    "id": "pl-dongguan",
+    "label": "Dongguan, China",
+    "lat": 23.0207,
+    "lon": 113.7518,
+    "country": "CN",
+    "precision": "city",
+    "coordinate_note": "Schematic city-center marker, not a supplier gate; the locality comes from SUMC's listed address."
+  },
+  {
+    "id": "pl-svay-rieng",
+    "label": "Svay Rieng, Cambodia",
+    "lat": 11.0877,
+    "lon": 105.7993,
+    "country": "KH",
+    "precision": "city",
+    "coordinate_note": "Schematic city-center marker, not a factory coordinate; the customs entry names the consignee and destination city only."
+  },
+  {
+    "id": "pl-frm-ehime",
+    "label": "Ehime, Japan",
+    "lat": 33.84,
+    "lon": 132.77,
+    "country": "JP",
+    "precision": "region",
+    "coordinate_note": "Approximate region marker from general geography, not the plant gate; the Toray table names the plant only as Ehime, Japan."
+  },
+  {
+    "id": "pl-frm-decatur",
+    "label": "Decatur, United States",
+    "lat": 34.6059,
+    "lon": -86.9833,
+    "country": "US",
+    "precision": "city",
+    "coordinate_note": "Approximate city-center marker from general geography, not the plant gate; the TORAYCA manual (revision 4/2020) gives the plant address as Decatur, Alabama 35601."
+  },
+  {
+    "id": "pl-frm-spartanburg",
+    "label": "Moore, United States",
+    "lat": 34.9,
+    "lon": -82.05,
+    "country": "US",
+    "precision": "city",
+    "coordinate_note": "Approximate marker for Moore, Spartanburg County, South Carolina, from general geography, not the plant gate; the TORAYCA manual (revision 4/2020) gives the plant address as 2202 Moore-Duncan Highway, Moore, SC 29369."
+  },
+  {
+    "id": "pl-frm-guangming",
+    "label": "Guangming, China",
+    "lat": 22.755,
+    "lon": 113.931,
+    "country": "CN",
+    "precision": "district",
+    "coordinate_note": "Approximate district-center marker from general geography; district-level press context only, not a factory coordinate."
+  },
+  {
+    "id": "pl-grp-place-sakai",
+    "label": "Sakai, Japan",
+    "lat": 34.5733,
+    "lon": 135.483,
+    "country": "JP",
+    "precision": "city",
+    "coordinate_note": "Approximate city-center marker for Sakai, Osaka, from general geography, not from a source and not the plant gate."
+  },
+  {
+    "id": "pl-grp-place-shimonoseki",
+    "label": "Shimonoseki, Japan",
+    "lat": 33.9557,
+    "lon": 130.941,
+    "country": "JP",
+    "precision": "city",
+    "coordinate_note": "Approximate city-center marker for Shimonoseki, Yamaguchi, from general geography; not the plant gate."
+  },
+  {
+    "id": "pl-grp-place-singapore",
+    "label": "Singapore",
+    "lat": 1.3521,
+    "lon": 103.8198,
+    "country": "SG",
+    "precision": "city",
+    "coordinate_note": "Approximate city-center marker for Singapore, from general geography; not a factory gate."
+  },
+  {
+    "id": "pl-grp-place-pekan-nenas",
+    "label": "Pekan Nanas, Malaysia",
+    "lat": 1.5,
+    "lon": 103.5,
+    "country": "MY",
+    "precision": "city",
+    "coordinate_note": "Approximate town-center marker for Pekan Nanas, Johor, from general geography; not a factory gate; the FY2022 filing names only Johor, and the 2022 Iskandarian article spells the town Pekan Nenas."
+  },
+  {
+    "id": "pl-grp-place-kunshan",
+    "label": "Kunshan, China",
+    "lat": 31.385,
+    "lon": 120.98,
+    "country": "CN",
+    "precision": "city",
+    "coordinate_note": "Approximate city-center marker for Kunshan, Jiangsu, from general geography; not a factory gate."
+  },
+  {
+    "id": "pl-grp-place-tianjin",
+    "label": "Tianjin, China",
+    "lat": 39.3434,
+    "lon": 117.3616,
+    "country": "CN",
+    "precision": "city",
+    "coordinate_note": "Approximate city-center marker for Tianjin, from general geography; not a factory gate."
+  },
+  {
+    "id": "pl-grp-place-batangas",
+    "label": "Batangas, Philippines",
+    "lat": 13.7565,
+    "lon": 121.0583,
+    "country": "PH",
+    "precision": "city",
+    "coordinate_note": "Approximate city-center marker for Batangas City, from general geography; not a factory gate."
+  },
+  {
+    "id": "pl-whl-china",
+    "label": "China",
+    "lat": 35.8617,
+    "lon": 104.1954,
+    "country": "CN",
+    "precision": "country",
+    "coordinate_note": "Country marker at the approximate center of China; it marks national stainless output (industry context), not the origin of this wheelset's spokes."
+  },
+  {
+    "id": "pl-tyr-thailand",
+    "label": "Thailand",
+    "lat": 15.87,
+    "lon": 100.99,
+    "country": "TH",
+    "precision": "country",
+    "coordinate_note": "Country marker at the approximate center of Thailand; it marks national output in world figures (year not given), not the origin of this tire's rubber."
+  },
+  {
+    "id": "pl-tyr-indonesia",
+    "label": "Indonesia",
+    "lat": -0.79,
+    "lon": 113.92,
+    "country": "ID",
+    "precision": "country",
+    "coordinate_note": "Country marker at the approximate center of Indonesia; it marks national output in world figures (year not given), not the origin of this tire's rubber."
+  },
+  {
+    "id": "pl-tyr-cote-divoire",
+    "label": "Côte d'Ivoire",
+    "lat": 7.54,
+    "lon": -5.55,
+    "country": "CI",
+    "precision": "country",
+    "coordinate_note": "Country marker at the approximate center of Côte d'Ivoire; it marks national output in world figures (2023), not the origin of this tire's rubber."
+  }
+]

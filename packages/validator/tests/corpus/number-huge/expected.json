@@ -1,0 +1,7 @@
+{
+  "description": "number 10**30 passed the gate and broke the catalogue (review M2)",
+  "ok": false,
+  "codes": [
+    "item_number"
+  ]
+}

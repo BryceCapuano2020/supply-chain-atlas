@@ -1,0 +1,7 @@
+{
+  "description": "a leading space in the title",
+  "ok": false,
+  "codes": [
+    "display_whitespace"
+  ]
+}

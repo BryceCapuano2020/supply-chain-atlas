@@ -3,16 +3,18 @@
  * Renders the share images: one 1200 by 630 PNG for the catalog and one for each item, written to
  * `<out>/share/`. Each is drawn in the already-installed Playwright Chromium from a small template that
  * uses the self-hosted fonts. An illustration is inlined after the app's own sanitiser (the same file,
- * run in the page), so the image holds nothing the page would not show.
+ * compiled and run in the page), so the image holds nothing the page would not show.
  *
  * Run by postbuild.js when SCV_SHARE_IMAGES=1. It can also run alone: `node scripts/render-share-images.js`.
+ * Several images are drawn at once, on a small pool of pages (`SHARE_CONCURRENCY`).
  */
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { stripTypeScriptTypes } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 import { chromium } from '@playwright/test';
+import ts from 'typescript';
 
 import {
   escapeHtml,
@@ -36,6 +38,8 @@ const FONT_FILES = {
   'dm-mono-400.woff2': '@fontsource/dm-mono/files/dm-mono-latin-400-normal.woff2',
   'dm-mono-500.woff2': '@fontsource/dm-mono/files/dm-mono-latin-500-normal.woff2',
 };
+/** How many pages draw at once. Four is enough to keep Chromium busy without a page per image. */
+const SHARE_CONCURRENCY = Math.max(1, Math.min(4, availableParallelism()));
 
 const COLOURS = {
   paper: '#f4f0e8',
@@ -126,7 +130,7 @@ export function itemHtml(entry, drawing) {
 </div>`);
 }
 
-/** The catalog's frame: the title across the page, the statement on the left, and each entry as a ruled line on the right. */
+/** The catalog's frame: the title across the page, the statement on the left, and each study as a ruled line on the right. */
 export function catalogHtml(entries) {
   const rows = entries
     .map(
@@ -148,14 +152,21 @@ export function catalogHtml(entries) {
 </div>`);
 }
 
-/** The sanitiser's own source, stripped of its types and run in the page, so the share image uses the app's rules. */
-function sanitizerSource() {
+/**
+ * The app's sanitiser, compiled from its TypeScript source and wrapped so it can run in the page as
+ * `window.scvSanitizer.sanitizeSvg`. The compiler does the work, so no part of the source is matched by a
+ * pattern. Exported so a test can run the same compiled code and compare it with the app's own module.
+ */
+export function sanitizerScript() {
   const source = readFileSync(
     join(APP_ROOT, 'src', 'features', 'illustration', 'sanitizeSvg.ts'),
     'utf8',
   );
-  const script = stripTypeScriptTypes(source).replace(/^export /gm, '');
-  return `${script}\nwindow.scvSanitizeSvg = sanitizeSvg;`;
+  const { outputText } = ts.transpileModule(source, {
+    fileName: 'sanitizeSvg.ts',
+    compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS },
+  });
+  return `window.scvSanitizer = (function () { var exports = {};\n${outputText}\nreturn exports; })();`;
 }
 
 function fontFileFor(name) {
@@ -168,9 +179,14 @@ function fontFileFor(name) {
 
 /**
  * Renders every share image. `entries` are the published catalog entries; `outDir` is the built site.
- * Returns the file names it wrote, relative to `<outDir>/share`.
+ * Returns the file names it wrote, relative to `<outDir>/share`. `concurrency` is the number of pages that draw at once.
  */
-export async function renderShareImages({ outDir, entries, log = console.log }) {
+export async function renderShareImages({
+  outDir,
+  entries,
+  log = console.log,
+  concurrency = SHARE_CONCURRENCY,
+}) {
   const shareDir = join(outDir, 'share');
   mkdirSync(shareDir, { recursive: true });
   const published = publishedItems(entries);
@@ -213,18 +229,25 @@ export async function renderShareImages({ outDir, entries, log = console.log }) 
         await route.abort();
       },
     );
-    const pageHandle = await context.newPage();
-    // An error the page logs fails the run: a blocked request, a missing font or a script error would
+
+    // An error a page logs fails the run: a blocked request, a missing font or a script error would
     // otherwise put a broken image in the site without a word.
     const pageErrors = [];
-    pageHandle.on('console', (message) => {
-      if (message.type() === 'error') {
-        pageErrors.push(`console: ${message.text()}`);
-      }
-    });
-    pageHandle.on('pageerror', (error) => {
-      pageErrors.push(`page error: ${error.message}`);
-    });
+    const pageCount = Math.max(1, Math.min(concurrency, published.length + 1));
+    const pages = await Promise.all(
+      Array.from({ length: pageCount }, async () => {
+        const handle = await context.newPage();
+        handle.on('console', (message) => {
+          if (message.type() === 'error') {
+            pageErrors.push(`console: ${message.text()}`);
+          }
+        });
+        handle.on('pageerror', (error) => {
+          pageErrors.push(`page error: ${error.message}`);
+        });
+        return handle;
+      }),
+    );
     const failOnPageErrors = () => {
       if (blocked.length > 0 || pageErrors.length > 0) {
         const detail = [...blocked.map((url) => `blocked request: ${url}`), ...pageErrors].join(
@@ -234,11 +257,16 @@ export async function renderShareImages({ outDir, entries, log = console.log }) 
       }
     };
 
-    // The sanitiser runs once, in a blank page, on each illustration as it is in the built site.
-    await pageHandle.setContent(
-      '<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>',
+    // The sanitiser is compiled once and run in each page, on each illustration as it is in the built site.
+    const sanitizer = sanitizerScript();
+    await Promise.all(
+      pages.map(async (handle) => {
+        await handle.setContent(
+          '<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>',
+        );
+        await handle.addScriptTag({ content: sanitizer });
+      }),
     );
-    await pageHandle.addScriptTag({ content: sanitizerSource() });
     failOnPageErrors();
     const drawings = new Map();
     for (const entry of published) {
@@ -247,12 +275,13 @@ export async function renderShareImages({ outDir, entries, log = console.log }) 
         throw new Error(`Illustration of ${entry.id} must be a path inside products/.`);
       }
       const text = readFileSync(join(outDir, 'products', drawing), 'utf8');
-      const markup = await pageHandle.evaluate(
-        ([svgText, prefix]) => window.scvSanitizeSvg(svgText, prefix).outerHTML,
+      const markup = await pages[0].evaluate(
+        ([svgText, prefix]) => window.scvSanitizer.sanitizeSvg(svgText, prefix).outerHTML,
         [text, `share${entry.id.replace(/[^A-Za-z0-9]/g, '')}-`],
       );
       drawings.set(entry.id, markup);
     }
+    failOnPageErrors();
 
     const jobs = [
       { file: 'catalog.png', html: catalogHtml(published) },
@@ -261,21 +290,32 @@ export async function renderShareImages({ outDir, entries, log = console.log }) 
         html: itemHtml(entry, drawings.get(entry.id) ?? ''),
       })),
     ];
-    for (const job of jobs) {
-      await pageHandle.setContent(job.html, { waitUntil: 'load' });
-      await pageHandle.evaluate(async () => {
-        await document.fonts.load('500 40px "Atlas Serif"');
-        await document.fonts.ready;
-      });
-      failOnPageErrors();
-      await pageHandle.screenshot({
-        path: join(shareDir, job.file),
-        type: 'png',
-        clip: { x: 0, y: 0, width: SHARE_WIDTH, height: SHARE_HEIGHT },
-      });
-      written.push(job.file);
-    }
+    const results = new Array(jobs.length);
+    let next = 0;
+    const worker = async (handle) => {
+      while (next < jobs.length) {
+        const index = next;
+        next += 1;
+        const job = jobs[index];
+        if (job === undefined) {
+          return;
+        }
+        await handle.setContent(job.html, { waitUntil: 'load' });
+        await handle.evaluate(async () => {
+          await document.fonts.load('500 40px "Atlas Serif"');
+          await document.fonts.ready;
+        });
+        await handle.screenshot({
+          path: join(shareDir, job.file),
+          type: 'png',
+          clip: { x: 0, y: 0, width: SHARE_WIDTH, height: SHARE_HEIGHT },
+        });
+        results[index] = job.file;
+      }
+    };
+    await Promise.all(pages.map((handle) => worker(handle)));
     failOnPageErrors();
+    written.push(...results);
     await context.close();
   } finally {
     await browser.close();

@@ -37,9 +37,9 @@ function LiveControls({ initial }: { initial: JourneyState }) {
 describe('JourneyControls', () => {
   it('names the previous, play and next buttons', () => {
     renderControls();
-    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Play the journey' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Previous step' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Play' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Next step' })).toBeEnabled();
   });
 
   it('shows Pause while playing', () => {
@@ -47,20 +47,20 @@ describe('JourneyControls', () => {
     expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
   });
 
-  it('names one segment per part, with a tick per beat, and no anonymous dots', () => {
+  it('gives each step exactly one button, and names the part as text, not as a second button', () => {
     renderControls();
     const stepper = screen.getByRole('list', { name: 'Steps' });
-    expect(within(stepper).getByRole('button', { name: 'Frame' })).toBeInTheDocument();
-    expect(within(stepper).getByRole('button', { name: 'Overview' })).toBeInTheDocument();
-    expect(within(stepper).getAllByRole('button', { name: /^Step \d+:/ })).toHaveLength(
+    expect(within(stepper).getAllByRole('button', { name: /, step \d+ of \d+: / })).toHaveLength(
       steps.length,
     );
+    expect(within(stepper).queryByRole('button', { name: 'Frame' })).not.toBeInTheDocument();
+    expect(within(stepper).getByText('Frame')).toBeInTheDocument();
   });
 
   it('labels each tick with its step number, its title and its beat', () => {
     renderControls();
     expect(
-      screen.getByRole('button', { name: 'Step 4: Frame, What it is made of' }),
+      screen.getByRole('button', { name: `What it is made of, step 4 of ${steps.length}: Frame` }),
     ).toBeInTheDocument();
   });
 
@@ -68,16 +68,16 @@ describe('JourneyControls', () => {
     renderControls({ index: 3, playing: false });
     const current = screen.getAllByRole('button', { current: 'step' });
     expect(current.map((button) => button.getAttribute('aria-label'))).toContain(
-      'Step 4: Frame, What it is made of',
+      `What it is made of, step 4 of ${steps.length}: Frame`,
     );
     expect(current.length).toBeGreaterThanOrEqual(1);
   });
 
   it('dispatches the matching action for each transport button', async () => {
     const { dispatch, user } = renderControls({ index: 2, playing: false });
-    await user.click(screen.getByRole('button', { name: 'Previous' }));
-    await user.click(screen.getByRole('button', { name: 'Play the journey' }));
-    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Previous step' }));
+    await user.click(screen.getByRole('button', { name: 'Play' }));
+    await user.click(screen.getByRole('button', { name: 'Next step' }));
     expect(dispatch.mock.calls.map((call: unknown[]) => call[0])).toEqual([
       { type: 'prev' },
       { type: 'toggle' },
@@ -87,13 +87,17 @@ describe('JourneyControls', () => {
 
   it('jumps to a step when its tick is pressed', async () => {
     const { dispatch, user } = renderControls();
-    await user.click(screen.getByRole('button', { name: 'Step 5: Wheelset, What no source says' }));
+    await user.click(
+      screen.getByRole('button', {
+        name: `What no source says, step 5 of ${steps.length}: Wheelset`,
+      }),
+    );
     expect(dispatch).toHaveBeenCalledWith({ type: 'goto', index: 4 });
   });
 
   it('toggles playback once with the space bar on the play button, which is the native activation', async () => {
     const { dispatch, user } = renderControls();
-    screen.getByRole('button', { name: 'Play the journey' }).focus();
+    screen.getByRole('button', { name: 'Play' }).focus();
     await user.keyboard(' ');
     expect(dispatch.mock.calls.map((call: unknown[]) => call[0])).toEqual([{ type: 'toggle' }]);
   });
@@ -101,9 +105,9 @@ describe('JourneyControls', () => {
   it('moves through the steps with the real reducer, and Space pauses and plays', async () => {
     const user = userEvent.setup();
     render(<LiveControls initial={{ index: 0, playing: false }} />);
-    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Next step' }));
     expect(screen.getByText(/index 1 paused/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Play the journey' }));
+    await user.click(screen.getByRole('button', { name: 'Play' }));
     expect(screen.getByText(/index 1 playing/)).toBeInTheDocument();
     screen.getByRole('button', { name: 'Pause' }).focus();
     await user.keyboard(' ');

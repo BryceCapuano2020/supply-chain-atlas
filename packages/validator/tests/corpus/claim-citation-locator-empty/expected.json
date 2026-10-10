@@ -1,0 +1,7 @@
+{
+  "description": "a citation with no locator",
+  "ok": false,
+  "codes": [
+    "citation_locator"
+  ]
+}

@@ -313,3 +313,40 @@ describe('disputeMatrix', () => {
     expect(disputesForPart(matrix, 'wheelset')).toEqual([]);
   });
 });
+
+describe('a conflict across predicates', () => {
+  it('is one explicit row labelled with both predicates, not two one-sided rows', () => {
+    const bundle = disputed(
+      [SHOP, CATALOG],
+      [
+        frameClaim('mat', 'src-shop', 'Carbon', ['listing']),
+        {
+          ...frameClaim('listing', 'src-catalog', 'Sold in 2026', ['mat']),
+          predicate: 'purchase_report',
+        },
+      ],
+    );
+    const matrix = disputeMatrix(bundle);
+    const mixed = matrix.rows.filter((row) => row.cells.some((cell) => cell.claim.id === 'mat'));
+    expect(mixed).toHaveLength(1);
+    const row = mixed[0];
+    expect(row?.cells.map((cell) => cell.claim.id).sort()).toEqual(['listing', 'mat']);
+    expect(row?.predicate).toBe('material and purchase_report');
+    expect(row?.status).toBe('Two listings, two values');
+    // The part's own dispute list shows the same single row, so the disagreement is shown once.
+    expect(disputesForPart(matrix, 'frame')).toHaveLength(1);
+  });
+
+  it('keeps a conflict within one predicate as its own row, as before', () => {
+    const bundle = disputed(
+      [SHOP, CATALOG],
+      [
+        frameClaim('a', 'src-shop', 'Alloy', ['b']),
+        frameClaim('b', 'src-catalog', 'Carbon', ['a']),
+      ],
+    );
+    const matrix = disputeMatrix(bundle);
+    expect(matrix.rows).toHaveLength(1);
+    expect(matrix.rows[0]?.predicate).toBe('material');
+  });
+});

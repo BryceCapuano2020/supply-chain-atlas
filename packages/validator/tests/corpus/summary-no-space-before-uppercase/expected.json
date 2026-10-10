@@ -1,0 +1,7 @@
+{
+  "description": "a full stop followed by an uppercase letter with no space (review M3)",
+  "ok": false,
+  "codes": [
+    "summary_sentence"
+  ]
+}

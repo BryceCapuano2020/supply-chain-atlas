@@ -1,0 +1,8 @@
+{
+  "description": "a line break inside the summary",
+  "ok": false,
+  "codes": [
+    "display_control",
+    "summary_sentence"
+  ]
+}

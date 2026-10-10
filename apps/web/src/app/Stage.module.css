@@ -310,36 +310,45 @@
   }
 }
 
-/* Below 900 px the two figures stack, the globe as a square, and the band follows them. */
+/*
+ * Below 900 px the stage is one column: the illustration, then the journey band (its caption and controls),
+ * then the second figure. The controls sit directly under the first figure, so Next changes what a reader
+ * sees without a scroll. The figures wrapper has no box at this width; the plate is the observed box.
+ */
 @media (max-width: 899px) {
   .plate {
     --stage-top: 0px;
     grid-template-areas:
-      'figures'
-      'band';
-    grid-template-rows: auto auto;
+      'art'
+      'band'
+      'globe';
+    grid-template-rows: auto auto auto;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .figures {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto;
+    display: contents;
   }
 
   .illustrationFig {
+    grid-area: art;
     border-right: 0;
     border-bottom: var(--rule);
   }
 
   .illustrationFig .illustrationBody {
-    height: min(60vw, 480px);
+    height: min(52vw, 400px);
   }
 
   .bandSlot {
+    grid-area: band;
     border-top: 0;
   }
 
   .globeFig {
+    grid-area: globe;
     grid-template-rows: auto auto auto;
+    border-top: var(--rule);
   }
 
   /* A square, never cropped: the figure's box is as wide as the plate, and as tall. */

@@ -1,0 +1,7 @@
+{
+  "description": "a route through an actor that carries a probable claim (R15b)",
+  "ok": false,
+  "codes": [
+    "probable_claim_on_firm_via"
+  ]
+}

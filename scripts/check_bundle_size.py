@@ -17,8 +17,9 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DIST = REPO_ROOT / "apps" / "web" / "dist"
-# About 15 percent above the measured build of 2026-10-10 (105.74 KiB entry, 386.06 KiB total). The
-# total includes the lazy 50m countries chunk, about 225 KiB gzip. See docs/CONTRIBUTING.md.
+# The budgets are set once, in the Makefile (ENTRY_BUDGET_KB and TOTAL_BUDGET_KB), which passes
+# them on the command line. These defaults let the script run alone. They must equal the Makefile's
+# values; packages/validator/tests/test_repo_scripts.py reads the Makefile and checks they agree.
 DEFAULT_ENTRY_BUDGET_KB = 122
 DEFAULT_TOTAL_BUDGET_KB = 444
 EXIT_OK = 0

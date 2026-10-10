@@ -31,7 +31,7 @@ function bodyRows(): HTMLElement[] {
 describe('PartsTable', () => {
   it('is a region named for the parts, with a captioned table and one row per part', () => {
     renderTable();
-    expect(screen.getByRole('region', { name: 'Parts index' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Parts' })).toBeInTheDocument();
     const table = screen.getByRole('table');
     expect(within(table).getByText(/Parts, with the value each listing gives/)).toBeInTheDocument();
     expect(bodyRows()).toHaveLength(5);
@@ -41,11 +41,11 @@ describe('PartsTable', () => {
   it('marks the traced parts and names each maker, or says none is named', () => {
     renderTable();
     const heating = must(bodyRows()[0], 'row 0');
-    expect(within(heating).getByText('traced')).toBeInTheDocument();
+    expect(within(heating).getByText('in depth')).toBeInTheDocument();
     expect(within(heating).getByText('Test Element Works')).toBeInTheDocument();
     const lid = must(bodyRows()[2], 'row 2');
-    expect(within(lid).queryByText('traced')).not.toBeInTheDocument();
-    expect(within(lid).getAllByText('Not named').length).toBeGreaterThan(0);
+    expect(within(lid).queryByText('in depth')).not.toBeInTheDocument();
+    expect(within(lid).getAllByText('not named in any source').length).toBeGreaterThan(0);
   });
 
   it('selects a part from its name, and marks the active part for a screen reader', () => {
@@ -60,7 +60,7 @@ describe('PartsTable', () => {
     const { onOpenEvidence } = renderTable();
     fireEvent.click(
       within(must(bodyRows()[0], 'row 0')).getByRole('button', {
-        name: 'Evidence for Heating element',
+        name: 'All evidence for Heating element',
       }),
     );
     expect(onOpenEvidence).toHaveBeenCalledTimes(1);
@@ -80,7 +80,7 @@ describe('PartsTable', () => {
     expect(number).toHaveAttribute('aria-sort', 'none');
     expect(
       bodyRows().map((row) =>
-        within(row).getByRole('rowheader').textContent.replace('traced', '').trim(),
+        within(row).getByRole('rowheader').textContent.replace('in depth', '').trim(),
       ),
     ).toEqual(['Body', 'Cord', 'Heating element', 'Lid', 'Switch']);
 

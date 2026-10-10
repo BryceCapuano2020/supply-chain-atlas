@@ -1,0 +1,7 @@
+{
+  "description": "no terminal punctuation",
+  "ok": false,
+  "codes": [
+    "summary_sentence"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "description": "a snapshot with no content",
+  "ok": false,
+  "codes": [
+    "quote_mismatch",
+    "snapshot_content"
+  ]
+}

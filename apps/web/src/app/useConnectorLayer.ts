@@ -168,7 +168,7 @@ export function useConnectorLayer({
       const rects = illustration.partRects(originNodeId);
       const first = rects[0] ?? illustration.partRect(originNodeId);
       const boxRect = box.getBoundingClientRect();
-      // The part's groups in stage px. A part of two groups (a wheelset) is led from the group
+      // The part's groups in stage px. A part of two groups (a pair of wheels) is led from the group
       // nearest the places it joins, so the leaders start on the part, never in the gap between.
       const groups = rects.map((rect) => {
         const groupBox = {
@@ -208,7 +208,7 @@ export function useConnectorLayer({
       const from = originPoint(groups, chosen, first, stageRect);
 
       // Writes: only what changed since the last frame.
-      const tagText = chosen.length > 0 && siteCount > 1 ? `${siteCount} sites` : '';
+      const tagText = chosen.length > 0 && siteCount > 1 ? `${siteCount} candidate sites` : '';
       const signature = [
         Math.round(stageRect.width),
         Math.round(stageRect.height),

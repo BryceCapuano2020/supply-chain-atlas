@@ -1,0 +1,7 @@
+{
+  "description": "number 1000.0 is a float",
+  "ok": false,
+  "codes": [
+    "item_number"
+  ]
+}

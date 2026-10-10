@@ -11,7 +11,7 @@ export function NotFound({ base }: { base: string }): JSX.Element {
       <p className={styles['label']}>Not found</p>
       <h1 className={styles['title']}>This page is not in the atlas.</h1>
       <p className={styles['detail']}>
-        The address may be mistyped, or the entry may have moved. Every entry is listed in the
+        The address may be mistyped, or the study may have moved. Every study is listed in the
         catalog.
       </p>
       <p className={styles['action']}>

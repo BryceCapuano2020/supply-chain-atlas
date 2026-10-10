@@ -1,0 +1,7 @@
+{
+  "description": "a component at chain tier 2",
+  "ok": false,
+  "codes": [
+    "bad_chain_tier"
+  ]
+}

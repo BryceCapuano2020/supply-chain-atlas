@@ -1,0 +1,7 @@
+{
+  "description": "number 10000 is one above the bound",
+  "ok": false,
+  "codes": [
+    "item_number"
+  ]
+}

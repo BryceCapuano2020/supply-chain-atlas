@@ -1,4 +1,4 @@
-import type { ClaimStatus, Tier } from '../../contract/types';
+import type { ClaimScope, ClaimStatus, Tier } from '../../contract/types';
 
 /** Longest statement the caption shows. Anything longer is cut to a full sentence or left out. */
 export const CAPTION_MAX_CHARS = 180;
@@ -10,6 +10,8 @@ export interface CaptionLine {
   tier: Tier | null;
   /** The claim's status, shown beside the tier when it is not a documented fact. */
   status?: ClaimStatus | undefined;
+  /** The claim's scope. A company-context statement is about the company, not about this part. */
+  scope?: ClaimScope | undefined;
   /** A generated sentence about candidate sites (E1), tagged as a company site. */
   site?: boolean | undefined;
 }
@@ -65,7 +67,7 @@ export const CAPTION_BUDGET_CHARS = 240;
  * statement always fits, because each one is already within the limit. Duplicates are dropped.
  */
 export function captionLines(
-  claims: readonly { statement: string; tier: Tier; status?: ClaimStatus }[],
+  claims: readonly { statement: string; tier: Tier; status?: ClaimStatus; scope?: ClaimScope }[],
   max = 2,
   budget = CAPTION_BUDGET_CHARS,
 ): CaptionLine[] {
@@ -77,7 +79,7 @@ export function captionLines(
       continue;
     }
     seen.add(text);
-    eligible.push({ text, tier: claim.tier, status: claim.status });
+    eligible.push({ text, tier: claim.tier, status: claim.status, scope: claim.scope });
   }
   eligible.sort(
     (a, b) =>
@@ -98,9 +100,4 @@ export function captionLines(
     used += line.text.length;
   }
   return chosen;
-}
-
-/** "1 part" or "16 parts". Counts are always written as digits, so a reader can check them. */
-export function countOf(count: number, singular: string, plural = `${singular}s`): string {
-  return `${count} ${count === 1 ? singular : plural}`;
 }

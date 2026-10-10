@@ -100,12 +100,12 @@ describe('ClaimCard', () => {
 
   it('shows the retrieved date in UTC as a time element', () => {
     render(<ClaimCard bundle={testBikeBundle} claim={fixtureClaim('c-frame-spec')} />);
-    const time = screen.getByText('15 Jan 2026, 09:00 UTC');
+    const time = screen.getByText('Jan 15, 2026, 9:00 AM UTC');
     expect(time.tagName).toBe('TIME');
     expect(time).toHaveAttribute('datetime', '2026-01-15T09:00:00Z');
   });
 
-  it('shows the fingerprint as a short hash, keeps the snapshot id in its title, and copies the full hash', async () => {
+  it('shows the record ID as a short hash, with the full ID in its title, and copies the full ID', async () => {
     const user = userEvent.setup();
     const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
@@ -113,12 +113,12 @@ describe('ClaimCard', () => {
     render(<ClaimCard bundle={testBikeBundle} claim={fixtureClaim('c-frame-spec')} />);
     expect(screen.getByText('3b4c90949896…')).toHaveAttribute(
       'title',
-      expect.stringContaining('Snapshot snap-brand'),
+      expect.stringContaining('Full record ID'),
     );
     expect(screen.queryByText('snap-brand')).not.toBeInTheDocument();
-    expect(screen.getByText('Fingerprint')).toBeInTheDocument();
+    expect(screen.getByText('Record ID')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Copy full sha256 hash' }));
+    await user.click(screen.getByRole('button', { name: 'Copy the full record ID' }));
     expect(writeText).toHaveBeenCalledWith(FULL_SHA);
     expect(await screen.findByText('Copied')).toBeInTheDocument();
   });
@@ -131,14 +131,14 @@ describe('ClaimCard', () => {
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
 
     render(<ClaimCard bundle={testBikeBundle} claim={fixtureClaim('c-frame-spec')} />);
-    await user.click(screen.getByRole('button', { name: 'Copy full sha256 hash' }));
+    await user.click(screen.getByRole('button', { name: 'Copy the full record ID' }));
     expect(await screen.findByText('Copy failed')).toBeInTheDocument();
     expect(screen.queryByText('Copied')).not.toBeInTheDocument();
   });
 
   it('reveals the captured passage with the quote marked inside it, behind a visible control', () => {
     render(<ClaimCard bundle={testBikeBundle} claim={fixtureClaim('c-frame-spec')} />);
-    const details = screen.getByText('Show the captured passage').closest('details');
+    const details = screen.getByText('Show the quoted passage').closest('details');
     expect(details).not.toBeNull();
     expect(details).toHaveTextContent(
       'Test Bike product page (fixture, fictional). 6061 aluminium alloy frame.',
@@ -198,7 +198,7 @@ describe('ClaimCard', () => {
 
   it('says so when a claim has no citation', () => {
     render(<ClaimCard bundle={testBikeBundle} claim={makeClaim({ id: 'bare', citations: [] })} />);
-    expect(screen.getByText('No citation is recorded for this claim.')).toBeInTheDocument();
+    expect(screen.getByText('No citation is recorded for this statement.')).toBeInTheDocument();
   });
 
   it('shows the owner statement with no public link', () => {
@@ -240,7 +240,7 @@ describe('ClaimCard', () => {
     });
     render(<ClaimCard bundle={bundle} claim={claim} />);
     expect(screen.getByText("Owner's account")).toBeInTheDocument();
-    expect(screen.getByText('10 Oct 2026, 03:17 UTC')).toBeInTheDocument();
+    expect(screen.getByText('Oct 10, 2026, 3:17 AM UTC')).toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
     expect(screen.getByText('No public link')).toBeInTheDocument();
   });
@@ -285,7 +285,7 @@ describe('ClaimCard', () => {
   });
 });
 
-/** The fixture with its brand snapshot's page marked as one that could not be re-verified. */
+/** The fixture with its brand snapshot's page marked as one that could not be checked again. */
 function unverifiedBrandBundle() {
   return makeBundle({
     snapshots: testBikeBundle.snapshots.map((snapshot) =>
@@ -297,17 +297,19 @@ function unverifiedBrandBundle() {
 }
 
 describe('ClaimCard unverified captures', () => {
-  it('marks a citation whose page could not be re-verified, in words', () => {
+  it('marks a citation whose page could not be checked again, in words', () => {
     render(<ClaimCard bundle={unverifiedBrandBundle()} claim={fixtureClaim('c-frame-spec')} />);
-    expect(screen.getByText('Not re-verified')).toBeInTheDocument();
+    expect(screen.getByText('Not checked again')).toBeInTheDocument();
     expect(
-      screen.getByText('This page could not be re-read on the research date to confirm the quote.'),
+      screen.getByText(
+        'This page could not be checked again on the research date to confirm the quote.',
+      ),
     ).toBeInTheDocument();
   });
 
   it('shows no marker on a citation whose page was verified', () => {
     render(<ClaimCard bundle={testBikeBundle} claim={fixtureClaim('c-frame-spec')} />);
-    expect(screen.queryByText('Not re-verified')).not.toBeInTheDocument();
+    expect(screen.queryByText('Not checked again')).not.toBeInTheDocument();
   });
 
   it('marks only the citations that are unverified', () => {
@@ -329,7 +331,7 @@ describe('ClaimCard unverified captures', () => {
       ],
     });
     render(<ClaimCard bundle={bundle} claim={claim} />);
-    expect(screen.getAllByText('Not re-verified')).toHaveLength(1);
+    expect(screen.getAllByText('Not checked again')).toHaveLength(1);
     expect(screen.getByText('unseen')).toBeInTheDocument();
   });
 });

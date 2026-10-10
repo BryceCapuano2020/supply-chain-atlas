@@ -1,0 +1,7 @@
+{
+  "description": "a probable claim on an edge that joins an actor (R10)",
+  "ok": false,
+  "codes": [
+    "probable_edge_to_firm"
+  ]
+}

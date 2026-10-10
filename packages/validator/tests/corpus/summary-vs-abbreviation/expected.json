@@ -1,0 +1,5 @@
+{
+  "description": "vs. is an abbreviation, not a break (review false positive)",
+  "ok": true,
+  "codes": []
+}

@@ -1,0 +1,8 @@
+{
+  "description": "the product as a hero part",
+  "ok": false,
+  "codes": [
+    "hero_node_kind",
+    "hero_without_part"
+  ]
+}

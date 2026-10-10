@@ -1,0 +1,7 @@
+{
+  "description": "a lead about an upstream part named only by a context edge cannot lead (A5)",
+  "ok": false,
+  "codes": [
+    "lead_claim_unattached"
+  ]
+}

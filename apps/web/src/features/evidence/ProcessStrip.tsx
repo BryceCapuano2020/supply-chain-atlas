@@ -88,12 +88,12 @@ export function ProcessStrip({
                 <button
                   type="button"
                   className={styles['evidence']}
-                  aria-label={`Open evidence for step: ${step.title}`}
+                  aria-label={`View evidence: the step ${step.title}`}
                   onClick={() => {
                     onOpenEvidence(step.claim_ids, step.title);
                   }}
                 >
-                  Evidence
+                  View evidence
                 </button>
               </div>
             </li>

@@ -8,6 +8,7 @@ repository.
 from __future__ import annotations
 
 import json
+import subprocess
 from pathlib import Path
 
 from tests.support import load_script
@@ -166,6 +167,45 @@ def test_a_link_to_a_missing_file_is_reported(tmp_path: Path) -> None:
         tmp_path, "See [the guide](docs/NOPE.md) and [the site](https://example.org).\n"
     )
     assert run_checker(root) == ["README.md:1: link target not found: docs/NOPE.md"]
+
+
+def test_a_declared_generated_output_passes_in_a_fresh_checkout(tmp_path: Path) -> None:
+    # None of these exist, as in a clean clone. Each is declared in GENERATED_OUTPUTS.
+    readme = "Built by `make build` into `apps/web/dist/`, with `catalog.json` beside the copy.\n"
+    root = base_repo(tmp_path, readme)
+    assert run_checker(root) == []
+
+
+def test_a_nested_file_under_a_declared_directory_passes(tmp_path: Path) -> None:
+    root = base_repo(tmp_path, "The private capture is `research/demo/raw/page.html`.\n")
+    assert run_checker(root) == []
+
+
+def test_a_declared_name_is_not_a_license_for_any_other_path(tmp_path: Path) -> None:
+    root = base_repo(tmp_path, "See `apps/web/distant/` for more.\n")
+    assert run_checker(root) == ["README.md:1: path not found: apps/web/distant/"]
+
+
+def test_a_directory_that_git_ignores_passes_even_when_absent(tmp_path: Path) -> None:
+    # A directory pattern matches only a path git knows is a directory, so the checker asks with a
+    # trailing slash. The directory does not exist here, as in a clean clone.
+    root = base_repo(tmp_path, "Written to `out-cache/` by the build.\n")
+    (root / ".gitignore").write_text("out-cache/\n", encoding="utf-8")
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    assert run_checker(root) == []
+
+
+def test_a_path_that_git_does_not_ignore_still_fails_inside_a_repository(tmp_path: Path) -> None:
+    root = base_repo(tmp_path, "Written to `out-cache/` by the build.\n")
+    (root / ".gitignore").write_text("other-cache/\n", encoding="utf-8")
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    assert run_checker(root) == ["README.md:1: path not found: out-cache/"]
+
+
+def test_every_generated_output_says_what_writes_it() -> None:
+    assert check_docs.GENERATED_OUTPUTS
+    for pattern, reason in check_docs.GENERATED_OUTPUTS.items():
+        assert reason.strip(), pattern
 
 
 def test_the_repository_documents_pass_the_checker() -> None:

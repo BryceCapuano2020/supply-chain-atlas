@@ -699,7 +699,8 @@
       "node_ids": [
         "tyr-natural-rubber"
       ],
-      "coordinate_note": "Country marker at the approximate center of Thailand; it marks national output in world figures (year not given), not the origin of this tire's rubber."
+      "coordinate_note": "Country marker at the approximate center of Thailand; it marks national output in world figures (year not given), not the origin of this tire's rubber.",
+      "registry_id": "pl-tyr-thailand"
     },
     {
       "id": "tyr-indonesia",
@@ -715,7 +716,8 @@
       "node_ids": [
         "tyr-natural-rubber"
       ],
-      "coordinate_note": "Country marker at the approximate center of Indonesia; it marks national output in world figures (year not given), not the origin of this tire's rubber."
+      "coordinate_note": "Country marker at the approximate center of Indonesia; it marks national output in world figures (year not given), not the origin of this tire's rubber.",
+      "registry_id": "pl-tyr-indonesia"
     },
     {
       "id": "tyr-cote-divoire",
@@ -731,7 +733,8 @@
       "node_ids": [
         "tyr-natural-rubber"
       ],
-      "coordinate_note": "Country marker at the approximate center of Côte d'Ivoire; it marks national output in world figures (2023), not the origin of this tire's rubber."
+      "coordinate_note": "Country marker at the approximate center of Côte d'Ivoire; it marks national output in world figures (2023), not the origin of this tire's rubber.",
+      "registry_id": "pl-tyr-cote-divoire"
     }
   ],
   "processes": [

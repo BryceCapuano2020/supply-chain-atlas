@@ -27,9 +27,10 @@ test('a keyboard-only reader can skip to the journey, step, play, open evidence,
   await gotoItem(page, '#step=part-frame');
   const counter = page.getByRole('region', { name: 'Current step' }).getByText(COUNTER);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  const total = String(
-    await page.locator('ol[aria-label="Steps"] button[aria-label^="Step "]').count(),
-  ).padStart(2, '0');
+  const total = String(await page.locator('ol[aria-label="Steps"] ol button').count()).padStart(
+    2,
+    '0',
+  );
 
   // The skip link is the first stop, and it lands on the controls.
   await page.keyboard.press('Tab');
@@ -46,12 +47,12 @@ test('a keyboard-only reader can skip to the journey, step, play, open evidence,
   await expect(counter).toHaveText(`03 / ${total}`);
 
   // Play with the keyboard, then pause with Space on the same button.
-  await tabTo(page, 'Play the journey');
+  await tabTo(page, 'Play');
   await page.keyboard.press('Enter');
   const pause = page.getByRole('button', { name: 'Pause' });
   await expect(pause).toBeFocused();
   await page.keyboard.press('Space');
-  await expect(page.getByRole('button', { name: 'Play the journey' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Play' })).toBeFocused();
 
   // Open the evidence from the caption, then close it with Escape.
   await tabTo(page, 'See the evidence');

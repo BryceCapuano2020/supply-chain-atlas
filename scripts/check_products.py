@@ -9,7 +9,13 @@ bundle's number is a positive integer used by one item only, and each index entr
 bundle's mirrored fields (title, subtitle, number, category, summary, researched_at, revised_at)
 exactly. A research folder with no data/products folder yet (a scaffold) is not checked here: the
 catalogue lists only what has been built. JSON is read with a loader that rejects duplicate keys.
-Standard library only.
+
+The shared registry (data/registry, contract 2.2) is checked across the catalogue by
+scv_validator.registry: every registry id a bundle names exists, and its label, country,
+coordinates and precision agree with the record. A record no bundle names is a warning. The
+registry rules are in that module, so this script runs in the validator's environment
+(`uv run --project packages/validator python scripts/check_products.py`, as `make validate-data`
+does).
 
 Usage: python3 scripts/check_products.py [--products DIR]
 """
@@ -17,11 +23,26 @@ Usage: python3 scripts/check_products.py [--products DIR]
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from types import ModuleType
+from typing import Any
+
+# The registry rules are in the validator package, which has no dependency. Its source is put on the
+# path here, so this script runs under plain python3 from a checkout, or from the staged tree the
+# pre-commit hook builds, as well as under uv.
+VALIDATOR_SOURCE = Path(__file__).resolve().parent.parent / "packages" / "validator" / "src"
+
+
+def _registry_rules() -> ModuleType:
+    if str(VALIDATOR_SOURCE) not in sys.path:
+        sys.path.insert(0, str(VALIDATOR_SOURCE))
+    return importlib.import_module("scv_validator.registry")
+
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_PRODUCTS = ROOT / "data" / "products"
@@ -211,15 +232,21 @@ def check_index(index_path: Path, folders: list[str], errors: list[str]) -> list
     return list(index)
 
 
+NUMBER_MAX = 9999
+
+
 def check_numbers(bundles: dict[str, dict[str, object]], errors: list[str]) -> None:
-    """Each catalog number is a positive integer, and only one item carries it."""
+    """Each catalog number is a positive integer of at most 9999, and only one item carries it."""
     owners: dict[int, list[str]] = {}
     for folder, bundle in sorted(bundles.items()):
         number = bundle.get("number")
         if number is None:
             continue
-        if not isinstance(number, int) or isinstance(number, bool) or number < 1:
-            errors.append(f"{folder}: number must be a positive integer, found {number!r}")
+        if not isinstance(number, int) or isinstance(number, bool) or not 1 <= number <= NUMBER_MAX:
+            errors.append(
+                f"{folder}: number must be a positive integer, at most {NUMBER_MAX}, "
+                f"found {number!r}"
+            )
             continue
         owners.setdefault(number, []).append(folder)
     for number, folders in sorted(owners.items()):
@@ -253,10 +280,36 @@ def check_mirror(
                 )
 
 
+def load_registry_document(path: Path, errors: list[str]) -> object:
+    """The registry file as read, or an empty list when it is absent (no record is then valid)."""
+    if not path.is_file():
+        return []
+    return load_json(path, errors)
+
+
+def check_registry(
+    products: Path, bundles: dict[str, dict[str, object]], errors: list[str]
+) -> list[Any]:
+    """Cross-catalogue registry checks. Errors are appended to `errors`; warnings are returned."""
+    registry_dir = products.parent / "registry"
+    makers = load_registry_document(registry_dir / "makers.json", errors)
+    places = load_registry_document(registry_dir / "places.json", errors)
+    findings = _registry_rules().check_catalogue(bundles, makers, places)
+    for finding in findings.as_list():
+        errors.append(f"{finding['path']}: {finding['code']}: {finding['message']}")
+    warnings: list[Any] = findings.warnings()
+    return warnings
+
+
 def check(products: Path) -> list[str]:
+    errors, _ = check_with_warnings(products)
+    return errors
+
+
+def check_with_warnings(products: Path) -> tuple[list[str], list[Any]]:
     errors: list[str] = []
     if not products.is_dir():
-        return [f"{rel(products)} is missing"]
+        return [f"{rel(products)} is missing"], []
 
     folders = sorted(
         path.name for path in products.iterdir() if path.is_dir() and not path.name.startswith(".")
@@ -274,7 +327,8 @@ def check(products: Path) -> list[str]:
     if entries is not None:
         check_mirror(index_path, entries, bundles, errors)
     check_numbers(bundles, errors)
-    return errors
+    warnings = check_registry(products, bundles, errors)
+    return errors, warnings
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -284,7 +338,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    errors = check(args.products)
+    errors, warnings = check_with_warnings(args.products)
+    for warning in warnings:
+        print(f"warning: {warning['path']}: {warning['code']}: {warning['message']}")
     for error in errors:
         print(f"error: {error}", file=sys.stderr)
     if errors:

@@ -18,6 +18,30 @@
   border: 0;
 }
 
+/*
+ * The text list of the globe is visually hidden until a keyboard reader reaches one of its places. Then it
+ * shows over the plate, so the focus on a place is always visible.
+ */
+.srOnly:focus-within {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  right: var(--space-2);
+  bottom: auto;
+  width: auto;
+  height: auto;
+  max-height: calc(100% - var(--space-4));
+  margin: 0;
+  overflow: auto;
+  clip: auto;
+  clip-path: none;
+  white-space: normal;
+  z-index: 2;
+  padding: var(--space-3);
+  background: var(--color-panel);
+  border: var(--rule);
+}
+
 .fallback {
   display: grid;
   gap: var(--space-4);

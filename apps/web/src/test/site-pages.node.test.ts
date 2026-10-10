@@ -287,7 +287,7 @@ describe('the page set', () => {
     expect(home?.content).toContain(`<meta name="description" content="${HOME_DESCRIPTION}" />`);
   });
 
-  it('marks the not-found page noindex, with the home canonical and no item image', () => {
+  it('marks the not-found page noindex, with no canonical link and no item image', () => {
     const notFound = pageSet({
       template: TEMPLATE,
       catalog: [testBikeEntry],
@@ -296,7 +296,8 @@ describe('the page set', () => {
       hasShare: () => true,
     }).find((file) => file.path === '404.html');
     expect(notFound?.content).toContain('<meta name="robots" content="noindex" />');
-    expect(notFound?.content).toContain(`<link rel="canonical" href="${ORIGIN}/" />`);
+    // The host serves this page for every unknown address, so it names no canonical page at all.
+    expect(notFound?.content).not.toContain('rel="canonical"');
     expect(notFound?.content).not.toContain('og:image');
     expect(notFound?.content).toContain('<div id="root"></div>');
   });
@@ -348,10 +349,12 @@ describe('sitemapXml and publishedItems', () => {
     expect(xml).toContain('<loc>https://atlas.example.org/b</loc><lastmod>2026-01-02</lastmod>');
   });
 
-  it('orders numbered entries by number and puts unnumbered ones last', () => {
+  it('puts unnumbered entries first, then by number, as scripts/sync_products.py does', () => {
+    // sync_products.py sorts on (number or 0, id), so an entry without a number comes before every
+    // numbered one. The catalogue is the same order in the page set and in the built catalog.json.
     const unnumbered = { ...testKettleEntry, id: 'legacy', number: undefined };
     expect(
       publishedItems([unnumbered, testBikeEntry, testKettleEntry]).map((entry) => entry.id),
-    ).toEqual(['test-kettle', 'test-bike', 'legacy']);
+    ).toEqual(['legacy', 'test-kettle', 'test-bike']);
   });
 });

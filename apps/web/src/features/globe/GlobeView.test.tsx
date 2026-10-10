@@ -1,16 +1,21 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { createRef, type ComponentProps } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-// The first load of the canvas chunk transforms d3 and the country data, which is slow on a cold cache.
-vi.setConfig({ testTimeout: 30000 });
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { createRef, type ComponentProps, type JSX } from 'react';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { testBikeBundle } from '../../test/fixtures/bundle';
 
 import { buildGlobeData, type GlobeData } from './data';
-import { GlobeView } from './GlobeView';
+import { CanvasBoundary, GlobeView, placeKindWords } from './GlobeView';
 
 import type { GlobeHandle } from './types';
+
+/*
+ * The canvas chunk transforms d3 and the country data, which is slow on a cold cache. It is loaded once,
+ * before any test, so each test measures the globe and not the module graph.
+ */
+beforeAll(async () => {
+  await import('./GlobeCanvas');
+}, 60000);
 
 /*
  * The globe on a mocked 2D context. Frames, time, the idle callback and reduced motion are driven by
@@ -43,8 +48,11 @@ function fakeContext() {
     lineTo: vi.fn(),
     closePath: vi.fn(),
     arc: vi.fn(),
+    rect: vi.fn(),
     fill: vi.fn(),
     stroke: vi.fn(),
+    save: vi.fn(),
+    restore: vi.fn(),
     strokeRect: vi.fn(),
     setLineDash: vi.fn(),
     setTransform: vi.fn(),
@@ -52,6 +60,7 @@ function fakeContext() {
     strokeStyle: '',
     lineWidth: 1,
     lineDashOffset: 0,
+    globalAlpha: 1,
   };
 }
 
@@ -60,7 +69,7 @@ type FakeContext = ReturnType<typeof fakeContext>;
 let context: FakeContext;
 
 /** Runs the frames requested so far, advancing the clock one frame at a time. */
-function runFrames(limit = 400): void {
+function runFrames(limit = 60): void {
   for (let step = 0; step < limit && world.frames.length > 0; step += 1) {
     world.now += 16;
     const pending = world.frames.splice(0);
@@ -108,12 +117,13 @@ function renderGlobe(
 
 /** Waits for the canvas chunk to load and for the first frame to be drawn. */
 async function drawn(): Promise<void> {
+  // A few frames per poll. A globe whose lines flow requests frames for ever, so an unbounded run never ends.
   await waitFor(
     () => {
-      runFrames();
+      runFrames(3);
       expect(drawCount()).toBeGreaterThan(0);
     },
-    { timeout: 25000 },
+    { timeout: 5000 },
   );
 }
 
@@ -309,10 +319,16 @@ describe('GlobeView on a canvas', () => {
     expect(world.frames).toHaveLength(0);
   });
 
-  it('keeps the places as text for screen readers beside the globe', async () => {
-    renderGlobe();
+  it('keeps the places as text for screen readers beside the globe, each one a keyboard button', async () => {
+    const onSelectPoint = vi.fn();
+    renderGlobe(points, { onSelectPoint });
     await drawn();
-    expect(screen.getAllByText('Test Frame Plant').length).toBeGreaterThan(0);
+    const hidden = screen.getByRole('region', { name: 'Places on the globe' });
+    const button = within(hidden).getByRole('button', { name: 'Test Frame Plant' });
+    const point = points.points.find((candidate) => candidate.id === 'pl-plant');
+    expect(hidden).toHaveTextContent(point === undefined ? '' : placeKindWords(point));
+    fireEvent.click(button);
+    expect(onSelectPoint).toHaveBeenCalledWith('pl-plant');
   });
 });
 
@@ -321,7 +337,7 @@ describe('GlobeView without a canvas', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     const onSelectPoint = vi.fn();
     renderGlobe(points, { onSelectPoint });
-    expect(screen.getByRole('region', { name: 'Places and routes on the globe' })).toBeVisible();
+    expect(screen.getByRole('region', { name: 'Places on the globe' })).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Test Frame Plant' }));
     expect(onSelectPoint).toHaveBeenCalledWith('pl-plant');
   });
@@ -332,5 +348,59 @@ describe('GlobeView without a canvas', () => {
       buildGlobeData(testBikeBundle, { activeNodeIds: [], activePlaceIds: [], activeRouteIds: [] }),
     );
     expect(screen.getAllByText(/No places|Places/).length).toBeGreaterThan(0);
+  });
+});
+
+describe('GlobeView failure and display changes', () => {
+  function Broken(): JSX.Element {
+    throw new Error('the canvas chunk failed');
+  }
+
+  it('shows the fallback in place of a canvas that fails, and reports it once', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const onFail = vi.fn();
+    render(
+      <CanvasBoundary fallback={<p>The list of places</p>} onFail={onFail}>
+        <Broken />
+      </CanvasBoundary>,
+    );
+    expect(screen.getByText('The list of places')).toBeInTheDocument();
+    expect(onFail).toHaveBeenCalledTimes(1);
+    errors.mockRestore();
+  });
+
+  it('draws at the new pixel ratio when the display ratio changes, and no other', async () => {
+    const listeners: (() => void)[] = [];
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: (query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: (_type: string, callback: () => void) => {
+          // Only the resolution query is the device pixel ratio; the reduced-motion hook listens too.
+          // A query keeps one listener per callback, as a real MediaQueryList does.
+          if (query.includes('resolution') && !listeners.includes(callback)) {
+            listeners.push(callback);
+          }
+        },
+        removeEventListener: () => undefined,
+      }),
+    });
+    Object.defineProperty(window, 'devicePixelRatio', { configurable: true, value: 1 });
+    const { container } = renderGlobe();
+    await drawn();
+    const canvas = container.querySelector('canvas');
+    if (canvas === null) {
+      throw new Error('the globe canvas is not mounted');
+    }
+    const before = canvas.width;
+    expect(before).toBe(Math.round(PLATE.width * 1));
+
+    Object.defineProperty(window, 'devicePixelRatio', { configurable: true, value: 2 });
+    for (const callback of [...listeners]) {
+      callback();
+    }
+    expect(canvas.width).toBe(Math.round(PLATE.width * 2));
+    Object.defineProperty(window, 'devicePixelRatio', { configurable: true, value: 1 });
   });
 });

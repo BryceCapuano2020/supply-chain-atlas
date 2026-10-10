@@ -1,0 +1,7 @@
+{
+  "description": "a hero with no lead field",
+  "ok": false,
+  "codes": [
+    "hero_without_lead"
+  ]
+}

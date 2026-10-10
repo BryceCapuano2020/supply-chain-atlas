@@ -1,0 +1,8 @@
+{
+  "description": "two nodes whose ids differ only by case",
+  "ok": false,
+  "codes": [
+    "duplicate_id_case",
+    "lead_claim_subject"
+  ]
+}

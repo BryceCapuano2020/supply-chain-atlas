@@ -1,0 +1,7 @@
+{
+  "description": "conflicts_with is text",
+  "ok": false,
+  "codes": [
+    "conflicts_array"
+  ]
+}

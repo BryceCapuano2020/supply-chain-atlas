@@ -123,6 +123,11 @@ function SortHead({
         <span aria-hidden="true" className={styles['arrow']}>
           {active ? (sort.direction === 'ascending' ? '↑' : '↓') : ''}
         </span>
+        {active && (
+          <SrOnly>
+            , sorted {sort.direction === 'ascending' ? 'lowest or A first' : 'highest or Z first'}
+          </SrOnly>
+        )}
       </button>
     </th>
   );
@@ -171,8 +176,8 @@ export function PartsTable({
       id="parts"
       eyebrow="Index"
       title="Parts"
-      regionLabel="Parts index"
-      lede="Every part the study traces, with the value its listing gives, the maker a source names, and the evidence behind it. Choose a part to open its dossier above."
+      regionLabel="Parts"
+      lede="Every part in the study, with the value its listing gives, the maker a source names, and the evidence behind it. Choose a part to open it above."
     >
       <div className={styles['toolbar']}>
         <div className={styles['search']}>
@@ -207,7 +212,7 @@ export function PartsTable({
           ))}
         </div>
         <p className={styles['count']} role="status">
-          {visible.length} of {rows.length} parts
+          Showing {visible.length} of {rows.length} {rows.length === 1 ? 'part' : 'parts'}
         </p>
         <div className={styles['sortBar']}>
           <label htmlFor={sortId} className={styles['label']}>
@@ -247,7 +252,7 @@ export function PartsTable({
                   <SortHead sort={sort} sortKey="number" label="No." onSort={sortBy} />
                   <SortHead sort={sort} sortKey="label" label="Part" onSort={sortBy} />
                   <th scope="col">Listed as</th>
-                  <th scope="col">Named maker</th>
+                  <th scope="col">Maker</th>
                   <th scope="col">Evidence</th>
                   <SortHead sort={sort} sortKey="open" label="Open questions" onSort={sortBy} />
                   <th scope="col">
@@ -287,20 +292,24 @@ export function PartsTable({
                     <dd>{row.listedAs ?? 'No value listed'}</dd>
                   </div>
                   <div>
-                    <dt>Named maker</dt>
-                    <dd>{row.makers.length > 0 ? row.makers.join(', ') : 'Not named'}</dd>
+                    <dt>Maker</dt>
+                    <dd>
+                      {row.makers.length > 0 ? row.makers.join(', ') : 'not named in any source'}
+                    </dd>
                   </div>
                 </dl>
                 <div className={styles['itemFoot']}>
                   <EvidenceSplit counts={row.counts} scale={scale} />
                   <span className={styles['itemOpen']}>{row.open} open</span>
                   <EvidenceButton
-                    label={row.label}
+                    name={`All evidence for ${row.label}`}
                     disabled={row.claimIds.length === 0}
                     onClick={() => {
                       onOpenEvidence(row.claimIds, row.label);
                     }}
-                  />
+                  >
+                    All evidence
+                  </EvidenceButton>
                 </div>
               </li>
             ))}
@@ -330,7 +339,12 @@ function PartButton({
       }}
     >
       {row.label}
-      {row.hero && <span className={styles['traced']}>traced</span>}
+      {row.hero && (
+        <>
+          {' '}
+          <span className={styles['traced']}>in depth</span>
+        </>
+      )}
     </button>
   );
 }
@@ -359,7 +373,7 @@ function PartTableRow({
         {row.makers.length > 0 ? (
           row.makers.join(', ')
         ) : (
-          <span className={styles['muted']}>Not named</span>
+          <span className={styles['muted']}>not named in any source</span>
         )}
       </td>
       <td>
@@ -368,12 +382,14 @@ function PartTableRow({
       <td className={styles['num']}>{row.open}</td>
       <td>
         <EvidenceButton
-          label={row.label}
+          name={`All evidence for ${row.label}`}
           disabled={row.claimIds.length === 0}
           onClick={() => {
             onOpenEvidence(row.claimIds, row.label);
           }}
-        />
+        >
+          All evidence
+        </EvidenceButton>
       </td>
     </tr>
   );

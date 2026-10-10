@@ -6,17 +6,16 @@ import {
   kmFromPurchase,
   lineTier,
   placeName,
-  placeRoles,
   primaryPlaceByNode,
   purchasePlace,
   SITE_RELATIONSHIP,
   sphereCentroid,
   type GeoPosition,
-  type PlaceRole,
 } from '../../data';
 
 import { clusterPlaces } from './clusters';
 import { FILL_LIMIT, frameView } from './framing';
+import { companyLabelOf, globeRoles, type GlobeRole } from './roles';
 
 import type { Bundle, Place, Tier } from '../../contract/types';
 
@@ -35,13 +34,20 @@ export interface GlobePoint {
   tier: Tier;
   active: boolean;
   precision: string;
-  role: PlaceRole;
+  role: GlobeRole;
   /** Straight-line kilometres from the purchase place, or null when there is no purchase place. */
   km: number | null;
-  /** A candidate site (E1), drawn as a hollow ring and never as a solid line. */
+  /** A candidate site for the step (E1), drawn as a ring with a leader and never as a solid line. */
   site?: boolean;
   /** The place where the product was bought. */
   purchase?: boolean;
+}
+
+/** The precision of a site, in words, when it is coarser than a city: "district-level". Null for a city. */
+export function precisionPhrase(precision: string): string | null {
+  return precision === 'district' || precision === 'region' || precision === 'country'
+    ? `${precision}-level`
+    : null;
 }
 
 /**
@@ -169,7 +175,8 @@ function viewsFor(
   // Only the upstream places are framed. With none located, there is nothing to frame: the whole
   // globe turns, with its candidate sites and the shop shown as they are.
   const upstream = points.filter(
-    (point) => point.active && !point.purchase && point.role !== 'context',
+    (point) =>
+      point.active && !point.purchase && point.role !== 'context' && point.role !== 'company',
   );
   return clusterPlaces(upstream).flatMap((members) => {
     const base = frameView(members);
@@ -194,13 +201,16 @@ function viewsFor(
 
 /**
  * The text the globe prints beside a mark: the short name, and on the second line what matters about
- * the place. A country total says so; an active place gets its straight-line distance.
+ * the place. A country total says so. A candidate site says its precision in words when it is coarser
+ * than a city, and its straight-line distance when it is active. A company address is named by its
+ * maker and says what it is.
  */
 function labelParts(
   place: Place,
-  role: PlaceRole,
+  role: GlobeRole,
   active: boolean,
   km: number | null,
+  maker: string,
 ): { name: string; detail: string | null } {
   const name = placeName(place.label);
   if (role === 'purchase') {
@@ -212,10 +222,13 @@ function labelParts(
   if (role === 'industry') {
     return { name, detail: 'industry data' };
   }
-  if (active && km !== null) {
-    return { name, detail: formatKm(km) };
+  if (role === 'company') {
+    return { name: maker, detail: 'company address' };
   }
-  return { name, detail: null };
+  const precision = role === 'site' ? precisionPhrase(place.precision) : null;
+  const distance = active && km !== null ? formatKm(km) : null;
+  const detail = [precision, distance].filter((part) => part !== null).join(' · ');
+  return { name, detail: detail === '' ? null : detail };
 }
 
 /**
@@ -238,7 +251,7 @@ export function buildGlobeData(bundle: Bundle, opts: GlobeOptions): GlobeData {
   const activeRoutes = new Set(opts.activeRouteIds);
   const primary = primaryPlaceByNode(bundle);
   const purchase = purchasePlace(bundle);
-  const roles = placeRoles(bundle);
+  const roles = globeRoles(bundle);
 
   const candidates: ArcCandidate[] = [];
   for (const route of bundle.routes) {
@@ -287,6 +300,8 @@ export function buildGlobeData(bundle: Bundle, opts: GlobeOptions): GlobeData {
     }
   }
 
+  // Only the step's own candidate sites are rings (E1). A company address is never one, and a facility
+  // outside the step is a quiet dot.
   const sites = new Set(opts.sitePlaceIds ?? []);
   const provisional: GlobePoint[] = [];
   for (const place of bundle.places) {
@@ -299,7 +314,7 @@ export function buildGlobeData(bundle: Bundle, opts: GlobeOptions): GlobeData {
       continue;
     }
     const km = kmFromPurchase(purchase, place);
-    const parts = labelParts(place, role, active, km);
+    const parts = labelParts(place, role, active, km, companyLabelOf(bundle, place));
     provisional.push({
       id: place.id,
       lat: place.lat,
@@ -313,9 +328,7 @@ export function buildGlobeData(bundle: Bundle, opts: GlobeOptions): GlobeData {
       precision: place.precision,
       role,
       km,
-      // A ring is a candidate site of the step, or a company or site place that is active on it. A
-      // site place outside the chain is never a ring: it is a quiet dot (E1, the stray-ring fix).
-      site: sites.has(place.id) || (role === 'site' && active),
+      site: role === 'site' && sites.has(place.id),
       purchase: place.id === purchase?.id,
     });
   }

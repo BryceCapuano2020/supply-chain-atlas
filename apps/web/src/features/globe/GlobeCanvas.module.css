@@ -95,7 +95,7 @@
   color: var(--color-accent-text);
 }
 
-/* The tag where a possible path leaves the plate: "To San Francisco · 8,650 km". */
+/* The tag where a possible path leaves the plate: "To Harbor Town · 8,650 km". */
 .exitTag {
   position: absolute;
   left: 0;
@@ -110,4 +110,14 @@
   white-space: nowrap;
   color: var(--color-ink);
   pointer-events: none;
+}
+
+/* The recording's globe: each label is one and a half times its size, so it reads at a phone's width. */
+.record .label,
+.record .labelActive {
+  font-size: 15.75px;
+}
+
+.record .detail {
+  font-size: 14.25px;
 }

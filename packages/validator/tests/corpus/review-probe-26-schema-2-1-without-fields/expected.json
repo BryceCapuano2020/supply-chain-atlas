@@ -1,0 +1,11 @@
+{
+  "description": "schema 2.1 without its fields",
+  "ok": false,
+  "codes": [
+    "category_length",
+    "invalid_timestamp",
+    "item_number",
+    "summary_length",
+    "unknown_field"
+  ]
+}

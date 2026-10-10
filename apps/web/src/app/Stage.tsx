@@ -1,4 +1,5 @@
 import {
+  Suspense,
   useCallback,
   useEffect,
   useId,
@@ -11,8 +12,7 @@ import {
   type JSX,
 } from 'react';
 
-import { LEGEND_ITEMS, type LegendItem, type LegendKind } from '../data';
-import { buildChainModel, ChainDiagram, chainTiers } from '../features/chain';
+import { buildChainModel, chainTiers, ChainDiagram } from '../features/chain';
 import { LegendSwatch } from '../features/evidence';
 import { buildGlobeData, GlobeView, type GlobeData, type GlobeHandle } from '../features/globe';
 import { ExplodedIllustration, type IllustrationHandle } from '../features/illustration';
@@ -26,11 +26,13 @@ import {
   type JourneyState,
   type JourneyStep,
 } from '../features/journey';
+import { bundleCounts } from '../features/journey/counts';
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
 
 import { Connectors, type ConnectorTarget } from './Connectors';
 import { SectionBoundary } from './SectionBoundary';
 import styles from './Stage.module.css';
+import { globeFigureName, stageLegend, type StageLegendKind } from './stageCopy';
 import { StageUnknown } from './StageUnknown';
 import { stageView, type StageView } from './stageView';
 import { tourReducer, tourRuns, TOUR_DWELL_MS, type TourAction, type TourState } from './tour';
@@ -38,6 +40,8 @@ import { useActivity } from './useActivity';
 
 import type { ConnectorSources } from './useConnectorLayer';
 import type { Bundle } from '../contract/types';
+
+type StageLegendItem = ReturnType<typeof stageLegend>[number];
 
 interface StageProps {
   bundle: Bundle;
@@ -85,11 +89,12 @@ export function buildStageGlobe(bundle: Bundle, view: StageView): GlobeData {
 
 /**
  * The places the leaders join to the highlighted part. Context places are records about the company
- * and are never connected to a part (E3). Industry totals are country rings and never get a leader.
- * A candidate site is dotted, a probable place dashed, and a cited place solid. Places at one spot
- * share one leader, so a merged mark is joined once.
+ * and are never connected to a part (E3). A company address is never connected (E1): it is a maker's
+ * own address, not a site. Industry totals are country rings and never get a leader. A candidate site
+ * is dotted, a probable place dashed, and a cited place solid. Places at one spot share one leader, so a
+ * merged mark is joined once.
  */
-function connectTargets(globe: GlobeData, view: StageView): ConnectorTarget[] {
+export function connectTargets(globe: GlobeData, view: StageView): ConnectorTarget[] {
   if (view.focusNodeId === null) {
     return [];
   }
@@ -100,6 +105,7 @@ function connectTargets(globe: GlobeData, view: StageView): ConnectorTarget[] {
       !wanted.has(point.id) ||
       point.role === 'context' ||
       point.role === 'industry' ||
+      point.role === 'company' ||
       point.purchase
     ) {
       continue;
@@ -121,13 +127,15 @@ function connectTargets(globe: GlobeData, view: StageView): ConnectorTarget[] {
  * The marks a globe step actually draws: a cited or probable line or lit place, a candidate-site ring,
  * or the possible path. The legend names only these, so a mark is never explained without being shown.
  */
-function globeMarks(globe: GlobeData, possiblePath: boolean): Set<LegendKind> {
-  const kinds = new Set<LegendKind>();
+function globeMarks(globe: GlobeData, possiblePath: boolean): Set<StageLegendKind> {
+  const kinds = new Set<StageLegendKind>();
   for (const arc of globe.arcs) {
     kinds.add(arc.tier);
   }
   for (const point of globe.points) {
-    if (point.site === true) {
+    if (point.role === 'company') {
+      kinds.add('company');
+    } else if (point.site === true) {
       kinds.add('site');
     } else if (point.active || point.purchase === true) {
       kinds.add(point.tier);
@@ -147,15 +155,23 @@ function isTypingTarget(target: EventTarget | null): boolean {
   );
 }
 
+/** A legend mark: the shared swatches, and the square of a company address. */
+function LegendMark({ kind }: { kind: StageLegendKind }): JSX.Element {
+  if (kind === 'company') {
+    return <span className={styles['companySwatch']} aria-hidden="true" />;
+  }
+  return <LegendSwatch kind={kind} />;
+}
+
 /**
  * One mark and its short name. The full meaning is the name's title and its accessible description,
  * so the legend stays one quiet row while every definition is still there.
  */
-function LegendEntry({ item }: { item: LegendItem }): JSX.Element {
+function LegendEntry({ item }: { item: StageLegendItem }): JSX.Element {
   const id = useId();
   return (
     <li className={styles['legendItem']}>
-      <LegendSwatch kind={item.kind} />
+      <LegendMark kind={item.kind} />
       <span className={styles['legendTerm']} title={item.meaning} aria-describedby={id}>
         {item.term}
       </span>
@@ -166,7 +182,13 @@ function LegendEntry({ item }: { item: LegendItem }): JSX.Element {
   );
 }
 
-function Legend({ items, label }: { items: readonly LegendItem[]; label: string }): JSX.Element {
+function Legend({
+  items,
+  label,
+}: {
+  items: readonly StageLegendItem[];
+  label: string;
+}): JSX.Element {
   return (
     <ul className={styles['legend']} aria-label={label}>
       {items.map((item) => (
@@ -225,7 +247,7 @@ function TourIndicator({
       type="button"
       className={`${styles['tourIndicator']} ${styles['tourButton']}`}
       onClick={onNext}
-      aria-label={`Cluster ${position}. Show the next cluster`}
+      aria-label={`${position}: show the next cluster`}
     >
       {position}
     </button>
@@ -305,7 +327,7 @@ export function Stage({
   const plateRef = useRef<HTMLElement>(null);
   const figuresRef = useRef<HTMLDivElement>(null);
   const globeBoxRef = useRef<HTMLDivElement>(null);
-  const live = useActivity(figuresRef);
+  const live = useActivity(plateRef);
   const reduced = usePrefersReducedMotion();
   const mode = step.figure;
   const globeMode = mode === 'globe';
@@ -335,6 +357,7 @@ export function Stage({
   );
   const targets = useMemo(() => connectTargets(globe, leaderView), [globe, leaderView]);
   const siteCount = leaderView.sitePlaceIds.length;
+  const counts = useMemo(() => bundleCounts(bundle), [bundle]);
 
   // The cluster tour. Its state is kept per step, so a new step starts on the largest cluster.
   const [tourBox, setTourBox] = useState<{ stepId: string; tour: TourState }>({
@@ -384,12 +407,13 @@ export function Stage({
   const glance = useMemo(() => glanceFor(bundle, step), [bundle, step]);
   const labelAll = view.globeView === 'default' && view.nodeIds.length > 0;
   const nextTitle = steps[index + 1]?.title;
-  const globeLabel =
-    focusLabel !== undefined
-      ? `Globe: where ${focusLabel} may come from, ${view.placeIds.length} places, ${siteCount} candidate sites`
-      : count > 1
-        ? `Globe: ${globe.points.length} located places in ${count} clusters, touring`
-        : `Globe: all ${globe.points.length} located places, turning`;
+  // The name states the candidate sites of the step, the count the copy uses. It never says "may come from".
+  const globeLabel = globeFigureName({
+    part: focusLabel ?? null,
+    sites: focusLabel !== undefined ? siteCount : counts.candidateSites,
+    countries: focusLabel !== undefined ? 0 : counts.siteCountries,
+    located: globe.points.length,
+  });
   const plate = useMemo(
     () => (mode === 'globe' ? null : unknownPlateFor(bundle, step)),
     [bundle, step, mode],
@@ -399,16 +423,14 @@ export function Stage({
     [bundle, mode, step.nodeId],
   );
   // The legend names only the marks this figure draws. The unknown plate draws none, so it has none.
-  const legendItems = useMemo<readonly LegendItem[]>(() => {
+  const legendItems = useMemo<readonly StageLegendItem[]>(() => {
     if (mode === 'globe') {
       const possible =
         leaderView.possibleFromPlaceIds.length > 0 && globe.points.some((p) => p.purchase === true);
-      const kinds = globeMarks(globe, possible);
-      return LEGEND_ITEMS.filter((item) => kinds.has(item.kind));
+      return stageLegend(globeMarks(globe, possible));
     }
     if (chainModel !== null) {
-      const kinds = new Set<LegendKind>(chainTiers(chainModel));
-      return LEGEND_ITEMS.filter((item) => kinds.has(item.kind));
+      return stageLegend(new Set<StageLegendKind>(chainTiers(chainModel)));
     }
     return [];
   }, [chainModel, globe, leaderView.possibleFromPlaceIds, mode]);
@@ -485,12 +507,14 @@ export function Stage({
     }
     if (mode === 'chain' && step.nodeId !== null) {
       return (
-        <ChainDiagram
-          bundle={bundle}
-          nodeId={step.nodeId}
-          onOpenEvidence={onOpenEvidence}
-          className={styles['chain']}
-        />
+        <Suspense fallback={null}>
+          <ChainDiagram
+            bundle={bundle}
+            nodeId={step.nodeId}
+            onOpenEvidence={onOpenEvidence}
+            className={styles['chain']}
+          />
+        </Suspense>
       );
     }
     return plate === null ? null : (

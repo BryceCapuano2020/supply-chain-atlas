@@ -38,6 +38,15 @@ function asVersion2(): Record<string, unknown> {
     delete bundle.journey;
     for (const node of bundle.nodes) {
       delete node.lead_claim_ids;
+      delete node.registry_id;
+      delete node.place_registry_id;
+      delete node.registry;
+      delete node.registry_reason;
+    }
+    for (const place of bundle.places) {
+      delete place.registry_id;
+      delete place.registry;
+      delete place.registry_reason;
     }
   });
 }
@@ -89,15 +98,15 @@ describe('schema 2.0 and 2.1 key sets', () => {
     }
   });
 
-  it('rejects a wrong schema_version with the two accepted values', () => {
-    expect(zodPaths(edited(testBikeBundle, (b) => (b.schema_version = '2.2' as '2.1')))).toEqual([
+  it('rejects a schema_version this reader does not know', () => {
+    expect(zodPaths(edited(testBikeBundle, (b) => (b.schema_version = '2.3' as '2.1')))).toEqual([
       'schema_version',
     ]);
   });
 });
 
 describe('number, category and summary', () => {
-  it.each([0, -3, 1.5, Number.NaN])('refuses the catalog number %s', (number) => {
+  it.each([0, -3, 1.5, Number.NaN, 10000])('refuses the catalog number %s', (number) => {
     expect(zodPaths(edited(testBikeBundle, (b) => (b.number = number)))).toContain('number');
   });
 

@@ -1,0 +1,8 @@
+{
+  "description": "a lead with status unknown",
+  "ok": false,
+  "codes": [
+    "lead_claim_unknown_status",
+    "unknown_claim_on_line"
+  ]
+}

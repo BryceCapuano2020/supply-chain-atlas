@@ -1,0 +1,7 @@
+{
+  "description": "a route with no claim",
+  "ok": false,
+  "codes": [
+    "route_claims"
+  ]
+}

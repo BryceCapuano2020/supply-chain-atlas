@@ -1,3 +1,5 @@
+import { statementCounts } from '../../data/statements';
+
 import { testBikeBundle } from './bundle';
 import { testKettleBundle } from './kettle';
 
@@ -11,6 +13,7 @@ import type { Bundle } from '../../contract/types';
  */
 export function catalogEntryOf(bundle: Bundle): CatalogEntry {
   const labels = new Map(bundle.nodes.map((node) => [node.id, node.label]));
+  const statements = statementCounts(bundle);
   return {
     id: bundle.id,
     title: bundle.title,
@@ -28,9 +31,17 @@ export function catalogEntryOf(bundle: Bundle): CatalogEntry {
       probable: bundle.claims.filter((claim) => claim.tier === 'probable').length,
       open_questions: bundle.gaps.length,
       places: bundle.places.length,
+      object_cited: statements.object.cited,
+      object_probable: statements.object.probable,
+      context_cited: statements.context.cited,
+      context_probable: statements.context.probable,
     },
     hero_labels: bundle.hero_node_ids.map((id) => labels.get(id) ?? id),
     illustration_path: `${bundle.id}/${bundle.illustration.asset}`,
+    illustration_view_box: bundle.illustration.view_box,
+    maker_registry_ids: [
+      ...new Set(bundle.nodes.flatMap((node) => (node.registry_id ? [node.registry_id] : []))),
+    ].sort(),
   };
 }
 

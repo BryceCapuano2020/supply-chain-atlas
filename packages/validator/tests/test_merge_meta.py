@@ -19,6 +19,7 @@ from tests.test_merge_findings import (
     PRODUCT,
     build_repo,
     bundle_of,
+    edit,
     findings_document,
     read_json,
     run,
@@ -234,9 +235,46 @@ def test_n5_refuses_a_lead_about_a_node_outside_the_supply_chain(
     assert "N5 lead claim base-claim is about bike" in violations(repo, capsys)
 
 
+def _name_maker_claim(doc: dict[str, Any], relationship: str) -> None:
+    """Attach c-maker to the maker's edge into the frame, or add a context edge that names it."""
+    edges = doc["edges"]
+    if relationship == "makes":
+        next(e for e in edges if e["id"] == "e-maker-frame")["claim_ids"].append("c-maker")
+    else:
+        edges.append(
+            {
+                "id": "ctx-maker",
+                "source": "maker",
+                "target": "frame",
+                "relationship": relationship,
+                "claim_ids": ["c-maker"],
+            }
+        )
+
+
 def test_n5_accepts_a_lead_about_an_upstream_maker(repo: Path) -> None:
+    """A lead about an upstream maker is attached to the supply edge that links it to the part."""
     change_meta(repo, lambda doc: doc["nodes"].update(frame={"lead_claim_ids": ["c-maker"]}))
+    edit(
+        repo / "research" / PRODUCT / "findings" / "frame.json",
+        lambda doc: _name_maker_claim(doc, "makes"),
+    )
     assert run(repo) == 0
+
+
+def test_n5_refuses_an_upstream_lead_that_only_a_context_edge_names(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    change_meta(repo, lambda doc: doc["nodes"].update(frame={"lead_claim_ids": ["c-maker"]}))
+    edit(
+        repo / "research" / PRODUCT / "findings" / "frame.json",
+        lambda doc: _name_maker_claim(doc, "listed_context"),
+    )
+    with pytest.raises(SystemExit, match="integrity failure"):
+        run(repo)
+    assert "is named by no supply edge, process or chapter of its chain" in (
+        capsys.readouterr().out
+    )
 
 
 def test_n5_refuses_more_than_three_leads(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:

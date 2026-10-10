@@ -1,0 +1,8 @@
+{
+  "description": "an edge from a node to itself",
+  "ok": false,
+  "codes": [
+    "edge_claim_subject",
+    "edge_self"
+  ]
+}

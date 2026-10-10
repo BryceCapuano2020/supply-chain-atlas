@@ -1,0 +1,7 @@
+{
+  "description": "a documented claim supported only by a manufacturer (evidence laundering)",
+  "ok": false,
+  "codes": [
+    "evidence_laundering"
+  ]
+}

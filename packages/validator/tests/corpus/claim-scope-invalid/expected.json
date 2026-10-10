@@ -1,0 +1,7 @@
+{
+  "description": "a scope the contract does not list",
+  "ok": false,
+  "codes": [
+    "claim_scope"
+  ]
+}

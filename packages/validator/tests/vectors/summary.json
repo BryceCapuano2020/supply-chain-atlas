@@ -1,0 +1,206 @@
+[
+  {
+    "id": "plain-one-sentence",
+    "input": "A road bicycle sold in San Francisco, traced part by part.",
+    "ok": true,
+    "reason": "One sentence ending in a full stop."
+  },
+  {
+    "id": "first-item-summary",
+    "input": "A carbon road bike sold in San Francisco: its derailleur's maker operates seven plants, and no source says which one made it or names the frame's factory.",
+    "ok": true,
+    "reason": "The item 001 summary, one sentence within 160 characters."
+  },
+  {
+    "id": "review-bypass-no-space-before-uppercase",
+    "input": "Seven plants could make the derailleur.Which factory made the frame is not known.",
+    "ok": false,
+    "reason": "Review M3: a full stop followed by an uppercase letter with no space is a break."
+  },
+  {
+    "id": "review-bypass-ellipsis-joined",
+    "input": "Parts were traced...and two lines are open.",
+    "ok": false,
+    "reason": "Review M3: an ellipsis is never allowed."
+  },
+  {
+    "id": "ellipsis-character",
+    "input": "Parts were traced\u2026and two lines are open.",
+    "ok": false,
+    "reason": "The single-character ellipsis is an ellipsis too."
+  },
+  {
+    "id": "four-dots",
+    "input": "Wait....Next part is traced.",
+    "ok": false,
+    "reason": "Four full stops contain an ellipsis."
+  },
+  {
+    "id": "review-false-positive-vs",
+    "input": "Made by Acme vs. Beta in Taiwan, traced for the owner.",
+    "ok": true,
+    "reason": "Review M3: vs. is a listed abbreviation, not a break."
+  },
+  {
+    "id": "abbreviation-co",
+    "input": "Made by Acme Co. in Taiwan, traced for the owner.",
+    "ok": true,
+    "reason": "Co. is a listed abbreviation."
+  },
+  {
+    "id": "abbreviation-inc",
+    "input": "Sold by Sports Basement, Inc. in San Francisco, traced for the owner.",
+    "ok": true,
+    "reason": "Inc. is a listed abbreviation."
+  },
+  {
+    "id": "abbreviation-ltd",
+    "input": "Made by Example Ltd. in Taiwan, traced for the owner.",
+    "ok": true,
+    "reason": "Ltd. is a listed abbreviation."
+  },
+  {
+    "id": "abbreviation-st",
+    "input": "The shop is on St. Mary's Road in Taipei, traced for the owner.",
+    "ok": true,
+    "reason": "St. is a listed abbreviation."
+  },
+  {
+    "id": "abbreviation-us",
+    "input": "Shipped to the U.S. market, traced for the owner.",
+    "ok": true,
+    "reason": "U.S. is one listed abbreviation with its two full stops."
+  },
+  {
+    "id": "abbreviation-no",
+    "input": "The seller is No. Five, traced for the owner.",
+    "ok": true,
+    "reason": "No. is a listed abbreviation."
+  },
+  {
+    "id": "abbreviation-vs-lowercase-only",
+    "input": "Vs. Beta is traced here.",
+    "ok": false,
+    "reason": "Only the listed spelling vs. is exempt; Vs. reads as a break."
+  },
+  {
+    "id": "abbreviation-not-listed",
+    "input": "Parts traced at 5 p.m. Then sold.",
+    "ok": false,
+    "reason": "p.m. is not on the list, so its full stop reads as a break."
+  },
+  {
+    "id": "abbreviation-dr-not-listed",
+    "input": "Dr. Smith traced the frame.",
+    "ok": false,
+    "reason": "Dr. is not on the list, so it reads as a break."
+  },
+  {
+    "id": "decimal-number",
+    "input": "Weight is 3.5 kg, and the frame is traced.",
+    "ok": true,
+    "reason": "A full stop between two digits is a decimal point."
+  },
+  {
+    "id": "decimal-then-sentence",
+    "input": "The rim is 1.5 mm deep. Made of carbon.",
+    "ok": false,
+    "reason": "A full stop after a decimal number that ends a sentence is still a break."
+  },
+  {
+    "id": "quote-mark-break",
+    "input": "One fact. \"Two\" facts here, all traced.",
+    "ok": false,
+    "reason": "A closing quotation mark and a space do not hide an opening quotation mark before an uppercase letter."
+  },
+  {
+    "id": "opening-quote-break",
+    "input": "Frame is traced.\u201cNext\u201d is open.",
+    "ok": false,
+    "reason": "A curly opening quotation mark before an uppercase letter is a break."
+  },
+  {
+    "id": "space-then-uppercase",
+    "input": "Seven plants. Two makers were found.",
+    "ok": false,
+    "reason": "A full stop, a space and an uppercase letter."
+  },
+  {
+    "id": "question-mark-break",
+    "input": "Are seven plants traced? Yes, they are.",
+    "ok": false,
+    "reason": "A question mark followed by an uppercase letter is a break."
+  },
+  {
+    "id": "exclamation-no-space",
+    "input": "Frame is traced!Next sentence here.",
+    "ok": false,
+    "reason": "An exclamation mark with no space before an uppercase letter is a break."
+  },
+  {
+    "id": "line-feed",
+    "input": "Road bicycle study.\nSecond line.",
+    "ok": false,
+    "reason": "One line only."
+  },
+  {
+    "id": "line-separator",
+    "input": "Road bicycle study\u2028traced.",
+    "ok": false,
+    "reason": "U+2028 is a line break."
+  },
+  {
+    "id": "ends-with-exclamation",
+    "input": "A road bicycle with traced parts!",
+    "ok": false,
+    "reason": "The summary ends with a full stop, not an exclamation mark."
+  },
+  {
+    "id": "ends-with-question",
+    "input": "A road bicycle with traced parts?",
+    "ok": false,
+    "reason": "The summary ends with a full stop, not a question mark."
+  },
+  {
+    "id": "ends-with-space",
+    "input": "The bike weighs 3.5 kg. ",
+    "ok": false,
+    "reason": "A trailing space is not a full stop at the end."
+  },
+  {
+    "id": "empty",
+    "input": "",
+    "ok": false,
+    "reason": "No text is not a sentence."
+  },
+  {
+    "id": "greek-uppercase-after-break",
+    "input": "Frame is traced.\u0395\u03bb\u03bb\u03b7\u03bd\u03b9\u03ba\u03ac.",
+    "ok": false,
+    "reason": "Any uppercase letter counts, not only ASCII."
+  },
+  {
+    "id": "astral-uppercase-after-break",
+    "input": "Frame is traced.\ud801\udc00 next part.",
+    "ok": false,
+    "reason": "An uppercase letter outside the Basic Multilingual Plane counts."
+  },
+  {
+    "id": "no-break-before-lowercase",
+    "input": "Frame is traced. next part is open.",
+    "ok": true,
+    "reason": "Documented boundary: the rule breaks before an uppercase letter only."
+  },
+  {
+    "id": "nbsp-then-uppercase",
+    "input": "A bicycle, traced.\u00a0Next part.",
+    "ok": false,
+    "reason": "A no-break space is a space."
+  },
+  {
+    "id": "em-space-then-uppercase",
+    "input": "A bicycle, traced.\u2003Next part.",
+    "ok": false,
+    "reason": "An em space is a space."
+  }
+]

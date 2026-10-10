@@ -1,0 +1,5 @@
+{
+  "description": "an ampersand that is not an entity is plain text",
+  "ok": true,
+  "codes": []
+}

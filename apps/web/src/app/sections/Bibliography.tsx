@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useState, type JSX } from 'react';
 
-import { formatDay, UNVERIFIED_LABEL } from '../../data';
+import { formatDay, UNVERIFIED_TAG } from '../../data';
 import { safeHref } from '../../features/evidence';
 
 import styles from './Bibliography.module.css';
@@ -18,7 +18,7 @@ import type { Bundle } from '../../contract/types';
 
 type OpenEvidence = (claimIds: string[], title: string) => void;
 
-/** True below 600 px, where the entries are stacked: the preview is shorter there, to keep the page short. */
+/** True below 600 px, where the sources are stacked: the preview is shorter there, to keep the page short. */
 const NARROW_QUERY = '(max-width: 599px)';
 
 function useNarrow(): boolean {
@@ -45,7 +45,7 @@ function statementsLabel(count: number): string {
   return count === 1 ? '1 statement' : `${count} statements`;
 }
 
-/** One source: its title as a link to the page, its publisher and date, and the statements that cite it. */
+/** One source: its title as a link to the page, its publisher and the day it was checked, and the statements that cite it. */
 function Entry({
   entry,
   onOpenEvidence,
@@ -61,10 +61,10 @@ function Entry({
       <div className={styles['titleRow']}>
         <p className={styles['title']}>
           {href === null ? (
-            <span>{source.title}</span>
+            <span>{entry.title}</span>
           ) : (
             <a href={href} target="_blank" rel="noreferrer noopener">
-              {source.title}
+              {entry.title}
               <SrOnly> (opens in a new tab)</SrOnly>
             </a>
           )}
@@ -74,9 +74,9 @@ function Entry({
           className={styles['cited']}
           disabled={entry.statements === 0}
           onClick={() => {
-            onOpenEvidence(entry.claimIds, source.title);
+            onOpenEvidence(entry.claimIds, entry.title);
           }}
-          aria-label={`Show the ${statementsLabel(entry.statements)} citing ${source.title}`}
+          aria-label={`${statementsLabel(entry.statements)} citing ${entry.title}`}
         >
           {statementsLabel(entry.statements)}
         </button>
@@ -84,16 +84,16 @@ function Entry({
       <div className={styles['meta']}>
         <span>{source.publisher}</span>
         <span>
-          Retrieved <time dateTime={source.retrieved_at}>{formatDay(source.retrieved_at)}</time>
+          Checked on <time dateTime={source.retrieved_at}>{formatDay(source.retrieved_at)}</time>
         </span>
-        {entry.unverified && <span className={styles['tag']}>{UNVERIFIED_LABEL}</span>}
+        {entry.unverified && <span className={styles['tag']}>{UNVERIFIED_TAG}</span>}
         {href === null && <span>No public link</span>}
       </div>
     </li>
   );
 }
 
-/** One kind of source, with its first few entries and a disclosure for the rest. */
+/** One kind of source, with its first few sources and a disclosure for the rest. */
 function Group({
   group,
   onOpenEvidence,
@@ -131,7 +131,7 @@ function Group({
             setShowAll((value) => !value);
           }}
         >
-          {showAll ? 'Show fewer' : `Show all ${total}`}
+          {showAll ? 'Show fewer' : `Show all ${total} sources`}
         </button>
       )}
     </section>
@@ -155,7 +155,7 @@ export function Bibliography({
       id="sources"
       eyebrow="Bibliography"
       title="Sources"
-      lede={`${bundle.sources.length} sources, grouped by kind. Each lists its date and the statements that cite it; a source marked ${UNVERIFIED_LABEL} could not be read again to confirm its quote.`}
+      lede={`${bundle.sources.length} sources, grouped by kind. Each lists the day it was checked and the statements that cite it. A source marked ${UNVERIFIED_TAG} could not be checked again to confirm its quote.`}
     >
       <div className={styles['groups']}>
         {groups.map((group) => (

@@ -1,0 +1,7 @@
+{
+  "description": "a country that is three letters",
+  "ok": false,
+  "codes": [
+    "bad_country"
+  ]
+}

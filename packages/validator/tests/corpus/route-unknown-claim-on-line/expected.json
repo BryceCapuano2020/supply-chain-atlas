@@ -1,0 +1,8 @@
+{
+  "description": "a route supported by an unknown claim (R16a)",
+  "ok": false,
+  "codes": [
+    "route_tier_mismatch",
+    "unknown_claim_on_line"
+  ]
+}
