@@ -73,3 +73,8 @@ export const SOURCE_KIND_LABEL: Record<SourceKind, string> = {
   trade_statistics: 'Trade statistics',
   government_data: 'Government data',
 };
+
+/** The tag on a citation whose page could not be re-read to confirm its quote. Words, never colour alone. */
+export const UNVERIFIED_LABEL = 'Not re-verified';
+export const UNVERIFIED_NOTE =
+  'This page could not be re-read on the research date to confirm the quote.';

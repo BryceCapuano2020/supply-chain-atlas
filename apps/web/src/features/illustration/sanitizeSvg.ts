@@ -1,6 +1,10 @@
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
-/** Elements that can run code, pull in other documents or animate attributes such as href. */
+/**
+ * Elements that can run code, pull in other documents or animate attributes such as href. Also the
+ * illustration's own title and description: the page names the figure from the bundle, so the
+ * asset's text (and any label it points at) never becomes an accessible name.
+ */
 const REMOVED_ELEMENTS = new Set([
   'script',
   'foreignobject',
@@ -14,7 +18,12 @@ const REMOVED_ELEMENTS = new Set([
   'set',
   'animatemotion',
   'animatetransform',
+  'title',
+  'desc',
 ]);
+
+/** Attributes that name an element for assistive technology, which the figure's own name replaces. */
+const NAME_ATTRIBUTES = new Set(['aria-label', 'aria-labelledby', 'aria-describedby']);
 
 /** Elements whose only purpose is to load an external resource; dropped when the href is not a fragment. */
 const LOADING_ELEMENTS = new Set(['image', 'use']);
@@ -72,6 +81,7 @@ export function sanitizeSvg(text: string, idPrefix = ''): SVGSVGElement {
       if (
         attributeName.startsWith('on') ||
         REMOVED_ATTRIBUTES.has(attributeName) ||
+        NAME_ATTRIBUTES.has(attributeName) ||
         isExternalLink ||
         EXTERNAL_URL_IN_VALUE.test(attribute.value)
       ) {

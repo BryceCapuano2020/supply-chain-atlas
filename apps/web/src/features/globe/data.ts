@@ -313,7 +313,9 @@ export function buildGlobeData(bundle: Bundle, opts: GlobeOptions): GlobeData {
       precision: place.precision,
       role,
       km,
-      site: sites.has(place.id) || role === 'site',
+      // A ring is a candidate site of the step, or a company or site place that is active on it. A
+      // site place outside the chain is never a ring: it is a quiet dot (E1, the stray-ring fix).
+      site: sites.has(place.id) || (role === 'site' && active),
       purchase: place.id === purchase?.id,
     });
   }

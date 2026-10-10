@@ -39,12 +39,15 @@ export { conflictPairs, type ConflictPair, type ConflictSide } from './conflicts
 export { chainClaimIds, headlineClaim } from './claims';
 export { formatDay, formatKm, formatUtc, padNumber, shortHash } from './format';
 export { sourceKindCounts } from './sources';
+export { isUnverifiedSnapshot, unverifiedCitationCount, unverifiedSentence } from './captures';
 export {
   LEGEND_ITEMS,
   SCOPE_LABEL,
   SOURCE_KIND_LABEL,
   STATUS_LABEL,
   TIER_LABEL,
+  UNVERIFIED_LABEL,
+  UNVERIFIED_NOTE,
   TIER_NOTE,
   type LegendItem,
   type LegendKind,

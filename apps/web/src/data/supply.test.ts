@@ -173,11 +173,3 @@ describe('upstreamIds stops at a finished product (C13)', () => {
     expect(upstreamIds(bundleWithProduct, 'frame')).not.toContain('sibling');
   });
 });
-
-describe('upstreamIds evidence mode', () => {
-  it('follows context edges and does not stop at a finished product, as the parts index counts evidence', () => {
-    const bundle = withEdges([edge('e-ctx', 'test_cycle', 'frame', 'made_by_context')]);
-    expect(upstreamIds(bundle, 'frame', { evidence: true })).toContain('test_cycle');
-    expect(upstreamIds(bundle, 'frame')).not.toContain('test_cycle');
-  });
-});

@@ -3,10 +3,13 @@ import { useId, useState, type ReactNode, type JSX } from 'react';
 import {
   formatUtc,
   indexBundle,
+  isUnverifiedSnapshot,
   resolve,
   SCOPE_LABEL,
   shortHash,
   STATUS_LABEL,
+  UNVERIFIED_LABEL,
+  UNVERIFIED_NOTE,
   unique,
   type BundleIndex,
 } from '../../data';
@@ -82,12 +85,20 @@ function CitationItem({ citation, position, total, index }: CitationItemProps): 
   const source = index.sources.get(citation.source_id);
   const snapshot = index.snapshots.get(citation.snapshot_id);
   const retrieved = snapshot?.retrieved_at ?? source?.retrieved_at;
+  const unverified = isUnverifiedSnapshot(snapshot);
 
   return (
     <li className={styles['citation']}>
       {total > 1 && <p className={shared['kicker']}>{`Citation ${position} of ${total}`}</p>}
 
       <blockquote className={styles['quote']}>{citation.quote}</blockquote>
+
+      {unverified && (
+        <p className={styles['unverified']}>
+          <span className={styles['unverifiedTag']}>{UNVERIFIED_LABEL}</span>
+          <span>{UNVERIFIED_NOTE}</span>
+        </p>
+      )}
 
       <dl className={styles['meta']}>
         <div>

@@ -1,7 +1,16 @@
 import { useEffect, useId, useMemo, useRef, type JSX } from 'react';
 import { createPortal } from 'react-dom';
 
-import { indexBundle, partitionByTier, resolve, TIER_LABEL, TIER_NOTE, unique } from '../../data';
+import {
+  indexBundle,
+  partitionByTier,
+  resolve,
+  TIER_LABEL,
+  TIER_NOTE,
+  unique,
+  unverifiedCitationCount,
+  unverifiedSentence,
+} from '../../data';
 
 import { ClaimCard } from './ClaimCard';
 import styles from './EvidenceDrawer.module.css';
@@ -177,6 +186,7 @@ interface ClaimGroupProps {
 
 function ClaimGroup({ bundle, tier, claims }: ClaimGroupProps): JSX.Element {
   const headingId = useId();
+  const unverified = unverifiedCitationCount(claims, indexBundle(bundle).snapshots);
   return (
     <section className={styles['group']} aria-labelledby={headingId}>
       <div className={styles['groupHeader']}>
@@ -184,6 +194,7 @@ function ClaimGroup({ bundle, tier, claims }: ClaimGroupProps): JSX.Element {
           {TIER_LABEL[tier]} <span className={styles['count']}>{claims.length}</span>
         </h3>
         <p className={shared['muted']}>{TIER_NOTE[tier]}</p>
+        {unverified > 0 && <p className={shared['muted']}>{unverifiedSentence(unverified)}</p>}
       </div>
       {claims.length === 0 ? (
         <p className={shared['muted']}>None in this selection.</p>

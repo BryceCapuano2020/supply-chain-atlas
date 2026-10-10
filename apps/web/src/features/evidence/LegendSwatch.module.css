@@ -15,9 +15,9 @@
   border-top: 1px dotted var(--color-ink);
 }
 
-/* A candidate site is a hollow ring at the end of a dotted orange rule. */
+/* A candidate site is a hollow ring at the end of a dotted orange rule, the same stroke as the leader. */
 .swatch[data-kind='site'] {
-  border-top: 1px dotted var(--color-accent);
+  border-top: 1.25px dotted var(--color-accent);
 }
 
 .swatch[data-kind='site']::after {

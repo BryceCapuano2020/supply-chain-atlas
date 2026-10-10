@@ -282,6 +282,46 @@ test('the recording view hides the top bar, footer and sections below the stage'
   await expect(page.getByRole('heading', { name: 'How to read this atlas' })).toHaveCount(0);
 });
 
+test('each part in the index counts the statements its evidence lists, and its knowledge bar agrees', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.goto('/');
+  const index = page.getByRole('region', { name: 'Parts index' });
+  // The part rows are the items that carry an evidence control; the open questions are not parts.
+  const rows = index.locator('li:has(button[aria-label^="Open evidence for "])');
+  const total = await rows.count();
+  expect(total).toBeGreaterThan(0);
+
+  for (let position = 0; position < total; position += 1) {
+    const row = rows.nth(position);
+    const cited = Number.parseInt(
+      (await row.getByText(/ cited statements?$/).textContent()) ?? '',
+      10,
+    );
+    const probable = Number.parseInt(
+      (await row.getByText(/ probable statements?$/).textContent()) ?? '',
+      10,
+    );
+    const figure = row.getByRole('figure');
+    if ((await figure.count()) > 0) {
+      await expect(figure).toHaveAttribute(
+        'aria-label',
+        new RegExp(
+          `^How much we know: ${cited} cited statements? · ${probable} probable statements?`,
+        ),
+      );
+    }
+
+    await row.getByRole('button', { name: /^Open evidence for / }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('article')).toHaveCount(cited + probable);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+  }
+});
+
 /** The sphere's diameter in px, from its limb ring, which is drawn at the sphere's silhouette. */
 async function sphereDiameter(page: Page): Promise<number> {
   return page.evaluate(() => {

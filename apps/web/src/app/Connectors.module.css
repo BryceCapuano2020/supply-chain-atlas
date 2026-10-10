@@ -12,25 +12,27 @@
 .line {
   fill: none;
   stroke: var(--color-accent);
-  stroke-width: 1.5px;
+  stroke-width: 2px;
   stroke-linecap: round;
 }
 
 /* Probable lines are dashed ink, so they read apart from the solid cited lines. */
 .probable {
   stroke: var(--color-ink);
+  stroke-width: 1.5px;
   stroke-dasharray: 4 3;
 }
 
 /*
- * Candidate sites (E1): a fine dotted orange line to a hollow ring. Never solid. The dots are 1 px,
- * with about 3 px between them, at 70 percent, so the cited lines stay the stronger of the two.
+ * Candidate sites (E1): a dotted orange line to a hollow ring. Never solid. Round dots of 1.25 px,
+ * a 1:4 dash pattern, at full opacity: they read clearly on the plate and the globe (about 4.5:1
+ * and 3.9:1 for the accent), and the solid cited lines stay the stronger of the two.
  */
 .site {
-  stroke-dasharray: 0 4;
+  stroke-width: 1.25px;
+  stroke-dasharray: 1 4;
   stroke-linecap: round;
-  stroke-width: 1px;
-  opacity: 0.7;
+  opacity: 1;
 }
 
 .reveal {
@@ -59,6 +61,8 @@
 
 .origin {
   fill: var(--color-accent);
+  stroke: var(--color-paper);
+  stroke-width: 1px;
 }
 
 .sitesTag {

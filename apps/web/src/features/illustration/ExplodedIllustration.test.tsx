@@ -151,6 +151,25 @@ describe('ExplodedIllustration', () => {
       expect(screen.getByRole('figure', { name: 'Test Bike' })).toBeInTheDocument();
     });
 
+    it("names the figure from the title prop, and never from the asset's own title", async () => {
+      const asset = SVG_TEXT.replace(
+        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 800 600">',
+        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 800 600" role="img" aria-labelledby="rs7-title">',
+      ).replace(
+        '<title>Test bike</title>',
+        '<title id="rs7-title">X-LAB RS7 road bike, exploded</title>',
+      );
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(okResponse(asset)));
+      const { container } = render(<ExplodedIllustration {...bike({ title: 'Test Bike' })} />);
+      await loaded();
+
+      expect(screen.getByRole('figure', { name: 'Test Bike' })).toBeInTheDocument();
+      expect(container.querySelector('svg')).not.toBeNull();
+      expect(container.querySelector('svg')).not.toHaveTextContent('RS7');
+      expect(container.querySelector('[aria-labelledby]')).not.toBeInTheDocument();
+      expect(screen.queryByRole('img', { name: /RS7/ })).not.toBeInTheDocument();
+    });
+
     it('shows the error and retries the fetch when the request fails', async () => {
       const fetchMock = vi
         .fn()

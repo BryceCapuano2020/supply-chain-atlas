@@ -69,6 +69,29 @@
   hyphens: none;
 }
 
+/* The marker on a quote that could not be re-verified: a mono tag, then the plain sentence beside it. */
+.unverified {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.unverifiedTag {
+  padding: 1px 6px;
+  border: var(--rule);
+  border-color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--color-ink);
+}
+
 .meta {
   display: grid;
   gap: var(--space-2);

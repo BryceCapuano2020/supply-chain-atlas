@@ -22,34 +22,22 @@ export function supplyEdges(bundle: Bundle): Edge[] {
   );
 }
 
-export interface UpstreamOptions {
-  /**
-   * Walk every edge, context ones included, with no finished-product stop. This is the evidence
-   * behind a part, which the parts index counts. It is not the supply chain, and never draws a line.
-   */
-  evidence?: boolean;
-}
-
 /**
  * Ids of every node upstream of `nodeId`, nearest first, each once. The walk runs backwards through
  * supply edges, through actors too. It never expands through a chain_tier 0 node (a finished
  * product) other than the start node, so a product wired in the wrong direction cannot pull in its
- * siblings (C13). The start node is never included, even on a cycle.
+ * siblings (C13). Context edges are not supply (E3), so they never extend the walk. The start node
+ * is never included, even on a cycle.
  */
-export function upstreamIds(
-  bundle: Bundle,
-  nodeId: string,
-  options: UpstreamOptions = {},
-): string[] {
+export function upstreamIds(bundle: Bundle, nodeId: string): string[] {
   const index = indexBundle(bundle);
-  const evidence = options.evidence === true;
-  const edges = evidence ? bundle.edges : supplyEdges(bundle);
+  const edges = supplyEdges(bundle);
   const visited = new Set<string>([nodeId]);
   const found: string[] = [];
   const queue = [nodeId];
 
   for (const current of queue) {
-    if (!evidence && current !== nodeId && index.nodes.get(current)?.chain_tier === 0) {
+    if (current !== nodeId && index.nodes.get(current)?.chain_tier === 0) {
       continue;
     }
     for (const edge of edges) {

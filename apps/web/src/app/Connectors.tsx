@@ -56,7 +56,7 @@ export function Connectors({
         <circle
           data-role="origin"
           className={styles['origin']}
-          r={2.5}
+          r={3.5}
           style={{ display: 'none' }}
         />
         {Array.from({ length: MAX_CONNECTORS }, (_, index) => (

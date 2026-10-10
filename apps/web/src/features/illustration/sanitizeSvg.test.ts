@@ -95,6 +95,21 @@ describe('sanitizeSvg', () => {
     expect(rects[1]?.getAttribute('fill')).toBe('url(#grad)');
   });
 
+  it('removes the illustration title, description and the names that point at them', () => {
+    const svg = sanitizeSvg(
+      `<svg ${NS} viewBox="0 0 10 10" role="img" aria-labelledby="rs7-title" aria-label="RS7">` +
+        '<title id="rs7-title">X-LAB RS7 road bike</title><desc>Exploded</desc>' +
+        '<g aria-describedby="rs7-title"><rect width="1" height="1"/></g></svg>',
+      'p-',
+    );
+    expect(svg.querySelector('title, desc')).toBeNull();
+    expect(svg).not.toHaveAttribute('aria-labelledby');
+    expect(svg).not.toHaveAttribute('aria-label');
+    expect(svg.querySelector('g')).not.toHaveAttribute('aria-describedby');
+    expect(svg).not.toHaveTextContent('RS7');
+    expect(svg).toHaveAttribute('role', 'img');
+  });
+
   it('throws on malformed XML', () => {
     expect(() => sanitizeSvg('<svg xmlns="http://www.w3.org/2000/svg"><g></svg>')).toThrow(
       SvgSanitizeError,

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { SCOPE_LABEL, STATUS_LABEL } from '../../data';
 import { testBikeBundle } from '../../test/fixtures/bundle';
-import { fixtureClaim, makeBundle, makeClaim, withoutUrl } from '../../test/helpers';
+import { fixtureClaim, makeBundle, makeClaim, must, withoutUrl } from '../../test/helpers';
 
 import { ClaimCard } from './ClaimCard';
 
@@ -278,5 +278,54 @@ describe('ClaimCard', () => {
     render(<ClaimCard bundle={testBikeBundle} claim={claim} />);
     expect(screen.getByText('src-missing')).toBeInTheDocument();
     expect(screen.getByText('snap-missing')).toBeInTheDocument();
+  });
+});
+
+/** The fixture with its brand snapshot's page marked as one that could not be re-verified. */
+function unverifiedBrandBundle() {
+  return makeBundle({
+    snapshots: testBikeBundle.snapshots.map((snapshot) =>
+      snapshot.id === 'snap-brand'
+        ? { ...snapshot, capture_method: 'web_extraction_unverified' }
+        : snapshot,
+    ),
+  });
+}
+
+describe('ClaimCard unverified captures', () => {
+  it('marks a citation whose page could not be re-verified, in words', () => {
+    render(<ClaimCard bundle={unverifiedBrandBundle()} claim={fixtureClaim('c-frame-spec')} />);
+    expect(screen.getByText('Not re-verified')).toBeInTheDocument();
+    expect(
+      screen.getByText('This page could not be re-read on the research date to confirm the quote.'),
+    ).toBeInTheDocument();
+  });
+
+  it('shows no marker on a citation whose page was verified', () => {
+    render(<ClaimCard bundle={testBikeBundle} claim={fixtureClaim('c-frame-spec')} />);
+    expect(screen.queryByText('Not re-verified')).not.toBeInTheDocument();
+  });
+
+  it('marks only the citations that are unverified', () => {
+    const bundle = makeBundle({
+      snapshots: [
+        ...testBikeBundle.snapshots,
+        {
+          ...must(testBikeBundle.snapshots[0], 'a snapshot'),
+          id: 'snap-unverified',
+          capture_method: 'web_extraction_unverified',
+        },
+      ],
+    });
+    const claim = makeClaim({
+      id: 'c-mixed',
+      citations: [
+        { source_id: 'src-brand', snapshot_id: 'snap-brand', locator: 'a', quote: 'verified' },
+        { source_id: 'src-brand', snapshot_id: 'snap-unverified', locator: 'b', quote: 'unseen' },
+      ],
+    });
+    render(<ClaimCard bundle={bundle} claim={claim} />);
+    expect(screen.getAllByText('Not re-verified')).toHaveLength(1);
+    expect(screen.getByText('unseen')).toBeInTheDocument();
   });
 });

@@ -1,5 +1,5 @@
 import { indexBundle, resolve, unique } from './resolve';
-import { upstreamIds } from './supply';
+import { supplyEdges, upstreamIds } from './supply';
 
 import type { Bundle, BundleNode, Claim } from '../contract/types';
 
@@ -28,16 +28,16 @@ export function headlineClaim(
 }
 
 /**
- * Claim ids behind a node and its upstream chain, as the parts index counts them: the node's own
- * claims first, then the claims of every node upstream, then the claims of every edge that joins
- * two nodes of the chain. Context edges count here (see `upstreamIds`, evidence mode).
+ * Claim ids behind a node and its supply chain, as the parts index counts them: the node's own
+ * claims first, then the claims of every node upstream, then the claims of every supply edge that
+ * joins two nodes of the chain. Context edges are not supply (E3), so their claims are left out.
  */
 export function chainClaimIds(bundle: Bundle, nodeId: string): string[] {
   const index = indexBundle(bundle);
-  const chain = [nodeId, ...upstreamIds(bundle, nodeId, { evidence: true })];
+  const chain = [nodeId, ...upstreamIds(bundle, nodeId)];
   const members = new Set(chain);
   const ids = chain.flatMap((id) => index.nodes.get(id)?.claim_ids ?? []);
-  for (const edge of bundle.edges) {
+  for (const edge of supplyEdges(bundle)) {
     if (members.has(edge.source) && members.has(edge.target)) {
       ids.push(...edge.claim_ids);
     }

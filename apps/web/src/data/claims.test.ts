@@ -22,7 +22,7 @@ describe('chainClaimIds', () => {
     expect(chainClaimIds(testBikeBundle, 'wheelset')).toEqual(['c-wheel-industry']);
   });
 
-  it('counts the claims of context edges, as the parts index does: they are evidence, not supply', () => {
+  it('leaves out the claims of context edges: context is not supply (E3)', () => {
     const bundle = makeBundle({
       nodes: [
         ...testBikeBundle.nodes,
@@ -46,8 +46,35 @@ describe('chainClaimIds', () => {
         },
       ],
     });
-    expect(chainClaimIds(bundle, 'frame')).toContain('c-context-only');
+    expect(chainClaimIds(bundle, 'frame')).not.toContain('c-context-only');
     expect(chainClaimIds(bundle, 'frame')).toContain('c-frame-spec');
+  });
+
+  it('does not walk to a maker that only a context edge links to the part', () => {
+    const bundle = makeBundle({
+      nodes: [
+        ...testBikeBundle.nodes,
+        {
+          id: 'extra-actor',
+          label: 'Extra actor',
+          kind: 'actor' as const,
+          category: 'maker',
+          chain_tier: 2 as const,
+          claim_ids: ['c-extra-actor'],
+        },
+      ],
+      edges: [
+        ...testBikeBundle.edges,
+        {
+          id: 'e-context-only',
+          source: 'extra-actor',
+          target: 'frame',
+          relationship: 'made_by_context',
+          claim_ids: ['c-context-only'],
+        },
+      ],
+    });
+    expect(chainClaimIds(bundle, 'frame')).not.toContain('c-extra-actor');
   });
 });
 

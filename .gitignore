@@ -41,3 +41,6 @@ var/
 
 # temporary index export written by .githooks/pre-commit (removed on exit)
 .scv-precommit.*/
+
+# local tool config
+.claude/

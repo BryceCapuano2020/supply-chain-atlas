@@ -83,6 +83,24 @@ describe('EvidenceDrawer', () => {
     expect(within(probable).getByText('Industry-level data')).toBeInTheDocument();
   });
 
+  it('counts the quotes in each group that could not be re-verified, in the group header', () => {
+    const bundle = makeBundle({
+      snapshots: testBikeBundle.snapshots.map((snapshot) =>
+        snapshot.id === 'snap-brand'
+          ? { ...snapshot, capture_method: 'web_extraction_unverified' }
+          : snapshot,
+      ),
+    });
+    render(
+      <EvidenceDrawer bundle={bundle} claimIds={FRAME_CHAIN} title="Frame" onClose={vi.fn()} />,
+    );
+    const cited = screen.getByRole('region', { name: 'Cited 3' });
+    expect(within(cited).getByText('3 quotes could not be re-verified')).toBeInTheDocument();
+    expect(within(cited).getAllByText('Not re-verified')).toHaveLength(3);
+    const probable = screen.getByRole('region', { name: 'Probable 1' });
+    expect(within(probable).queryByText(/could not be re-verified/)).not.toBeInTheDocument();
+  });
+
   it('says so when a group is empty', () => {
     render(
       <EvidenceDrawer

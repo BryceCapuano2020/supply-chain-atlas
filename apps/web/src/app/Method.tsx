@@ -1,6 +1,13 @@
 import { memo, useId, useMemo, type JSX } from 'react';
 
-import { formatDay, SOURCE_KIND_LABEL, sourceKindCounts } from '../data';
+import {
+  formatDay,
+  indexBundle,
+  SOURCE_KIND_LABEL,
+  sourceKindCounts,
+  unverifiedCitationCount,
+  unverifiedSentence,
+} from '../data';
 import { TierLegend } from '../features/evidence';
 
 import styles from './Method.module.css';
@@ -15,6 +22,10 @@ interface MethodProps {
 function MethodView({ bundle, bundleUrl }: MethodProps): JSX.Element {
   const headingId = useId();
   const kinds = useMemo(() => sourceKindCounts(bundle), [bundle]);
+  const unverified = useMemo(
+    () => unverifiedCitationCount(bundle.claims, indexBundle(bundle).snapshots),
+    [bundle],
+  );
   return (
     <section id="method" className={styles['method']} aria-labelledby={headingId}>
       <div className={styles['intro']}>
@@ -48,6 +59,11 @@ function MethodView({ bundle, bundleUrl }: MethodProps): JSX.Element {
               </div>
             ))}
           </dl>
+          {unverified > 0 && (
+            <p className={styles['verification']}>
+              {unverifiedSentence(unverified)}. Each is marked Not re-verified where it is cited.
+            </p>
+          )}
           <p className={styles['meta']}>
             Researched{' '}
             <time dateTime={bundle.researched_at}>{formatDay(bundle.researched_at)}</time>.
