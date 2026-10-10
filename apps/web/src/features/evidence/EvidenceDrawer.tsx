@@ -1,16 +1,18 @@
-import { useEffect, useId, useMemo, useRef } from 'react';
+import { useEffect, useId, useMemo, useRef, type JSX } from 'react';
 import { createPortal } from 'react-dom';
-import type { Bundle, Claim, Tier } from '../../contract/types';
+
+import { indexBundle, partitionByTier, resolve, TIER_LABEL, TIER_NOTE, unique } from '../../data';
+
 import { ClaimCard } from './ClaimCard';
-import { TIER_LABEL, TIER_NOTE } from './labels';
-import { indexEvidence, partitionByTier, resolveClaims } from './model';
-import shared from './shared.module.css';
 import styles from './EvidenceDrawer.module.css';
+import shared from './shared.module.css';
+
+import type { Bundle, Claim, Tier } from '../../contract/types';
 
 interface EvidenceDrawerProps {
   bundle: Bundle;
   claimIds: string[] | null;
-  title?: string;
+  title?: string | undefined;
   onClose: () => void;
 }
 
@@ -33,10 +35,9 @@ export function EvidenceDrawer({
   const backdropRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const closeRef = useRef(onClose);
-  const index = useMemo(() => indexEvidence(bundle), [bundle]);
   const groups = useMemo(
-    () => partitionByTier(resolveClaims(claimIds ?? [], index.claims)),
-    [claimIds, index],
+    () => partitionByTier(resolve(unique(claimIds ?? []), indexBundle(bundle).claims)),
+    [claimIds, bundle],
   );
 
   useEffect(() => {
@@ -119,10 +120,12 @@ export function EvidenceDrawer({
     <>
       <div
         ref={backdropRef}
-        className={styles.backdrop}
+        className={styles['backdrop']}
         aria-hidden="true"
         data-testid="evidence-backdrop"
-        onClick={() => closeRef.current()}
+        onClick={() => {
+          closeRef.current();
+        }}
       />
       <div
         ref={dialogRef}
@@ -130,23 +133,29 @@ export function EvidenceDrawer({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={styles.dialog}
+        className={styles['dialog']}
       >
-        <div className={styles.header}>
-          <div className={styles.heading}>
-            <p className={shared.kicker}>Sources for this step</p>
-            <h2 id={titleId} ref={titleRef} tabIndex={-1} className={styles.title}>
+        <div className={styles['header']}>
+          <div className={styles['heading']}>
+            <p className={shared['kicker']}>Sources for this step</p>
+            <h2 id={titleId} ref={titleRef} tabIndex={-1} className={styles['title']}>
               {title ?? 'Selected statements'}
             </h2>
           </div>
-          <button type="button" className={styles.close} onClick={() => closeRef.current()}>
+          <button
+            type="button"
+            className={styles['close']}
+            onClick={() => {
+              closeRef.current();
+            }}
+          >
             Close
           </button>
         </div>
 
-        <div className={styles.body}>
+        <div className={styles['body']}>
           {total === 0 ? (
-            <p className={styles.empty}>No source establishes this yet.</p>
+            <p className={styles['empty']}>No source establishes this yet.</p>
           ) : (
             <>
               <ClaimGroup bundle={bundle} tier="cited" claims={groups.cited} />
@@ -169,15 +178,15 @@ interface ClaimGroupProps {
 function ClaimGroup({ bundle, tier, claims }: ClaimGroupProps): JSX.Element {
   const headingId = useId();
   return (
-    <section className={styles.group} aria-labelledby={headingId}>
-      <div className={styles.groupHeader}>
-        <h3 id={headingId} className={styles.groupTitle}>
-          {TIER_LABEL[tier]} <span className={styles.count}>{claims.length}</span>
+    <section className={styles['group']} aria-labelledby={headingId}>
+      <div className={styles['groupHeader']}>
+        <h3 id={headingId} className={styles['groupTitle']}>
+          {TIER_LABEL[tier]} <span className={styles['count']}>{claims.length}</span>
         </h3>
-        <p className={shared.muted}>{TIER_NOTE[tier]}</p>
+        <p className={shared['muted']}>{TIER_NOTE[tier]}</p>
       </div>
       {claims.length === 0 ? (
-        <p className={shared.muted}>None in this selection.</p>
+        <p className={shared['muted']}>None in this selection.</p>
       ) : (
         claims.map((claim) => <ClaimCard key={claim.id} bundle={bundle} claim={claim} />)
       )}

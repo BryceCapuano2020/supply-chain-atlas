@@ -1,6 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { isLive, useActivity } from './useActivity';
 
 type Callback = (entries: { isIntersecting: boolean }[]) => void;
@@ -12,8 +13,12 @@ class FakeObserver {
   constructor(callback: Callback) {
     observers.push({ callback, disconnect: this.disconnect });
   }
-  observe() {}
-  unobserve() {}
+  observe() {
+    // The probe is driven by the callback, so there is nothing to start or stop here.
+  }
+  unobserve() {
+    // See observe.
+  }
 }
 
 function Probe({ onValue }: { onValue: (live: boolean) => void }) {
@@ -77,7 +82,7 @@ describe('useActivity', () => {
   });
 
   it('disconnects the observer on unmount', () => {
-    const { unmount } = render(<Probe onValue={() => {}} />);
+    const { unmount } = render(<Probe onValue={vi.fn()} />);
     unmount();
     expect(observers[0]?.disconnect).toHaveBeenCalled();
   });

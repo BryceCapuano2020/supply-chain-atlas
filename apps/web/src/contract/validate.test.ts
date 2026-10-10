@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+
 import { testBikeBundle } from '../test/fixtures/bundle';
+
 import { validateBundle } from './validate';
+
 import type { Bundle } from './types';
 
 type Mutation = (bundle: Bundle) => void;

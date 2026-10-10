@@ -1,11 +1,20 @@
-import { createRef } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { testBikeBundle } from '../../test/fixtures/bundle';
+
 import { buildGlobeData } from './data';
 import { MIN_ALTITUDE } from './framing';
 import { GlobeView } from './GlobeView';
+
 import type { GlobeHandle } from './types';
+
+/** The lazy scene is a separate chunk; under coverage instrumentation it can take longer than the default. */
+const SCENE_TIMEOUT = { timeout: 5000 };
+
+/** The props the scene was last rendered with, so the motion wiring can be read back. */
+const lastProps = vi.hoisted((): { current: Record<string, unknown> } => ({ current: {} }));
 
 const stub = vi.hoisted(() => {
   const controls = {
@@ -42,7 +51,8 @@ vi.mock('react-globe.gl', async () => {
     getCoords: () => ({ x: 0, y: 0, z: 100 }),
     getScreenCoords: () => ({ x: 240, y: 240 }),
   };
-  const Stub = React.forwardRef<unknown, Record<string, unknown>>(function Stub(_props, ref) {
+  const Stub = React.forwardRef<unknown, Record<string, unknown>>(function Stub(props, ref) {
+    lastProps.current = props;
     React.useImperativeHandle(ref, () => stub.methods, []);
     return React.createElement('div', { 'data-testid': 'globe-stub' });
   });
@@ -69,7 +79,9 @@ function withoutWebGL() {
 }
 
 function withWebGL() {
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as never);
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+    getExtension: () => ({ loseContext: vi.fn() }),
+  } as never);
 }
 
 beforeEach(() => {
@@ -143,12 +155,12 @@ describe('GlobeView with WebGL', () => {
       />,
     );
 
-    // While the chunk loads, the visible fallback is shown.
+    // Until the browser is idle the globe is not requested, and the visible fallback stands in.
     expect(
       screen.getByRole('region', { name: 'Places and routes on the globe' }),
     ).toBeInTheDocument();
 
-    expect(await screen.findByTestId('globe-stub')).toBeInTheDocument();
+    expect(await screen.findByTestId('globe-stub', {}, SCENE_TIMEOUT)).toBeInTheDocument();
     const list = screen.getByRole('region', { name: 'Places and routes on the globe' });
     expect(screen.getAllByRole('region', { name: 'Places and routes on the globe' })).toHaveLength(
       1,
@@ -164,7 +176,7 @@ describe('GlobeView with WebGL', () => {
     const { rerender } = render(
       <GlobeView points={data.points} arcs={data.arcs} focus={{ lat: 37.7749, lon: -122.4194 }} />,
     );
-    await screen.findByTestId('globe-stub');
+    await screen.findByTestId('globe-stub', {}, SCENE_TIMEOUT);
 
     expect(stub.pointOfView).toHaveBeenCalledWith(
       expect.objectContaining({ altitude: MIN_ALTITUDE }),
@@ -174,18 +186,18 @@ describe('GlobeView with WebGL', () => {
     rerender(
       <GlobeView points={data.points} arcs={data.arcs} focus={{ lat: 22.5431, lon: 114.0579 }} />,
     );
-    await waitFor(() =>
+    await waitFor(() => {
       expect(stub.pointOfView).toHaveBeenLastCalledWith(
         { lat: 22.5431, lng: 114.0579, altitude: MIN_ALTITUDE },
         700,
-      ),
-    );
+      );
+    });
   });
 
   it('raises the camera near plane so flat fills keep depth precision', async () => {
     withWebGL();
     render(<GlobeView points={data.points} arcs={data.arcs} focus={data.focus} />);
-    await screen.findByTestId('globe-stub');
+    await screen.findByTestId('globe-stub', {}, SCENE_TIMEOUT);
     expect(stub.camera.near).toBe(2);
     expect(stub.camera.updateProjectionMatrix).toHaveBeenCalled();
   });
@@ -193,14 +205,14 @@ describe('GlobeView with WebGL', () => {
   it('does not auto-rotate while a place is focused', async () => {
     withWebGL();
     render(<GlobeView points={data.points} arcs={data.arcs} focus={{ lat: 0, lon: 0 }} />);
-    await screen.findByTestId('globe-stub');
+    await screen.findByTestId('globe-stub', {}, SCENE_TIMEOUT);
     expect(stub.controls.autoRotate).toBe(false);
   });
 
   it('auto-rotates gently when nothing is focused', async () => {
     withWebGL();
     render(<GlobeView points={data.points} arcs={data.arcs} focus={null} />);
-    await screen.findByTestId('globe-stub');
+    await screen.findByTestId('globe-stub', {}, SCENE_TIMEOUT);
     expect(stub.controls.autoRotate).toBe(true);
     expect(stub.controls.autoRotateSpeed).toBeGreaterThan(0);
   });
@@ -218,15 +230,15 @@ describe('GlobeView with WebGL', () => {
     const { rerender } = render(
       <GlobeView points={data.points} arcs={data.arcs} focus={data.focus} />,
     );
-    await screen.findByTestId('globe-stub');
+    await screen.findByTestId('globe-stub', {}, SCENE_TIMEOUT);
 
     rerender(<GlobeView points={data.points} arcs={data.arcs} focus={{ lat: 0, lon: 0 }} />);
-    await waitFor(() =>
+    await waitFor(() => {
       expect(stub.pointOfView).toHaveBeenLastCalledWith(
         expect.objectContaining({ lat: 0, lng: 0 }),
         0,
-      ),
-    );
+      );
+    });
 
     rerender(<GlobeView points={data.points} arcs={data.arcs} focus={null} />);
     expect(stub.controls.autoRotate).toBe(false);
@@ -237,7 +249,7 @@ describe('GlobeView with WebGL', () => {
     const handle = createRef<GlobeHandle>();
     render(<GlobeView ref={handle} points={data.points} arcs={data.arcs} focus={data.focus} />);
 
-    await screen.findByTestId('globe-stub');
+    await screen.findByTestId('globe-stub', {}, SCENE_TIMEOUT);
     await act(async () => {
       await Promise.resolve();
     });
@@ -249,5 +261,49 @@ describe('GlobeView with WebGL', () => {
     const handle = createRef<GlobeHandle>();
     render(<GlobeView ref={handle} points={data.points} arcs={data.arcs} focus={data.focus} />);
     expect(handle.current?.project(0, 0)).toBeNull();
+  });
+});
+
+/** The keys of the arc layers that flow (the dash that moves along a cited line), as the scene received them. */
+function flowingArcKeys(): string[] {
+  const layers = lastProps.current['arcsData'] as { key: string }[];
+  return layers.map((layer) => layer.key).filter((key) => key.endsWith(':flow'));
+}
+
+describe('GlobeView motion wiring', () => {
+  it('lets the cited arcs flow while the journey plays', async () => {
+    withWebGL();
+    render(<GlobeView points={data.points} arcs={data.arcs} focus={null} motion />);
+    await screen.findByTestId('globe-stub', {}, SCENE_TIMEOUT);
+
+    const cited = data.arcs.filter((arc) => arc.tier === 'cited');
+    expect(cited.length).toBeGreaterThan(0);
+    expect(flowingArcKeys()).toHaveLength(cited.length);
+  });
+
+  it('stops the flow and the turning when the reader has paused the journey', async () => {
+    withWebGL();
+    render(<GlobeView points={data.points} arcs={data.arcs} focus={null} motion={false} />);
+    await screen.findByTestId('globe-stub', {}, SCENE_TIMEOUT);
+
+    expect(flowingArcKeys()).toEqual([]);
+    expect(stub.controls.autoRotate).toBe(false);
+  });
+
+  it('stops the flow and the turning under reduced motion, whatever the journey does', async () => {
+    withWebGL();
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockImplementation((query: string) => ({
+        matches: query.includes('reduce'),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    );
+    render(<GlobeView points={data.points} arcs={data.arcs} focus={null} motion />);
+    await screen.findByTestId('globe-stub', {}, SCENE_TIMEOUT);
+
+    expect(flowingArcKeys()).toEqual([]);
+    expect(stub.controls.autoRotate).toBe(false);
   });
 });

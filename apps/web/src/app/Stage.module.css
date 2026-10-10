@@ -30,7 +30,7 @@
   min-height: 0;
 }
 
-.bikeFig,
+.illustrationFig,
 .globeFig {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
@@ -43,7 +43,7 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
-.bikeFig {
+.illustrationFig {
   border-right: var(--rule);
 }
 
@@ -80,7 +80,7 @@
   text-align: right;
 }
 
-.bikeBody {
+.illustrationBody {
   display: grid;
   min-width: 0;
   min-height: 0;
@@ -258,12 +258,12 @@
     grid-template-rows: auto auto;
   }
 
-  .bikeFig {
+  .illustrationFig {
     border-right: 0;
     border-bottom: var(--rule);
   }
 
-  .bikeFig .bikeBody {
+  .illustrationFig .illustrationBody {
     height: min(60vw, 480px);
   }
 

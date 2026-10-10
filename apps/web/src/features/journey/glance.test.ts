@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
+
+import { countTierIds } from '../../data';
 import { testBikeBundle } from '../../test/fixtures/bundle';
+
 import { buildJourney } from './buildJourney';
-import { evidenceMix, glanceFor } from './glance';
+import { glanceFor } from './glance';
 
 const steps = buildJourney(testBikeBundle);
 
@@ -21,7 +24,7 @@ describe('glanceFor', () => {
 
   it('counts the hero chain for a part step, and its open questions', () => {
     const part = steps.find((step) => step.kind === 'part');
-    if (part === undefined || part.nodeId === null) {
+    if (part?.nodeId == null) {
       throw new Error('no part step');
     }
     const glance = glanceFor(testBikeBundle, part);
@@ -56,7 +59,7 @@ describe('evidenceMix', () => {
     if (cited === undefined || probable === undefined) {
       throw new Error('fixture needs both tiers');
     }
-    expect(evidenceMix([cited.id, cited.id, probable.id, 'missing'], claims)).toEqual({
+    expect(countTierIds([cited.id, cited.id, probable.id, 'missing'], claims)).toEqual({
       cited: 1,
       probable: 1,
     });

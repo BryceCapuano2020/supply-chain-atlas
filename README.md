@@ -1,62 +1,110 @@
 # Supply Chain Atlas
 
-An evidence-backed study of where one product's parts come from. The first product is the owner's X-LAB RS7 road bike. Its published specifications are a starting point. Individual installed parts and the assembly plant still need inspection or traceability evidence, and the atlas keeps what a source says separate from what is only typical.
+Supply Chain Atlas is an evidence-backed study of where one product's parts come from. Its first product is the owner's X-LAB RS7 road bike, and the study follows the published build the owner bought, cross-checked against the maker's own specifications. Every line the page draws is backed by a claim, a quote from a named source, and an excerpt fingerprint, and anything that is only typical for the industry is kept visibly apart from what a source says about this bike. The site is fully static, with no server, and it is generic: nothing in the app names a product, and everything product-specific comes from a bundle in `data/products/`.
 
-The site is a fully static web app with no server. Every line on the map is backed by a claim, a quote and a source. Nothing in `apps/web` names a product: all product facts come from a bundle under `data/products/`.
+## What the page shows
 
-## Two evidence tiers
+The first screen is the **stage**. An illustrated bike pulls apart into its parts, and the globe shows where each hero part comes from. The **journey** plays back through the chain: the shop, the assembly, the component maker and its sites, and the raw material. Each step has a caption made only of claim statements, and the journey waits for the reader to press play.
 
-- **`cited`**: a source says this about this product or company. Drawn as a solid line.
-- **`probable`**: typical for this material or industry, from trade or industry data. It is not confirmed for this bike. Drawn as a dashed line and labelled as probable.
+Each caption opens the **evidence drawer**, which lists the claims behind the step with their tier, status, quote, locator, source link and the excerpt's fingerprint and capture date. The **ledger** is a searchable index of components with a count of each tier. **Where the listings disagree** is shown as conflict pairs, with the two disputed values side by side. **Open questions** are the gaps: what the study could not find out, and what evidence would settle it. The **method** page explains the marks and counts the sources by kind.
 
-A probable statement cannot be pinned on a named company or plant. The rules are in [the bundle contract](docs/CONTRACT.md).
+## The four marks
 
-## How evidence flows
+The globe and the legend use four marks. Each is explained in words, and none is told apart by colour or dash alone.
 
-```text
-publisher or owner evidence
-  → captured excerpt, with its URL, capture time and SHA-256
-  → atomic claim with subject, status, scope and tier
-  → integrity gate (scv_validator)
-  → bundle
-  → static site
-```
+- **Cited**: a solid orange line. A source ties these two places together for this product or these companies.
+- **Probable**: a dashed ink line. It is typical for the industry, not confirmed for this bike.
+- **Company site**: a hollow ring. The maker operates a plant there, and no source says it made this part. It is not a line.
+- **Possible path**: a faint dotted hairline. It is not a recorded shipment. It is drawn only to show distance from a located upstream place to the place of purchase.
 
-The integrity gate checks that the bundle is internally consistent and that each quote appears in its retained excerpt. It does not establish that a source is accurate, and it cannot prove that a statement follows from its quote. Reviewers still read the sources. Map positions are approximate context, and no shipping route is drawn unless a source supports it.
+## Evidence method
+
+1. **Every line has a claim.** A claim is one statement with a subject, a status, a scope and a tier. An edge or route is drawn only where its claims exist, and its tier is `cited` only when every claim behind it is cited.
+2. **Every claim has a quote.** A quote is a short exact passage from a named source, with a locator a reader can follow, such as a table row or a heading.
+3. **The source's excerpt is fingerprinted.** Each excerpt has a SHA-256 hash of its exact text and the time it was captured, so a reader can check the quote against a copy they hold.
+4. **Scope is kept honest.** A published specification says what was published for a build. Only physical inspection or a serial-number trace says what an individual unit contains. Industry figures never describe a named company or plant.
+5. **Gaps are gaps.** An unlocated plant, an unnamed maker or an inaccessible source is a question on the page, never a guess.
+
+The integrity gate checks that the bundle is internally consistent and that each quote appears in its excerpt. It does not check that a source is accurate, and it cannot prove that a statement follows from its quote. Reviewers still open the sources. The rules are in [docs/CONTRACT.md](docs/CONTRACT.md).
 
 ## Quick start
 
-You need Node 22 (see `.nvmrc`), Python 3.11 or later, [uv](https://docs.astral.sh/uv/), `make`, and [actionlint](https://github.com/rhysd/actionlint) for the workflow lint.
+Prerequisites, with the versions CI uses:
+
+- **Node 22** (`.nvmrc`), with npm.
+- **Python 3.11 or later** as `python3`, for the repository scripts. CI runs the validator on Python 3.14.
+- **[uv](https://docs.astral.sh/uv/) 0.9.28**, which manages the validator's dependencies from `packages/validator/uv.lock`.
+- **make**.
+- **[actionlint](https://github.com/rhysd/actionlint) 1.7.12** for `make lint-actions` (`brew install actionlint`).
 
 ```sh
-make install   # npm ci --ignore-scripts and uv sync for packages/validator
-make dev       # local dev server for the static app
+make install   # npm ci --ignore-scripts, and uv sync for packages/validator
+make browsers  # once per machine: Chromium for the end-to-end tests
+make dev       # the static app on the local dev server
 make ci        # every check that CI runs, in CI order
-make hooks     # optional: committed pre-commit and pre-push hooks
-make browsers  # once per machine: Chromium for make e2e
 ```
 
-See [CONTRIBUTING.md](docs/CONTRIBUTING.md) for the trunk workflow, the required checks, the branch ruleset and what each CI job does. Security notes are in [SECURITY.md](docs/SECURITY.md).
+`make hooks` points git at the committed pre-commit and pre-push hooks. `make help` lists the main targets, and [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) explains each one, including the rest.
+
+## How data reaches the page
+
+```text
+research/<id>/
+  base.json, findings/*.json, findings/base-patches.json, chapters.json
+  raw/  (private captures, not in git; optional for the merge)
+      │
+      │  python3 scripts/merge_findings.py          (pure function of its inputs)
+      ▼
+data/products/<id>/bundle.json, illustration.svg, data/products/index.json
+      │
+      │  make validate-data      integrity gate (packages/validator) and the folder check
+      │  make data-check         the committed files equal what the scripts build
+      ▼
+apps/web/public/products/        copied by scripts/sync_products.py at predev and prebuild
+      │
+      │  vite build, then GitHub Pages
+      ▼
+the static site
+```
+
+A new claim starts as a capture of its source (`scripts/capture_source.py`), becomes a finding that quotes the capture, goes through the merge, and reaches the page only when the gate and the determinism check pass. [research/README.md](research/README.md) explains the folders and the capture steps, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the app.
+
+## Recording mode
+
+Add `?record=1` to the page address to hide the top bar, the footer and the sections below the stage. The journey starts by itself and loops, holding each step for five seconds, so a walkthrough can be captured with a screen recorder. Without the flag the journey starts paused and holds each step for six seconds once it is playing.
 
 ## Layout
 
 ```text
-apps/web/                  Vite, React and TypeScript static app, with Vitest and Playwright tests
-packages/validator/        Python package scv_validator: the integrity gate and its tests
-data/products/<id>/        bundle.json and its illustration, one folder per product
-data/products/index.json   the product list used by the app
-scripts/                   build helpers: sync_products.py, check_products.py, check_bundle_size.py
-docs/                      CONTRACT.md, CONTRIBUTING.md, SECURITY.md, SEED_EVIDENCE.md
-.github/                   CI, CodeQL, the Pages deploy, link report, PR title check, ruleset, CODEOWNERS
-.githooks/                 pre-commit and pre-push
-Makefile                   local entry points, one per CI job
+apps/web/                 Vite, React and TypeScript static app, with Vitest and Playwright tests
+packages/validator/       Python package scv_validator: the integrity gate and its tests
+data/products/<id>/       bundle.json and its illustration, one folder per product
+data/products/index.json  the product list the app reads
+research/                 per-product research: findings and patches (tracked), raw captures (private)
+scripts/                  merge_findings.py, capture_source.py, sync_products.py, check_products.py,
+                          check_bundle_size.py, illustrations/ (the RS7 illustration generator)
+docs/                     CONTRACT, ARCHITECTURE, DECISIONS, CONTRIBUTING, SECURITY, SEED_EVIDENCE,
+                          RESEARCH_AGENT_PROMPT
+.github/                  CI, CodeQL, the Pages deploy, the link report, the PR title check, the
+                          branch ruleset and CODEOWNERS
+.githooks/                pre-commit and pre-push
+Makefile                  local entry points, one per CI job
 ```
+
+## Deployment
+
+`.github/workflows/deploy.yml` runs after every push to `main`. It runs the full CI workflow on that commit, then builds the site with the Pages base path and publishes it to GitHub Pages. A run from another branch can run the gate but cannot publish.
+
+The owner needs to enable three settings once the repository is on GitHub. Pages source must be **GitHub Actions**. The `github-pages` environment must allow deployments from `main` only. The branch ruleset in `.github/rulesets/main.json` must be applied, with the commands in [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md). Secret scanning, push protection and Dependabot alerts are also set in the repository's security settings.
 
 ## Roadmap
 
-These are goals, not features that exist yet.
+These are plans, not features that exist yet.
 
-- **Hero sequence.** The illustrated bike pulls apart, and each hero part (frame, groupset, wheelset and tires) flies to its origin on a 3D globe. The chain then plays back from the San Francisco shop to final assembly, the component factory and the raw material.
-- **Owner-unit evidence.** Record visible component model numbers and origin labels for the owner's bike, and attach the photographs as owner evidence.
-- **Publishing.** Every green commit on `main` is deployed to GitHub Pages by `deploy.yml`.
-- **More products.** Add further bundles under `data/products/` without changing the app.
+- **A second product.** Add a folder under `data/products/` and its research under `research/`. The app is already product-agnostic, so the work is the research and the illustration.
+- **A scheduled research agent.** A job that proposes new or refreshed research as a pull request, for a person to review. Its brief is in [docs/RESEARCH_AGENT_PROMPT.md](docs/RESEARCH_AGENT_PROMPT.md). It is not scheduled.
+- **An unverified-capture marker in the UI.** The gate already reports snapshots whose source could not be re-read as warnings. The app does not show them yet. The page should mark each such claim as an unverified capture, in words, the way it marks probable claims.
+
+## Licence
+
+This repository has no LICENSE file, so no licence has been granted. All rights are reserved until the owner chooses a licence and adds one. Nothing in this repository may be copied, modified or redistributed on that basis.

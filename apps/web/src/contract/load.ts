@@ -1,6 +1,7 @@
 import { ID_PATTERN, parseBundle, parseIndex, BundleParseError, type IndexEntry } from './schema';
-import type { Bundle } from './types';
 import { validateBundle } from './validate';
+
+import type { Bundle } from './types';
 
 /**
  * network: the request never completed. not_found: a 404, or a 200 that is not JSON (a static

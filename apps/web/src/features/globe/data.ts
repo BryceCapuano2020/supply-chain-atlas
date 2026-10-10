@@ -1,10 +1,24 @@
-import type { Bundle, Claim, Place, RouteLeg, Tier } from '../../contract/types';
-import { isContextRelationship, SITE_RELATIONSHIP } from '../journey/supply';
-import { formatKm, kmFromPurchase, placeName, placeRole, purchasePlace } from '../journey/places';
-import type { PlaceRole } from '../journey/places';
+import {
+  formatKm,
+  greatCircleAngle,
+  indexBundle,
+  isContextRelationship,
+  kmFromPurchase,
+  lineTier,
+  placeName,
+  placeRoles,
+  primaryPlaceByNode,
+  purchasePlace,
+  SITE_RELATIONSHIP,
+  sphereCentroid,
+  type GeoPosition,
+  type PlaceRole,
+} from '../../data';
+
 import { clusterPlaces } from './clusters';
 import { FILL_LIMIT, frameView } from './framing';
-import { greatCircleAngle, sphereCentroid, type GeoPosition } from './geo';
+
+import type { Bundle, Place, Tier } from '../../contract/types';
 
 export interface GlobePoint {
   id: string;
@@ -54,10 +68,10 @@ export interface GlobeFocus {
 }
 
 /**
- * `frame` fits the active places and turns to them. `default` shows the whole globe with no focus,
+ * `fit` frames the active places and turns to them. `default` shows the whole globe with no focus,
  * so it turns slowly on its own.
  */
-export type GlobeViewMode = 'frame' | 'default';
+export type GlobeViewMode = 'fit' | 'default';
 
 export interface GlobeOptions {
   activeNodeIds: readonly string[];
@@ -67,13 +81,13 @@ export interface GlobeOptions {
   possibleFromPlaceIds?: readonly string[];
   /** Places that are candidate sites for the active part. */
   sitePlaceIds?: readonly string[];
-  /** `frame` fits the active places, `default` keeps the whole globe turning. Defaults to `frame`. */
+  /** `fit` frames the active places, `default` keeps the whole globe turning. Defaults to `fit`. */
   view?: GlobeViewMode;
 }
 
 /**
  * The possible paths to the purchase place, shortest first. When the purchase place is not in view,
- * the globe marks where the first path that is in view leaves the disc: "to San Francisco, 8,650 km".
+ * the globe marks where the first path that is in view leaves the disc: "to Harbor City, 8,650 km".
  */
 export interface GlobeExit {
   to: GeoPosition;
@@ -94,59 +108,12 @@ export interface GlobeData {
 /** Upstream places farther than this from their centroid are not framed with the purchase place. */
 const PURCHASE_FRAME_DEG = 60;
 
-const PRECISION_RANK = new Map<string, number>([
-  ['site', 0],
-  ['city', 1],
-  ['region', 2],
-  ['country', 3],
-]);
-const UNRANKED = 4;
-
 interface ArcCandidate {
   id: string;
   from: Place;
   to: Place;
   tier: Tier;
   active: boolean;
-}
-
-/**
- * Tier of a set of claims (decision D2): `cited` only if every resolvable claim is cited,
- * `probable` if any is probable. No resolvable claims is `probable`: nothing positive
- * supports the line or point, so it is not drawn as sourced.
- */
-function tierFromClaims(claimIds: readonly string[], claims: ReadonlyMap<string, Claim>): Tier {
-  let resolved = 0;
-  for (const id of claimIds) {
-    const claim = claims.get(id);
-    if (claim === undefined) {
-      continue;
-    }
-    resolved += 1;
-    if (claim.tier === 'probable') {
-      return 'probable';
-    }
-  }
-  return resolved === 0 ? 'probable' : 'cited';
-}
-
-function routeTier(route: RouteLeg, claims: ReadonlyMap<string, Claim>): Tier {
-  return route.tier === 'probable' ? 'probable' : tierFromClaims(route.claim_ids, claims);
-}
-
-/** The most precise place for each node. Ties keep bundle order. */
-function primaryPlaceByNode(places: readonly Place[]): Map<string, Place> {
-  const rank = (place: Place) => PRECISION_RANK.get(place.precision) ?? UNRANKED;
-  const ranked = [...places].sort((a, b) => rank(a) - rank(b));
-  const primary = new Map<string, Place>();
-  for (const place of ranked) {
-    for (const nodeId of place.node_ids) {
-      if (!primary.has(nodeId)) {
-        primary.set(nodeId, place);
-      }
-    }
-  }
-  return primary;
 }
 
 /**
@@ -265,16 +232,13 @@ function labelParts(
  * full, and the part of it beyond the limb is hidden by the globe, never cut short.
  */
 export function buildGlobeData(bundle: Bundle, opts: GlobeOptions): GlobeData {
-  const claims = new Map<string, Claim>(bundle.claims.map((claim) => [claim.id, claim]));
-  const places = new Map<string, Place>(bundle.places.map((place) => [place.id, place]));
+  const { claims, places } = indexBundle(bundle);
   const activeNodes = new Set(opts.activeNodeIds);
   const activePlaces = new Set(opts.activePlaceIds);
   const activeRoutes = new Set(opts.activeRouteIds);
-  const primary = primaryPlaceByNode(bundle.places);
+  const primary = primaryPlaceByNode(bundle);
   const purchase = purchasePlace(bundle);
-  const roles = new Map<string, PlaceRole>(
-    bundle.places.map((place) => [place.id, placeRole(bundle, place)]),
-  );
+  const roles = placeRoles(bundle);
 
   const candidates: ArcCandidate[] = [];
   for (const route of bundle.routes) {
@@ -287,7 +251,7 @@ export function buildGlobeData(bundle: Bundle, opts: GlobeOptions): GlobeData {
       id: route.id,
       from,
       to,
-      tier: routeTier(route, claims),
+      tier: lineTier(route.claim_ids, claims),
       active: activeRoutes.has(route.id) || route.node_ids.some((id) => activeNodes.has(id)),
     });
   }
@@ -304,7 +268,7 @@ export function buildGlobeData(bundle: Bundle, opts: GlobeOptions): GlobeData {
       id: edge.id,
       from,
       to,
-      tier: tierFromClaims(edge.claim_ids, claims),
+      tier: lineTier(edge.claim_ids, claims),
       active: activeNodes.has(edge.source) || activeNodes.has(edge.target),
     });
   }
@@ -334,7 +298,7 @@ export function buildGlobeData(bundle: Bundle, opts: GlobeOptions): GlobeData {
     if (role === 'industry' && !active) {
       continue;
     }
-    const km = kmFromPurchase(bundle, place);
+    const km = kmFromPurchase(purchase, place);
     const parts = labelParts(place, role, active, km);
     provisional.push({
       id: place.id,
@@ -344,7 +308,7 @@ export function buildGlobeData(bundle: Bundle, opts: GlobeOptions): GlobeData {
       caption: parts.detail === null ? parts.name : `${parts.name} · ${parts.detail}`,
       name: parts.name,
       detail: parts.detail,
-      tier: tierFromClaims(place.claim_ids, claims),
+      tier: lineTier(place.claim_ids, claims),
       active,
       precision: place.precision,
       role,
@@ -355,7 +319,7 @@ export function buildGlobeData(bundle: Bundle, opts: GlobeOptions): GlobeData {
   }
 
   const purchasePoint = provisional.find((point) => point.purchase);
-  const tour = viewsFor(provisional, purchasePoint, opts.view ?? 'frame');
+  const tour = viewsFor(provisional, purchasePoint, opts.view ?? 'fit');
   const possible = possibleArcs(opts, places, purchase, provisional, taken(supplyArcs));
   const exit = exitFor(possible, purchase);
   return {

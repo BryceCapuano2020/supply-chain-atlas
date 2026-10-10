@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { Bundle } from '../../contract/types';
+
 import { testBikeBundle } from '../../test/fixtures/bundle';
+import { must } from '../../test/helpers';
+
 import { buildGlobeData, type GlobeOptions } from './data';
 import { MAX_ALTITUDE, MIN_ALTITUDE } from './framing';
+
+import type { Bundle } from '../../contract/types';
 
 const NONE: GlobeOptions = { activeNodeIds: [], activePlaceIds: [], activeRouteIds: [] };
 
@@ -31,7 +35,7 @@ describe('buildGlobeData: points', () => {
 
   it('marks a place probable when it has no resolvable claims (D2)', () => {
     const bundle = bundleWith({
-      places: [{ ...testBikeBundle.places[0]!, claim_ids: ['missing-claim'] }],
+      places: [{ ...must(testBikeBundle.places[0], 'a place'), claim_ids: ['missing-claim'] }],
       routes: [],
       edges: [],
     });
@@ -39,7 +43,7 @@ describe('buildGlobeData: points', () => {
   });
 
   it('marks a place probable when any of its claims is probable, cited only if all are cited', () => {
-    const place = testBikeBundle.places[0]!;
+    const place = must(testBikeBundle.places[0], 'a place');
     const mixed = bundleWith({
       places: [{ ...place, claim_ids: ['c-bike-assembled', 'c-material-industry'] }],
       routes: [],

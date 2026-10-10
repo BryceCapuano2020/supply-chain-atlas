@@ -4,14 +4,24 @@ import {
   lazy,
   Suspense,
   type ReactNode,
+  useEffect,
   useImperativeHandle,
   useRef,
   useState,
 } from 'react';
-import type { GlobeArc, GlobeExit, GlobeFocus, GlobePoint } from './data';
-import { supportsWebGL } from './webgl';
-import type { GlobeHandle } from './types';
+
 import styles from './GlobeView.module.css';
+import { whenIdle } from './idle';
+import { supportsWebGL } from './webgl';
+
+import type { GlobeArc, GlobeExit, GlobeFocus, GlobePoint } from './data';
+import type { GlobeHandle } from './types';
+
+/**
+ * The globe chunk is large, so it is fetched only once the browser is idle after first paint, and at
+ * the latest after this many ms. Until then the static list stands in for it.
+ */
+const GLOBE_IDLE_TIMEOUT_MS = 1200;
 
 const GlobeScene = lazy(() => import('./GlobeScene'));
 
@@ -66,14 +76,14 @@ function PlaceList({ points, arcs, onSelectPoint, variant }: PlaceListProps) {
 
   return (
     <section
-      className={variant === 'visible' ? styles.fallback : styles.srOnly}
+      className={variant === 'visible' ? styles['fallback'] : styles['srOnly']}
       aria-label="Places and routes on the globe"
     >
-      <p className={styles.kicker}>Places</p>
+      <p className={styles['kicker']}>Places</p>
       {points.length === 0 ? (
-        <p className={styles.empty}>No places are recorded for this product yet.</p>
+        <p className={styles['empty']}>No places are recorded for this product yet.</p>
       ) : (
-        <ol className={styles.places}>
+        <ol className={styles['places']}>
           {points.map((point) => {
             const meta = [
               PRECISION_WORD[point.precision] ?? point.precision,
@@ -86,19 +96,21 @@ function PlaceList({ points, arcs, onSelectPoint, variant }: PlaceListProps) {
               .filter(Boolean)
               .join(' · ');
             return (
-              <li key={point.id} className={styles.place}>
+              <li key={point.id} className={styles['place']}>
                 {interactive ? (
                   <button
                     type="button"
-                    className={styles.placeButton}
-                    onClick={() => onSelectPoint?.(point.id)}
+                    className={styles['placeButton']}
+                    onClick={() => {
+                      onSelectPoint(point.id);
+                    }}
                   >
                     {point.label}
                   </button>
                 ) : (
-                  <span className={styles.placeName}>{point.label}</span>
+                  <span className={styles['placeName']}>{point.label}</span>
                 )}
-                <span className={styles.meta}>{meta}</span>
+                <span className={styles['meta']}>{meta}</span>
               </li>
             );
           })}
@@ -106,14 +118,14 @@ function PlaceList({ points, arcs, onSelectPoint, variant }: PlaceListProps) {
       )}
       {arcs.length > 0 && (
         <>
-          <p className={styles.kicker}>Routes</p>
-          <ul className={styles.routes}>
+          <p className={styles['kicker']}>Routes</p>
+          <ul className={styles['routes']}>
             {arcs.map((arc) => (
-              <li key={arc.id} className={styles.route}>
+              <li key={arc.id} className={styles['route']}>
                 <span>
                   {nameAt(arc.from.lat, arc.from.lon)} to {nameAt(arc.to.lat, arc.to.lon)}
                 </span>
-                <span className={styles.meta}>
+                <span className={styles['meta']}>
                   {arc.kind === 'possible'
                     ? 'Possible path, not a recorded shipment'
                     : TIER_WORD[arc.tier]}
@@ -171,6 +183,15 @@ export const GlobeView = forwardRef<GlobeHandle, GlobeViewProps>(function GlobeV
   const sceneRef = useRef<GlobeHandle | null>(null);
   const [webgl] = useState(() => supportsWebGL());
   const [contextLost, setContextLost] = useState(false);
+  const [sceneWanted, setSceneWanted] = useState(false);
+
+  useEffect(
+    () =>
+      whenIdle(() => {
+        setSceneWanted(true);
+      }, GLOBE_IDLE_TIMEOUT_MS),
+    [],
+  );
 
   useImperativeHandle(
     ref,
@@ -186,29 +207,35 @@ export const GlobeView = forwardRef<GlobeHandle, GlobeViewProps>(function GlobeV
 
   return (
     <figure
-      className={className ? `${styles.plate} ${className}` : styles.plate}
+      className={className ? `${styles['plate']} ${className}` : styles['plate']}
       aria-label={label}
     >
       {webgl ? (
         <GlobeBoundary fallback={fallback}>
           <Suspense fallback={fallback}>
             {contextLost && fallback}
-            <div hidden={contextLost} className={styles.scene}>
-              <GlobeScene
-                ref={sceneRef}
-                points={points}
-                arcs={arcs}
-                focus={focus}
-                labelAll={labelAll === true}
-                motion={motion}
-                active={active}
-                exit={exit}
-                onUnlabelled={onUnlabelled}
-                onSelectPoint={onSelectPoint}
-                onContextLost={() => setContextLost(true)}
-                onContextRestored={() => setContextLost(false)}
-              />
-            </div>
+            {sceneWanted && (
+              <div hidden={contextLost} className={styles['scene']}>
+                <GlobeScene
+                  ref={sceneRef}
+                  points={points}
+                  arcs={arcs}
+                  focus={focus}
+                  labelAll={labelAll === true}
+                  motion={motion}
+                  active={active}
+                  exit={exit}
+                  onUnlabelled={onUnlabelled}
+                  onSelectPoint={onSelectPoint}
+                  onContextLost={() => {
+                    setContextLost(true);
+                  }}
+                  onContextRestored={() => {
+                    setContextLost(false);
+                  }}
+                />
+              </div>
+            )}
             <PlaceList points={points} arcs={arcs} onSelectPoint={undefined} variant="hidden" />
           </Suspense>
         </GlobeBoundary>

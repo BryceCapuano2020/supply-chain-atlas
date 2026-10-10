@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { isRecordMode, readStepHash, stepHash } from './hash';
 
 const STEPS = ['intro', 'explode', 'part-frame', 'materials-frame', 'overview'];

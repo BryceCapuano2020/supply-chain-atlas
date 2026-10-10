@@ -171,7 +171,7 @@ Statuses for `cited` claims: `documented` (independent source), `manufacturer_cl
 
 ## Integrity rules
 
-The gate reports every finding as `{code, path, message, severity: "error"}` and exits nonzero if there is any finding.
+The gate reports each finding as `{code, path, message, severity}`. An error has severity `error` and fails the gate. A warning has severity `warning`, is listed under `warnings` in the report, and fails the gate only under `--strict` (see [Warnings](#warnings)).
 
 ### Carried over from version 1
 
@@ -232,34 +232,70 @@ A passing gate shows that the bundle is internally consistent and that its quote
 
 Supporting checks: `non_finite_number` (every number is finite, checked with `math.isfinite`), `duplicate_id_case` (ids that differ only by case are duplicates), and `timestamp_in_future` (no `researched_at` or `retrieved_at` is later than the validation time plus one day). The validation time is the current time by default and can be fixed for tests.
 
+## House style enforced by the merge script, not by the gate
+
+The gate checks that a bundle is internally consistent. The merge script (`scripts/merge_findings.py`) builds the bundle from research findings and also enforces the rules below as hard assertions on the merged bundle. If any fails, it prints every violation with the file it came from and writes nothing. A bundle edited by hand can pass the gate and still fail `make data-check`, which is why the two are separate.
+
+**Relationships (E4).** An edge's `source` is upstream and its `target` is downstream (D5). A supply relationship must be one of these, joining the kinds shown:
+
+| `relationship` | `source` kind to `target` kind |
+| --- | --- |
+| `makes` | actor to component |
+| `operates_site` | facility to actor (the only link a facility may have, E1; its claim statement must give a year) |
+| `material_for` | material to component or material |
+| `supplies` | actor to component |
+| `sells` | actor to product |
+| `part_of` | component to product |
+
+Context relationships end in `_context` or `_context_only` (E3). Any other relationship is an error. A possible path is never stored (E2).
+
+**Spelling and wording (P1).** Prose is American English. The merge refuses British spellings such as *fibre*, *aluminium*, *tyre*, *catalogue*, *colour*, *litre*, *metre*, *tonne* and *licence*. Prose must not describe the research process: no words for capturing, raw text or files, snapshots, hashes, searching, crawling or PDFs, and no first person (*I*, *we*, *our*, *my*). Quoted text is exempt.
+
+**Labels (L1, C1).** A place label is `City, Country` or `Region, Country`, using the country name from the merge script's table. A place at country precision carries the bare country name. A coordinate note is one sentence ending in a full stop.
+
+**Gaps (G1).** A gap title is a question of at most 60 characters. Its description is at most 220 characters. A gap lists its hero parts first.
+
+**Honest prefixes (H1).** An `inferred` statement begins `An inference:`. An `unknown` statement begins `Unverified:`.
+
+**Conflicts (K1).** The two claims of a conflict share a predicate, and each value is at most 60 characters, so the disputed values can sit side by side.
+
+**Lines (I2).** An `unknown` or `inferred` claim supports no edge and no route.
+
+**Chapters (E5).** A product has 6 to 8 study chapters, and each keeps the nodes and claims it lists.
+
+**Orphans.** Every node the merge adds must be upstream of a hero part.
+
+**Verification (V1).** `verification.json` names the sources re-read on the last run. A source that failed the re-read must be present under the same URL, and each of its snapshots must carry an `_unverified` capture method.
+
+**Automatic normalisation.** These are printed in the run's ledger, never silent:
+
+- A `probable` claim gets status `industry_typical` and scope `industry_context`.
+- A `manufacturer_claim` with no manufacturer source becomes `documented`. A `documented` claim supported only by manufacturer or owner sources fails.
+- A route's tier is recomputed from its claims (D2), and an edge's direction is flipped when its endpoints' chain tiers say the arrow points downstream.
+- A city-precision place whose evidence is only probable is lowered to country, and its coordinate note says why.
+- A reference to a dropped record is removed. A reciprocal conflict link is added, and a link to a dropped claim is unlinked.
+
 ## Running the gate
 
 ```sh
 make validate-data
 ```
 
-This checks every `data/products/*/bundle.json` with the validator, then runs `scripts/check_products.py`, which checks folder names, the index and the illustration files. CI runs the same checks in the `data` job. The pre-commit hook also runs the validator on any staged bundle.
+This checks every `data/products/*/bundle.json` with the validator, then runs `scripts/check_products.py`, which checks folder names, the index and the illustration files. CI runs the same checks in the `data` job, followed by `make data-check`, which rebuilds the bundle and the illustration in memory and fails if the committed files differ. The pre-commit hook also runs the validator on any staged bundle.
 
 To check one bundle by hand, from the repository root:
 
 ```sh
 uv run --project packages/validator python -m scv_validator data/products/xlab-rs7/bundle.json
 uv run --project packages/validator python -m scv_validator --json data/products/xlab-rs7/bundle.json
+uv run --project packages/validator python -m scv_validator --strict data/products/xlab-rs7/bundle.json
 ```
 
-Exit status: `0` when every bundle passes, `1` when any bundle has findings, `2` when a file cannot be read or is not valid UTF-8 JSON. The default output gives one line per bundle with its counts and canonical SHA-256, and each finding on the lines after its bundle. With `--json`, stdout is a JSON list of `{path, ok, findings, checked_claims, checked_snapshots, bundle_sha256}`, one object per readable file. A file that cannot be read is reported on stderr only.
+Exit status: `0` when every bundle passes, `1` when any bundle has findings (errors, or warnings under `--strict`), `2` when a file cannot be read or is not valid UTF-8 JSON. The default output gives one line per bundle with its counts and canonical SHA-256, a count of warnings when there are any, each error on the lines after its bundle, and each warning on a `warning` line after that. With `--json`, stdout is a JSON list of `{path, ok, findings, warnings, checked_claims, checked_snapshots, bundle_sha256}`, one object per readable file. `ok` is true when there are no errors; the exit status is what `--strict` changes. A file that cannot be read is reported on stderr only.
 
-The validator's own code is checked by `make lint` (ruff), `make typecheck` (mypy) and `make test` (pytest, with a coverage floor of 95%). Each runs from `packages/validator`, as CI's `validator` job does. The gate is not part of `vite build`.
+The validator's own code is checked by `make lint-py` (ruff), `make typecheck-py` (mypy) and `make test-py` (pytest). `make test-py` also enforces a line-coverage floor of 95% on the validator package and prints the coverage of the repository scripts separately. All three run from `packages/validator`, as CI's jobs do. The gate is not part of `vite build`.
 
-The two repository scripts the validator owns, `scripts/capture_source.py` and `scripts/audit_captures.py`, follow the same ruff and mypy rules. Ruff does not find the validator's configuration from outside its folder, so pass `--config`. From the repository root:
-
-```sh
-uv run --directory packages/validator ruff check --config pyproject.toml ../../scripts/capture_source.py ../../scripts/audit_captures.py
-uv run --directory packages/validator ruff format --config pyproject.toml --check ../../scripts/capture_source.py ../../scripts/audit_captures.py
-uv run --directory packages/validator mypy
-```
-
-Mypy covers both scripts through its own configuration. Their tests are in `packages/validator/tests/test_scripts.py`.
+The repository scripts follow the same ruff and mypy rules, and the make targets lint and type check all of `scripts/`, including the illustration generator. Ruff does not find the validator's configuration from outside its folder, so `make lint-py` passes `--config`. The illustration generator is the one file exempt from the line-length and ambiguous-name rules, and its helpers are not annotated; mypy still checks its bodies. Tests for every script are in `packages/validator/tests/`.
 
 ## Decisions in version 2.0
 
@@ -270,9 +306,23 @@ Mypy covers both scripts through its own configuration. Their tests are in `pack
 - **D5** Edge direction. `source` is upstream and `target` is downstream.
 - **D6** The gate runs in CI and through `make validate-data`. It is not part of `vite build`.
 
+### Chain decisions (E1 to E3)
+
+These decide how the study draws the supply chain. The merge script enforces them; see [house style](#house-style-enforced-by-the-merge-script-not-by-the-gate).
+
+- **E1** Candidate sites. When a source says a company operates plants, but no source says which plant made a part, each plant links to its company with `operates_site` (facility to actor, dated in the claim statement), and the company links to the part with `makes`. Plants then appear upstream of the part as sites the maker operates, with a note that which one made it is not established. A plant is never linked directly to a product or part unless a source says so about this product.
+- **E2** Three kinds of line. A `cited` line is a supply link a source ties to this product or these companies. A `probable` line is industry-level. A possible path is derived in the app only and is never stored in the bundle, so no edge in the bundle may name one.
+- **E3** Context is not supply. An edge whose relationship ends in `_context` or `_context_only` describes context, such as a customs record about the same company but not this bike. It is never drawn and never walked as part of a chain.
+
+## Warnings
+
+A warning does not fail the gate. The CLI prints it under the file's summary. `--strict` makes any warning fail the run, so CI can require none without changing the default.
+
+- `snapshot_unverified_capture`: a snapshot's `capture_method` ends in `_unverified`. The excerpt was extracted, but its source could not be re-read to confirm the quote. The claims that cite it must say so in their statements, as the bundle's `as extracted on ... the page could not be re-read to confirm` wording does. `research/xlab-rs7/verification.json` records which sources were re-read and which were not.
+
 ## Appendix: finding codes
 
-Every finding has `severity` `error`. The table lists each `code` the gate can report, with a one-line meaning. A test keeps this table equal to the codes the code emits.
+Each error has `severity` `error`. Warnings have `severity` `warning` and are marked below. The table lists each `code` the gate can report, with a one-line meaning. A test keeps this table equal to the codes the code emits, for errors and warnings alike.
 
 | Code | Meaning |
 | --- | --- |
@@ -378,3 +428,4 @@ Every finding has `severity` `error`. The table lists each `code` the gate can r
 | `place_orphan` | A place lists no existing node in `node_ids` (R11). |
 | `hero_without_part` | A hero node has no illustration part, although parts are listed (R12). |
 | `probable_place_precision` | A place reached only by probable claims has a precision other than `country` or `region` (R13). |
+| `snapshot_unverified_capture` | Warning. A snapshot's `capture_method` ends in `_unverified`: its source could not be re-read to confirm the quote. Not an error; fails only under `--strict`. |

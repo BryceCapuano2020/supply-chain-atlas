@@ -1,6 +1,9 @@
-import type { Tier } from '../../contract/types';
-import { TIER_LABEL } from './labels';
+import { TIER_LABEL } from '../../data';
+
 import styles from './TierBadge.module.css';
+
+import type { Tier } from '../../contract/types';
+import type { JSX } from 'react';
 
 interface TierBadgeProps {
   tier: Tier;
@@ -9,8 +12,8 @@ interface TierBadgeProps {
 /** Cited is a solid orange rule, probable a dashed ink rule. The word always carries the meaning. */
 export function TierBadge({ tier }: TierBadgeProps): JSX.Element {
   return (
-    <span className={styles.badge} data-tier={tier}>
-      <span className={styles.key} data-tier={tier} aria-hidden="true" />
+    <span className={styles['badge']} data-tier={tier}>
+      <span className={styles['key']} data-tier={tier} aria-hidden="true" />
       {TIER_LABEL[tier]}
     </span>
   );
@@ -22,8 +25,8 @@ export function TierBadge({ tier }: TierBadgeProps): JSX.Element {
  */
 export function SiteBadge(): JSX.Element {
   return (
-    <span className={styles.badge} data-tier="site">
-      <span className={styles.key} data-tier="site" aria-hidden="true" />
+    <span className={styles['badge']} data-tier="site">
+      <span className={styles['key']} data-tier="site" aria-hidden="true" />
       Company site
     </span>
   );
@@ -32,8 +35,8 @@ export function SiteBadge(): JSX.Element {
 /** A context place: a record about the company, not a place where this part was made. */
 export function ContextBadge(): JSX.Element {
   return (
-    <span className={styles.badge} data-tier="context">
-      <span className={styles.key} data-tier="context" aria-hidden="true" />
+    <span className={styles['badge']} data-tier="context">
+      <span className={styles['key']} data-tier="context" aria-hidden="true" />
       Context
     </span>
   );

@@ -9,9 +9,9 @@ export interface CaptionLine {
   /** The claim's tier, or null for a line that is not a claim (an open question or a note). */
   tier: Tier | null;
   /** The claim's status, shown beside the tier when it is not a documented fact. */
-  status?: ClaimStatus;
+  status?: ClaimStatus | undefined;
   /** A generated sentence about candidate sites (E1), tagged as a company site. */
-  site?: boolean;
+  site?: boolean | undefined;
 }
 
 function collapse(text: string): string {

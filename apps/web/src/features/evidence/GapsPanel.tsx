@@ -1,8 +1,11 @@
-import { useId, useMemo, useState } from 'react';
-import type { Bundle, Gap } from '../../contract/types';
-import { GAP_PREVIEW_COUNT, groupGaps } from './gapGroups';
-import shared from './shared.module.css';
+import { memo, useId, useMemo, useState, type JSX } from 'react';
+
+import { gapsForNode, GAP_PREVIEW_COUNT, groupGaps } from '../../data';
+
 import styles from './GapsPanel.module.css';
+import shared from './shared.module.css';
+
+import type { Bundle, Gap } from '../../contract/types';
 
 interface GapsPanelProps {
   bundle: Bundle;
@@ -18,10 +21,10 @@ function plural(count: number): string {
 
 function GapItem({ gap, parts }: { gap: Gap; parts?: string | undefined }): JSX.Element {
   return (
-    <li className={styles.item}>
-      <h4 className={styles.itemTitle}>{gap.title}</h4>
-      <p className={styles.description}>{gap.description}</p>
-      {parts !== undefined && <p className={shared.kicker}>Parts: {parts}</p>}
+    <li className={styles['item']}>
+      <h4 className={styles['itemTitle']}>{gap.title}</h4>
+      <p className={styles['description']}>{gap.description}</p>
+      {parts !== undefined && <p className={shared['kicker']}>Parts: {parts}</p>}
     </li>
   );
 }
@@ -39,18 +42,20 @@ function GroupDisclosure({
   const [open, setOpen] = useState(false);
   const panelId = useId();
   return (
-    <li className={styles.group}>
+    <li className={styles['group']}>
       <button
         type="button"
-        className={styles.groupButton}
+        className={styles['groupButton']}
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => {
+          setOpen((value) => !value);
+        }}
       >
-        <span className={styles.groupName}>{label}</span>
-        <span className={styles.groupCount}>{gaps.length}</span>
+        <span className={styles['groupName']}>{label}</span>
+        <span className={styles['groupCount']}>{gaps.length}</span>
       </button>
-      <ul id={panelId} className={styles.list} hidden={!open}>
+      <ul id={panelId} className={styles['list']} hidden={!open}>
         {gaps.map((gap) => {
           const parts = gap.node_ids
             .map((id) => labels.get(id))
@@ -69,7 +74,7 @@ function GroupDisclosure({
 }
 
 /** The open questions. Scoped to a part, a short list with "Show all". Whole product, grouped by part. */
-export function GapsPanel({ bundle, nodeId, headingLevel = 2 }: GapsPanelProps): JSX.Element {
+function GapsPanelView({ bundle, nodeId, headingLevel = 2 }: GapsPanelProps): JSX.Element {
   const Heading = headingLevel === 3 ? 'h3' : 'h2';
   const headingId = useId();
   const scopeId = nodeId ?? null;
@@ -83,25 +88,24 @@ export function GapsPanel({ bundle, nodeId, headingLevel = 2 }: GapsPanelProps):
     [bundle],
   );
   const groups = useMemo(() => groupGaps(bundle), [bundle]);
-  const gaps =
-    scopeId === null ? bundle.gaps : bundle.gaps.filter((gap) => gap.node_ids.includes(scopeId));
+  const gaps = scopeId === null ? bundle.gaps : gapsForNode(bundle, scopeId);
   const shown = showAll ? gaps : gaps.slice(0, GAP_PREVIEW_COUNT);
 
   return (
-    <section className={styles.panel} aria-labelledby={headingId}>
-      <Heading id={headingId} className={styles.title}>
+    <section className={styles['panel']} aria-labelledby={headingId}>
+      <Heading id={headingId} className={styles['title']}>
         Open questions: {scopeLabel}
       </Heading>
-      <p className={shared.kicker}>{plural(gaps.length)}</p>
+      <p className={shared['kicker']}>{plural(gaps.length)}</p>
 
       {gaps.length === 0 ? (
-        <p className={styles.empty}>
+        <p className={styles['empty']}>
           {scopeId === null
             ? 'No open questions recorded.'
             : 'No open questions recorded for this part.'}
         </p>
       ) : scopeId === null ? (
-        <ul className={styles.groups}>
+        <ul className={styles['groups']}>
           {groups.map((group) => (
             <GroupDisclosure
               key={group.nodeId ?? 'whole'}
@@ -113,7 +117,7 @@ export function GapsPanel({ bundle, nodeId, headingLevel = 2 }: GapsPanelProps):
         </ul>
       ) : (
         <>
-          <ul className={styles.list}>
+          <ul className={styles['list']}>
             {shown.map((gap) => (
               <GapItem key={gap.id} gap={gap} />
             ))}
@@ -121,9 +125,11 @@ export function GapsPanel({ bundle, nodeId, headingLevel = 2 }: GapsPanelProps):
           {gaps.length > GAP_PREVIEW_COUNT && (
             <button
               type="button"
-              className={styles.showAll}
+              className={styles['showAll']}
               aria-expanded={showAll}
-              onClick={() => setShowAll((value) => !value)}
+              onClick={() => {
+                setShowAll((value) => !value);
+              }}
             >
               {showAll ? 'Show fewer' : `Show all ${gaps.length}`}
             </button>
@@ -133,3 +139,5 @@ export function GapsPanel({ bundle, nodeId, headingLevel = 2 }: GapsPanelProps):
     </section>
   );
 }
+
+export const GapsPanel = memo(GapsPanelView);

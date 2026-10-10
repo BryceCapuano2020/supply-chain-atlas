@@ -1,11 +1,14 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import type { ClaimScope, ClaimStatus } from '../../contract/types';
+
+import { SCOPE_LABEL, STATUS_LABEL } from '../../data';
 import { testBikeBundle } from '../../test/fixtures/bundle';
+import { fixtureClaim, makeBundle, makeClaim, withoutUrl } from '../../test/helpers';
+
 import { ClaimCard } from './ClaimCard';
-import { SCOPE_LABEL, STATUS_LABEL } from './labels';
-import { fixtureClaim, makeBundle, makeClaim, withoutUrl } from './test-helpers';
+
+import type { ClaimScope, ClaimStatus } from '../../contract/types';
 
 const STATUSES: ClaimStatus[] = [
   'documented',
@@ -66,7 +69,7 @@ describe('ClaimCard', () => {
     const link = screen.getByRole('link', { name: /Test Bike product page/ });
     expect(link).toHaveAttribute('href', 'https://example.test/test-bike');
     expect(link).toHaveAttribute('target', '_blank');
-    expect(link.getAttribute('rel')).toBe('noreferrer noopener');
+    expect(link).toHaveAttribute('rel', 'noreferrer noopener');
     expect(link).toHaveTextContent('Test Bike product page, Test Cycle Co.');
     expect(within(link).getByText('(opens in a new tab)')).toBeInTheDocument();
   });
@@ -78,7 +81,7 @@ describe('ClaimCard', () => {
       ),
     });
     render(<ClaimCard bundle={bundle} claim={fixtureClaim('c-frame-spec')} />);
-    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
     expect(screen.getByText('Test Bike product page')).toBeInTheDocument();
     expect(screen.getByText('Test Cycle Co.')).toBeInTheDocument();
     expect(screen.getByText('No public link')).toBeInTheDocument();
@@ -91,8 +94,8 @@ describe('ClaimCard', () => {
       ),
     });
     render(<ClaimCard bundle={bundle} claim={fixtureClaim('c-frame-spec')} />);
-    expect(screen.queryByRole('link')).toBeNull();
-    expect(screen.queryByText('No public link')).toBeNull();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByText('No public link')).not.toBeInTheDocument();
   });
 
   it('shows the retrieved date in UTC as a time element', () => {
@@ -126,7 +129,7 @@ describe('ClaimCard', () => {
     render(<ClaimCard bundle={testBikeBundle} claim={fixtureClaim('c-frame-spec')} />);
     await user.click(screen.getByRole('button', { name: 'Copy full sha256 hash' }));
     expect(await screen.findByText('Copy failed')).toBeInTheDocument();
-    expect(screen.queryByText('Copied')).toBeNull();
+    expect(screen.queryByText('Copied')).not.toBeInTheDocument();
   });
 
   it('reveals the full snapshot excerpt with the quote marked inside it', () => {
@@ -172,7 +175,8 @@ describe('ClaimCard', () => {
     });
     render(<ClaimCard bundle={testBikeBundle} claim={claim} />);
     const quote = screen.getByRole('blockquote');
-    expect(quote.textContent).toBe(long);
+    // Whitespace is kept as written: the quote's line breaks are part of what the reader sees.
+    expect(quote).toHaveTextContent(long, { normalizeWhitespace: false });
   });
 
   it('numbers citations when there is more than one', () => {
@@ -233,7 +237,7 @@ describe('ClaimCard', () => {
     render(<ClaimCard bundle={bundle} claim={claim} />);
     expect(screen.getByText("Owner's account")).toBeInTheDocument();
     expect(screen.getByText('10 Oct 2026, 03:17 UTC')).toBeInTheDocument();
-    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
     expect(screen.getByText('No public link')).toBeInTheDocument();
   });
 

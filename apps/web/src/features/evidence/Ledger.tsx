@@ -1,19 +1,24 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { Bundle, BundleNode, Claim } from '../../contract/types';
-import { TierBadge } from './TierBadge';
-import { KnowledgeBar } from './KnowledgeBar';
+import { memo, useEffect, useId, useMemo, useRef, useState, type JSX } from 'react';
+
 import {
   chainClaimIds,
-  countTiers,
+  countTierIds,
+  gapsForNode,
   headlineClaim,
-  indexEvidence,
+  indexBundle,
   padNumber,
-  resolveClaims,
-  type EvidenceIndex,
-  type TierCount,
-} from './model';
-import shared from './shared.module.css';
+  resolve,
+  unique,
+  type BundleIndex,
+  type TierCounts,
+} from '../../data';
+
+import { KnowledgeBar } from './KnowledgeBar';
 import styles from './Ledger.module.css';
+import shared from './shared.module.css';
+import { TierBadge } from './TierBadge';
+
+import type { Bundle, BundleNode, Claim } from '../../contract/types';
 
 interface LedgerProps {
   bundle: Bundle;
@@ -34,7 +39,7 @@ interface LedgerRow {
   node: BundleNode;
   number: number;
   headline: Claim | undefined;
-  counts: TierCount;
+  counts: TierCounts;
   /** Open questions filed under this part. */
   open: number;
   claimIds: string[];
@@ -42,18 +47,18 @@ interface LedgerRow {
   searchText: string;
 }
 
-function buildRows(bundle: Bundle, index: EvidenceIndex): LedgerRow[] {
+function buildRows(bundle: Bundle, index: BundleIndex): LedgerRow[] {
   return bundle.nodes
     .filter((node) => node.kind === 'component')
     .map((node, position) => {
       const claimIds = chainClaimIds(bundle, node.id);
-      const own = resolveClaims(node.claim_ids, index.claims);
+      const own = resolve(unique(node.claim_ids), index.claims);
       return {
         node,
         number: position + 1,
         headline: headlineClaim(node, index.claims),
-        counts: countTiers(resolveClaims(claimIds, index.claims)),
-        open: bundle.gaps.filter((gap) => gap.node_ids.includes(node.id)).length,
+        counts: countTierIds(claimIds, index.claims),
+        open: gapsForNode(bundle, node.id).length,
         claimIds,
         hero: bundle.hero_node_ids.includes(node.id),
         searchText: [node.label, ...own.map((claim) => claim.value)].join(' ').toLowerCase(),
@@ -78,7 +83,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
   return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
 }
 
-export function Ledger({
+function LedgerView({
   bundle,
   activeNodeId,
   onSelectNode,
@@ -88,7 +93,7 @@ export function Ledger({
   const inputId = useId();
   const hintId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
-  const index = useMemo(() => indexEvidence(bundle), [bundle]);
+  const index = indexBundle(bundle);
   const rows = useMemo(() => buildRows(bundle, index), [bundle, index]);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<LedgerFilter>('all');
@@ -110,7 +115,9 @@ export function Ledger({
       inputRef.current?.focus();
     }
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, []);
 
   const countText =
@@ -119,43 +126,47 @@ export function Ledger({
       : `Showing ${visible.length} of ${rows.length} parts`;
 
   return (
-    <section className={styles.ledger} aria-labelledby={headingId}>
-      <div className={styles.heading}>
-        <p className={shared.kicker}>Index</p>
-        <h2 id={headingId} className={styles.title}>
+    <section className={styles['ledger']} aria-labelledby={headingId}>
+      <div className={styles['heading']}>
+        <p className={shared['kicker']}>Index</p>
+        <h2 id={headingId} className={styles['title']}>
           Parts
         </h2>
       </div>
 
-      <div className={styles.controls}>
-        <div className={styles.search}>
-          <label htmlFor={inputId} className={shared.kicker}>
+      <div className={styles['controls']}>
+        <div className={styles['search']}>
+          <label htmlFor={inputId} className={shared['kicker']}>
             Search parts
           </label>
           <input
             ref={inputRef}
             id={inputId}
             type="search"
-            className={styles.input}
+            className={styles['input']}
             value={query}
             autoComplete="off"
             spellCheck={false}
             aria-describedby={hintId}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {
+              setQuery(event.target.value);
+            }}
           />
-          <p id={hintId} className={shared.muted}>
-            Press <kbd className={styles.key}>/</kbd> to search
+          <p id={hintId} className={shared['muted']}>
+            Press <kbd className={styles['key']}>/</kbd> to search
           </p>
         </div>
 
-        <div role="group" aria-label="Filter parts" className={styles.chips}>
+        <div role="group" aria-label="Filter parts" className={styles['chips']}>
           {FILTERS.map((option) => (
             <button
               key={option.id}
               type="button"
-              className={styles.chip}
+              className={styles['chip']}
               aria-pressed={filter === option.id}
-              onClick={() => setFilter(option.id)}
+              onClick={() => {
+                setFilter(option.id);
+              }}
             >
               {option.label}
             </button>
@@ -163,18 +174,18 @@ export function Ledger({
         </div>
       </div>
 
-      <p role="status" aria-live="polite" className={shared.muted}>
+      <p role="status" aria-live="polite" className={shared['muted']}>
         {countText}
       </p>
 
       {visible.length === 0 ? (
-        <p className={styles.empty}>
+        <p className={styles['empty']}>
           {rows.length === 0
             ? 'No parts are recorded for this product.'
             : 'No part matches this search and filter.'}
         </p>
       ) : (
-        <ul className={styles.list}>
+        <ul className={styles['list']}>
           {visible.map((row) => (
             <LedgerRowItem
               key={row.node.id}
@@ -205,39 +216,43 @@ function LedgerRowItem({
 }: LedgerRowItemProps): JSX.Element {
   const { node, headline } = row;
   return (
-    <li className={styles.row} data-active={active || undefined}>
+    <li className={styles['row']} data-active={active || undefined}>
       <button
         type="button"
-        className={styles.select}
+        className={styles['select']}
         aria-current={active ? 'true' : undefined}
-        onClick={() => onSelectNode(node.id)}
+        onClick={() => {
+          onSelectNode(node.id);
+        }}
       >
-        <span className={styles.number}>{padNumber(row.number)}</span>
-        <span className={styles.body}>
-          <span className={styles.name}>{node.label}</span>
+        <span className={styles['number']}>{padNumber(row.number)}</span>
+        <span className={styles['body']}>
+          <span className={styles['name']}>{node.label}</span>
           {headline !== undefined && (
-            <span className={styles.value}>
+            <span className={styles['value']}>
               {headline.value}
               {headline.tier === 'probable' && <TierBadge tier="probable" />}
             </span>
           )}
-          {row.hero && <span className={styles.hero}>Hero part</span>}
+          {row.hero && <span className={styles['hero']}>Hero part</span>}
         </span>
       </button>
-      <span className={styles.counts}>
+      <span className={styles['counts']}>
         <span>{row.counts.cited} cited statements</span>
         <span>{row.counts.probable} probable statements</span>
       </span>
       <button
         type="button"
-        className={`${shared.textButton} ${styles.evidence}`}
+        className={`${shared['textButton']} ${styles['evidence']}`}
         aria-label={`Open evidence for ${node.label}`}
-        onClick={() => onOpenEvidence(row.claimIds, node.label)}
+        onClick={() => {
+          onOpenEvidence(row.claimIds, node.label);
+        }}
       >
         Evidence
       </button>
       {row.hero && (
-        <div className={styles.know}>
+        <div className={styles['know']}>
           <KnowledgeBar
             counts={{ cited: row.counts.cited, probable: row.counts.probable, open: row.open }}
           />
@@ -246,3 +261,5 @@ function LedgerRowItem({
     </li>
   );
 }
+
+export const Ledger = memo(LedgerView);

@@ -1,6 +1,7 @@
+import { withAlpha } from './palette';
+
 import type { GlobeArc } from './data';
 import type { Palette } from './palette';
-import { withAlpha } from './palette';
 
 const FADED_ARC = 0.16;
 const GRATICULE_STEP = 30;
@@ -10,7 +11,7 @@ const PATH_ALTITUDE = 0.0045;
  * A possible path rises well clear of the surface, so the whole arc stays above the limb and is
  * drawn as one continuous line, never broken where it passes behind the sphere (E2).
  */
-export const POSSIBLE_ARC_ALTITUDE = 0.14;
+const POSSIBLE_ARC_ALTITUDE = 0.14;
 
 export interface ArcDatum {
   key: string;
@@ -141,15 +142,4 @@ export function graticuleLayer(palette: Palette): PathDatum[] {
     paths.push({ key: `parallel:${lat}`, points, color: palette.graticule });
   }
   return paths;
-}
-
-/**
- * The short name of a place, for the globe: the part of its label before a " · " separator, and
- * before a comma. Bundle labels read "Shenzhen · Xidesheng company context" or "Ehime Prefecture,
- * Japan · Toray Ehime complex"; on the globe only "Shenzhen" or "Ehime Prefecture" is printed.
- */
-export function shortPlaceName(label: string): string {
-  const [head] = label.split(' · ');
-  const name = (head ?? '').split(',')[0]?.trim() ?? '';
-  return name !== '' ? name : label;
 }

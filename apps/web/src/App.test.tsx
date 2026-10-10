@@ -1,6 +1,7 @@
-import { forwardRef, useImperativeHandle } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { forwardRef, useImperativeHandle } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import App from './App';
 import { buildJourney } from './features/journey';
 import { testBikeBundle } from './test/fixtures/bundle';
@@ -26,10 +27,10 @@ vi.mock('./features/globe/GlobeView', async () => {
   };
 });
 
-vi.mock('./features/bike/ExplodedBike', async () => {
+vi.mock('./features/bike/ExplodedIllustration', async () => {
   const React = await import('react');
   return {
-    ExplodedBike: forwardRef(function BikeStub(
+    ExplodedIllustration: forwardRef(function BikeStub(
       props: { title?: string; heroNodeIds: string[]; onSelectNode?: (id: string) => void },
       ref: React.ForwardedRef<{ partRect: () => null }>,
     ) {
@@ -85,7 +86,7 @@ function stubBundleFetch(): void {
   );
 }
 
-async function renderLoaded() {
+async function mountLoaded() {
   render(<App />);
   await screen.findByRole('heading', { level: 1, name: testBikeBundle.title });
   return screen.getByRole('region', { name: 'The stage' });
@@ -133,7 +134,7 @@ describe('App', () => {
   });
 
   it('moves to the next step when Next is pressed, and the caption follows', async () => {
-    const stage = await renderLoaded();
+    const stage = await mountLoaded();
     expect(within(stage).getByText(lastCounter)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
@@ -145,14 +146,14 @@ describe('App', () => {
   });
 
   it('selects a part when its ledger row is pressed, and the chapter follows', async () => {
-    await renderLoaded();
+    await mountLoaded();
     const ledger = screen.getByRole('region', { name: 'Parts index' });
     const row = within(ledger)
       .getAllByRole('button')
-      .find(
-        (button) =>
-          button.textContent?.includes('Wheelset') && !button.textContent.includes('Evidence'),
-      );
+      .find((button) => {
+        const text = button.textContent;
+        return text.includes('Wheelset') && !text.includes('Evidence');
+      });
     if (row === undefined) {
       throw new Error('no ledger row for Wheelset');
     }
@@ -168,7 +169,7 @@ describe('App', () => {
 
   it('opens the evidence drawer from the caption and closes it with Escape', async () => {
     window.history.replaceState(null, '', '/#step=part-frame');
-    const stage = await renderLoaded();
+    const stage = await mountLoaded();
     fireEvent.click(within(stage).getByRole('button', { name: 'See the evidence' }));
 
     const dialog = await screen.findByRole('dialog');
@@ -180,27 +181,27 @@ describe('App', () => {
 
   it('restores the step named in the URL hash, paused', async () => {
     window.history.replaceState(null, '', '/#step=part-wheelset');
-    const stage = await renderLoaded();
+    const stage = await mountLoaded();
 
     expect(captionTitle(stage)).toBe('Wheelset');
     expect(within(stage).getByRole('button', { name: 'Play the journey' })).toBeInTheDocument();
   });
 
   it('writes the current step back into the hash', async () => {
-    const stage = await renderLoaded();
+    const stage = await mountLoaded();
     fireEvent.click(within(stage).getByRole('button', { name: 'Next' }));
     expect(window.location.hash).toBe('#step=explode');
   });
 
   it('ignores an unknown step in the hash and starts at the first step', async () => {
     window.history.replaceState(null, '', '/#step=nope');
-    const stage = await renderLoaded();
+    const stage = await mountLoaded();
     expect(within(stage).getByText(lastCounter)).toBeInTheDocument();
   });
 
   it('record mode hides the top bar and footer and keeps playing', async () => {
     window.history.replaceState(null, '', '/?record=1');
-    const stage = await renderLoaded();
+    const stage = await mountLoaded();
 
     const banners = screen.queryAllByRole('banner').map((node) => node.outerHTML.slice(0, 120));
     expect(banners).toEqual([]);
@@ -216,9 +217,14 @@ describe('App', () => {
 
     render(<App />);
 
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const alert = await screen.findByRole('alert');
     expect(within(alert).getByText('The product data was not found.')).toBeInTheDocument();
-    expect(within(alert).getByText(/products\/index\.json/)).toBeInTheDocument();
+    // The public page shows no URL or validator text; the detail goes to the console (C16).
+    expect(alert).not.toHaveTextContent(/products\/index\.json/);
+    expect(log.mock.calls.some((call) => String(call[0]).includes('products/index.json'))).toBe(
+      true,
+    );
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
   });
 

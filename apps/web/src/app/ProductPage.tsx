@@ -1,32 +1,25 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Bundle, Claim } from '../contract/types';
-import {
-  ConflictsPanel,
-  conflictPairs,
-  EvidenceDrawer,
-  GapsPanel,
-  Ledger,
-} from '../features/evidence';
-import {
-  buildJourney,
-  journeyReducer,
-  placeName,
-  supplyChainFor,
-  useJourney,
-  type JourneyAction,
-} from '../features/journey';
-import type { BikeHandle } from '../features/bike';
-import type { GlobeHandle } from '../features/globe';
-import { buildChapter, overviewRows } from './chapterModel';
+import { useCallback, useMemo, useRef, useState } from 'react';
+
+import { conflictPairs, placeName, supplyChainFor } from '../data';
+import { ConflictsPanel, EvidenceDrawer, GapsPanel, Ledger } from '../features/evidence';
+import { buildJourney, journeyReducer, useJourney, type JourneyAction } from '../features/journey';
+import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
+
 import { Chapter, OverviewChapter } from './Chapter';
+import { buildChapter, overviewRows } from './chapterModel';
 import { Masthead } from './Masthead';
 import { Method } from './Method';
-import { readStepHash, stepHash } from './hash';
-import { buildStageGlobe, Stage } from './Stage';
-import { TopBar } from './TopBar';
-import { chapterNodeId, stageView } from './stageView';
-import { useIdleCursor } from './useIdleCursor';
 import styles from './Page.module.css';
+import { buildStageGlobe, Stage } from './Stage';
+import { chapterNodeId, stageView } from './stageView';
+import { TopBar } from './TopBar';
+import { useIdleCursor } from './useIdleCursor';
+import { useRecordView } from './useRecordView';
+import { useStepHash } from './useStepHash';
+
+import type { Bundle, Claim } from '../contract/types';
+import type { GlobeHandle } from '../features/globe';
+import type { IllustrationHandle } from '../features/illustration';
 
 const DEFAULT_INTERVAL_MS = 6000;
 /** The recording view holds each step for five seconds and loops. */
@@ -56,7 +49,9 @@ function productBase(baseUrl: string, id: string): string {
  */
 export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
   const steps = useMemo(() => buildJourney(bundle), [bundle]);
+  const stepIds = useMemo(() => steps.map((item) => item.id), [steps]);
   const reducer = useMemo(() => journeyReducer(steps), [steps]);
+  const reduced = usePrefersReducedMotion();
   const {
     state,
     step,
@@ -69,9 +64,10 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
     [bundle],
   );
   const globeRef = useRef<GlobeHandle>(null);
-  const bikeRef = useRef<BikeHandle>(null);
-  const restoredRef = useRef(false);
+  const illustrationRef = useRef<IllustrationHandle>(null);
   useIdleCursor(record);
+  useStepHash({ stepIds, currentId: step.id, dispatch: dispatchJourney, enabled: !record });
+  useRecordView(record, state.playing, dispatchJourney);
 
   const [pick, setPick] = useState<{ nodeId: string; index: number } | null>(null);
   const [evidence, setEvidence] = useState<EvidenceRequest | null>(null);
@@ -167,72 +163,12 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
     [bundle, openEvidence, selectNode],
   );
 
-  // Restore a step named in the URL. A shared link opens paused on that step.
-  useEffect(() => {
-    if (restoredRef.current || record) {
-      return;
-    }
-    restoredRef.current = true;
-    const id = readStepHash(
-      window.location.hash,
-      steps.map((item) => item.id),
-    );
-    if (id === null) {
-      return;
-    }
-    dispatchJourney({ type: 'pause' });
-    dispatchJourney({ type: 'goto', index: steps.findIndex((item) => item.id === id) });
-  }, [dispatchJourney, steps, record]);
-
-  // Back, forward and pasted links move the journey too.
-  useEffect(() => {
-    if (record) {
-      return;
-    }
-    const onHashChange = () => {
-      const id = readStepHash(
-        window.location.hash,
-        steps.map((item) => item.id),
-      );
-      if (id === null) {
-        return;
-      }
-      const index = steps.findIndex((item) => item.id === id);
-      dispatchJourney({ type: 'pause' });
-      dispatchJourney({ type: 'goto', index });
-    };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, [dispatchJourney, steps, record]);
-
-  useEffect(() => {
-    if (record) {
-      return;
-    }
-    const next = stepHash(step.id);
-    if (window.location.hash !== next) {
-      window.history.replaceState(
-        window.history.state,
-        '',
-        `${window.location.pathname}${window.location.search}${next}`,
-      );
-    }
-  }, [record, step.id]);
-
-  // The recording view never stops: it plays, and the reducer loops it back to the start.
-  useEffect(() => {
-    if (record && !state.playing) {
-      dispatchJourney({ type: 'play' });
-    }
-  }, [record, state.playing, dispatchJourney]);
-
+  /** Scrolls to the method section and moves focus to its heading, so a keyboard reader lands on it. */
   const showMethod = useCallback(() => {
     const target = document.getElementById('method');
-    const reduce =
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    target?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-  }, []);
+    target?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    target?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+  }, [reduced]);
 
   const bundleUrl = `${productBase(baseUrl, bundle.id)}bundle.json`;
   const svgUrl = `${productBase(baseUrl, bundle.id)}${bundle.illustration.asset}`;
@@ -241,13 +177,13 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
   return (
     <>
       {!record && (
-        <a className={styles.skip} href={`#${CONTROLS_ID}`}>
+        <a className={styles['skip']} href={`#${CONTROLS_ID}`}>
           Skip to the journey controls
         </a>
       )}
       {!record && <TopBar researchedAt={bundle.researched_at} onMethod={showMethod} />}
 
-      <main id="main" className={record ? styles.recording : styles.page}>
+      <main id="main" className={record ? styles['recording'] : styles['page']}>
         <Masthead bundle={bundle} />
 
         <Stage
@@ -264,7 +200,7 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
           onSelectNode={selectNode}
           onSelectPlace={selectPlace}
           onOpenEvidence={openEvidence}
-          bikeRef={bikeRef}
+          illustrationRef={illustrationRef}
           globeRef={globeRef}
           controlsId={CONTROLS_ID}
         />
@@ -282,7 +218,7 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
         )}
 
         {!record && (
-          <div className={styles.conflicts}>
+          <div className={styles['conflicts']}>
             <ConflictsPanel
               pairs={pairs}
               labels={partLabels}
@@ -294,7 +230,7 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
         )}
 
         {!record && (
-          <section className={styles.index} aria-label="Parts index">
+          <section className={styles['index']} aria-label="Parts index">
             <Ledger
               bundle={bundle}
               activeNodeId={chapterId}
@@ -309,10 +245,10 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
       </main>
 
       {!record && (
-        <footer className={styles.footer}>
-          <div className={styles.footerInner}>
-            <span className={styles.wordmark}>Supply Chain Atlas</span>
-            <span className={styles.kicker}>{bundle.title}</span>
+        <footer className={styles['footer']}>
+          <div className={styles['footerInner']}>
+            <span className={styles['wordmark']}>Supply Chain Atlas</span>
+            <span className={styles['kicker']}>{bundle.title}</span>
           </div>
         </footer>
       )}
@@ -321,7 +257,9 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
         bundle={bundle}
         claimIds={evidence?.claimIds ?? null}
         title={evidence?.title}
-        onClose={() => setEvidence(null)}
+        onClose={() => {
+          setEvidence(null);
+        }}
       />
     </>
   );

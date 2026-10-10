@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+
+import { greatCircleAngle } from '../../data';
+
 import {
   altitudeForFill,
   BASE_FOV_DEG,
@@ -11,7 +14,7 @@ import {
   MAX_ALTITUDE,
   MIN_ALTITUDE,
 } from './framing';
-import { greatCircleAngle, visibleCapDeg } from './geo';
+import { visibleCapDeg } from './geo';
 
 const DEG = Math.PI / 180;
 
@@ -137,5 +140,40 @@ describe('frameView', () => {
     ]);
     expect(view).not.toBeNull();
     expect(view?.fill ?? 1).toBeLessThanOrEqual(FILL_TARGET + 0.02);
+  });
+});
+
+describe('frameView edge cases', () => {
+  it('frames a single point at the closest zoom, with no spread around it', () => {
+    expect(frameView([{ lat: 0, lon: 0 }])).toMatchObject({
+      lat: 0,
+      lon: 0,
+      capDeg: 0,
+      altitude: MIN_ALTITUDE,
+    });
+  });
+
+  it('gives up on antipodal points: the cap is the whole globe, so the view sits at the farthest zoom', () => {
+    const view = frameView([
+      { lat: 0, lon: 0 },
+      { lat: 0, lon: 180 },
+    ]);
+    expect(view?.capDeg).toBeCloseTo(180, 5);
+    expect(view?.altitude).toBe(MAX_ALTITUDE);
+  });
+
+  it('keeps a polar place inside the centre band, with the pole at the edge of the cap', () => {
+    const view = frameView([{ lat: 90, lon: 0 }]);
+    expect(view?.lat).toBe(60);
+    expect(view?.capDeg).toBeCloseTo(30, 5);
+  });
+
+  it('centres across the antimeridian rather than averaging the longitudes', () => {
+    const view = frameView([
+      { lat: 0, lon: 179 },
+      { lat: 0, lon: -179 },
+    ]);
+    expect(Math.abs(view?.lon ?? 0)).toBeGreaterThan(179);
+    expect(view?.capDeg).toBeLessThan(2);
   });
 });

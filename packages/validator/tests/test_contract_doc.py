@@ -31,7 +31,7 @@ def _code_of(call: ast.Call) -> str | None:
     or non_empty_refs(f, "code", ...). Other calls, and codes passed in as variables, are not
     counted; the rules here pass literals."""
     func = call.func
-    if isinstance(func, ast.Attribute) and func.attr == "add" and call.args:
+    if isinstance(func, ast.Attribute) and func.attr in {"add", "warn"} and call.args:
         return _literal(call.args[0])
     if isinstance(func, ast.Name) and func.id == "check_text" and len(call.args) >= 4:
         return _literal(call.args[3])

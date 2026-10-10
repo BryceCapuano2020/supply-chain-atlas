@@ -1,0 +1,110 @@
+{
+  "product": "xlab-rs7",
+  "checked_on": "2026-10-10",
+  "procedure": "Each source URL was captured again with scripts/capture_source.py. A capture counts as verified only when every quote of the bundle's citations on that source is found in the captured text, first exactly and then after collapsing whitespace. PDF text was extracted with pypdf because the capture tool extracts text from HTML only.",
+  "sources": [
+    {
+      "source_id": "gov",
+      "url": "https://www.szgm.gov.cn/gkmlpt/content/8/8515/post_8515817.html?jump=false",
+      "captured_at": null,
+      "verified": false,
+      "method": "capture_failed",
+      "attempts": 2,
+      "error": "TLS handshake failed: bad ecpoint (both attempts)",
+      "snapshot_ids": [
+        "gov-established",
+        "gov-carbon"
+      ],
+      "claim_ids": [
+        "gov-xds",
+        "gov-carbon"
+      ]
+    },
+    {
+      "source_id": "customs",
+      "url": "https://files.customs.gov.vn/CustomsCMS/TONG_CUC/2022/2/11/DSsoitruocTongHop(11.2).pdf",
+      "captured_at": "2026-10-10T10:58:46.375087Z",
+      "verified": true,
+      "method": "pdf_text_whitespace_normalized_match",
+      "attempts": 2,
+      "error": "first attempt exceeded the 60 second deadline; second attempt captured 4,653,964 bytes",
+      "snapshot_ids": [
+        "customs-party",
+        "customs-city",
+        "customs-goods",
+        "customs-destination",
+        "customs-transit"
+      ],
+      "claim_ids": [
+        "customs-context"
+      ]
+    },
+    {
+      "source_id": "fcc",
+      "url": "https://fccid.io/2BTR6-T901/Internal-Photos/Internal-photos-9074328",
+      "captured_at": "2026-10-10T10:58:28.787515Z",
+      "verified": true,
+      "method": "exact_text_match",
+      "attempts": 1,
+      "error": null,
+      "snapshot_ids": [
+        "fcc-device",
+        "fcc-applicant"
+      ],
+      "claim_ids": [
+        "fcc-t901",
+        "t901-family-inference"
+      ]
+    },
+    {
+      "source_id": "rouleur",
+      "url": "https://rouleurcycles.co.nz/products/x-lab-branta-powermeter-spider-t901-b-for-2x",
+      "captured_at": "2026-10-10T10:58:30.367610Z",
+      "verified": true,
+      "method": "exact_text_match",
+      "attempts": 1,
+      "error": null,
+      "snapshot_ids": [
+        "t901b"
+      ],
+      "claim_ids": [
+        "t901b-retail",
+        "t901-family-inference"
+      ]
+    },
+    {
+      "source_id": "sumc",
+      "url": "https://sumc-chain.com/en/",
+      "captured_at": null,
+      "verified": false,
+      "method": "capture_failed",
+      "attempts": 1,
+      "error": "certificate verify failed: self-signed certificate; the certificate was not bypassed",
+      "snapshot_ids": [
+        "sumc-maker",
+        "sumc-model",
+        "sumc-city"
+      ],
+      "claim_ids": [
+        "sumc-maker",
+        "sumc-sx12",
+        "sumc-address"
+      ]
+    },
+    {
+      "source_id": "frm-sznews",
+      "url": "https://www.sznews.com/news/content/2024-07/23/content_31099704.htm",
+      "captured_at": "2026-10-10T10:59:33.359571Z",
+      "verified": true,
+      "method": "exact_text_match",
+      "attempts": 1,
+      "error": null,
+      "snapshot_ids": [
+        "frm-snap-sznews-gm"
+      ],
+      "claim_ids": [
+        "frm-sznews-guangming"
+      ]
+    }
+  ]
+}

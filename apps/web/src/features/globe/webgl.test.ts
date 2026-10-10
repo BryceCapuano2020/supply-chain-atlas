@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { supportsWebGL } from './webgl';
 
 afterEach(() => {
@@ -8,7 +9,9 @@ afterEach(() => {
 describe('supportsWebGL', () => {
   it('is true when a WebGL 2 or WebGL 1 context can be created', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (kind: string) {
-      return kind === 'webgl' ? ({} as RenderingContext) : null;
+      return kind === 'webgl'
+        ? ({ getExtension: () => ({ loseContext: vi.fn() }) } as unknown as RenderingContext)
+        : null;
     });
     expect(supportsWebGL()).toBe(true);
   });

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { BundleParseError, parseBundle, parseIndex } from './schema';
+
 import { testBikeBundle } from '../test/fixtures/bundle';
+
+import { BundleParseError, parseBundle, parseIndex } from './schema';
+
+import type { SchemaMatchesBundleType } from './schema';
 import type { Bundle } from './types';
 
 const minimal = {
@@ -59,7 +63,7 @@ describe('parseBundle', () => {
 
   it('rejects a missing required key and names its path', () => {
     const rest: Record<string, unknown> = { ...testBikeBundle };
-    delete rest.researched_at;
+    delete rest['researched_at'];
     expect(issuesFor(rest)).toContain('researched_at');
   });
 
@@ -147,14 +151,17 @@ describe('parseBundle', () => {
     for (const url of badUrls) {
       const input = structuredClone(testBikeBundle);
       Object.assign(input.sources[0] ?? {}, { url });
-      expect(issuesFor(input), url).toEqual(['sources.0.url']);
+      expect({ case: url, issues: issuesFor(input) }).toEqual({
+        case: url,
+        issues: ['sources.0.url'],
+      });
     }
   });
 
   it('accepts an http URL and a bare https host with a path, query and fragment', () => {
     const input = structuredClone(testBikeBundle);
     Object.assign(input.sources[0] ?? {}, { url: 'http://example.test/a?b=1#c' });
-    expect(() => parseBundle(input)).not.toThrow();
+    expect(parseBundle(input).sources[0]?.url).toBe('http://example.test/a?b=1#c');
   });
 
   it('rejects a snapshot original_url that is not an http(s) URL', () => {
@@ -175,7 +182,12 @@ describe('parseBundle', () => {
       ['nodes.0.id', (input) => Object.assign(input.nodes[0] ?? {}, { id: 'bad id' })],
       ['nodes.0.id', (input) => Object.assign(input.nodes[0] ?? {}, { id: '-leading' })],
       ['nodes.0.id', (input) => Object.assign(input.nodes[0] ?? {}, { id: 'x'.repeat(129) })],
-      ['illustration.parts.0.group_id', (input) => setPart(input, { group_id: 'a"]' })],
+      [
+        'illustration.parts.0.group_id',
+        (input) => {
+          setPart(input, { group_id: 'a"]' });
+        },
+      ],
       [
         'claims.0.subject_id',
         (input) => Object.assign(input.claims[0] ?? {}, { subject_id: 'a/b' }),
@@ -196,14 +208,17 @@ describe('parseBundle', () => {
   it('accepts an id of exactly 128 characters', () => {
     const input = structuredClone(testBikeBundle);
     Object.assign(input.nodes[0] ?? {}, { id: 'x'.repeat(128) });
-    expect(() => parseBundle(input)).not.toThrow();
+    expect(parseBundle(input).nodes[0]?.id).toBe('x'.repeat(128));
   });
 
   it('rejects text that is blank or has no letter or digit', () => {
     for (const statement of ['', '   ', '...', '—']) {
       const input = structuredClone(testBikeBundle);
       Object.assign(input.claims[0] ?? {}, { statement });
-      expect(issuesFor(input), statement).toEqual(['claims.0.statement']);
+      expect({ case: statement, issues: issuesFor(input) }).toEqual({
+        case: statement,
+        issues: ['claims.0.statement'],
+      });
     }
   });
 
@@ -213,7 +228,10 @@ describe('parseBundle', () => {
       const citation = input.claims[0]?.citations[0];
       if (!citation) throw new Error('fixture has no citation');
       Object.assign(citation, { quote });
-      expect(issuesFor(input), quote).toEqual(['claims.0.citations.0.quote']);
+      expect({ case: quote, issues: issuesFor(input) }).toEqual({
+        case: quote,
+        issues: ['claims.0.citations.0.quote'],
+      });
     }
   });
 
@@ -224,13 +242,16 @@ describe('parseBundle', () => {
       'banana',
       '2026-02-30T00:00:00Z',
     ]) {
-      expect(issuesFor(withBundle({ researched_at })), researched_at).toEqual(['researched_at']);
+      expect({ case: researched_at, issues: issuesFor(withBundle({ researched_at })) }).toEqual({
+        case: researched_at,
+        issues: ['researched_at'],
+      });
     }
   });
 
   it('accepts timestamps with Z or a numeric offset', () => {
     for (const researched_at of ['2026-01-15T00:00:00Z', '2026-01-15T09:30:00+01:00']) {
-      expect(() => parseBundle(withBundle({ researched_at }))).not.toThrow();
+      expect(parseBundle(withBundle({ researched_at })).researched_at).toBe(researched_at);
     }
   });
 
@@ -238,7 +259,10 @@ describe('parseBundle', () => {
     for (const order of [0, -4, 1.5, Number.NaN]) {
       const input = structuredClone(testBikeBundle);
       Object.assign(input.processes[0] ?? {}, { order });
-      expect(issuesFor(input), String(order)).toEqual(['processes.0.order']);
+      expect({ case: String(order), issues: issuesFor(input) }).toEqual({
+        case: String(order),
+        issues: ['processes.0.order'],
+      });
     }
   });
 
@@ -255,7 +279,8 @@ describe('parseBundle', () => {
   it('accepts coordinates on the range edges', () => {
     const input = structuredClone(testBikeBundle);
     Object.assign(input.places[0] ?? {}, { lat: -90, lon: 180 });
-    expect(() => parseBundle(input)).not.toThrow();
+    const place = parseBundle(input).places[0];
+    expect({ lat: place?.lat, lon: place?.lon }).toEqual({ lat: -90, lon: 180 });
   });
 
   it('rejects a hotspot outside 0 to 100', () => {
@@ -268,16 +293,19 @@ describe('parseBundle', () => {
     for (const country of ['usa', 'U', 'U1', 'us']) {
       const input = structuredClone(testBikeBundle);
       Object.assign(input.places[0] ?? {}, { country });
-      expect(issuesFor(input), country).toEqual(['places.0.country']);
+      expect({ case: country, issues: issuesFor(input) }).toEqual({
+        case: country,
+        issues: ['places.0.country'],
+      });
     }
   });
 
   it('rejects an illustration asset that is not a bare file name', () => {
     for (const asset of ['../../index.json', 'a/b.svg', 'a\\b.svg', '.hidden.svg', '', ' a.svg']) {
-      expect(
-        issuesFor(withPatch({ illustration: { asset, view_box: [800, 600], parts: [] } })),
-        asset,
-      ).toEqual(['illustration.asset']);
+      expect({
+        case: asset,
+        issues: issuesFor(withPatch({ illustration: { asset, view_box: [800, 600], parts: [] } })),
+      }).toEqual({ case: asset, issues: ['illustration.asset'] });
     }
   });
 
@@ -285,7 +313,10 @@ describe('parseBundle', () => {
     for (const sha256 of ['ABC', 'g'.repeat(64), 'A'.repeat(64), 'a'.repeat(63)]) {
       const input = structuredClone(testBikeBundle);
       Object.assign(input.snapshots[0] ?? {}, { sha256 });
-      expect(issuesFor(input), sha256).toEqual(['snapshots.0.sha256']);
+      expect({ case: sha256, issues: issuesFor(input) }).toEqual({
+        case: sha256,
+        issues: ['snapshots.0.sha256'],
+      });
     }
   });
 
@@ -298,7 +329,7 @@ describe('parseBundle', () => {
   it('rejects a source url that is absent rather than null', () => {
     const input = structuredClone(testBikeBundle);
     const source: Record<string, unknown> = { ...input.sources[0] };
-    delete source.url;
+    delete source['url'];
     input.sources[0] = source as unknown as (typeof input.sources)[number];
     expect(issuesFor(input)).toEqual(['sources.0.url']);
   });
@@ -315,7 +346,7 @@ describe('parseBundle', () => {
   it('rejects an illustration part without a node_id', () => {
     const input = structuredClone(testBikeBundle);
     const part: Record<string, unknown> = { ...input.illustration.parts[0] };
-    delete part.node_id;
+    delete part['node_id'];
     input.illustration.parts[0] = part as unknown as (typeof input.illustration.parts)[number];
     expect(issuesFor(input)).toEqual(['illustration.parts.0.node_id']);
   });
@@ -372,5 +403,13 @@ describe('parseIndex', () => {
 
   it('rejects a non-array', () => {
     expect(() => parseIndex({ id: 'a' })).toThrow(BundleParseError);
+  });
+});
+
+// The zod schema and the hand-written Bundle type must describe the same shape. This assignment fails tsc when they drift.
+const schemaMatchesType: SchemaMatchesBundleType = true;
+describe('schema and Bundle type', () => {
+  it('describe the same shape (checked at compile time)', () => {
+    expect(schemaMatchesType).toBe(true);
   });
 });

@@ -16,7 +16,9 @@ export function useIdleCursor(enabled: boolean, idleMs = 2000): void {
     const wake = () => {
       root.removeAttribute(IDLE_ATTRIBUTE);
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => root.setAttribute(IDLE_ATTRIBUTE, 'idle'), idleMs);
+      timer = window.setTimeout(() => {
+        root.setAttribute(IDLE_ATTRIBUTE, 'idle');
+      }, idleMs);
     };
     wake();
     const events = ['pointermove', 'pointerdown', 'keydown', 'wheel'] as const;

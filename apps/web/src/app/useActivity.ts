@@ -32,13 +32,19 @@ export function useActivity(ref: RefObject<Element | null>): boolean {
       { rootMargin: '120px 0px' },
     );
     observer.observe(element);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+    };
   }, [ref]);
 
   useEffect(() => {
-    const onChange = () => setVisible(tabIsVisible());
+    const onChange = () => {
+      setVisible(tabIsVisible());
+    };
     document.addEventListener('visibilitychange', onChange);
-    return () => document.removeEventListener('visibilitychange', onChange);
+    return () => {
+      document.removeEventListener('visibilitychange', onChange);
+    };
   }, []);
 
   return isLive(inView, visible);

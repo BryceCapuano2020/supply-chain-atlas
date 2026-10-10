@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { Bundle } from '../../contract/types';
+
 import { testBikeBundle } from '../../test/fixtures/bundle';
+
 import { buildJourney, NO_SOURCE_LINE } from './buildJourney';
+
 import type { JourneyStep } from './buildJourney';
+import type { Bundle } from '../../contract/types';
 
 const FRAME_SPEC = 'The Test Bike frame is a 6061 aluminium alloy frame.';
 const FRAME_PLANT = 'The Test Frame Plant welds the frame tubes for Test Cycle Co.';
@@ -253,10 +256,13 @@ describe('buildJourney on the test bike bundle', () => {
       ...testBikeBundle.gaps.map((gap) => gap.title),
     ]);
 
+    const unknown = steps
+      .filter(
+        (step) => step.kind === 'part' || step.kind === 'materials' || step.kind === 'explode',
+      )
+      .flatMap((step) => step.title.split(', ').filter((label) => !titles.has(label)));
+    expect(unknown).toEqual([]);
     for (const step of steps) {
-      if (step.kind === 'part' || step.kind === 'materials' || step.kind === 'explode') {
-        expect(step.title.split(', ').every((label) => titles.has(label))).toBe(true);
-      }
       expect(step.body.every((line) => lines.has(line))).toBe(true);
     }
   });

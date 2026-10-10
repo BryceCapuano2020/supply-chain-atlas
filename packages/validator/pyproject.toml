@@ -28,17 +28,36 @@ target-version = "py311"
 select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [tool.ruff.lint.per-file-ignores]
-# Generated SVG path data and single-letter geometry names.
-"**/scripts/illustrations/*.py" = ["E501", "E741"]
+# Generated SVG path data and single-letter geometry names. Only the illustration generator.
+"../../scripts/illustrations/xlab_rs7.py" = ["E501", "E741"]
+# The same file when ruff is run from the repository root with this config.
+"**/scripts/illustrations/xlab_rs7.py" = ["E501", "E741"]
 
 # The two repository scripts the validator owns use the same rules as the package. Ruff cannot
 # discover this file from outside this directory, so it is run with --config; docs/CONTRACT.md
 # gives the exact commands. Mypy reads these paths relative to this file.
 [tool.mypy]
-files = ["src", "tests", "../../scripts/capture_source.py", "../../scripts/audit_captures.py"]
+files = ["src", "tests", "../../scripts"]
 mypy_path = "src"
 strict = true
 
+# The X-LAB RS7 illustration generator is geometry code: tuples in millimetres and SVG strings. Its
+# bodies are type checked (check_untyped_defs is part of strict), but its helpers are not annotated,
+# so the untyped-definition rules are relaxed for that one module and nowhere else.
+[[tool.mypy.overrides]]
+module = ["xlab_rs7"]
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+disallow_untyped_calls = false
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--cov=scv_validator --cov-report=term-missing --cov-fail-under=95"
+# Both packages are measured in one run. The validator threshold and the separate scripts figure
+# are read from the data file by `make test-py` (coverage report --include), so the two are never
+# averaged together.
+addopts = "--cov=scv_validator --cov=../../scripts --cov-report=term-missing"
+
+# Coverage compares its fail-under threshold with the total rounded to this many decimals. The
+# default of zero would let 99.9% pass a 99.95% floor.
+[tool.coverage.report]
+precision = 2

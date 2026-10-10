@@ -20,3 +20,13 @@ test('loads the real product without the error state', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: first.title })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
+
+test('a link to a step that does not exist opens the first step, paused, with no error', async ({
+  page,
+}) => {
+  await page.goto('/#step=no-such-step');
+  const counter = page.getByRole('region', { name: 'Current step' }).getByText(/^\d{2} \/ \d{2}$/);
+  await expect(counter).toHaveText(/^01 \//);
+  await expect(page.getByRole('button', { name: 'Play the journey' })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});

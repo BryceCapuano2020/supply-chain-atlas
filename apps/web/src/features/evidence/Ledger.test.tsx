@@ -1,10 +1,13 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import type { Bundle } from '../../contract/types';
+
 import { testBikeBundle } from '../../test/fixtures/bundle';
+import { makeBundle, makeClaim } from '../../test/helpers';
+
 import { Ledger } from './Ledger';
-import { makeBundle, makeClaim } from './test-helpers';
+
+import type { Bundle } from '../../contract/types';
 
 const FRAME_CHAIN = ['c-frame-spec', 'c-frame-ship', 'c-frame-plant', 'c-material-industry'];
 
@@ -78,7 +81,7 @@ describe('Ledger', () => {
   it('shows the headline value, and labels a probable one in words', () => {
     renderLedger();
     expect(within(rowFor('Frame')).getByText('6061 aluminium alloy')).toBeInTheDocument();
-    expect(within(rowFor('Frame')).queryByText('Probable')).toBeNull();
+    expect(within(rowFor('Frame')).queryByText('Probable')).not.toBeInTheDocument();
     expect(within(rowFor('Wheelset')).getByText('alloy or carbon')).toBeInTheDocument();
     expect(within(rowFor('Wheelset')).getByText('Probable')).toBeInTheDocument();
   });
@@ -123,14 +126,14 @@ describe('Ledger', () => {
     renderLedger();
     const search = screen.getByRole('searchbox', { name: 'Search parts' });
     await user.type(search, 'carbon');
-    expect(screen.queryByText('Frame', { selector: 'span' })).toBeNull();
+    expect(screen.queryByText('Frame', { selector: 'span' })).not.toBeInTheDocument();
     expect(rowFor('Wheelset')).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Showing 1 of 2 parts');
 
     await user.clear(search);
     await user.type(search, 'wheelset');
     expect(rowFor('Wheelset')).toBeInTheDocument();
-    expect(screen.queryByText('Frame', { selector: 'span' })).toBeNull();
+    expect(screen.queryByText('Frame', { selector: 'span' })).not.toBeInTheDocument();
   });
 
   it('matches claim values case-insensitively', async () => {
@@ -138,7 +141,7 @@ describe('Ledger', () => {
     renderLedger();
     await user.type(screen.getByRole('searchbox'), 'ALUMINIUM');
     expect(rowFor('Frame')).toBeInTheDocument();
-    expect(screen.queryByText('Wheelset', { selector: 'span' })).toBeNull();
+    expect(screen.queryByText('Wheelset', { selector: 'span' })).not.toBeInTheDocument();
   });
 
   it('shows an empty state when nothing matches', async () => {
@@ -188,7 +191,7 @@ describe('Ledger', () => {
     expect(rowFor('Fork')).toBeInTheDocument();
 
     await user.click(hasProbable);
-    expect(screen.getAllByRole('listitem').map((item) => item.textContent?.slice(0, 4))).toEqual([
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent.slice(0, 4))).toEqual([
       '01Fr',
       '02Wh',
     ]);

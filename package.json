@@ -18,5 +18,9 @@
     "e2e": "npm run e2e -w apps/web",
     "format": "prettier --write apps/web",
     "format:check": "prettier --check apps/web"
-  }
+  },
+  "devDependencies": {
+    "prettier": "^3.9.10"
+  },
+  "packageManager": "npm@11.4.2"
 }

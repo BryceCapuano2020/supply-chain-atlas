@@ -1,9 +1,12 @@
-import { useId, type ReactNode } from 'react';
-import { STATUS_LABEL, TIER_LABEL } from '../evidence/labels';
+import { useId, type ReactNode, type JSX } from 'react';
+
+import { STATUS_LABEL, TIER_LABEL } from '../../data';
+
+import styles from './JourneyCaption.module.css';
+
 import type { JourneyStep } from './buildJourney';
 import type { StepGlance } from './glance';
 import type { CaptionLine } from './statements';
-import styles from './JourneyCaption.module.css';
 
 interface JourneyCaptionProps {
   step: JourneyStep;
@@ -53,18 +56,18 @@ const GLANCE_LABELS: readonly {
 function AtAGlance({ glance }: { glance: StepGlance }): JSX.Element {
   const statements = glance.cited + glance.probable;
   return (
-    <section className={styles.glance} aria-label="At a glance">
-      <p className={styles.kicker}>At a glance</p>
-      <dl className={styles.figures}>
+    <section className={styles['glance']} aria-label="At a glance">
+      <p className={styles['kicker']}>At a glance</p>
+      <dl className={styles['figures']}>
         {GLANCE_LABELS.map((item) => (
-          <div key={item.key} className={styles.figure}>
-            <dt className={styles.figureLabel}>{item.label}</dt>
-            <dd className={styles.figureValue}>{glance[item.key]}</dd>
+          <div key={item.key} className={styles['figure']}>
+            <dt className={styles['figureLabel']}>{item.label}</dt>
+            <dd className={styles['figureValue']}>{glance[item.key]}</dd>
           </div>
         ))}
       </dl>
       {statements > 0 && (
-        <p className={styles.mix}>
+        <p className={styles['mix']}>
           {glance.cited} cited {glance.cited === 1 ? 'statement' : 'statements'}
           <span aria-hidden="true"> · </span>
           {glance.probable} probable {glance.probable === 1 ? 'statement' : 'statements'}
@@ -95,60 +98,62 @@ export function JourneyCaption({
   const hook = step.lines[0]?.text ?? step.title;
 
   return (
-    <section className={styles.band} aria-label="Current step">
-      <div className={styles.text}>
-        <div className={styles.metaRow}>
-          <p className={styles.meta}>
-            <span className={styles.counter}>
+    <section className={styles['band']} aria-label="Current step">
+      <div className={styles['text']}>
+        <div className={styles['metaRow']}>
+          <p className={styles['meta']}>
+            <span className={styles['counter']}>
               {pad(index + 1)} / {pad(total)}
             </span>
-            <span className={styles.eyebrow}>{isIntro ? step.title : step.eyebrow}</span>
+            <span className={styles['eyebrow']}>{isIntro ? step.title : step.eyebrow}</span>
           </p>
           <button
             type="button"
-            className={styles.evidence}
+            className={styles['evidence']}
             disabled={!hasClaims}
             aria-describedby={hasClaims ? undefined : noteId}
-            onClick={() => onOpenEvidence(step.claimIds)}
+            onClick={() => {
+              onOpenEvidence(step.claimIds);
+            }}
           >
             See the evidence
           </button>
         </div>
         {isIntro ? (
-          <p className={styles.hook}>{hook}</p>
+          <p className={styles['hook']}>{hook}</p>
         ) : (
-          <p className={styles.title}>{step.title}</p>
+          <p className={styles['title']}>{step.title}</p>
         )}
         {!isIntro && (
-          <div className={styles.lines}>
+          <div className={styles['lines']}>
             {step.lines.map((line, position) => {
               const tag = tagFor(line);
               const status = statusNote(line);
               return (
-                <p key={position} className={line.site ? styles.siteLine : styles.line}>
+                <p key={position} className={line.site ? styles['siteLine'] : styles['line']}>
                   {tag !== null && (
                     <span
-                      className={line.tier === 'probable' ? styles.probableTag : styles.tag}
+                      className={line.tier === 'probable' ? styles['probableTag'] : styles['tag']}
                       data-tier={line.site ? 'site' : line.tier}
                     >
                       {tag}
                     </span>
                   )}
                   {line.text}
-                  {status !== null && <span className={styles.status}> {status}</span>}
+                  {status !== null && <span className={styles['status']}> {status}</span>}
                 </p>
               );
             })}
           </div>
         )}
         {hasClaims ? null : (
-          <p id={noteId} className={styles.note}>
+          <p id={noteId} className={styles['note']}>
             {nextTitle !== undefined ? `Next: ${nextTitle}` : 'No statements on this step.'}
           </p>
         )}
       </div>
 
-      <div className={styles.side}>
+      <div className={styles['side']}>
         {controls}
         {glance === undefined ? null : <AtAGlance glance={glance} />}
       </div>

@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { Bundle, Edge, Place } from '../../contract/types';
+
+import { greatCircleAngle } from '../../data';
 import { testBikeBundle } from '../../test/fixtures/bundle';
+
 import { buildGlobeData } from './data';
-import { greatCircleAngle, visibleCapDeg } from './geo';
+import { visibleCapDeg } from './geo';
+
+import type { Bundle, Edge, Place } from '../../contract/types';
 
 /** The fixture plus one candidate site: a facility a company operates, with a place of its own. */
 function withSite(): Bundle {
@@ -65,17 +69,40 @@ describe('buildGlobeData honesty rules', () => {
     expect(point?.role).toBe('site');
   });
 
-  it('tags a country total as industry data in its caption', () => {
-    const data = buildGlobeData(testBikeBundle, {
+  it('tags a country total as industry data in its caption, and draws it only when active', () => {
+    const bundle = {
+      ...testBikeBundle,
+      places: [
+        ...testBikeBundle.places,
+        {
+          id: 'country-total',
+          label: 'Taiwan',
+          lat: 23.7,
+          lon: 121,
+          country: 'TW',
+          precision: 'country',
+          role: 'industry',
+          claim_ids: [],
+          node_ids: ['material_aluminium'],
+        },
+      ],
+    };
+    const quiet = buildGlobeData(bundle, {
       activeNodeIds: [],
       activePlaceIds: [],
       activeRouteIds: [],
     });
-    const industry = data.points.find((point) => point.precision === 'country');
-    if (industry !== undefined) {
-      expect(industry.role).toBe('industry');
-      expect(industry.caption).toMatch(/\(industry data\)$/);
-    }
+    expect(quiet.points.some((point) => point.id === 'country-total')).toBe(false);
+
+    const active = buildGlobeData(bundle, {
+      activeNodeIds: ['material_aluminium'],
+      activePlaceIds: [],
+      activeRouteIds: [],
+    });
+    expect(active.points.find((point) => point.id === 'country-total')).toMatchObject({
+      role: 'industry',
+      caption: 'Taiwan · industry data',
+    });
   });
 
   it('gives an active place its straight-line distance from the shop in its caption', () => {

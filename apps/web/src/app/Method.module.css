@@ -94,3 +94,8 @@
   font-size: 15px;
   line-height: 1.6;
 }
+
+/* The heading takes focus from the top bar's link. It is not a control, so it shows no ring. */
+.title:focus {
+  outline: none;
+}

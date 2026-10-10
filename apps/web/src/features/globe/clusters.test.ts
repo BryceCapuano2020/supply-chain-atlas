@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { clusterPlaces, CLUSTER_THRESHOLD_DEG } from './clusters';
 
 interface Place {
@@ -54,5 +55,31 @@ describe('clusterPlaces', () => {
       .map((place) => place.id)
       .sort();
     expect(all).toEqual(places.map((place) => place.id).sort());
+  });
+});
+
+describe('clusterPlaces boundaries', () => {
+  it('splits antipodal places into two clusters', () => {
+    expect(
+      clusterPlaces([
+        { lat: 0, lon: 0 },
+        { lat: 0, lon: 180 },
+      ]),
+    ).toHaveLength(2);
+  });
+
+  it('joins places just inside the threshold and separates them just beyond it', () => {
+    expect(
+      clusterPlaces([
+        { lat: 0, lon: 0 },
+        { lat: 0, lon: CLUSTER_THRESHOLD_DEG - 0.5 },
+      ]),
+    ).toHaveLength(1);
+    expect(
+      clusterPlaces([
+        { lat: 0, lon: 0 },
+        { lat: 0, lon: CLUSTER_THRESHOLD_DEG + 0.5 },
+      ]),
+    ).toHaveLength(2);
   });
 });

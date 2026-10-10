@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import {
   DOT_GAP_PX,
   LABEL_REACH_PX,

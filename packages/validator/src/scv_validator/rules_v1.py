@@ -142,6 +142,14 @@ def check_snapshots(ctx: Context) -> None:
             "capture_method",
             "Capture method must be stated.",
         )
+        capture_method = snapshot.get("capture_method")
+        if isinstance(capture_method, str) and capture_method.endswith("_unverified"):
+            findings.warn(
+                "snapshot_unverified_capture",
+                f"{path}.capture_method",
+                "Snapshot was extracted but its source could not be re-read to confirm the "
+                "quote; the claims it supports must say so.",
+            )
         if not valid_timestamp(snapshot.get("retrieved_at")):
             findings.add(
                 "invalid_timestamp",

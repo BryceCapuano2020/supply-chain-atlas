@@ -303,21 +303,20 @@ function checkEdge(edge: Edge, i: number, ctx: EntityContext): void {
   }
 
   const endpoints = new Set([edge.source, edge.target]);
-  let anyProbable = false;
   edge.claim_ids.forEach((claimId, j) => {
     const claim = ctx.claims.get(claimId);
     if (!claim) {
       report(`${path}.claim_ids.${j}`, `unknown claim "${claimId}"`);
       return;
     }
-    if (claim.tier === 'probable') {
-      anyProbable = true;
-    }
     if (!endpoints.has(claim.subject_id)) {
       report(`${path}.claim_ids.${j}`, 'an edge may only link claims about its endpoint nodes');
     }
   });
 
+  const anyProbable = edge.claim_ids.some(
+    (claimId) => ctx.claims.get(claimId)?.tier === 'probable',
+  );
   if (anyProbable) {
     const firmEndpoint = [edge.source, edge.target].some((nodeId) => {
       const kind = ctx.nodes.get(nodeId)?.kind;

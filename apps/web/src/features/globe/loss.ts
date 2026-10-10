@@ -15,7 +15,9 @@ export function watchContextLoss(
     event.preventDefault();
     handlers.onLost();
   };
-  const restored = () => handlers.onRestored();
+  const restored = () => {
+    handlers.onRestored();
+  };
   canvas.addEventListener('webglcontextlost', lost);
   canvas.addEventListener('webglcontextrestored', restored);
   return () => {

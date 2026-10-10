@@ -1,17 +1,13 @@
 import { useEffect, useMemo, useReducer } from 'react';
-import type { JourneyStep } from './buildJourney';
+
+import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
+
 import { journeyReducer } from './reducer';
+
+import type { JourneyStep } from './buildJourney';
 import type { JourneyAction, JourneyState } from './reducer';
 
 const DEFAULT_INTERVAL_MS = 6000;
-const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
-
-function reducedMotionQuery(): MediaQueryList | null {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return null;
-  }
-  return window.matchMedia(REDUCED_MOTION_QUERY);
-}
 
 /** The journey starts on the first step and waits for the reader. Playback is never on by default. */
 const INITIAL: JourneyState = { index: 0, playing: false };
@@ -33,23 +29,20 @@ export function useJourney(
     if (!playing) {
       return;
     }
-    const timer = window.setTimeout(() => dispatch({ type: 'next' }), intervalMs);
-    return () => window.clearTimeout(timer);
+    const timer = window.setTimeout(() => {
+      dispatch({ type: 'next' });
+    }, intervalMs);
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, [playing, index, intervalMs]);
 
+  const reduced = usePrefersReducedMotion();
   useEffect(() => {
-    const query = reducedMotionQuery();
-    if (query === null) {
-      return;
+    if (reduced) {
+      dispatch({ type: 'pause' });
     }
-    const onChange = (event: MediaQueryListEvent): void => {
-      if (event.matches) {
-        dispatch({ type: 'pause' });
-      }
-    };
-    query.addEventListener('change', onChange);
-    return () => query.removeEventListener('change', onChange);
-  }, []);
+  }, [reduced]);
 
   const step = steps[index];
   if (step === undefined) {

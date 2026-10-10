@@ -1,5 +1,6 @@
-import { useId } from 'react';
-import type { Bundle } from '../contract/types';
+import { useId, type JSX } from 'react';
+
+import { formatKm, placeName } from '../data';
 import {
   ConflictsPanel,
   ContextBadge,
@@ -8,16 +9,19 @@ import {
   SiteBadge,
   TierBadge,
 } from '../features/evidence';
-import { candidateSentence, formatKm, placeName } from '../features/journey';
-import type { ChapterModel, ChapterRow, OverviewRow } from './chapterModel';
+import { candidateSentence } from '../features/journey';
+
 import styles from './Chapter.module.css';
+
+import type { ChapterModel, ChapterRow, OverviewRow } from './chapterModel';
+import type { Bundle } from '../contract/types';
 
 type OpenEvidence = (claimIds: string[], title: string) => void;
 
 /** The line under a row's name: where it is, and how far that is in a straight line from the shop. */
 function whereLine(row: ChapterRow): string | null {
   if (row.place === undefined) {
-    return row.country === undefined ? null : row.country;
+    return row.country ?? null;
   }
   const name = placeName(row.place.label);
   if (row.km === null || row.km === undefined || row.km === 0) {
@@ -38,13 +42,13 @@ function RowContent({
 }): JSX.Element {
   const where = whereLine(row);
   return (
-    <div className={site ? styles.siteRow : styles.row}>
-      <div className={styles.rowBody}>
-        <span className={styles.rowName}>
+    <div className={site ? styles['siteRow'] : styles['row']}>
+      <div className={styles['rowBody']}>
+        <span className={styles['rowName']}>
           {row.node.label}
-          {row.country !== undefined && <span className={styles.country}>{row.country}</span>}
+          {row.country !== undefined && <span className={styles['country']}>{row.country}</span>}
         </span>
-        {where !== null && <span className={styles.where}>{where}</span>}
+        {where !== null && <span className={styles['where']}>{where}</span>}
         {site ? (
           <SiteBadge />
         ) : row.context === true ? (
@@ -55,9 +59,11 @@ function RowContent({
       </div>
       <button
         type="button"
-        className={styles.evidence}
+        className={styles['evidence']}
         aria-label={`Open evidence for ${row.node.label}`}
-        onClick={() => onOpenEvidence(row.claimIds, row.node.label)}
+        onClick={() => {
+          onOpenEvidence(row.claimIds, row.node.label);
+        }}
       >
         Evidence
       </button>
@@ -87,10 +93,10 @@ function RowList({
   onOpenEvidence: OpenEvidence;
 }): JSX.Element {
   if (rows.length === 0) {
-    return <p className={styles.empty}>{empty}</p>;
+    return <p className={styles['empty']}>{empty}</p>;
   }
   return (
-    <ul className={styles.rows}>
+    <ul className={styles['rows']}>
       {rows.map((row) => (
         <Row key={row.node.id} row={row} onOpenEvidence={onOpenEvidence} />
       ))}
@@ -116,44 +122,46 @@ export function Chapter({ bundle, chapter, onOpenEvidence }: ChapterProps): JSX.
   const labels = new Map(bundle.nodes.map((candidate) => [candidate.id, candidate.label]));
 
   return (
-    <section className={styles.chapter} aria-labelledby={headingId}>
-      <div className={styles.head}>
-        <p className={styles.kicker}>{hero ? 'Hero part' : 'Part'}</p>
-        <h2 id={headingId} className={styles.title}>
+    <section className={styles['chapter']} aria-labelledby={headingId}>
+      <div className={styles['head']}>
+        <p className={styles['kicker']}>{hero ? 'Hero part' : 'Part'}</p>
+        <h2 id={headingId} className={styles['title']}>
           {node.label}
         </h2>
         {headline !== undefined && (
-          <p className={styles.headline}>
+          <p className={styles['headline']}>
             <span>{headline.statement}</span>
             <TierBadge tier={headline.tier} />
           </p>
         )}
         <button
           type="button"
-          className={styles.allEvidence}
+          className={styles['allEvidence']}
           disabled={chapter.claimIds.length === 0}
-          onClick={() => onOpenEvidence(chapter.claimIds, node.label)}
+          onClick={() => {
+            onOpenEvidence(chapter.claimIds, node.label);
+          }}
         >
           See all evidence for {node.label}
         </button>
       </div>
 
-      <div className={styles.columns}>
-        <section className={styles.column} aria-label="Named maker">
-          <h3 className={styles.kicker}>Named maker</h3>
+      <div className={styles['columns']}>
+        <section className={styles['column']} aria-label="Named maker">
+          <h3 className={styles['kicker']}>Named maker</h3>
           {chapter.makers.length === 0 ? (
-            <p className={styles.empty}>No maker is recorded upstream of this part.</p>
+            <p className={styles['empty']}>No maker is recorded upstream of this part.</p>
           ) : (
-            <ul className={styles.rows}>
+            <ul className={styles['rows']}>
               {chapter.makers.map((maker) => (
-                <li key={maker.node.id} className={styles.makerGroup}>
+                <li key={maker.node.id} className={styles['makerGroup']}>
                   <RowContent row={maker} onOpenEvidence={onOpenEvidence} />
                   {maker.sites.length > 0 && (
-                    <div className={styles.sites}>
-                      <p className={styles.siteNote}>
+                    <div className={styles['sites']}>
+                      <p className={styles['siteNote']}>
                         {candidateSentence(maker.node.label, maker.sites.length)}
                       </p>
-                      <ul className={styles.siteRows}>
+                      <ul className={styles['siteRows']}>
                         {maker.sites.map((site) => (
                           <Row key={site.node.id} row={site} site onOpenEvidence={onOpenEvidence} />
                         ))}
@@ -166,8 +174,8 @@ export function Chapter({ bundle, chapter, onOpenEvidence }: ChapterProps): JSX.
           )}
         </section>
 
-        <section className={styles.column} aria-label="Materials">
-          <h3 className={styles.kicker}>Materials</h3>
+        <section className={styles['column']} aria-label="Materials">
+          <h3 className={styles['kicker']}>Materials</h3>
           <RowList
             rows={chapter.materials}
             empty="No material chain is recorded for this part."
@@ -175,12 +183,12 @@ export function Chapter({ bundle, chapter, onOpenEvidence }: ChapterProps): JSX.
           />
         </section>
 
-        <div className={styles.column}>
+        <div className={styles['column']}>
           <GapsPanel bundle={bundle} nodeId={node.id} headingLevel={3} />
         </div>
       </div>
 
-      <div className={styles.conflicts}>
+      <div className={styles['conflicts']}>
         <ConflictsPanel
           pairs={chapter.conflicts}
           labels={labels}
@@ -211,48 +219,52 @@ export function OverviewChapter({
 }): JSX.Element {
   const headingId = useId();
   return (
-    <section className={styles.chapter} aria-labelledby={headingId}>
-      <div className={styles.head}>
-        <p className={styles.kicker}>Overview</p>
-        <h2 id={headingId} className={styles.title}>
+    <section className={styles['chapter']} aria-labelledby={headingId}>
+      <div className={styles['head']}>
+        <p className={styles['kicker']}>Overview</p>
+        <h2 id={headingId} className={styles['title']}>
           The hero parts side by side
         </h2>
       </div>
-      <ul className={styles.overview}>
+      <ul className={styles['overview']}>
         {rows.map((row) => (
-          <li key={row.node.id} className={styles.overviewRow}>
-            <h3 className={styles.overviewName}>{row.node.label}</h3>
-            <dl className={styles.overviewFacts}>
+          <li key={row.node.id} className={styles['overviewRow']}>
+            <h3 className={styles['overviewName']}>{row.node.label}</h3>
+            <dl className={styles['overviewFacts']}>
               <div>
-                <dt className={styles.kicker}>Named maker</dt>
+                <dt className={styles['kicker']}>Named maker</dt>
                 <dd>{row.makers.length > 0 ? row.makers.join(', ') : 'None recorded'}</dd>
               </div>
               <div>
-                <dt className={styles.kicker}>Candidate sites</dt>
+                <dt className={styles['kicker']}>Candidate sites</dt>
                 <dd>{row.sites}</dd>
               </div>
               <div>
-                <dt className={styles.kicker}>Materials</dt>
+                <dt className={styles['kicker']}>Materials</dt>
                 <dd>{row.materials}</dd>
               </div>
               <div>
-                <dt className={styles.kicker}>Open questions</dt>
+                <dt className={styles['kicker']}>Open questions</dt>
                 <dd>{row.openQuestions}</dd>
               </div>
             </dl>
-            <div className={styles.overviewActions}>
+            <div className={styles['overviewActions']}>
               <button
                 type="button"
-                className={styles.evidence}
-                onClick={() => onSelectNode(row.node.id)}
+                className={styles['evidence']}
+                onClick={() => {
+                  onSelectNode(row.node.id);
+                }}
               >
                 Open {row.node.label}
               </button>
               <button
                 type="button"
-                className={styles.evidence}
+                className={styles['evidence']}
                 disabled={row.claimIds.length === 0}
-                onClick={() => onOpenEvidence(row.claimIds, row.node.label)}
+                onClick={() => {
+                  onOpenEvidence(row.claimIds, row.node.label);
+                }}
               >
                 Evidence
               </button>

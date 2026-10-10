@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
+
 import { testBikeBundle } from '../../test/fixtures/bundle';
+
 import { buildJourney } from './buildJourney';
 import { journeyReducer } from './reducer';
+
 import type { JourneyState } from './reducer';
 
 const steps = buildJourney(testBikeBundle);

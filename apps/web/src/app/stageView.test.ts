@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+
 import { buildJourney } from '../features/journey';
 import { testBikeBundle } from '../test/fixtures/bundle';
+
 import { chapterNodeId, stageView } from './stageView';
 
 const steps = buildJourney(testBikeBundle);
@@ -30,7 +32,7 @@ describe('stageView', () => {
     expect(view.focusNodeId).toBeNull();
     expect(view.nodeIds).toHaveLength(testBikeBundle.nodes.length);
     expect(view.placeIds).toHaveLength(testBikeBundle.places.length);
-    expect(view.globeView).toBe('frame');
+    expect(view.globeView).toBe('fit');
   });
 
   it('focuses a part step on its hero, with the step lists and possible paths from its places', () => {
@@ -43,13 +45,13 @@ describe('stageView', () => {
     expect(view.nodeIds).toEqual(part.nodeIds);
     expect(view.placeIds).toEqual(part.placeIds);
     expect(view.possibleFromPlaceIds).toEqual(part.placeIds);
-    expect(view.globeView).toBe('frame');
+    expect(view.globeView).toBe('fit');
   });
 
   it('follows a picked component that has no step, from its own supply chain', () => {
     const view = stageView(testBikeBundle, byKind('overview'), 'material_aluminium');
     expect(view.focusNodeId).toBe('material_aluminium');
-    expect(view.globeView).toBe('frame');
+    expect(view.globeView).toBe('fit');
     expect(view.nodeIds).toContain('material_aluminium');
   });
 

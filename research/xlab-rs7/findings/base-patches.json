@@ -869,37 +869,81 @@
       "op": "remove_record",
       "collection": "chapters",
       "id": "carbon",
-      "reason": "Replaced by the eight study chapters defined in merge_findings.py."
+      "reason": "Replaced by the eight study chapters in research/xlab-rs7/chapters.json."
     },
     {
       "op": "remove_record",
       "collection": "chapters",
       "id": "branta",
-      "reason": "Replaced by the eight study chapters defined in merge_findings.py."
+      "reason": "Replaced by the eight study chapters in research/xlab-rs7/chapters.json."
     },
     {
       "op": "remove_record",
       "collection": "chapters",
       "id": "mechanical-drive",
-      "reason": "Replaced by the eight study chapters defined in merge_findings.py."
+      "reason": "Replaced by the eight study chapters in research/xlab-rs7/chapters.json."
     },
     {
       "op": "remove_record",
       "collection": "chapters",
       "id": "variants",
-      "reason": "Replaced by the eight study chapters defined in merge_findings.py."
+      "reason": "Replaced by the eight study chapters in research/xlab-rs7/chapters.json."
     },
     {
       "op": "remove_record",
       "collection": "chapters",
       "id": "places",
-      "reason": "Replaced by the eight study chapters defined in merge_findings.py."
+      "reason": "Replaced by the eight study chapters in research/xlab-rs7/chapters.json."
     },
     {
       "op": "set_top",
       "field": "product_scope",
       "value": "This study follows the published Sports Basement mechanical RS7 build, cross-checked with X-LAB's US specification and a 2026 Japan-market catalog; the owner's own parts have not been inspected. Probable items are industry-level figures for materials and processes, not confirmed for this bike.",
       "reason": "Two plain sentences; the probable sentence is now part of the scope text."
+    },
+    {
+      "op": "set_fields",
+      "collection": "claims",
+      "records": {
+        "gov-xds": {
+          "statement": "A 2021 Guangming District government profile says Xidesheng was founded in 1995 and covers bicycle R&D, manufacturing, sales and service (as extracted on 10 October 2026; the page could not be re-read to confirm)."
+        },
+        "gov-carbon": {
+          "statement": "The same profile names a carbon-technology subsidiary, Shenzhen Xidesheng Carbon Technology. This is company context, not evidence of the frame's plant (as extracted on 10 October 2026; the page could not be re-read to confirm)."
+        },
+        "sumc-maker": {
+          "statement": "SUMC's company description, seen only through a third-party index copy, says it specializes in high-end bicycle chains. It is not a batch certificate for this chain (as extracted on 10 October 2026; the page could not be re-read to confirm)."
+        },
+        "sumc-sx12": {
+          "statement": "SUMC's product series, seen in a third-party index copy, lists the SX12 under 12-speed. This supports the model link, not batch provenance (as extracted on 10 October 2026; the page could not be re-read to confirm)."
+        },
+        "sumc-address": {
+          "statement": "SUMC's contact details, seen in a third-party index copy, list an address in Tangxia Town, Dongguan. This is a listed address, not a production site (as extracted on 10 October 2026; the page could not be re-read to confirm)."
+        }
+      },
+      "reason": "Capture of this source failed on 10 October 2026 (research/xlab-rs7/verification.json), so the statement says the text was only extracted and was not re-read."
+    },
+    {
+      "op": "set_fields",
+      "collection": "snapshots",
+      "records": {
+        "gov-established": {
+          "capture_method": "web_extraction_unverified"
+        },
+        "gov-carbon": {
+          "capture_method": "web_extraction_unverified"
+        },
+        "sumc-maker": {
+          "capture_method": "web_extraction_unverified"
+        },
+        "sumc-model": {
+          "capture_method": "web_extraction_unverified"
+        },
+        "sumc-city": {
+          "capture_method": "web_extraction_unverified"
+        }
+      },
+      "reason": "Re-capture failed on 10 October 2026 and the quote could not be re-checked, so the snapshot is marked unverified (the gate reports this as a warning)."
     }
   ]
 }

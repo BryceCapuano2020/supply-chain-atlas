@@ -1,3 +1,23 @@
+import {
+  gapsTouching,
+  indexBundle,
+  makerSites,
+  processesForNode,
+  resolve,
+  supplyChainFor,
+  supplyEdges,
+  unique,
+  type BundleIndex,
+} from '../../data';
+
+import { introStandfirst, overviewSitesSentence, partSitesSentence } from './sentences';
+import {
+  captionLines,
+  CAPTION_BUDGET_CHARS,
+  completeSentences,
+  type CaptionLine,
+} from './statements';
+
 import type {
   Bundle,
   BundleNode,
@@ -8,16 +28,6 @@ import type {
   RouteLeg,
   Tier,
 } from '../../contract/types';
-import { indexBundle, processesForNode } from '../../data/selectors';
-import type { BundleIndex } from '../../data/selectors';
-import { makerSites, supplyChainFor, supplyEdges } from './supply';
-import { introStandfirst, overviewSitesSentence, partSitesSentence } from './sentences';
-import {
-  captionLines,
-  CAPTION_BUDGET_CHARS,
-  completeSentences,
-  type CaptionLine,
-} from './statements';
 
 /** The explode caption shows the product scope's first whole sentences, as the masthead does. */
 const STANDFIRST_CHARS = 200;
@@ -64,21 +74,6 @@ interface Selection {
   processes: ProcessStep[];
 }
 
-function unique(items: readonly string[]): string[] {
-  return [...new Set(items)];
-}
-
-function resolve<T>(ids: readonly string[], lookup: ReadonlyMap<string, T>): T[] {
-  const found: T[] = [];
-  for (const id of ids) {
-    const item = lookup.get(id);
-    if (item !== undefined) {
-      found.push(item);
-    }
-  }
-  return found;
-}
-
 /**
  * Collects what touches the given nodes: edges between them (plus `edgeNodeIds` as the
  * downstream end), places and routes that mention them.
@@ -102,14 +97,11 @@ function select(
 }
 
 function gapTitles(bundle: Bundle, nodeIds: readonly string[]): string[] {
-  const scope = new Set(nodeIds);
-  return bundle.gaps
-    .filter((gap) => gap.node_ids.some((id) => scope.has(id)))
-    .map((gap) => gap.title);
+  return gapsTouching(bundle, new Set(nodeIds)).map((gap) => gap.title);
 }
 
 /** The tier of the statements a caption shows: probable if any is probable, null with none. */
-export function tierOfLines(lines: readonly CaptionLine[]): Tier | null {
+function tierOfLines(lines: readonly CaptionLine[]): Tier | null {
   const statements = lines.filter((line) => line.tier !== null);
   if (statements.length === 0) {
     return null;

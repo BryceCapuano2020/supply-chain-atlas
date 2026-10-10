@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+
+import { LEGEND_ITEMS, makerSites, supplyChainFor } from '../../data';
 import { testBikeBundle } from '../../test/fixtures/bundle';
-import { glanceFor } from './glance';
+
 import { buildJourney } from './buildJourney';
-import { makerSites, supplyChainFor } from './supply';
-import { LEGEND_ITEMS } from '../evidence/labels';
+import { glanceFor } from './glance';
 
 describe('supply chain rules', () => {
   it('never lists a maker as a material, even when it sits at tier 3', () => {

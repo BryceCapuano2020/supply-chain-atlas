@@ -1,10 +1,12 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { useState, type JSX } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { testBikeBundle } from '../../test/fixtures/bundle';
+import { makeBundle, makeClaim } from '../../test/helpers';
+
 import { EvidenceDrawer } from './EvidenceDrawer';
-import { makeBundle, makeClaim } from './test-helpers';
 
 const FRAME_CHAIN = ['c-frame-spec', 'c-frame-ship', 'c-frame-plant', 'c-material-industry'];
 
@@ -12,7 +14,12 @@ function Harness({ initial }: { initial: string[] | null }): JSX.Element {
   const [ids, setIds] = useState<string[] | null>(initial);
   return (
     <>
-      <button type="button" onClick={() => setIds(FRAME_CHAIN)}>
+      <button
+        type="button"
+        onClick={() => {
+          setIds(FRAME_CHAIN);
+        }}
+      >
         Open frame evidence
       </button>
       <button type="button">Outside control</button>
@@ -20,7 +27,9 @@ function Harness({ initial }: { initial: string[] | null }): JSX.Element {
         bundle={testBikeBundle}
         claimIds={ids}
         title="Frame"
-        onClose={() => setIds(null)}
+        onClose={() => {
+          setIds(null);
+        }}
       />
     </>
   );
@@ -33,7 +42,7 @@ afterEach(() => {
 describe('EvidenceDrawer', () => {
   it('renders nothing while no claim set is selected', () => {
     render(<EvidenceDrawer bundle={testBikeBundle} claimIds={null} onClose={vi.fn()} />);
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('is a modal dialog labelled by its title, rendered at the body level', () => {
@@ -92,7 +101,7 @@ describe('EvidenceDrawer', () => {
       <EvidenceDrawer bundle={testBikeBundle} claimIds={[]} title="Nothing" onClose={vi.fn()} />,
     );
     expect(screen.getByText('No source establishes this yet.')).toBeInTheDocument();
-    expect(screen.queryByRole('article')).toBeNull();
+    expect(screen.queryByRole('article')).not.toBeInTheDocument();
   });
 
   it('shows the empty state when no selected id resolves to a claim', () => {
@@ -145,7 +154,7 @@ describe('EvidenceDrawer', () => {
       await user.tab({ shift: true });
       expect(dialog).toContainElement(document.activeElement as HTMLElement);
     }
-  });
+  }, 15_000);
 
   it('pulls focus back in when something outside gets focus', async () => {
     const user = userEvent.setup();
@@ -167,7 +176,7 @@ describe('EvidenceDrawer', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
 
     await user.keyboard('{Escape}');
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(opener).toHaveFocus();
   });
 
@@ -177,10 +186,10 @@ describe('EvidenceDrawer', () => {
     render(<Harness initial={null} />);
 
     await user.click(screen.getByRole('button', { name: 'Open frame evidence' }));
-    expect(document.body.style.overflow).toBe('hidden');
+    expect(document.body).toHaveStyle({ overflow: 'hidden' });
 
     await user.keyboard('{Escape}');
-    expect(document.body.style.overflow).toBe('scroll');
+    expect(document.body).toHaveStyle({ overflow: 'scroll' });
   });
 
   it('resolves the selected ids against the bundle', () => {

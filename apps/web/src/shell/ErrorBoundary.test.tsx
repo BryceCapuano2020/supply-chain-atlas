@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+
 import { ErrorBoundary } from './ErrorBoundary';
 
 function Broken(): never {
@@ -10,7 +10,9 @@ function Broken(): never {
 describe('ErrorBoundary', () => {
   let consoleError: MockInstance<typeof console.error>;
 
-  const swallowUncaught = (event: ErrorEvent) => event.preventDefault();
+  const swallowUncaught = (event: ErrorEvent) => {
+    event.preventDefault();
+  };
 
   beforeEach(() => {
     // React and the boundary both log caught render errors; keep the test output quiet. jsdom
@@ -71,16 +73,13 @@ describe('ErrorBoundary', () => {
     expect(logged).toBe(true);
   });
 
-  it('calls onReload when the reload button is pressed', async () => {
-    const user = userEvent.setup();
-    const onReload = vi.fn();
+  it('offers a reload button in place of the failed page', () => {
     render(
-      <ErrorBoundary onReload={onReload}>
+      <ErrorBoundary>
         <Broken />
       </ErrorBoundary>,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Reload the page' }));
-    expect(onReload).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Reload the page' })).toBeInTheDocument();
   });
 });

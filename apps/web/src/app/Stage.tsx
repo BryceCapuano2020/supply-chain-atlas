@@ -1,7 +1,18 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react';
-import type { Bundle } from '../contract/types';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+  type JSX,
+} from 'react';
+
+import { LEGEND_ITEMS, type LegendItem } from '../data';
+import { LegendSwatch } from '../features/evidence';
 import { buildGlobeData, GlobeView, type GlobeData, type GlobeHandle } from '../features/globe';
-import { ExplodedBike, type BikeHandle } from '../features/bike';
+import { ExplodedIllustration, type IllustrationHandle } from '../features/illustration';
 import {
   glanceFor,
   JourneyCaption,
@@ -10,14 +21,17 @@ import {
   type JourneyState,
   type JourneyStep,
 } from '../features/journey';
-import { LEGEND_ITEMS, LegendSwatch, type LegendItem } from '../features/evidence';
+import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
+
 import { Connectors, type ConnectorTarget } from './Connectors';
-import { useActivity } from './useActivity';
-import { useReducedMotion } from './useReducedMotion';
 import { SectionBoundary } from './SectionBoundary';
+import styles from './Stage.module.css';
 import { stageView, type StageView } from './stageView';
 import { tourReducer, tourRuns, TOUR_DWELL_MS, type TourAction, type TourState } from './tour';
-import styles from './Stage.module.css';
+import { useActivity } from './useActivity';
+
+import type { ConnectorSources } from './useConnectorLayer';
+import type { Bundle } from '../contract/types';
 
 interface StageProps {
   bundle: Bundle;
@@ -35,7 +49,7 @@ interface StageProps {
   onSelectNode: (nodeId: string) => void;
   onSelectPlace: (placeId: string) => void;
   onOpenEvidence: (claimIds: string[], title: string) => void;
-  bikeRef: RefObject<BikeHandle>;
+  illustrationRef: RefObject<IllustrationHandle>;
   globeRef: RefObject<GlobeHandle>;
   /** Id of the journey controls, so the skip link can land on them. */
   controlsId: string;
@@ -59,7 +73,7 @@ export function buildStageGlobe(bundle: Bundle, view: StageView): GlobeData {
  * the company and are never connected to a part (E3). A candidate site is dotted, a probable place
  * dashed, and a cited place solid.
  */
-export function connectTargets(globe: GlobeData, view: StageView): ConnectorTarget[] {
+function connectTargets(globe: GlobeData, view: StageView): ConnectorTarget[] {
   if (view.focusNodeId === null) {
     return [];
   }
@@ -89,12 +103,12 @@ function isTypingTarget(target: EventTarget | null): boolean {
 function GlobeLegendItem({ item }: { item: LegendItem }): JSX.Element {
   const id = useId();
   return (
-    <li className={styles.legendItem}>
+    <li className={styles['legendItem']}>
       <LegendSwatch kind={item.kind} />
-      <span className={styles.legendTerm} title={item.meaning} aria-describedby={id}>
+      <span className={styles['legendTerm']} title={item.meaning} aria-describedby={id}>
         {item.term}
       </span>
-      <span id={id} className={styles.srOnly}>
+      <span id={id} className={styles['srOnly']}>
         {item.term}: {item.meaning}
       </span>
     </li>
@@ -103,7 +117,7 @@ function GlobeLegendItem({ item }: { item: LegendItem }): JSX.Element {
 
 function GlobeLegend(): JSX.Element {
   return (
-    <ul className={styles.legend} aria-label="How to read the marks">
+    <ul className={styles['legend']} aria-label="How to read the marks">
       {LEGEND_ITEMS.map((item) => (
         <GlobeLegendItem key={item.kind} item={item} />
       ))}
@@ -113,8 +127,8 @@ function GlobeLegend(): JSX.Element {
 
 function globeFallback(): JSX.Element {
   return (
-    <p className={styles.fallback} role="status">
-      The globe could not be drawn on this device. The places are listed beside it.
+    <p className={styles['fallback']} role="status">
+      The globe could not be drawn on this device.
     </p>
   );
 }
@@ -140,17 +154,17 @@ function TourIndicator({
   const position = `${index + 1} / ${count}`;
   if (manual) {
     return (
-      <div className={styles.tourIndicator} role="group" aria-label="Clusters on the globe">
-        <button type="button" className={styles.tourStep} onClick={onPrevious}>
+      <div className={styles['tourIndicator']} role="group" aria-label="Clusters on the globe">
+        <button type="button" className={styles['tourStep']} onClick={onPrevious}>
           <span aria-hidden="true">‹</span>
-          <span className={styles.srOnly}>Previous cluster</span>
+          <span className={styles['srOnly']}>Previous cluster</span>
         </button>
-        <span className={styles.tourPosition} aria-live="polite">
+        <span className={styles['tourPosition']} aria-live="polite">
           {position}
         </span>
-        <button type="button" className={styles.tourStep} onClick={onNext}>
+        <button type="button" className={styles['tourStep']} onClick={onNext}>
           <span aria-hidden="true">›</span>
-          <span className={styles.srOnly}>Next cluster</span>
+          <span className={styles['srOnly']}>Next cluster</span>
         </button>
       </div>
     );
@@ -158,7 +172,7 @@ function TourIndicator({
   return (
     <button
       type="button"
-      className={`${styles.tourIndicator} ${styles.tourButton}`}
+      className={`${styles['tourIndicator']} ${styles['tourButton']}`}
       onClick={onNext}
       aria-label={`Cluster ${position}. Show the next cluster`}
     >
@@ -188,7 +202,7 @@ export function Stage({
   onSelectNode,
   onSelectPlace,
   onOpenEvidence,
-  bikeRef,
+  illustrationRef,
   globeRef,
   controlsId,
 }: StageProps) {
@@ -196,7 +210,16 @@ export function Stage({
   const figuresRef = useRef<HTMLDivElement>(null);
   const globeBoxRef = useRef<HTMLDivElement>(null);
   const live = useActivity(figuresRef);
-  const reduced = useReducedMotion();
+  const connectorSources = useMemo<ConnectorSources>(
+    () => ({
+      stage: figuresRef,
+      illustration: illustrationRef,
+      globe: globeRef,
+      globeBox: globeBoxRef,
+    }),
+    [illustrationRef, globeRef],
+  );
+  const reduced = usePrefersReducedMotion();
   const exploded = step.kind !== 'intro';
   const index = steps.indexOf(step);
   const count = globe.tour.length;
@@ -222,11 +245,12 @@ export function Stage({
   });
   const tour = tourBox.stepId === step.id ? tourBox.tour : START_TOUR;
   const moveTour = useCallback(
-    (action: TourAction) =>
+    (action: TourAction) => {
       setTourBox((previous) => {
         const current = previous.stepId === step.id ? previous.tour : START_TOUR;
         return { stepId: step.id, tour: tourReducer(count)(current, action) };
-      }),
+      });
+    },
     [count, step.id],
   );
   const runs = tourRuns({ count, playing: state.playing, requested: tour.requested }) && !reduced;
@@ -238,8 +262,12 @@ export function Stage({
     if (!runs) {
       return;
     }
-    const timer = window.setTimeout(() => moveTour({ type: 'advance' }), TOUR_DWELL_MS);
-    return () => window.clearTimeout(timer);
+    const timer = window.setTimeout(() => {
+      moveTour({ type: 'advance' });
+    }, TOUR_DWELL_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, [runs, cluster, moveTour]);
 
   // Pausing the journey ends a tour the reader asked for, so the globe stops where it is.
@@ -288,19 +316,23 @@ export function Stage({
       }
     };
     plate.addEventListener('keydown', onKeyDown);
-    return () => plate.removeEventListener('keydown', onKeyDown);
+    return () => {
+      plate.removeEventListener('keydown', onKeyDown);
+    };
   }, [dispatch]);
 
   return (
-    <section className={styles.plate} aria-label="The stage" ref={plateRef}>
-      <div className={styles.bandSlot}>
+    <section className={styles['plate']} aria-label="The stage" ref={plateRef}>
+      <div className={styles['bandSlot']}>
         <JourneyCaption
           step={step}
           index={index}
           total={steps.length}
           glance={glance}
           nextTitle={nextTitle}
-          onOpenEvidence={(claimIds) => onOpenEvidence(claimIds, step.title)}
+          onOpenEvidence={(claimIds) => {
+            onOpenEvidence(claimIds, step.title);
+          }}
           controls={
             <JourneyControls
               id={controlsId}
@@ -311,20 +343,20 @@ export function Stage({
           }
         />
       </div>
-      <p className={styles.srOnly} role="status" aria-live="polite">
+      <p className={styles['srOnly']} role="status" aria-live="polite">
         {announcement}
       </p>
 
-      <div className={styles.figures} ref={figuresRef}>
-        <figure className={styles.bikeFig}>
-          <div className={styles.figHead}>
-            <span className={styles.figNumber}>Fig. 1</span>
-            <span className={styles.figTitle}>The object</span>
-            {focusLabel !== undefined && <span className={styles.figFocus}>{focusLabel}</span>}
+      <div className={styles['figures']} ref={figuresRef}>
+        <figure className={styles['illustrationFig']}>
+          <div className={styles['figHead']}>
+            <span className={styles['figNumber']}>Fig. 1</span>
+            <span className={styles['figTitle']}>The object</span>
+            {focusLabel !== undefined && <span className={styles['figFocus']}>{focusLabel}</span>}
           </div>
-          <div className={styles.bikeBody}>
-            <ExplodedBike
-              ref={bikeRef}
+          <div className={styles['illustrationBody']}>
+            <ExplodedIllustration
+              ref={illustrationRef}
               svgUrl={svgUrl}
               illustration={bundle.illustration}
               nodes={bundle.nodes}
@@ -332,18 +364,20 @@ export function Stage({
               exploded={exploded}
               activeNodeId={view.focusNodeId}
               onSelectNode={onSelectNode}
-              onHoverNode={(nodeId) => setHover({ stepId: step.id, nodeId })}
+              onHoverNode={(nodeId) => {
+                setHover({ stepId: step.id, nodeId });
+              }}
               title={bundle.title}
             />
           </div>
         </figure>
 
-        <figure className={styles.globeFig}>
-          <div className={styles.figHead}>
-            <span className={styles.figNumber}>Fig. 2</span>
-            <span className={styles.figTitle}>Where it comes from</span>
+        <figure className={styles['globeFig']}>
+          <div className={styles['figHead']}>
+            <span className={styles['figNumber']}>Fig. 2</span>
+            <span className={styles['figTitle']}>Where it comes from</span>
           </div>
-          <div ref={globeBoxRef} className={styles.globeBox}>
+          <div ref={globeBoxRef} className={styles['globeBox']}>
             <SectionBoundary name="Globe" fallback={globeFallback()}>
               <GlobeView
                 ref={globeRef}
@@ -355,13 +389,13 @@ export function Stage({
                 motion={motion}
                 active={live}
                 label={globeLabel}
-                className={styles.globe}
+                className={styles['globe']}
                 onSelectPoint={onSelectPlace}
                 onUnlabelled={setUnlabelled}
               />
             </SectionBoundary>
             {unlabelled > 0 && (
-              <p className={styles.unlabelled} role="note">
+              <p className={styles['unlabelled']} role="note">
                 +{unlabelled} unlabelled; see the list below
               </p>
             )}
@@ -370,8 +404,12 @@ export function Stage({
                 index={cluster}
                 count={count}
                 manual={manual}
-                onNext={() => moveTour({ type: manual ? 'advance' : 'request' })}
-                onPrevious={() => moveTour({ type: 'retreat' })}
+                onNext={() => {
+                  moveTour({ type: manual ? 'advance' : 'request' });
+                }}
+                onPrevious={() => {
+                  moveTour({ type: 'retreat' });
+                }}
               />
             )}
           </div>
@@ -380,10 +418,7 @@ export function Stage({
 
         <Connectors
           key={step.id}
-          stageRef={figuresRef}
-          bikeRef={bikeRef}
-          globeRef={globeRef}
-          globeBoxRef={globeBoxRef}
+          sources={connectorSources}
           originNodeId={leaderView.focusNodeId}
           targets={targets}
           siteCount={siteCount}

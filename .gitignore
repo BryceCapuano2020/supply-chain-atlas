@@ -9,13 +9,12 @@ node_modules/
 *.sqlite3-shm
 *.sqlite3-wal
 
-# Local agent prompts. These were ignored only by the old research/ rule, which matched agents/research/.
-/agents/
-
-# Research. Full publisher captures stay private. Curated findings are tracked.
+# Research. Full publisher captures stay private, and so do the manifests that log each capture
+# run (including refused ones). Curated findings, chapters, base.json and verification.json are tracked.
 research/**/raw/
 research/**/legacy/
-research/**/captures.jsonl
+research/**/captures*.jsonl
+research/captures*.jsonl
 
 # Environment files. Commit only the example.
 .env

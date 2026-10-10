@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { Claim } from '../contract/types';
+
 import { testBikeBundle } from '../test/fixtures/bundle';
+
 import { buildChapter } from './chapterModel';
+
+import type { Claim } from '../contract/types';
 
 const claims = new Map<string, Claim>(testBikeBundle.claims.map((claim) => [claim.id, claim]));
 

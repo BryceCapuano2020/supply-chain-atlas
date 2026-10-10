@@ -1,10 +1,12 @@
+import { supplyChainFor } from '../data';
+
 import type { Bundle } from '../contract/types';
 import type { GlobeViewMode } from '../features/globe';
-import { supplyChainFor, type JourneyStep } from '../features/journey';
+import type { JourneyStep } from '../features/journey';
 
 /** What the stage shows for one moment: the highlighted part, and the places and lines around it. */
 export interface StageView {
-  /** The part highlighted on the bike and connected to the globe. */
+  /** The part highlighted on the illustration and connected to the globe. */
   focusNodeId: string | null;
   nodeIds: string[];
   placeIds: string[];
@@ -38,7 +40,7 @@ function sitePlacesFor(bundle: Bundle, nodeIds: readonly string[]): string[] {
  * The stage for one journey step. Part and materials steps follow the step's own lists. Any
  * other component the reader picks gets the same treatment from its supply chain. Intro and
  * explode show nothing highlighted, and the globe turns on its own. The overview shows everything,
- * framed cluster by cluster.
+ * framed cluster by cluster on a tour.
  */
 export function stageView(
   bundle: Bundle,
@@ -57,7 +59,7 @@ export function stageView(
       routeIds: bundle.routes.map((route) => route.id),
       possibleFromPlaceIds: [],
       sitePlaceIds: sitePlacesFor(bundle, bundle.hero_node_ids),
-      globeView: 'frame',
+      globeView: 'fit',
     };
   }
   if (step.kind === 'intro' || step.kind === 'explode') {
@@ -79,7 +81,7 @@ export function stageView(
     routeIds: step.routeIds,
     possibleFromPlaceIds: step.placeIds,
     sitePlaceIds: step.nodeId === null ? [] : sitePlacesFor(bundle, [step.nodeId]),
-    globeView: 'frame',
+    globeView: 'fit',
   };
 }
 
@@ -106,7 +108,7 @@ function pickedView(bundle: Bundle, nodeId: string): StageView {
     routeIds,
     possibleFromPlaceIds: placeIds,
     sitePlaceIds: sitePlacesFor(bundle, [nodeId]),
-    globeView: 'frame',
+    globeView: 'fit',
   };
 }
 
@@ -117,9 +119,4 @@ function pickedView(bundle: Bundle, nodeId: string): StageView {
 export function chapterNodeId(steps: readonly JourneyStep[], index: number): string | null {
   const step = steps[Math.min(index, steps.length - 1)];
   return step?.nodeId ?? null;
-}
-
-/** True when the chapter for this step is the overview of all hero parts. */
-export function isOverviewChapter(steps: readonly JourneyStep[], index: number): boolean {
-  return chapterNodeId(steps, index) === null;
 }

@@ -2,10 +2,13 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useReducer } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+
 import { testBikeBundle } from '../../test/fixtures/bundle';
+
 import { buildJourney } from './buildJourney';
 import { JourneyControls } from './JourneyControls';
 import { journeyReducer } from './reducer';
+
 import type { JourneyState } from './reducer';
 
 const steps = buildJourney(testBikeBundle);
@@ -74,14 +77,11 @@ describe('JourneyControls', () => {
   it('marks only the active dot with aria-current', () => {
     renderControls({ index: 2, playing: false });
 
-    steps.forEach((step, index) => {
+    const marked = steps.flatMap((step, index) => {
       const dot = screen.getByRole('button', { name: `Step ${index + 1}: ${step.title}` });
-      if (index === 2) {
-        expect(dot).toHaveAttribute('aria-current', 'step');
-      } else {
-        expect(dot).not.toHaveAttribute('aria-current');
-      }
+      return dot.hasAttribute('aria-current') ? [index] : [];
     });
+    expect(marked).toEqual([2]);
   });
 
   it('dispatches the matching action for each transport button', async () => {

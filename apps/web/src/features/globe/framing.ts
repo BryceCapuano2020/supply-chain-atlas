@@ -1,6 +1,4 @@
-import { greatCircleAngle, sphereCentroid, type GeoPosition } from './geo';
-
-const DEG = Math.PI / 180;
+import { DEG, greatCircleAngle, sphereCentroid, type GeoPosition } from '../../data';
 
 /** Diameter of the sphere as a share of the shorter side of its box. Keeps the whole sphere in view. */
 export const DISC_SHARE = 0.985;
@@ -13,9 +11,9 @@ export const FILL_TARGET = 0.7;
 /** Most a view may reach. A cluster beyond this is split into a tour instead (see clusters.ts). */
 export const FILL_LIMIT = 0.92;
 /** Extra angle, in degrees, the fit allows past the farthest place, so no dot sits on the edge. */
-export const FRAME_MARGIN_DEG = 4;
+const FRAME_MARGIN_DEG = 4;
 /** A view never centres above this latitude, north or south. */
-export const MAX_CENTRE_LAT = 60;
+const MAX_CENTRE_LAT = 60;
 /** Field of view of the globe camera before it is fitted (globe.gl default). */
 export const BASE_FOV_DEG = 50;
 

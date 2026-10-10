@@ -1,4 +1,4 @@
-import { greatCircleAngle, sphereCentroid, type GeoPosition } from './geo';
+import { greatCircleAngle, sphereCentroid, type GeoPosition } from '../../data';
 
 /**
  * Two places are one cluster when they lie within this angle of the cluster's centre. Any cluster

@@ -1,7 +1,9 @@
-import { useId } from 'react';
-import type { ConflictPair, ConflictSide } from './conflicts';
-import shared from './shared.module.css';
+import { useId, type JSX } from 'react';
+
 import styles from './ConflictsPanel.module.css';
+import shared from './shared.module.css';
+
+import type { ConflictPair, ConflictSide } from '../../data';
 
 interface ConflictsPanelProps {
   pairs: readonly ConflictPair[];
@@ -25,18 +27,20 @@ function SideCell({
 }): JSX.Element {
   const source = side.sourceTitle ?? 'No source recorded';
   return (
-    <div className={styles.side}>
-      <p className={shared.kicker}>{label}</p>
-      <p className={styles.source}>
+    <div className={styles['side']}>
+      <p className={shared['kicker']}>{label}</p>
+      <p className={styles['source']}>
         {source}
-        {side.publisher !== null && <span className={styles.publisher}>, {side.publisher}</span>}
+        {side.publisher !== null && <span className={styles['publisher']}>, {side.publisher}</span>}
       </p>
-      <p className={styles.statement}>{side.claim.statement}</p>
+      <p className={styles['statement']}>{side.claim.statement}</p>
       <button
         type="button"
-        className={shared.textButton}
+        className={shared['textButton']}
         aria-label={`Evidence for ${label.toLowerCase()}: ${source}`}
-        onClick={() => onOpenEvidence([side.claim.id], source)}
+        onClick={() => {
+          onOpenEvidence([side.claim.id], source);
+        }}
       >
         Evidence
       </button>
@@ -59,26 +63,26 @@ export function ConflictsPanel({
   const headingId = useId();
   const Heading = level === 2 ? 'h2' : 'h3';
   return (
-    <section className={styles.panel} aria-labelledby={headingId}>
-      <Heading id={headingId} className={styles.title}>
+    <section className={styles['panel']} aria-labelledby={headingId}>
+      <Heading id={headingId} className={styles['title']}>
         {heading}
       </Heading>
       {pairs.length === 0 ? (
-        <p className={shared.muted}>{emptyText}</p>
+        <p className={shared['muted']}>{emptyText}</p>
       ) : (
-        <ol className={styles.pairs}>
+        <ol className={styles['pairs']}>
           {pairs.map((pair) => (
-            <li key={pair.id} className={styles.pair}>
+            <li key={pair.id} className={styles['pair']}>
               {labels.has(pair.subjectId) && (
-                <p className={shared.kicker}>{labels.get(pair.subjectId)}</p>
+                <p className={shared['kicker']}>{labels.get(pair.subjectId)}</p>
               )}
-              <div className={styles.grid}>
+              <div className={styles['grid']}>
                 <SideCell
                   side={pair.first}
                   label="One source says"
                   onOpenEvidence={onOpenEvidence}
                 />
-                <span className={styles.against} aria-hidden="true">
+                <span className={styles['against']} aria-hidden="true">
                   against
                 </span>
                 <SideCell

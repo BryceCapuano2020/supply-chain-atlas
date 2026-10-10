@@ -1,6 +1,7 @@
+import styles from './JourneyControls.module.css';
+
 import type { JourneyStep } from './buildJourney';
 import type { JourneyAction, JourneyState } from './reducer';
-import styles from './JourneyControls.module.css';
 
 interface JourneyControlsProps {
   steps: readonly JourneyStep[];
@@ -18,46 +19,54 @@ interface JourneyControlsProps {
 export function JourneyControls({ steps, state, dispatch, id }: JourneyControlsProps) {
   const last = steps.length - 1;
   return (
-    <div id={id} className={styles.controls} role="group" aria-label="Journey" tabIndex={-1}>
-      <div className={styles.transport}>
+    <div id={id} className={styles['controls']} role="group" aria-label="Journey" tabIndex={-1}>
+      <div className={styles['transport']}>
         <button
           type="button"
-          className={styles.button}
+          className={styles['button']}
           disabled={state.index <= 0}
-          onClick={() => dispatch({ type: 'prev' })}
+          onClick={() => {
+            dispatch({ type: 'prev' });
+          }}
         >
           Previous
         </button>
         <button
           type="button"
-          className={`${styles.button} ${styles.primary}`}
-          onClick={() => dispatch({ type: 'toggle' })}
+          className={`${styles['button']} ${styles['primary']}`}
+          onClick={() => {
+            dispatch({ type: 'toggle' });
+          }}
         >
           {state.playing ? 'Pause' : 'Play the journey'}
         </button>
         <button
           type="button"
-          className={styles.button}
+          className={styles['button']}
           disabled={state.index >= last}
-          onClick={() => dispatch({ type: 'next' })}
+          onClick={() => {
+            dispatch({ type: 'next' });
+          }}
         >
           Next
         </button>
       </div>
-      <ol className={styles.dots} aria-label="Steps">
+      <ol className={styles['dots']} aria-label="Steps">
         {steps.map((step, index) => {
           const label = `Step ${index + 1}: ${step.title}`;
           return (
-            <li key={step.id} className={styles.dotItem}>
+            <li key={step.id} className={styles['dotItem']}>
               <button
                 type="button"
-                className={styles.dot}
+                className={styles['dot']}
                 aria-label={label}
                 title={label}
                 aria-current={index === state.index ? 'step' : undefined}
-                onClick={() => dispatch({ type: 'goto', index })}
+                onClick={() => {
+                  dispatch({ type: 'goto', index });
+                }}
               >
-                <span className={styles.dotMark} aria-hidden="true" />
+                <span className={styles['dotMark']} aria-hidden="true" />
               </button>
             </li>
           );

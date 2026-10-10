@@ -3,9 +3,25 @@
 from __future__ import annotations
 
 import hashlib
+import importlib.util
+from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 from scv_validator import validate_bundle
+
+SCRIPTS = Path(__file__).resolve().parents[3] / "scripts"
+
+
+def load_script(name: str) -> ModuleType:
+    """Import a repository script by path. Scripts under scripts/ are not a package."""
+    path = SCRIPTS / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(f"script_{name}", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
 
 STAMP = "2026-10-10T03:00:00Z"
 URL = "https://example.test/bike?variant=mechanical"

@@ -1,6 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { testBikeBundle } from '../../test/fixtures/bundle';
+
 import { buildJourney } from './buildJourney';
 import { useJourney } from './useJourney';
 
@@ -72,7 +74,9 @@ describe('useJourney', () => {
     expect(result.current.state).toEqual({ index: 0, playing: false });
     expect(result.current.step).toBe(steps[0]);
     expect(vi.getTimerCount()).toBe(0);
-    act(() => result.current.dispatch({ type: 'play' }));
+    act(() => {
+      result.current.dispatch({ type: 'play' });
+    });
 
     advance(5999);
     expect(indexOf(result)).toBe(0);
@@ -84,7 +88,9 @@ describe('useJourney', () => {
 
   it('honours a custom interval', () => {
     const { result } = renderHook(() => useJourney(steps, { intervalMs: 1000 }));
-    act(() => result.current.dispatch({ type: 'play' }));
+    act(() => {
+      result.current.dispatch({ type: 'play' });
+    });
 
     advance(2000);
     expect(indexOf(result)).toBe(2);
@@ -92,7 +98,9 @@ describe('useJourney', () => {
 
   it('stops at the last step', () => {
     const { result } = renderHook(() => useJourney(steps, { intervalMs: 100 }));
-    act(() => result.current.dispatch({ type: 'play' }));
+    act(() => {
+      result.current.dispatch({ type: 'play' });
+    });
 
     advance(100 * last, 100);
     expect(indexOf(result)).toBe(last);
@@ -108,10 +116,14 @@ describe('useJourney', () => {
 
   it('restarts the countdown after a manual step', () => {
     const { result } = renderHook(() => useJourney(steps));
-    act(() => result.current.dispatch({ type: 'play' }));
+    act(() => {
+      result.current.dispatch({ type: 'play' });
+    });
 
     advance(4000);
-    act(() => result.current.dispatch({ type: 'next' }));
+    act(() => {
+      result.current.dispatch({ type: 'next' });
+    });
     expect(indexOf(result)).toBe(1);
 
     advance(5999);
@@ -123,10 +135,14 @@ describe('useJourney', () => {
 
   it('pause cancels the pending advance', () => {
     const { result } = renderHook(() => useJourney(steps));
-    act(() => result.current.dispatch({ type: 'play' }));
+    act(() => {
+      result.current.dispatch({ type: 'play' });
+    });
 
     advance(2000);
-    act(() => result.current.dispatch({ type: 'pause' }));
+    act(() => {
+      result.current.dispatch({ type: 'pause' });
+    });
     expect(vi.getTimerCount()).toBe(0);
 
     advance(60_000, 60_000);
@@ -135,7 +151,9 @@ describe('useJourney', () => {
 
   it('clears its timer on unmount', () => {
     const { result, unmount } = renderHook(() => useJourney(steps));
-    act(() => result.current.dispatch({ type: 'play' }));
+    act(() => {
+      result.current.dispatch({ type: 'play' });
+    });
     expect(vi.getTimerCount()).toBe(1);
 
     unmount();
@@ -144,7 +162,9 @@ describe('useJourney', () => {
 
   it('exposes the step for the current index', () => {
     const { result } = renderHook(() => useJourney(steps, { intervalMs: 50 }));
-    act(() => result.current.dispatch({ type: 'play' }));
+    act(() => {
+      result.current.dispatch({ type: 'play' });
+    });
 
     advance(150);
     expect(result.current.step).toBe(steps[3]);
@@ -174,7 +194,9 @@ describe('useJourney with reduced motion', () => {
     advance(60_000, 60_000);
     expect(indexOf(result)).toBe(0);
 
-    act(() => result.current.dispatch({ type: 'play' }));
+    act(() => {
+      result.current.dispatch({ type: 'play' });
+    });
     advance(6000);
     expect(indexOf(result)).toBe(1);
   });
@@ -182,13 +204,19 @@ describe('useJourney with reduced motion', () => {
   it('pauses when reduced motion is switched on during playback', () => {
     const media = stubReducedMotion(false);
     const { result } = renderHook(() => useJourney(steps));
-    act(() => result.current.dispatch({ type: 'play' }));
+    act(() => {
+      result.current.dispatch({ type: 'play' });
+    });
     expect(result.current.state.playing).toBe(true);
 
-    act(() => media.emit(false));
+    act(() => {
+      media.emit(false);
+    });
     expect(result.current.state.playing).toBe(true);
 
-    act(() => media.emit(true));
+    act(() => {
+      media.emit(true);
+    });
     expect(result.current.state.playing).toBe(false);
 
     advance(60_000, 60_000);
@@ -218,7 +246,9 @@ describe('useJourney without matchMedia', () => {
     const { result } = renderHook(() => useJourney(steps));
 
     expect(result.current.state.playing).toBe(false);
-    act(() => result.current.dispatch({ type: 'play' }));
+    act(() => {
+      result.current.dispatch({ type: 'play' });
+    });
     advance(6000);
     expect(indexOf(result)).toBe(1);
   });

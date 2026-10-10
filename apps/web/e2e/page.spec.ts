@@ -110,6 +110,8 @@ test('the illustration is one tab stop after the journey controls, and arrows mo
   await page.goto('/#step=intro');
   await nextButton(page).focus();
 
+  // The illustration mounts after its SVG arrives, so wait for its hotspots before counting stops.
+  await expect(page.locator('[data-roving-group] button').first()).toBeAttached();
   const hotspotStops = await page.evaluate(() => {
     const hotspots = [
       ...document.querySelectorAll<HTMLButtonElement>('[data-roving-group] button'),
@@ -179,6 +181,8 @@ test('the evidence drawer opens from the caption, pauses playback, and closes wi
 test('stepping does not move the Next button, and the layout shift of a full walk stays under 0.02', async ({
   page,
 }) => {
+  // A full walk of every step, with a layout-shift observer, under parallel load: allow it more time.
+  test.setTimeout(60_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/#step=intro');
   await expect(page.getByRole('region', { name: 'The stage' })).toBeVisible();

@@ -49,7 +49,8 @@ def reject_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
 def load_json(path: Path, errors: list[str]) -> object | None:
     try:
         text = path.read_text(encoding="utf-8")
-        return json.loads(text, object_pairs_hook=reject_duplicate_keys)
+        value: object = json.loads(text, object_pairs_hook=reject_duplicate_keys)
+        return value
     except (OSError, UnicodeDecodeError, ValueError) as exc:
         errors.append(f"{rel(path)}: cannot read JSON: {exc}")
         return None

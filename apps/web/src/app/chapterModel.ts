@@ -1,27 +1,33 @@
-import type { Bundle, BundleNode, Claim, Place, Tier } from '../contract/types';
-import { conflictPairs, headlineClaim, type ConflictPair } from '../features/evidence';
 import {
   candidateSites,
+  conflictPairs,
+  headlineClaim,
   kmFromPurchase,
+  lineTier,
   makerSites,
-  placeRole,
+  placeRoles,
+  primaryPlaceByNode,
+  purchasePlace,
   SITE_RELATIONSHIP,
   supplyChainFor,
   supplyEdges,
-} from '../features/journey';
-import { claimsTier } from './facts';
+  unique,
+  type ConflictPair,
+} from '../data';
+
+import type { Bundle, BundleNode, Claim, Place, Tier } from '../contract/types';
 
 export interface ChapterRow {
   node: BundleNode;
   tier: Tier;
   claimIds: string[];
   /** ISO country code of the place the row is in, when the bundle places it. */
-  country?: string;
+  country?: string | undefined;
   /** The place the row is drawn at, and its straight-line distance from the shop in km. */
-  place?: Place;
-  km?: number | null;
+  place?: Place | undefined;
+  km?: number | null | undefined;
   /** A context row is a record about the company, not a place where this part was made. */
-  context?: boolean;
+  context?: boolean | undefined;
 }
 
 /** A maker, with the candidate sites it operates. No source says which site made this part (E1). */
@@ -49,10 +55,6 @@ export interface OverviewRow {
   claimIds: string[];
 }
 
-function unique(ids: readonly string[]): string[] {
-  return [...new Set(ids)];
-}
-
 /** Claims on a maker, plus the claims of the supply edges that join it to the part. */
 function makerEvidence(bundle: Bundle, maker: BundleNode, partId: string): string[] {
   const joining = supplyEdges(bundle).filter(
@@ -74,30 +76,8 @@ function siteEvidence(bundle: Bundle, site: BundleNode): string[] {
 }
 
 /** The country of the first place that names a node, if the bundle places it. */
-export function countryOf(bundle: Bundle, nodeId: string): string | undefined {
+function countryOf(bundle: Bundle, nodeId: string): string | undefined {
   return bundle.places.find((place) => place.node_ids.includes(nodeId))?.country;
-}
-
-/** The most precise place that names a node. Ties keep bundle order. */
-export function primaryPlace(bundle: Bundle, nodeId: string): Place | undefined {
-  const rank: Record<string, number> = { site: 0, city: 1, region: 2, country: 3 };
-  return bundle.places
-    .filter((place) => place.node_ids.includes(nodeId))
-    .sort((a, b) => (rank[a.precision] ?? 4) - (rank[b.precision] ?? 4))[0];
-}
-
-/** A row for a node at its primary place: country, place, distance and whether it is context. */
-function rowFor(bundle: Bundle, node: BundleNode, tier: Tier, claimIds: string[]): ChapterRow {
-  const place = primaryPlace(bundle, node.id);
-  return {
-    node,
-    tier,
-    claimIds,
-    country: countryOf(bundle, node.id),
-    place,
-    km: place === undefined ? null : kmFromPurchase(bundle, place),
-    context: place !== undefined && placeRole(bundle, place) === 'context',
-  };
 }
 
 /**
@@ -114,18 +94,34 @@ export function buildChapter(
   if (node === undefined) {
     return null;
   }
+  const primary = primaryPlaceByNode(bundle);
+  const roles = placeRoles(bundle);
+  const purchase = purchasePlace(bundle);
+  const rowFor = (row: BundleNode, tier: Tier, claimIds: string[]): ChapterRow => {
+    const place = primary.get(row.id);
+    return {
+      node: row,
+      tier,
+      claimIds,
+      country: countryOf(bundle, row.id),
+      place,
+      km: place === undefined ? null : kmFromPurchase(purchase, place),
+      context: place !== undefined && roles.get(place.id) === 'context',
+    };
+  };
+
   const chain = supplyChainFor(bundle, nodeId);
   const exclude = new Set([nodeId, ...chain.makers.map((maker) => maker.id)]);
   const makers = chain.makers.map((maker) => {
     const claimIds = makerEvidence(bundle, maker, nodeId);
     const sites = candidateSites(bundle, [maker.id], exclude).map((site) => {
       const siteClaimIds = siteEvidence(bundle, site);
-      return rowFor(bundle, site, claimsTier(siteClaimIds, claims), siteClaimIds);
+      return rowFor(site, lineTier(siteClaimIds, claims), siteClaimIds);
     });
-    return { ...rowFor(bundle, maker, claimsTier(claimIds, claims), claimIds), sites };
+    return { ...rowFor(maker, lineTier(claimIds, claims), claimIds), sites };
   });
   const materials = chain.materials.map((material) =>
-    rowFor(bundle, material, claimsTier(material.claim_ids, claims), material.claim_ids),
+    rowFor(material, lineTier(material.claim_ids, claims), material.claim_ids),
   );
   const claimIds = unique([
     ...node.claim_ids,

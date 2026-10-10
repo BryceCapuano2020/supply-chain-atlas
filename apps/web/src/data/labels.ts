@@ -1,0 +1,75 @@
+import type { ClaimScope, ClaimStatus, SourceKind, Tier } from '../contract/types';
+
+/** The one definition of each word the atlas uses for a tier, a status, a scope and a source kind. */
+export const TIER_LABEL: Record<Tier, string> = {
+  cited: 'Cited',
+  probable: 'Probable',
+};
+
+/** The tier of a statement, in words, for the drawer groups. */
+export const TIER_NOTE: Record<Tier, string> = {
+  cited: 'A source says this about this product.',
+  probable: 'Typical for the industry, not confirmed for this product.',
+};
+
+/** The four kinds of mark the atlas draws, defined once for the stage, the method and the tier legend (E2). */
+export type LegendKind = 'cited' | 'probable' | 'site' | 'possible';
+
+export interface LegendItem {
+  kind: LegendKind;
+  term: string;
+  meaning: string;
+}
+
+export const LEGEND_ITEMS: readonly LegendItem[] = [
+  { kind: 'cited', term: 'Cited', meaning: 'a source says this about this product.' },
+  {
+    kind: 'probable',
+    term: 'Probable',
+    meaning: 'typical for the industry, not confirmed for this product.',
+  },
+  {
+    kind: 'site',
+    term: 'Company site',
+    meaning: 'a site the maker operates; not confirmed for this part.',
+  },
+  {
+    kind: 'possible',
+    term: 'Possible path',
+    meaning: 'not a recorded shipment; drawn to show distance.',
+  },
+];
+
+export const STATUS_LABEL: Record<ClaimStatus, string> = {
+  documented: 'Documented in a source',
+  manufacturer_claim: "Manufacturer's own claim",
+  inferred: 'Inferred from sources',
+  anecdotal: 'Anecdotal report',
+  owner_reported: "Owner's account",
+  unknown: 'Status unknown',
+  industry_typical: 'Industry-level data',
+};
+
+export const SCOPE_LABEL: Record<ClaimScope, string> = {
+  published_build: "This product's published build",
+  company_context: 'The company behind it',
+  owner_unit: "The owner's own unit",
+  other_units: 'About a different model',
+  industry_context: 'Industry-wide, not this product',
+};
+
+export const SOURCE_KIND_LABEL: Record<SourceKind, string> = {
+  manufacturer: 'Manufacturer',
+  retailer: 'Retailer',
+  government: 'Government',
+  reportage: 'Reportage',
+  regulatory_mirror: 'Regulatory record',
+  owner_anecdote: 'Owner account',
+  owner_statement: 'Owner statement',
+  contractor: 'Contractor',
+  industry_reporting: 'Industry reporting',
+  manufacturer_catalog: 'Manufacturer catalogue',
+  industry_data: 'Industry data',
+  trade_statistics: 'Trade statistics',
+  government_data: 'Government data',
+};

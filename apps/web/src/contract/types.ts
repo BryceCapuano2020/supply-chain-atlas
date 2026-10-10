@@ -70,7 +70,7 @@ export interface BundleNode {
   category: string;
   chain_tier: 0 | 1 | 2 | 3 | null;
   claim_ids: string[];
-  hotspot?: { x: number; y: number };
+  hotspot?: { x: number; y: number } | undefined;
 }
 export interface Edge {
   id: string;
@@ -89,7 +89,7 @@ export interface Place {
   role: string;
   claim_ids: string[];
   node_ids: string[];
-  coordinate_note?: string;
+  coordinate_note?: string | undefined;
 }
 export interface ProcessStep {
   id: string;

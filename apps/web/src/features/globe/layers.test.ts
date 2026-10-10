@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+
+import { arcLayer } from './layers';
+
 import type { GlobeArc } from './data';
-import { arcLayer, shortPlaceName } from './layers';
 import type { Palette } from './palette';
 
 const palette: Palette = {
@@ -66,15 +68,5 @@ describe('arcLayer', () => {
       false,
     );
     expect(base).toMatchObject({ startLat: 5, startLng: 6, endLat: 7, endLng: 8 });
-  });
-});
-
-describe('shortPlaceName', () => {
-  it('keeps the part before the separator', () => {
-    expect(shortPlaceName('Shenzhen · Xidesheng company context')).toBe('Shenzhen');
-    expect(shortPlaceName('Sakai')).toBe('Sakai');
-    expect(shortPlaceName('Ehime Prefecture, Japan · Toray Ehime complex')).toBe(
-      'Ehime Prefecture',
-    );
   });
 });

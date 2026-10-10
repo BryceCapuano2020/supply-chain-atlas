@@ -1,4 +1,5 @@
 import { z } from 'zod';
+
 import type { Bundle } from './types';
 
 // Zod's JIT parser builds functions with `new Function`, which the CSP in index.html refuses. The
@@ -288,7 +289,7 @@ const gapSchema = z
   })
   .strict();
 
-export const bundleSchema = z
+const bundleSchema = z
   .object({
     schema_version: z.literal('2.0'),
     id,
@@ -311,7 +312,7 @@ export const bundleSchema = z
   })
   .strict();
 
-export const indexEntrySchema = z
+const indexEntrySchema = z
   .object({
     id,
     title: text,
@@ -319,7 +320,7 @@ export const indexEntrySchema = z
   })
   .strict();
 
-export const indexSchema = z.array(indexEntrySchema).superRefine((entries, context) => {
+const indexSchema = z.array(indexEntrySchema).superRefine((entries, context) => {
   const seen = new Set<string>();
   entries.forEach((entry, index) => {
     if (seen.has(entry.id)) {

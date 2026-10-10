@@ -132,6 +132,7 @@ jobs:
           cache-dependency-glob: packages/validator/uv.lock
       - run: make install-py
       - run: make validate-data
+      - run: make data-check
 
   build:
     name: build

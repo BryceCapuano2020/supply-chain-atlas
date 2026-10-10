@@ -8,21 +8,28 @@ Writes (repo-relative):
 Stdlib only and deterministic. Run from anywhere:
   python3 scripts/illustrations/xlab_rs7.py
 
+With --check nothing is written. The output is regenerated in memory and compared with the
+committed SVG, the committed findings JSON and the illustration block and node hotspots of the
+committed bundle. Any difference exits 1, so a hand edit to one of the generated files is caught.
+
 Geometry is authored in millimetres, y up, ground at y = 0. Every drawn element
 carries its own bounding box, so the exploded layout is checked on the same
 geometry that is drawn. Explode offsets are per group, in viewBox units, and the
 assembled bike is centred in the viewBox.
 """
 
+import argparse
 import json
 import math
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 SVG_OUT = ROOT / "data/products/xlab-rs7/illustration.svg"
 JSON_OUT = ROOT / "research/xlab-rs7/findings/illustration.json"
+BUNDLE_OUT = ROOT / "data/products/xlab-rs7/bundle.json"
 
 W, H = 1400, 800  # viewBox
 K = 0.5  # viewBox units per millimetre
@@ -211,18 +218,18 @@ def hull_belt(circles):
     def cross(o, a, b):
         return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
 
-    lower = []
+    lower: list[Any] = []
     for p in pts:
         while len(lower) >= 2 and cross(lower[-2], lower[-1], p) <= 0:
             lower.pop()
         lower.append(p)
-    upper = []
+    upper: list[Any] = []
     for p in reversed(pts):
         while len(upper) >= 2 and cross(upper[-2], upper[-1], p) <= 0:
             upper.pop()
         upper.append(p)
     hull = lower[:-1] + upper[:-1]
-    runs = []
+    runs: list[Any] = []
     for p in hull:
         if not runs or runs[-1] != p[2]:
             runs.append(p[2])
@@ -730,11 +737,12 @@ def check_hotspots(anchors):
         x, y = anchors[node]
         pct[node] = {"x": round(X(x) / W * 100, 1) + 0.0, "y": round(Y(y) / H * 100, 1) + 0.0}
     items = list(pct.items())
-    min_d, pair = None, None
+    min_d = math.inf
+    pair = ("", "")
     for i, (na, a) in enumerate(items):
         for nb, b in items[i + 1 :]:
             d = math.hypot(a["x"] - b["x"], a["y"] - b["y"])
-            if min_d is None or d < min_d:
+            if d < min_d:
                 min_d, pair = d, (na, nb)
     assert min_d >= 3.0, f"hotspots too close: {pair} {min_d:.2f}"
     return pct, min_d, pair
@@ -769,11 +777,11 @@ def validate_svg(text, group_ids):
             nodes_seen.add(el.get("data-node-id"))
             gids.append(el.get("id"))
     assert nodes_seen == set(NODES), set(NODES) - nodes_seen
-    assert sorted(gids) == sorted(group_ids), "group ids differ from parts"
+    assert sorted(g or "" for g in gids) == sorted(group_ids), "group ids differ from parts"
     assert root.get("viewBox") == f"0 0 {W} {H}"
 
 
-def main():
+def render():
     parts = build_parts()
     anchors = hotspot_anchors()
     explode, used = check_layout(parts)
@@ -796,9 +804,65 @@ def main():
         ],
         "hotspots": hotspots,
     }
+    return svg, json.dumps(findings, indent=2) + "\n", (parts, used, min_d, pair)
+
+
+def _label(path):
+    try:
+        return path.relative_to(ROOT).as_posix()
+    except ValueError:
+        return path.name
+
+
+def check(svg, findings_text, svg_path, json_path, bundle_path):
+    """Compare the regenerated files with the committed ones. Returns the list of differences."""
+    problems = []
+    if not svg_path.is_file() or svg_path.read_text(encoding="utf-8") != svg:
+        problems.append(f"{_label(svg_path)} differs from the generator")
+    if not json_path.is_file() or json_path.read_text(encoding="utf-8") != findings_text:
+        problems.append(f"{_label(json_path)} differs from the generator")
+    if not bundle_path.is_file():
+        problems.append(f"{_label(bundle_path)} is missing")
+        return problems
+    findings = json.loads(findings_text)
+    bundle = json.loads(bundle_path.read_text(encoding="utf-8"))
+    block = bundle.get("illustration", {})
+    expected_block = {
+        "asset": findings["asset"],
+        "view_box": findings["view_box"],
+        "parts": findings["parts"],
+    }
+    if block != expected_block:
+        problems.append(f"{_label(bundle_path)} illustration block differs")
+    # The generator owns the hotspots it lists. The bundle may carry others from the base (bike).
+    committed_spots = {n["id"]: n["hotspot"] for n in bundle.get("nodes", []) if "hotspot" in n}
+    if any(committed_spots.get(node) != spot for node, spot in findings["hotspots"].items()):
+        problems.append(f"{_label(bundle_path)} node hotspots differ")
+    return problems
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="regenerate in memory and exit 1 if a committed file differs; write nothing",
+    )
+    args = parser.parse_args(argv)
+
+    svg, findings_text, (parts, used, min_d, pair) = render()
+    if args.check:
+        problems = check(svg, findings_text, SVG_OUT, JSON_OUT, BUNDLE_OUT)
+        for problem in problems:
+            print(f"error: {problem}", file=sys.stderr)
+        if problems:
+            print("illustration check failed: run python3 scripts/illustrations/xlab_rs7.py")
+            return 1
+        print(f"illustration check ok: {len(parts)} groups match the committed SVG, JSON, bundle")
+        return 0
 
     SVG_OUT.write_text(svg, encoding="utf-8")
-    JSON_OUT.write_text(json.dumps(findings, indent=2) + "\n", encoding="utf-8")
+    JSON_OUT.write_text(findings_text, encoding="utf-8")
 
     print(f"wrote {SVG_OUT.relative_to(ROOT)}")
     print(f"wrote {JSON_OUT.relative_to(ROOT)}")

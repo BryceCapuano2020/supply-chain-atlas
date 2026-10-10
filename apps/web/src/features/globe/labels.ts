@@ -49,7 +49,12 @@ const FIRST_RING_DEG = [0, 180, 270, 90, 315, 225, 135, 45] as const;
 /** A direction within this of an axis centres the label on that axis, so cardinal labels stay level. */
 const AXIS_SNAP = 0.25;
 
-type Rect = { left: number; top: number; right: number; bottom: number };
+interface Rect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
 
 function rectFor(left: number, top: number, box: LabelBox): Rect {
   return { left, top, right: left + box.width, bottom: top + box.height };

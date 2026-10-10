@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { tourReducer, tourRuns, TOUR_DWELL_MS, type TourState } from './tour';
 
 const start: TourState = { index: 0, requested: false };

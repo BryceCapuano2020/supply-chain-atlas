@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import {
   captionLines,
   CAPTION_MAX_CHARS,
@@ -17,7 +18,7 @@ describe('completeStatement', () => {
   });
 
   it('skips a long statement whose first sentence does not end in a full stop', () => {
-    const long = `${'word '.repeat(60)}`.trim();
+    const long = 'word '.repeat(60).trim();
     expect(completeStatement(long)).toBeNull();
   });
 

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+
 import { testBikeBundle } from '../test/fixtures/bundle';
+
 import { overviewRows } from './chapterModel';
 
 describe('overviewRows', () => {
@@ -9,10 +11,18 @@ describe('overviewRows', () => {
   });
 
   it('counts materials and open questions from the part and its chain', () => {
-    const frame = overviewRows(testBikeBundle).find((row) => row.node.id === 'frame');
-    expect(frame).toBeDefined();
-    expect(frame?.materials).toBeGreaterThanOrEqual(0);
-    expect(frame?.openQuestions).toBeGreaterThanOrEqual(0);
-    expect(frame?.makers.length).toBeGreaterThanOrEqual(0);
+    const rows = overviewRows(testBikeBundle);
+    expect(
+      rows.map((row) => ({
+        id: row.node.id,
+        makers: row.makers,
+        sites: row.sites,
+        materials: row.materials,
+        openQuestions: row.openQuestions,
+      })),
+    ).toEqual([
+      { id: 'frame', makers: [], sites: 0, materials: 1, openQuestions: 0 },
+      { id: 'wheelset', makers: [], sites: 0, materials: 0, openQuestions: 1 },
+    ]);
   });
 });

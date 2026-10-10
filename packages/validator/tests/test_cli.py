@@ -152,6 +152,7 @@ def test_json_prints_one_report_per_readable_bundle(
         "path",
         "ok",
         "findings",
+        "warnings",
         "checked_claims",
         "checked_snapshots",
         "bundle_sha256",

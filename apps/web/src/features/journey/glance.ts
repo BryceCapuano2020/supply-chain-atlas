@@ -1,7 +1,7 @@
-import type { Bundle, BundleNode, Claim, Place, Tier } from '../../contract/types';
-import { supplyChainFor } from './supply';
-import { farthestSite, placeName } from './places';
+import { countTierIds, farthestSite, placeName, purchasePlace, supplyChainFor } from '../../data';
+
 import type { JourneyStep } from './buildJourney';
+import type { Bundle, BundleNode, Claim, Place } from '../../contract/types';
 
 /** Counts for the "at a glance" block of one step. Every number comes from the bundle. */
 export interface StepGlance {
@@ -24,27 +24,17 @@ function isMaterial(node: BundleNode): boolean {
   return node.chain_tier === 3 && node.kind !== 'facility';
 }
 
-/** Evidence mix of a list of claims: a claim is cited only when its tier says so. */
-export function evidenceMix(
-  claimIds: readonly string[],
-  claims: ReadonlyMap<string, Claim>,
-): { cited: number; probable: number } {
-  let cited = 0;
-  let probable = 0;
-  for (const id of new Set(claimIds)) {
-    const tier: Tier | undefined = claims.get(id)?.tier;
-    if (tier === 'cited') {
-      cited += 1;
-    } else if (tier === 'probable') {
-      probable += 1;
-    }
-  }
-  return { cited, probable };
-}
-
 /** The located places of a set of nodes. */
 function placesOf(bundle: Bundle, nodeIds: ReadonlySet<string>): Place[] {
   return bundle.places.filter((place) => place.node_ids.some((id) => nodeIds.has(id)));
+}
+
+function farthestGlance(
+  purchase: Place | undefined,
+  places: readonly Place[],
+): StepGlance['farthest'] {
+  const found = farthestSite(purchase, places);
+  return found === null ? null : { name: placeName(found.place.label), km: found.km };
 }
 
 /**
@@ -53,8 +43,9 @@ function placesOf(bundle: Bundle, nodeIds: ReadonlySet<string>): Place[] {
  * count the whole bundle. The evidence mix is the step's own claims.
  */
 export function glanceFor(bundle: Bundle, step: JourneyStep): StepGlance {
-  const claims = new Map(bundle.claims.map((claim) => [claim.id, claim]));
-  const mix = evidenceMix(step.claimIds, claims);
+  const claims = new Map<string, Claim>(bundle.claims.map((claim) => [claim.id, claim]));
+  const mix = countTierIds(step.claimIds, claims);
+  const purchase = purchasePlace(bundle);
   if ((step.kind === 'part' || step.kind === 'materials') && step.nodeId !== null) {
     const chain = supplyChainFor(bundle, step.nodeId);
     const siteIds = new Set(chain.sites.map((node) => node.id));
@@ -69,7 +60,7 @@ export function glanceFor(bundle: Bundle, step: JourneyStep): StepGlance {
       sites: chain.sites.length,
       materials: chain.materials.length,
       openQuestions: bundle.gaps.filter((gap) => gap.node_ids.some((id) => scope.has(id))).length,
-      farthest: farthestGlance(bundle, placesOf(bundle, siteIds)),
+      farthest: farthestGlance(purchase, placesOf(bundle, siteIds)),
       ...mix,
     };
   }
@@ -81,12 +72,7 @@ export function glanceFor(bundle: Bundle, step: JourneyStep): StepGlance {
     sites: sites.size,
     materials: bundle.nodes.filter(isMaterial).length,
     openQuestions: bundle.gaps.length,
-    farthest: farthestGlance(bundle, placesOf(bundle, sites)),
+    farthest: farthestGlance(purchase, placesOf(bundle, sites)),
     ...mix,
   };
-}
-
-function farthestGlance(bundle: Bundle, places: readonly Place[]): StepGlance['farthest'] {
-  const found = farthestSite(bundle, places);
-  return found === null ? null : { name: placeName(found.place.label), km: found.km };
 }

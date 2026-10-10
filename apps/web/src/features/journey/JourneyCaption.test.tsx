@@ -1,11 +1,14 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+
 import { testBikeBundle } from '../../test/fixtures/bundle';
+
 import { buildJourney } from './buildJourney';
-import type { JourneyStep } from './buildJourney';
 import { glanceFor } from './glance';
 import { JourneyCaption } from './JourneyCaption';
+
+import type { JourneyStep } from './buildJourney';
 
 const steps = buildJourney(testBikeBundle);
 
@@ -49,7 +52,7 @@ describe('JourneyCaption', () => {
       const { container, unmount } = render(
         <JourneyCaption step={step} index={0} total={steps.length} onOpenEvidence={vi.fn()} />,
       );
-      expect(container.textContent ?? '').not.toMatch(/…|\.\.\./);
+      expect(container).not.toHaveTextContent(/…|\.\.\./);
       unmount();
     }
   });

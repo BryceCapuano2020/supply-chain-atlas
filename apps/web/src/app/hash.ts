@@ -1,6 +1,6 @@
 const STEP_KEY = 'step';
 
-/** The URL hash that names a journey step, for example `#step=part-frame`. */
+/** The URL hash that names a journey step: `#step=<step id>`. */
 export function stepHash(stepId: string): string {
   return `#${STEP_KEY}=${encodeURIComponent(stepId)}`;
 }

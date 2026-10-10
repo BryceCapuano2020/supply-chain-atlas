@@ -21,18 +21,20 @@ Canonical bundle: `data/products/xlab-rs7/bundle.json`. Illustration: `data/prod
 
 Claims by tier and what they cite:
 
-- **Cited (80).** Manufacturer pages and catalogs (34, including 3 from the 2026 catalog), retailer listings (22), regulatory mirrors (12, including the FCC and customs records), reportage (7), government profiles and filings (3), and the owner's statement (1). Three cited claims combine two source kinds.
-- **Probable (34).** Industry-level statements about a material or process: maker glossaries, process pages and statements (12, from Toray, Bridgestone and Maxxis), industry reporting (8), government data and profiles (9), industry data (3) and reportage (2). Every probable claim is labelled as industry-level in the app and is not confirmed for this bike.
+Counted by the kind of the source that a claim's first citation names, with three cited claims that combine two kinds:
+
+- **Cited (80).** Manufacturer pages (31) and manufacturer catalogs (3, including the 2026 catalog), retailer listings (21), regulatory mirrors (11, including the FCC and customs records), reportage (7), government profiles and filings (3), and the owner's statement (1). Three cited claims combine two kinds: manufacturer with retailer, regulatory mirror with retailer, and regulatory mirror with reportage.
+- **Probable (34).** Industry-level statements about a material or process: manufacturer process pages (10, from Toray, Bridgestone and Maxxis), industry reporting (8), government data (5), government profiles (4), industry data (3) and reportage (2). Two more combine industry data with a manufacturer page. Every probable claim is labelled as industry-level in the app and is not confirmed for this bike.
 
 Sources by kind: manufacturer 15, manufacturer catalog 1, retailer 4, government 4, regulatory mirror 3, reportage 6, industry reporting 6, government data 3, industry data 3, owner statement 1.
 
 ## How the bundle is built
 
-- **Base.** `research/xlab-rs7/legacy/base-v2.json` is the pre-merge seed. `research/xlab-rs7/findings/base-patches.json` changes it: 82 declarative operations (`set_snapshot`, `set_citation`, `set_fields`, `remove_record`, `set_top`), each with a reason. Nothing in the base file is edited by hand.
-- **Findings.** `frame`, `groupset`, `wheelset` and `tires` under `research/xlab-rs7/findings/`, plus `illustration.json` for parts and hotspots.
-- **Verification.** Before a findings snapshot is accepted, its `content` must be an exact substring of its raw capture under `research/xlab-rs7/raw/`, and its `sha256` must match. Every citation `quote` must be an exact substring of its snapshot. A failure drops the record and everything that depends on it. The final run dropped no snapshot or claim for verification; the only removals are the base patches listed in the merge log.
-- **Gate.** `python3 -I scripts/merge_findings.py` checks rules R14 to R19, the chain rules E1 to E5, gap rule G1, wording rule P1 (American spelling and plain wording), place rules L1 and C1, status rule H1, conflict rule K1 and line rule I2, and writes the bundle only if all pass. `uv run --project packages/validator python -m scv_validator data/products/xlab-rs7/bundle.json` then checks the contract.
-- **Reproducible.** The output is a function of the base, the patches, the findings and the illustration.
+- **Base.** `research/xlab-rs7/base.json` is the pre-merge seed. `research/xlab-rs7/findings/base-patches.json` changes it: 84 declarative operations (`set_snapshot`, `set_citation`, `set_fields`, `remove_record`, `set_top`), each with a reason. Nothing in the base file is edited by hand.
+- **Findings.** `frame`, `groupset`, `wheelset` and `tires` under `research/xlab-rs7/findings/`, plus `illustration.json` for parts and hotspots. `research/xlab-rs7/chapters.json` lists the findings files in merge order and holds the eight study chapters.
+- **Verification.** Before a findings snapshot is accepted, its `sha256` must match its content, and its `content` must be an exact substring of its raw capture under `research/xlab-rs7/raw/` when that folder is present. Every citation `quote` must be an exact substring of its snapshot. A failure drops the record and everything that depends on it. The final run dropped no snapshot or claim for verification; the only removals are the base patches listed in the merge log. `research/xlab-rs7/verification.json` records the re-read of each source, and rule V1 requires every snapshot of a source that failed the re-read to be marked `_unverified`.
+- **Gate.** `python3 -I scripts/merge_findings.py` checks rules R14 to R19, the chain rules E1 to E5, gap rule G1, wording rule P1 (American spelling and plain wording), place rules L1 and C1, status rule H1, conflict rule K1, line rule I2 and rule V1, and writes the bundle only if all pass. `uv run --project packages/validator python -m scv_validator data/products/xlab-rs7/bundle.json` then checks the contract. The validator also reports the unverified snapshots as warnings.
+- **Reproducible.** The output is a function of the base, the patches, the findings, the chapters, the verification record and the illustration. `make data-check` rebuilds it in memory and fails if the committed bundle or index differs. The check runs in CI without the raw captures, and it gives the same result with them.
 
 ## Chain model
 
@@ -91,10 +93,39 @@ The 22 gaps are the study's real content. Each names what is unknown and what ev
 
 ## Captures
 
-Raw captures sit under `research/xlab-rs7/raw/`. Retrieval metadata is in `research/xlab-rs7/captures.jsonl`, which records refused and failed attempts as well as successes. Failed attempts are not cited for the page they failed on. Examples: Shimano's own company and location pages (HTTP 403), the SUMC official site (open timed out, so its three claims cite a third-party index copy and say so), and some UNCTAD and US transport pages (HTTP 403, so no shipping statistic is cited).
+Raw captures sit under `research/xlab-rs7/raw/`, which git does not track. Retrieval metadata is in `research/xlab-rs7/captures.jsonl`, which also records refused and failed attempts. Failed attempts are not cited for the page they failed on. Examples: Shimano's own company and location pages (HTTP 403), and some UNCTAD and US transport pages (HTTP 403, so no shipping statistic is cited).
 
-Four base sources have no successful capture on disk: the Guangming government profile (both logged attempts failed), the Vietnam customs list, the FCC filing mirror and the SUMC index copy. The merge checks findings snapshots against their raw files, but not base snapshots, so the statements that rely on these four need a human check before publishing.
+### Re-check on 10 October 2026
+
+Each source behind a base claim was captured again with `scripts/capture_source.py`. A source counts as verified only when every quote cited on it is found in the captured text. The outcome for each is recorded in `research/xlab-rs7/verification.json`:
+
+| Source | Result | Verified | Method |
+|---|---|---|---|
+| `fcc` (FCC ID 2BTR6-T901 internal photos) | captured | yes | exact match, both quotes |
+| `rouleur` (Rouleur, T901-B listing, `t901b`) | captured | yes | exact match |
+| `customs` (Vietnam cargo list, PDF) | captured on the second attempt; the first exceeded the 60 second deadline | yes | five quotes match after whitespace normalisation, in text extracted from the PDF with pypdf |
+| `frm-sznews` (Shenzhen News, 23 July 2024, `frm-sznews-guangming`) | captured | yes | exact match |
+| `gov` (Guangming District government profile) | failed on both attempts: TLS handshake error (bad ecpoint) | no | not verified |
+| `sumc` (SUMC index page) | failed: certificate verification failed (self-signed) | no | not verified; the certificate was not bypassed |
+
+So the claim that cited the Shenzhen News article is backed by a capture made on 10 October 2026. The Rouleur and FCC pages now back the T901 family claims. The Vietnam list is confirmed by its quotes, though only through PDF text extraction.
+
+### Evidence that could not be re-verified
+
+These claims cite the two sources that could not be re-read. Their snapshots are marked `web_extraction_unverified`, and each statement says so. The bundle keeps them, and the owner decides whether they stay. The gate reports each snapshot as a warning, and `--strict` fails on it.
+
+| Claim | Source | Snapshots | What it says |
+|---|---|---|---|
+| `gov-xds` | Guangming District government profile | `gov-established` | Xidesheng was established in 1995 and does bicycle R&D, manufacturing, sales and service. |
+| `gov-carbon` | Guangming District government profile | `gov-carbon` | The profile names a carbon-technology subsidiary. This is company context only. |
+| `sumc-maker` | SUMC index page | `sumc-maker` | The company describes itself as specializing in high-end bicycle chains. This is not a batch certificate. |
+| `sumc-sx12` | SUMC index page | `sumc-model` | The SX12 appears in SUMC's product series. This supports the model link, not batch provenance. |
+| `sumc-address` | SUMC index page | `sumc-city` | An address in Tangxia Town, Dongguan is listed. It is not a production site. |
+
+The statements of these five claims end with the words "as extracted on 10 October 2026; the page could not be re-read to confirm." The Vietnam customs list, the FCC mirror and the Rouleur listing were not in this group after the re-check, and their claims are unchanged.
+
+The three SUMC statements describe the text as seen in a third-party index copy, but their snapshots record `https://sumc-chain.com/en/` as the URL. The owner should decide which is right before the claims are kept. Earlier research had also recorded that the company's own site did not open, so the SUMC claims never had a direct capture.
 
 The Toray capture of 3 April 2017 (`frm-cma-news-2017`, posted on toraycma.com) is the source for the Decatur and Spartanburg plant links. A second Toray CMA About Us capture (`frm-cma-about-2`) is on disk but not cited, because it contains no ownership wording.
 
-Japanese and Chinese source text: the Shimano filing quotes (`grp-c-filing-*`), the Japan-market catalog fragment (`frm-catalog-t1100`), and the Shenzhen News and Guangming profile quotes (`frm-sznews-guangming`, `gov-*`). Each statement is an English summary of the quoted text.
+Japanese and Chinese source text: the Shimano filing quotes (`grp-c-filing-*`), the Japan-market catalog fragment (`frm-catalog-t1100`), and the Shenzhen News and Guangming profile quotes (`frm-sznews-guangming`, `gov-*`). Each statement is an English summary of the quoted text. The Guangming profile quotes are in the unverified group above.

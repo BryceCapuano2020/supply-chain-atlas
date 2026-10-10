@@ -1,27 +1,37 @@
 #!/usr/bin/env python3
-"""Merge research findings into the canonical X-LAB RS7 bundle (schema 2.0).
+"""Merge research findings into each product bundle (schema 2.0).
 
-The output is a pure function of the pristine base (research/xlab-rs7/legacy/base-v2.json),
-base-patches.json, the findings files and illustration.json, so re-running reproduces the same
-bytes. Base patches are applied first, each with a reason. Source records that share a url are
-merged into one. Snapshots and claims that fail verification are dropped with everything that
-depends on them. Colliding or unresolvable ids stop the run.
+Each product is a folder under research/ holding a base.json. For every product the output is a
+pure function of research/<id>/base.json, findings/base-patches.json, the findings files listed in
+chapters.json, findings/illustration.json, chapters.json, verification.json and
+data/products/<id>/illustration.svg, so re-running reproduces the same bytes. Base patches are
+applied first, each with a reason. Source records that share a url are merged into one. Snapshots
+and claims that fail verification are dropped with everything that depends on them. Colliding or
+unresolvable ids stop the run.
 
-Integrity rules R14 to R19, the chain rules E1 to E5, the wording rules G1 and P1, the place rules
-L1 and C1, the status rule H1, the conflict rule K1 and the line rule I2 are hard assertions on the
-merged bundle: if any fails, every violation is printed with the file it came from and nothing is
-written.
-Every drop, flip, removal and normalisation is printed, followed by a summary of the merged bundle
-and the per-hero chain.
+Raw verification: when research/<id>/raw is present, every findings snapshot and every patched
+base snapshot must be an exact substring of its raw capture. When it is absent (publisher captures
+are never committed), the run still checks sha256, quotes and URLs, and prints one line saying raw
+verification was skipped. --require-raw makes the absence an error.
 
-Base patches are declarative: set_fields, remove_record and set_top, each with a reason.
+The integrity rules R14 to R19, the chain rules E1 to E5, the wording rules G1 and P1, the place
+rules L1 and C1, the status rule H1, the conflict rule K1, the line rule I2, the verification rule
+V1 and the illustration rules are hard assertions on the merged bundle. If any fails, every
+violation is printed with the file it came from and nothing is written. Every drop, flip, removal
+and normalisation is printed, followed by a summary of the merged bundle and the per-hero chain.
 
-Usage (from the repo root): python3 -I scripts/merge_findings.py
+--check builds in memory, compares the result with the committed bundle and index, prints a
+summary of any difference and exits 1. It writes nothing.
+
+Usage (from the repo root): python3 -I scripts/merge_findings.py [--product ID] [--check]
+                            [--require-raw]
 """
 
 from __future__ import annotations
 
+import argparse
 import copy
+import difflib
 import hashlib
 import json
 import re
@@ -29,22 +39,10 @@ import sys
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 from urllib.parse import urlsplit
 
 REPO = Path(__file__).resolve().parents[1]
-PRODUCT_ID = "xlab-rs7"
-BASE_PATH = REPO / "research/xlab-rs7/legacy/base-v2.json"
-BASE_PATCHES_PATH = REPO / "research/xlab-rs7/findings/base-patches.json"
-FINDINGS_DIR = REPO / "research/xlab-rs7/findings"
-FINDINGS_NAMES = ("frame", "groupset", "wheelset", "tires")
-ILLUSTRATION_PATH = FINDINGS_DIR / "illustration.json"
-RAW_DIR = REPO / "research/xlab-rs7/raw"
-PRODUCT_DIR = REPO / "data/products"
-BUNDLE_PATH = PRODUCT_DIR / PRODUCT_ID / "bundle.json"
-SVG_PATH = PRODUCT_DIR / PRODUCT_ID / "illustration.svg"
-INDEX_PATH = PRODUCT_DIR / "index.json"
-
 ID_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}")
 COUNTRY_PATTERN = re.compile(r"[A-Z]{2}")
 FIRM_KINDS = frozenset({"actor", "facility"})
@@ -67,6 +65,8 @@ SUPPLY_VOCABULARY: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     "sells": (frozenset({"actor"}), frozenset({"product"})),
     "part_of": (frozenset({"component"}), frozenset({"product"})),
 }
+# E5: a product has between this many study chapters (inclusive). Chapters live in chapters.json.
+CHAPTER_COUNT = (6, 8)
 # G1: a gap title is a question of at most this many characters; a description at most the second.
 GAP_TITLE_MAX = 60
 GAP_DESCRIPTION_MAX = 220
@@ -233,231 +233,8 @@ FIELDS: dict[str, tuple[tuple[str, ...], frozenset[str]]] = {
 }
 CITATION_FIELDS = ("source_id", "snapshot_id", "locator", "quote")
 
-# Study chapters, in reading order. Each title asserts only what its claims show. A chapter that
-# names an actor or facility carries cited claims only (R15); industry-level claims sit in chapters
-# whose nodes are materials and parts. Every listed id must survive the merge (E5).
-NEW_CHAPTERS: tuple[dict[str, Any], ...] = (
-    {
-        "id": "builds-and-purchase",
-        "title": "Published builds and the owner's purchase",
-        "node_ids": ["bike", "sports_basement", "frame", "cassette", "chain", "wheelset", "tires"],
-        "claim_ids": [
-            "owner-purchase",
-            "store-address",
-            "sb-frame",
-            "xlab-frame-grade",
-            "sb-cassette",
-            "xlab-cassette",
-            "sb-chain",
-            "xlab-chain",
-            "sb-wheelset",
-            "catalog-wheel",
-            "sb-tires",
-            "xlab-tires",
-            "tyr-claim-catalog-tires",
-        ],
-    },
-    {
-        "id": "frame-makers",
-        "title": "Frame: XDS is the named maker, but no factory is named",
-        "node_ids": [
-            "frame",
-            "xds",
-            "xds_cambodia",
-            "frm-xds-guangming",
-            "toray",
-            "frm-toray-ehime",
-            "frm-toray-decatur",
-            "frm-toray-spartanburg",
-            "frm-carbon-fibre",
-        ],
-        "claim_ids": [
-            "sb-frame",
-            "frm-xds-process-merged",
-            "frm-sznews-guangming",
-            "frm-cdc-cambodia",
-            "customs-context",
-            "frm-toray-fibre-brand",
-            "frm-cma-grades",
-            "frm-surface-sizing",
-            "frm-ehime-capacity",
-            "frm-cma-consolidated-decatur",
-            "frm-cma-consolidated-spartanburg",
-            "frm-cma-decatur",
-            "frm-cma-spartanburg",
-            "frm-cma-decatur-address",
-            "frm-cma-spartanburg-address",
-            "frm-catalog-t1100",
-            "xlab-frame-grade",
-            "gov-xds",
-            "gov-carbon",
-        ],
-    },
-    {
-        "id": "frame-industry",
-        "title": "Carbon fiber and acrylonitrile: industry figures, not this frame",
-        "node_ids": ["frame", "frm-carbon-fibre", "frm-pan-precursor", "frm-acrylonitrile"],
-        "claim_ids": [
-            "frm-term-precursor",
-            "frm-term-oxidation",
-            "frm-term-carbonization",
-            "frm-nal-spin",
-            "frm-cf-china",
-            "frm-acn-ammox",
-            "frm-acn-asia",
-            "frm-acn-use",
-        ],
-    },
-    {
-        "id": "groupset-sites",
-        "title": "Shimano: filings name sites, not the plant for this derailleur",
-        "node_ids": [
-            "rear_derailleur",
-            "shimano",
-            "grp-fac-sakai",
-            "grp-fac-shimonoseki",
-            "grp-fac-singapore",
-            "grp-fac-johor",
-            "grp-fac-kunshan",
-            "grp-fac-tianjin",
-            "grp-fac-batangas",
-        ],
-        "claim_ids": [
-            "grp-c-xlab-rd",
-            "grp-c-sb-rd",
-            "grp-c-rd-manufacturer",
-            "grp-c-filing-mfg",
-            "grp-c-filing-105-orders",
-            "grp-c-georgeron-1963",
-            "grp-c-filing-sakai",
-            "grp-c-filing-shimonoseki",
-            "grp-c-filing-singapore",
-            "grp-c-filing-johor",
-            "grp-c-filing-kunshan",
-            "grp-c-filing-tianjin",
-            "grp-c-filing-batangas",
-            "grp-c-bm-sakai-products",
-            "grp-c-bm-sakai-process",
-            "grp-c-bm-shimonoseki-forging",
-            "grp-c-bm-singapore-forging",
-            "grp-c-johor-largest",
-            "grp-c-johor-1990",
-        ],
-    },
-    {
-        "id": "materials-and-steps",
-        "title": "Materials and build steps: industry figures, not this bike",
-        "node_ids": [
-            "rear_derailleur",
-            "grp-mat-aluminium",
-            "grp-mat-steel",
-            "grp-mat-alumina",
-            "grp-mat-bauxite",
-            "wheelset",
-            "whl-carbon-rim",
-            "whl-stainless-spoke-wire",
-        ],
-        "claim_ids": [
-            "grp-c-rd-material-list",
-            "grp-p-overseas-components",
-            "grp-p-aluminium-china-share",
-            "grp-p-steel-china-share",
-            "grp-p-bauxite-guinea-share",
-            "grp-p-bauxite-alumina-ratio",
-            "grp-p-alumina-to-smelters",
-            "whl-c-stainless-china-share",
-            "whl-c-step-finish",
-            "whl-c-step-lacing",
-            "whl-c-step-truing",
-        ],
-    },
-    {
-        "id": "wheelset-branta",
-        "title": "Wheelset: Branta is the named maker; rim and spoke makers are not named",
-        "node_ids": ["wheelset", "branta", "xds", "whl-carbon-rim"],
-        "claim_ids": [
-            "whl-c-branta-roof",
-            "whl-c-xlab-us-wheelset",
-            "whl-c-warranty-carbon-rim",
-            "whl-c-xds-volume",
-            "whl-c-xds-factories",
-            "whl-c-ulr-rim-fibre",
-            "catalog-wheel",
-            "sb-wheelset",
-        ],
-    },
-    {
-        "id": "tyres",
-        "title": "Tires: industry rubber and process steps; no maker traced",
-        "node_ids": [
-            "tires",
-            "tyr-natural-rubber",
-            "tyr-synthetic-rubber",
-            "tyr-butadiene",
-            "tyr-carbon-black",
-            "tyr-nylon-cord",
-        ],
-        "claim_ids": [
-            "tyr-claim-branta-no-tyres",
-            "tyr-claim-tyre-composition",
-            "tyr-claim-nr-plantation",
-            "tyr-claim-nr-th-id",
-            "tyr-claim-nr-ci",
-            "tyr-claim-nr-consumption",
-            "tyr-claim-sbr",
-            "tyr-claim-butadiene-origin",
-            "tyr-claim-butadiene-use",
-            "tyr-claim-carbon-black",
-            "tyr-claim-nylon-cord",
-            "tyr-claim-step-mixing",
-            "tyr-claim-step-cord",
-            "tyr-claim-step-bead",
-            "tyr-claim-step-building",
-            "tyr-claim-step-curing",
-            "tyr-claim-step-inspection",
-        ],
-    },
-    {
-        "id": "other-parts",
-        "title": "Other parts and company context: makers named in listings",
-        "node_ids": [
-            "chain",
-            "sumc",
-            "crankset",
-            "fork",
-            "seatpost",
-            "cockpit",
-            "saddle",
-            "branta",
-            "xlab",
-            "xds",
-            "xds_cambodia",
-        ],
-        "claim_ids": [
-            "sb-chain",
-            "sumc-maker",
-            "sumc-sx12",
-            "sumc-address",
-            "sb-crankset",
-            "power-dual",
-            "power-ant",
-            "power-ble",
-            "fcc-t901",
-            "t901b-retail",
-            "t901-family-inference",
-            "sb-fork",
-            "sb-seatpost",
-            "sb-cockpit",
-            "sb-saddle",
-            "branta-inhouse",
-            "branta-systems",
-            "xlab-xds",
-        ],
-    },
-)
 
-
-def fail(message: str) -> None:
+def fail(message: str) -> NoReturn:
     sys.exit(f"merge_findings: {message}")
 
 
@@ -474,7 +251,73 @@ def load_json(path: Path) -> Any:
         text = path.read_text(encoding="utf-8")
         return json.loads(text, object_pairs_hook=no_duplicate_keys)
     except (OSError, ValueError) as exc:
-        fail(f"cannot read {path.relative_to(REPO)}: {exc}")
+        fail(f"cannot read {path}: {exc}")
+
+
+class Layout:
+    """Where one product's inputs and outputs live under a repository root."""
+
+    def __init__(self, root: Path, product: str) -> None:
+        self.root = root
+        self.product = product
+        self.research = root / "research" / product
+        self.base = self.research / "base.json"
+        self.findings_dir = self.research / "findings"
+        self.base_patches = self.findings_dir / "base-patches.json"
+        self.illustration = self.findings_dir / "illustration.json"
+        self.chapters = self.research / "chapters.json"
+        self.verification = self.research / "verification.json"
+        self.raw = self.research / "raw"
+        self.product_dir = root / "data" / "products" / product
+        self.bundle = self.product_dir / "bundle.json"
+        self.svg = self.product_dir / "illustration.svg"
+
+    def rel(self, path: Path) -> str:
+        try:
+            return path.relative_to(self.root).as_posix()
+        except ValueError:
+            return path.as_posix()
+
+
+def product_ids(root: Path, requested: str | None) -> list[str]:
+    """Every folder under research/ that has a base.json, or the one product asked for."""
+    if requested is not None:
+        if not ID_PATTERN.fullmatch(requested):
+            fail(f"--product {requested!r} is not a valid product id")
+        if not (root / "research" / requested / "base.json").is_file():
+            fail(f"research/{requested}/base.json is missing")
+        return [requested]
+    found = sorted(path.parent.name for path in (root / "research").glob("*/base.json"))
+    if not found:
+        fail("no product folder under research/ has a base.json")
+    return found
+
+
+def load_chapters(layout: Layout) -> tuple[list[str], list[dict[str, Any]]]:
+    """The findings files to merge, in order, and the study chapters, from chapters.json."""
+    doc = load_json(layout.chapters)
+    if not isinstance(doc, dict) or set(doc) != {"findings_files", "chapters"}:
+        fail(f"{layout.rel(layout.chapters)} must have exactly findings_files and chapters")
+    names = doc["findings_files"]
+    if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+        fail(f"{layout.rel(layout.chapters)} findings_files must be a list of names")
+    if len(names) != len(set(names)):
+        fail(f"{layout.rel(layout.chapters)} lists a findings file twice")
+    chapters = doc["chapters"]
+    if not isinstance(chapters, list):
+        fail(f"{layout.rel(layout.chapters)} chapters must be a list")
+    for index, chapter in enumerate(chapters):
+        if not isinstance(chapter, dict) or set(chapter) != {
+            "id",
+            "title",
+            "node_ids",
+            "claim_ids",
+        }:
+            fail(
+                f"{layout.rel(layout.chapters)} chapters[{index}] must have id, title, "
+                "node_ids, claim_ids"
+            )
+    return names, chapters
 
 
 class Ledger:
@@ -494,11 +337,14 @@ class Ledger:
 
 
 class Merge:
-    def __init__(self) -> None:
+    def __init__(self, layout: Layout) -> None:
+        self.layout = layout
         self.ledger = Ledger()
-        self.base = load_json(BASE_PATH)
-        if self.base.get("schema_version") != "2.0" or self.base.get("id") != PRODUCT_ID:
-            fail("base is not the schema 2.0 xlab-rs7 bundle")
+        self.raw_available = layout.raw.is_dir()
+        self.findings_files, self.chapter_specs = load_chapters(layout)
+        self.base = load_json(layout.base)
+        if self.base.get("schema_version") != "2.0" or self.base.get("id") != layout.product:
+            fail(f"{layout.rel(layout.base)} is not a schema 2.0 bundle with id {layout.product}")
         self.items: dict[str, list[dict[str, Any]]] = {
             c: copy.deepcopy(self.base.get(c, [])) for c in COLLECTIONS
         }
@@ -512,7 +358,7 @@ class Merge:
         self.dropped_snapshots: dict[str, str] = {}
         self.dropped_claims: dict[str, str] = {}
         self.illustration: dict[str, Any] = {}
-        self.violations: list[tuple[str, str, str]] = []
+        self.violations: list[tuple[str, str]] = []
         self.check_base_shape()
 
     def origin_of(self, coll: str, record_id: str) -> str:
@@ -582,10 +428,17 @@ class Merge:
         return record
 
     def load_findings(self) -> None:
-        for name in FINDINGS_NAMES:
-            path = FINDINGS_DIR / f"{name}.json"
+        listed = {f"{name}.json" for name in self.findings_files} | {
+            self.layout.base_patches.name,
+            self.layout.illustration.name,
+        }
+        for path in sorted(self.layout.findings_dir.glob("*.json")):
+            if path.name not in listed:
+                fail(f"{self.layout.rel(path)} is not listed in chapters.json findings_files")
+        for name in self.findings_files:
+            path = self.layout.findings_dir / f"{name}.json"
             if not path.exists():
-                fail(f"{path.relative_to(REPO)} is missing")
+                fail(f"{self.layout.rel(path)} is missing")
             doc = load_json(path)
             if not isinstance(doc, dict):
                 fail(f"{name}.json is not an object")
@@ -610,7 +463,7 @@ class Merge:
 
     def apply_base_patches(self) -> None:
         """Declarative changes to the base bundle, each with a reason, applied before the merge."""
-        doc = load_json(BASE_PATCHES_PATH)
+        doc = load_json(self.layout.base_patches)
         if not isinstance(doc, dict) or set(doc) != {"patches"}:
             fail("base-patches.json must be an object with only a 'patches' list")
         for index, patch in enumerate(doc["patches"]):
@@ -633,7 +486,7 @@ class Merge:
                 self.raw_paths[sid] = patch["raw_text_path"]
                 probe = {"id": sid, "content": content}
                 probe["sha256"] = hashlib.sha256(content.encode("utf-8")).hexdigest()
-                reason_text = self.disk_check(probe)
+                reason_text = self.snapshot_problem(probe)
                 if reason_text is not None:
                     fail(f"{where}: {reason_text}")
                 old = snap["content"]
@@ -658,8 +511,10 @@ class Merge:
                         f"{where}: claim {patch['claim_id']} has no single citation on "
                         f"{patch['snapshot_id']}"
                     )
-                snap = self.table("snapshots").get(patch["snapshot_id"])
-                if snap is None or patch["quote"] not in snap["content"]:
+                found = self.table("snapshots").get(patch["snapshot_id"])
+                if found is None:
+                    fail(f"{where}: snapshot {patch['snapshot_id']} does not exist")
+                if patch["quote"] not in found["content"]:
                     fail(f"{where}: quote is not in the patched snapshot {patch['snapshot_id']}")
                 cit = matches[0]
                 self.ledger.note(
@@ -716,7 +571,7 @@ class Merge:
         for sid in sorted(self.raw_paths):
             if sid in self.base_ids["snapshots"]:
                 snap = self.table("snapshots")[sid]
-                reason = self.disk_check(snap)
+                reason = self.snapshot_problem(snap)
                 if reason is not None:
                     fail(f"patched base snapshot {sid}: {reason}")
 
@@ -758,7 +613,7 @@ class Merge:
         self.snapshot_sources = {repoint.get(s, s) for s in self.snapshot_sources}
 
     def load_illustration(self) -> None:
-        doc = load_json(ILLUSTRATION_PATH)
+        doc = load_json(self.layout.illustration)
         if not isinstance(doc, dict):
             fail("illustration.json is not an object")
         self.illustration = doc
@@ -774,17 +629,27 @@ class Merge:
             source = sources.get(snap["source_id"])
             if source is None:
                 fail(f"snapshot {sid} references unknown source {snap['source_id']}")
-            reason = self.disk_check(snap)
+            reason = self.snapshot_problem(snap)
             if reason is None and snap["original_url"] != source["url"]:
                 reason = "original_url differs from its source url"
             if reason is not None:
                 self.drop("snapshots", sid, reason)
 
-    def disk_check(self, snap: dict[str, Any]) -> str | None:
+    def snapshot_problem(self, snap: dict[str, Any]) -> str | None:
+        """Why a snapshot's content cannot be trusted, or None.
+
+        The sha256 must match the content. The raw path must stay inside the product's raw folder.
+        When the raw folder is present the content must also be an exact substring of its raw file.
+        """
+        digest = hashlib.sha256(snap["content"].encode("utf-8")).hexdigest()
+        if digest != snap["sha256"]:
+            return "sha256 does not match the UTF-8 content"
         raw_rel = self.raw_paths[snap["id"]]
-        raw_path = (REPO / raw_rel).resolve()
-        if not raw_path.is_relative_to(RAW_DIR.resolve()):
-            return f"raw_text_path {raw_rel} is outside research/xlab-rs7/raw"
+        raw_path = (self.layout.root / raw_rel).resolve()
+        if not raw_path.is_relative_to(self.layout.raw.resolve()):
+            return f"raw_text_path {raw_rel} is outside {self.layout.rel(self.layout.raw)}"
+        if not self.raw_available:
+            return None
         if not raw_path.is_file():
             return f"raw file {raw_rel} is missing"
         try:
@@ -793,9 +658,6 @@ class Merge:
             return f"raw file {raw_rel} is not UTF-8"
         if snap["content"] not in raw_text:
             return f"content is not an exact substring of {raw_rel}"
-        digest = hashlib.sha256(snap["content"].encode("utf-8")).hexdigest()
-        if digest != snap["sha256"]:
-            return "sha256 does not match the UTF-8 content"
         return None
 
     def verify_claims(self) -> None:
@@ -1066,8 +928,7 @@ class Merge:
             if touches and probable:
                 self.violations.append(
                     (
-                        "edges",
-                        edge["id"],
+                        self.origin_of("edges", edge["id"]),
                         f"R10 edge {edge['id']} joins an actor or facility but carries "
                         f"probable claim(s) {', '.join(probable)}",
                     )
@@ -1114,17 +975,18 @@ class Merge:
     def build_chapters(self) -> None:
         nodes = self.known_ids("nodes")
         claims = self.known_ids("claims")
-        for chapter in NEW_CHAPTERS:
+        origin = self.layout.rel(self.layout.chapters)
+        for chapter in self.chapter_specs:
             if chapter["id"] in self.known_ids("chapters"):
                 fail(f"id collision in chapters: {chapter['id']}")
             entry = copy.deepcopy(chapter)
-            self.origin[("chapters", chapter["id"])] = "merge_findings.py NEW_CHAPTERS"
+            self.origin[("chapters", chapter["id"])] = origin
             for key, known in (("node_ids", nodes), ("claim_ids", claims)):
                 for ref in entry[key]:
                     if ref not in known:
                         self.violations.append(
                             (
-                                "chapters",
+                                origin,
                                 f"chapter {chapter['id']} {key} entry {ref} is not in the bundle",
                             )
                         )
@@ -1135,7 +997,7 @@ class Merge:
 
     def apply_illustration(self) -> dict[str, Any]:
         nodes = self.table("nodes")
-        svg = SVG_PATH.read_text(encoding="utf-8")
+        svg = self.layout.svg.read_text(encoding="utf-8")
         parts: list[dict[str, Any]] = []
         groups: set[str] = set()
         for index, part in enumerate(self.illustration.get("parts", [])):
@@ -1148,7 +1010,7 @@ class Merge:
             if not isinstance(group, str) or group in groups:
                 fail(f"illustration part {index} has a missing or duplicate group_id")
             if f'id="{group}"' not in svg:
-                fail(f"group_id {group} is not an id in {SVG_PATH.name}")
+                fail(f"group_id {group} is not an id in {self.layout.svg.name}")
             explode = part.get("explode", {})
             if not isinstance(explode.get("dx"), (int, float)) or not isinstance(
                 explode.get("dy"), (int, float)
@@ -1241,15 +1103,15 @@ class Merge:
         for node in nodes.values():
             if node["kind"] not in ENUMS["node_kind"]:
                 problems.append(f"node {node['id']} kind invalid")
-            tier = node["chain_tier"]
-            allowed = {
+            tier: Any = node["chain_tier"]
+            tier_rules: dict[str, set[int | None]] = {
                 "product": {0},
                 "component": {1},
                 "material": {3},
                 "facility": {2, 3},
                 "actor": {0, 1, 2, 3, None},
-            }[node["kind"]]
-            if tier not in allowed:
+            }
+            if tier not in tier_rules[node["kind"]]:
                 problems.append(f"node {node['id']} chain_tier {tier} invalid for {node['kind']}")
             for ref in node["claim_ids"]:
                 if ref not in claims:
@@ -1288,6 +1150,44 @@ class Merge:
                 problems.append(f"hotspot of {node['id']} out of range")
         if problems:
             fail("final bundle failed its own checks:\n  " + "\n  ".join(problems))
+
+    def check_verification(self) -> None:
+        """V1: verification.json names the sources re-checked on the last run. A source whose
+        re-check failed must be present under the same url, and every snapshot it supplies must
+        carry an _unverified capture method, so a failed re-check can never pass as evidence."""
+        if not self.layout.verification.is_file():
+            return
+        origin = self.layout.rel(self.layout.verification)
+        doc = load_json(self.layout.verification)
+        entries = doc.get("sources") if isinstance(doc, dict) else None
+        if not isinstance(entries, list):
+            fail(f"{origin} must be an object with a sources list")
+        sources = {s["id"]: s for s in self.items["sources"]}
+        for entry in entries:
+            if not isinstance(entry, dict) or not isinstance(entry.get("verified"), bool):
+                fail(f"{origin} has an entry without a boolean verified")
+            sid = entry.get("source_id")
+            source = sources.get(sid)
+            if source is None:
+                self.violations.append(
+                    (origin, f"V1 verification lists source {sid}, which the bundle does not hold")
+                )
+                continue
+            if entry.get("url") != source["url"]:
+                self.violations.append(
+                    (origin, f"V1 verification of {sid} names a url the source does not hold")
+                )
+            if entry["verified"]:
+                continue
+            for snap in self.items["snapshots"]:
+                if snap["source_id"] == sid and not snap["capture_method"].endswith("_unverified"):
+                    self.violations.append(
+                        (
+                            origin,
+                            f"V1 source {sid} failed re-verification but snapshot {snap['id']} "
+                            "is not marked _unverified",
+                        )
+                    )
 
     # ---- assembly ------------------------------------------------------------------------
 
@@ -1334,11 +1234,16 @@ class Merge:
                 )
 
         # E5: the study chapters keep every listed id, and there are six to eight of them.
-        if not 6 <= len(NEW_CHAPTERS) <= 8:
+        low, high = CHAPTER_COUNT
+        if not low <= len(self.chapter_specs) <= high:
             out.append(
-                ("chapters", f"E5 there are {len(NEW_CHAPTERS)} study chapters; expected 6 to 8")
+                (
+                    self.layout.rel(self.layout.chapters),
+                    f"E5 there are {len(self.chapter_specs)} study chapters; expected "
+                    f"{low} to {high}",
+                )
             )
-        authored = {c["id"]: c for c in NEW_CHAPTERS}
+        authored = {c["id"]: c for c in self.chapter_specs}
         for chapter in bundle["chapters"]:
             spec = authored.get(chapter["id"])
             if spec is None:
@@ -1757,6 +1662,7 @@ class Merge:
         illustration = self.apply_illustration()
         self.prune()
         self.check_references()
+        self.check_verification()
 
         for node in self.items["nodes"]:
             node["claim_ids"] = list(dict.fromkeys(node["claim_ids"]))
@@ -1846,7 +1752,7 @@ def print_summary(bundle: dict[str, Any]) -> None:
 
 
 def is_context(edge: dict[str, Any]) -> bool:
-    return edge["relationship"].endswith(CONTEXT_SUFFIXES)
+    return bool(edge["relationship"].endswith(CONTEXT_SUFFIXES))
 
 
 def upstream(node_id: str, edges: list[dict[str, Any]]) -> list[str]:
@@ -1904,13 +1810,26 @@ def print_hero(hero: str, bundle: dict[str, Any], nodes: dict[str, dict[str, Any
     print("    routes for this hero:", ", ".join(routes) or "none")
 
 
-def write_index(bundles: list[Path]) -> str:
-    entries = []
-    for path in bundles:
+def json_text(bundle: dict[str, Any]) -> str:
+    return json.dumps(bundle, ensure_ascii=False, indent=2) + "\n"
+
+
+def index_text(root: Path, built: dict[str, dict[str, Any]]) -> str:
+    """index.json lists every bundle on disk. Bundles built in this run replace the disk copies."""
+    entries: dict[str, dict[str, str]] = {}
+    for path in sorted((root / "data" / "products").glob("*/bundle.json")):
+        if path.parent.name in built:
+            continue
         doc = load_json(path)
-        entries.append({"id": doc["id"], "title": doc["title"], "subtitle": doc["subtitle"]})
-    entries.sort(key=lambda e: e["id"])
-    return json.dumps(entries, ensure_ascii=False, indent=2) + "\n"
+        entries[doc["id"]] = {"id": doc["id"], "title": doc["title"], "subtitle": doc["subtitle"]}
+    for bundle in built.values():
+        entries[bundle["id"]] = {
+            "id": bundle["id"],
+            "title": bundle["title"],
+            "subtitle": bundle["subtitle"],
+        }
+    ordered = [entries[key] for key in sorted(entries)]
+    return json.dumps(ordered, ensure_ascii=False, indent=2) + "\n"
 
 
 def write_if_changed(path: Path, text: str) -> bool:
@@ -1920,22 +1839,131 @@ def write_if_changed(path: Path, text: str) -> bool:
     return True
 
 
-def main() -> None:
-    merge = Merge()
-    bundle, violations = merge.assemble()
-    text = json.dumps(bundle, ensure_ascii=False, indent=2) + "\n"
-    merge.report(bundle)
-    if violations:
-        print(f"INTEGRITY FAILURES ({len(violations)}); bundle not written")
-        for origin, message in violations:
-            print(f"  [{origin}] {message}")
-        sys.exit(f"merge_findings: {len(violations)} integrity failure(s); see above")
-    changed = write_if_changed(BUNDLE_PATH, text)
-    bundle_paths = sorted(PRODUCT_DIR.glob("*/bundle.json"))
-    index_changed = write_if_changed(INDEX_PATH, write_index(bundle_paths))
-    print(f"WROTE {BUNDLE_PATH.relative_to(REPO)}: {'changed' if changed else 'unchanged'}")
-    print(f"WROTE {INDEX_PATH.relative_to(REPO)}: {'changed' if index_changed else 'unchanged'}")
+def _record_summary(name: str, old: list[Any], new: list[Any]) -> str | None:
+    """One line per list: records only in the build, only in the committed file, or changed."""
+    if old == new:
+        return None
+    if not all(isinstance(r, dict) and "id" in r for r in old + new):
+        return f"{name}: differs"
+    old_map = {r["id"]: r for r in old}
+    new_map = {r["id"]: r for r in new}
+    groups = (
+        ("only in the build", sorted(set(new_map) - set(old_map))),
+        ("only in the committed file", sorted(set(old_map) - set(new_map))),
+        ("changed", sorted(k for k in set(old_map) & set(new_map) if old_map[k] != new_map[k])),
+    )
+    parts = []
+    for label, ids in groups:
+        if ids:
+            shown = ", ".join(ids[:6]) + (" ..." if len(ids) > 6 else "")
+            parts.append(f"{len(ids)} {label} ({shown})")
+    return f"{name}: " + ("; ".join(parts) if parts else "same records in another order")
+
+
+def describe_difference(label: str, path: Path, built: str) -> list[str]:
+    """Why a committed file differs from the build: a summary per collection, then a short diff."""
+    if not path.is_file():
+        return [f"{label} is missing"]
+    committed = path.read_text(encoding="utf-8")
+    if committed == built:
+        return []
+    lines = [f"{label} differs from the merge output"]
+    old, new = json.loads(committed), json.loads(built)
+    if isinstance(old, dict) and isinstance(new, dict):
+        for key in sorted(set(old) | set(new)):
+            if (
+                key in old
+                and key in new
+                and isinstance(old[key], list)
+                and isinstance(new[key], list)
+            ):
+                line = _record_summary(key, old[key], new[key])
+            else:
+                line = None if old.get(key) == new.get(key) else f"{key}: differs"
+            if line is not None:
+                lines.append("  " + line)
+    elif isinstance(old, list) and isinstance(new, list):
+        line = _record_summary(label, old, new)
+        lines.append("  " + (line or "order differs"))
+    diff = list(difflib.unified_diff(committed.splitlines(), built.splitlines(), n=0, lineterm=""))
+    lines.extend("  " + row for row in diff[:40])
+    if len(diff) > 40:
+        lines.append(f"  ... {len(diff) - 40} more diff lines")
+    return lines
+
+
+def parse_args(argv: list[str] | None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--product",
+        help="merge only this product id (default: every folder under research/ with a base.json)",
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="build in memory; exit 1 with a summary if a committed bundle or index differs",
+    )
+    parser.add_argument(
+        "--require-raw",
+        action="store_true",
+        help="exit 1 when a product has no research/<id>/raw folder",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None, root: Path = REPO) -> int:
+    args = parse_args(argv)
+    built: dict[str, tuple[Layout, dict[str, Any]]] = {}
+    failures = 0
+    for product in product_ids(root, args.product):
+        layout = Layout(root, product)
+        if layout.raw.is_dir():
+            print(f"{product}: raw verification on ({layout.rel(layout.raw)})")
+        elif args.require_raw:
+            fail(f"{layout.rel(layout.raw)} is absent and --require-raw was given")
+        else:
+            print(
+                f"{product}: raw verification SKIPPED, {layout.rel(layout.raw)} is absent; "
+                "sha256, quote and url checks still ran"
+            )
+        merge = Merge(layout)
+        bundle, violations = merge.assemble()
+        merge.report(bundle)
+        if violations:
+            print(f"INTEGRITY FAILURES for {product} ({len(violations)}); nothing written")
+            for origin, message in violations:
+                print(f"  [{origin}] {message}")
+            failures += len(violations)
+        built[product] = (layout, bundle)
+    if failures:
+        sys.exit(f"merge_findings: {failures} integrity failure(s); see above")
+
+    texts = {product: json_text(bundle) for product, (_, bundle) in built.items()}
+    index = index_text(root, {product: bundle for product, (_, bundle) in built.items()})
+    index_path = root / "data" / "products" / "index.json"
+    if args.check:
+        problems: list[str] = []
+        for product, (layout, _) in built.items():
+            problems += describe_difference(
+                layout.rel(layout.bundle), layout.bundle, texts[product]
+            )
+        problems += describe_difference(index_path.relative_to(root).as_posix(), index_path, index)
+        if problems:
+            print("\n".join(problems))
+            print("CHECK FAILED: regenerate with python3 scripts/merge_findings.py and commit")
+            return 1
+        print(f"CHECK ok: {len(built)} bundle(s) and index.json match the merge output")
+        return 0
+
+    for product, (layout, _) in built.items():
+        changed = write_if_changed(layout.bundle, texts[product])
+        print(f"WROTE {layout.rel(layout.bundle)}: {'changed' if changed else 'unchanged'}")
+    changed = write_if_changed(index_path, index)
+    print(
+        f"WROTE {index_path.relative_to(root).as_posix()}: {'changed' if changed else 'unchanged'}"
+    )
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

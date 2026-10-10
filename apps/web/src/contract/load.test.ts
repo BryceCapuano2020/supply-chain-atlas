@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BundleLoadError, isValidProductId, loadBundle, loadIndex } from './load';
+
 import { testBikeBundle } from '../test/fixtures/bundle';
+
+import { BundleLoadError, isValidProductId, loadBundle, loadIndex } from './load';
 
 const indexBody = [{ id: 'test-bike', title: 'Test Bike', subtitle: 'Fixture' }];
 
@@ -30,7 +32,7 @@ async function rejectionOf(promise: Promise<unknown>): Promise<unknown> {
 describe('isValidProductId', () => {
   it('accepts ids that match the gate pattern', () => {
     for (const id of ['xlab-rs7', 'a', 'A_b-9', 'x'.repeat(128)]) {
-      expect(isValidProductId(id), id).toBe(true);
+      expect({ id, valid: isValidProductId(id) }).toEqual({ id, valid: true });
     }
   });
 
@@ -46,7 +48,7 @@ describe('isValidProductId', () => {
       'a"]',
       'x'.repeat(129),
     ]) {
-      expect(isValidProductId(id), id).toBe(false);
+      expect({ id, valid: isValidProductId(id) }).toEqual({ id, valid: false });
     }
   });
 });
@@ -185,7 +187,10 @@ describe('loaders', () => {
     it('does not request an id that is not a valid product id', async () => {
       for (const id of ['', '..', 'a/b', 'bad id']) {
         const error = await rejectionOf(loadBundle('/', id));
-        expect(error, id).toMatchObject({ kind: 'not_found' });
+        expect({ id, kind: error instanceof BundleLoadError ? error.kind : undefined }).toEqual({
+          id,
+          kind: 'not_found',
+        });
       }
       expect(fetchMock).not.toHaveBeenCalled();
     });

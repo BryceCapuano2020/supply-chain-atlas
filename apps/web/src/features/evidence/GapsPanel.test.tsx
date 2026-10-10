@@ -1,8 +1,10 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+
 import { testBikeBundle } from '../../test/fixtures/bundle';
+import { makeBundle } from '../../test/helpers';
+
 import { GapsPanel } from './GapsPanel';
-import { makeBundle } from './test-helpers';
 
 describe('GapsPanel', () => {
   it('lists every open question under the heading, with the count', () => {
@@ -41,14 +43,14 @@ describe('GapsPanel', () => {
       screen.getByRole('heading', { level: 4, name: 'Rim supplier not named' }),
     ).toBeInTheDocument();
     expect(screen.getByText('1 open question')).toBeInTheDocument();
-    expect(screen.queryByText(/Parts:/)).toBeNull();
+    expect(screen.queryByText(/Parts:/)).not.toBeInTheDocument();
   });
 
   it('shows the part empty state when a part has no open questions', () => {
     render(<GapsPanel bundle={testBikeBundle} nodeId="frame" />);
     expect(screen.getByText('No open questions recorded for this part.')).toBeInTheDocument();
     expect(screen.getByText('0 open questions')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { level: 4 })).toBeNull();
+    expect(screen.queryByRole('heading', { level: 4 })).not.toBeInTheDocument();
   });
 
   it('shows the general empty state when nothing is open at all', () => {

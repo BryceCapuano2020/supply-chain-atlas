@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+
 import { mixHex, readPalette, withAlpha } from './palette';
 
 const TOKENS: Record<string, string> = {
