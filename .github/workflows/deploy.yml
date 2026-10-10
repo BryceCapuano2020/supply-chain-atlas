@@ -1,16 +1,24 @@
 name: Deploy
 
-# Publishes the static site to GitHub Pages. Runs after every push to main, and on demand.
-# The gate is the full CI workflow, called on this exact commit. The build and the deploy run only on main,
-# so a manual run from another branch can run the gate but cannot publish.
+# Publishes the static site to GitHub Pages.
+#
+# It runs when a run of the CI workflow finishes, and it acts only when that run succeeded on a push to
+# main, or on a manual dispatch of CI on main. It checks out the exact commit that run tested. The gate is
+# not run a second time here: CI's own push run on main is the gate, and its `ci-ok` check is on the commit.
+#
+# To redeploy main without a new commit, run CI on main from the Actions tab with "Run workflow". The
+# deploy follows that run.
+#
+# A deploy of a commit that is no longer the tip of main is skipped. The newer commit's run deploys instead.
 #
 # Setup that the repository settings must hold (see docs/CONTRIBUTING.md): Pages source is "GitHub Actions",
 # and the `github-pages` environment allows deployments from the `main` branch only.
 
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -20,16 +28,39 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  gate:
-    name: gate
-    uses: ./.github/workflows/ci.yml
+  tip:
+    name: tip
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') &&
+      github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
+    outputs:
+      current: ${{ steps.check.outputs.current }}
+    steps:
+      - name: Check that the tested commit is still the tip of main
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTED: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -eu
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [ "$tip" = "$TESTED" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+            echo "main is still $TESTED, the commit that CI tested"
+          else
+            echo "current=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::main is now $tip, not the tested $TESTED. Its own CI run deploys it."
+          fi
 
   build:
     name: build
-    needs: gate
-    if: github.ref == 'refs/heads/main'
+    needs: tip
+    if: needs.tip.outputs.current == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -38,6 +69,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -52,6 +84,42 @@ jobs:
           # "" for a user site, "/<repo>" for a project site. vite.config.ts adds the trailing slash.
           SCV_BASE: ${{ steps.pages.outputs.base_path }}
         run: make build size
+      - name: Smoke-test the build under the Pages base path
+        # Serves dist the way Pages will, under the base path, and fails the deploy unless the index page,
+        # a hashed script from it and the product index all answer 200.
+        env:
+          SCV_BASE: ${{ steps.pages.outputs.base_path }}
+        run: |
+          set -eu
+          base="${SCV_BASE%/}"
+          port=8765
+          origin="http://127.0.0.1:$port"
+          stage=$(mktemp -d)
+          mkdir -p "$stage$base"
+          cp -R apps/web/dist/. "$stage$base/"
+          python3 -m http.server "$port" --bind 127.0.0.1 --directory "$stage" >"$stage/server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 50); do
+            if curl -fsS -o /dev/null "$origin$base/" 2>/dev/null; then break; fi
+            sleep 0.2
+          done
+          # The script is requested at the path index.html names, so a build made with the wrong base fails.
+          script=$(grep -o 'src="[^"]*assets/[^"]*\.js"' apps/web/dist/index.html | head -n 1 | sed 's/^src="//; s/"$//')
+          if [ -z "$script" ]; then
+            echo "::error::apps/web/dist/index.html names no script under assets/"
+            exit 1
+          fi
+          fail=0
+          for path in "$base/" "$script" "$base/products/index.json"; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$origin$path")
+            echo "$code $path"
+            if [ "$code" != 200 ]; then
+              echo "::error::expected 200 for $path under the base path, got $code"
+              fail=1
+            fi
+          done
+          exit "$fail"
       - name: Upload the Pages artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
@@ -60,7 +128,6 @@ jobs:
   deploy:
     name: deploy
     needs: build
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

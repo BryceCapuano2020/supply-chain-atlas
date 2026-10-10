@@ -22,8 +22,8 @@ export default defineConfig({
         'src/**/*.d.ts',
       ],
       reporter: ['text', 'html', 'clover'],
-      // Set at the level the suite reaches, rounded down to the nearest 5 (measured 89.0 lines, 90.5
-      // functions, 89.0 statements, 81.4 branches).
+      // Each threshold sits a little below the level the suite reaches, rounded down to the nearest 5.
+      // `make test-web` prints the figures the suite reaches on each run.
       thresholds: {
         lines: 85,
         functions: 90,

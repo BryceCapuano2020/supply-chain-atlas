@@ -1,15 +1,19 @@
 name: CI
 
-# Gate for pull requests, the merge queue, pushes to main and the Pages deploy (reused through workflow_call).
+# The gate. It runs on pull requests, on the merge queue, on every push to main, and on manual dispatch.
 #
-# Every job that gates a change MUST be listed in `needs` of the `ci-ok` job below, and `ci-ok` is the
-# only check the branch ruleset requires for these jobs. A job that is missing from `needs` is not
-# enforced at all. A job with an `if:` that skips it must be named in the `ci-ok` script, or it counts
-# as a failure.
+# Every job that gates a change MUST be listed in `needs` of the `ci-ok` job below. `ci-ok` is the check the
+# branch ruleset requires (.github/rulesets/main.json). It is reported on every commit this workflow runs
+# on, so a commit on main carries a `ci-ok` check from its own push run. A job that is missing from `needs`
+# is not enforced at all, and a job whose `if:` skips it must be named in the `ci-ok` script.
 #
-# Jobs run Makefile targets, so CI and `make ci` run the same commands. The actionlint step in `lint` is
-# the one exception: it uses the pinned raven-actions/actionlint action, and `make lint-actions` runs the
-# same actionlint version locally.
+# Each commit on main is gated once. The Pages deploy (deploy.yml) does not run this gate again: it starts
+# when a run of this workflow on main succeeds, and it publishes the commit that run tested.
+#
+# CI runs the Makefile targets, so CI and `make ci` run the same commands. Two places differ, and each is
+# stated in docs/CONTRIBUTING.md: actionlint, which the `lint` job runs through the pinned raven-actions
+# action (`make lint-actions` runs the same actionlint version, locally); and the `e2e` job, which runs
+# `make e2e-run` on the `dist` that the `build` job uploaded instead of building again.
 
 on:
   pull_request:
@@ -18,7 +22,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  workflow_call:
 
 permissions:
   contents: read
@@ -49,7 +52,7 @@ jobs:
           enable-cache: true
           cache-dependency-glob: packages/validator/uv.lock
       - run: make install-web install-py
-      - run: make lint-web lint-py
+      - run: make lint-web lint-py lint-docs lint-hooks
       - name: actionlint
         uses: raven-actions/actionlint@205b530c5d9fa8f44ae9ed59f341a0db994aa6f8 # v2.1.2
         with:
@@ -159,6 +162,8 @@ jobs:
 
   e2e:
     name: e2e
+    # Runs on the dist from the build job, so it needs no build of its own. The sub-path project in
+    # apps/web/playwright.config.ts syncs the product data and builds its own copy.
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 30

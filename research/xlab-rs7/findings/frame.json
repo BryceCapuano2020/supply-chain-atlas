@@ -142,8 +142,8 @@
       "original_url": "https://www.toray.com/ir/management/man_010.html",
       "capture_method": "direct_http_capture",
       "retrieved_at": "2026-10-10T07:32:44.096938Z",
-      "content": "TORAYCA™\nRegular Tow Carbon Fiber\nJapan\nEhime\n8,970",
-      "sha256": "7c74d2f1a79ca3b18c3072efb59a1305537d9d8dad8c9e820a1e184d39b5c7b3",
+      "content": "Regular Tow Carbon Fiber\nJapan\nEhime\n8,970",
+      "sha256": "bb66e63039adeb83b5da159c415735e90d345b546fd4eba190669db9d9f51210",
       "raw_text_path": "research/xlab-rs7/raw/frm-toray-capacity-1047f50dad6ec9ef.txt"
     },
     {
@@ -182,8 +182,8 @@
       "original_url": "https://www.toraycma.com/products/carbon-fiber/",
       "capture_method": "direct_http_capture",
       "retrieved_at": "2026-10-10T07:34:12.403265Z",
-      "content": "T800H – An intermediate modulus, high tensile strength fiber, with high level and balance composite properties. Designed and developed to meet the weight saving demands of aircraft applications.",
-      "sha256": "6ecb676966afc5bd7b4b460468ccd9b2921e931d63e11627e6145d2e558cf53a",
+      "content": "T800H – An intermediate modulus, high tensile strength fiber, with high level and balance composite properties.",
+      "sha256": "3a9b9a1bc703c6196c1fe10f52cff6a7d6247a96e15293af1b3bf99bda8b3585",
       "raw_text_path": "research/xlab-rs7/raw/frm-cma-products-696914c98d4a56a7.txt"
     },
     {
@@ -192,8 +192,8 @@
       "original_url": "https://www.toraycma.com/resources/carbon-fiber-terminology/",
       "capture_method": "direct_http_capture",
       "retrieved_at": "2026-10-10T07:34:11.343258Z",
-      "content": "Raw material for carbon fiber. In case of PAN-based carbon fibers, polyacrylonitrile fiber is the precursor. Pitch-based carbon fibers use petroleum or coal tar-based precursors.",
-      "sha256": "ac1f590dafedca58335d4f986c58bd792fe1d0af3a7823c65dd82cb1e9bd0efa",
+      "content": "In case of PAN-based carbon fibers, polyacrylonitrile fiber is the precursor.",
+      "sha256": "4416d95051e916ab3c75c6259040ced0649e029a7be6fc77e497cf29ae5aef7e",
       "raw_text_path": "research/xlab-rs7/raw/frm-cma-terms-10e410e5d7c4880c.txt"
     },
     {
@@ -222,8 +222,8 @@
       "original_url": "https://www.toraycma.com/wp-content/uploads/Torayca-Technical-Manual_4-28-2020.pdf",
       "capture_method": "direct_http_capture_pypdf_text",
       "retrieved_at": "2026-10-10T07:32:45.914134Z",
-      "content": "TORAYCA® fibers are surface treated to enhance the adhesion properties with resin \nsystems in a process known as oxidation.  Oxygen atoms are chemically added to the \nsurface of the fiber to increase the bonding characteristics.",
-      "sha256": "dc3da810cebffe07229a455e9b887fbb44e70264105171f7431e68887da1513e",
+      "content": "TORAYCA® fibers are surface treated to enhance the adhesion properties with resin",
+      "sha256": "0432417d0fb486f4f2b48ded6d6361638325629d22702a79d37786c5b183c7e8",
       "raw_text_path": "research/xlab-rs7/raw/frm-torayca-manual-a15b10c2b0514107.txt"
     },
     {
@@ -232,8 +232,8 @@
       "original_url": "https://www.toraycma.com/wp-content/uploads/Torayca-Technical-Manual_4-28-2020.pdf",
       "capture_method": "direct_http_capture_pypdf_text",
       "retrieved_at": "2026-10-10T07:32:45.914134Z",
-      "content": "TORAYCA® fibers are treated with various sizing agents to enhance the handleability and \nbonding characteristics with various resin systems.  Below are the sizing types developed",
-      "sha256": "6564d91595ef2c28451796c112f4a3716c1f58f2d71130b4aa9cd2cfefeb8d32",
+      "content": "TORAYCA® fibers are treated with various sizing agents to enhance the handleability and",
+      "sha256": "8cc77033cce768e92266f1e74565a058f775bf7cc811031d9d280afc04d8ee29",
       "raw_text_path": "research/xlab-rs7/raw/frm-torayca-manual-a15b10c2b0514107.txt"
     },
     {
@@ -242,8 +242,28 @@
       "original_url": "https://nal.res.in/en/technology/polyacrylonitrile-based-carbon-fiber-manufacturing-technology",
       "capture_method": "direct_http_capture",
       "retrieved_at": "2026-10-10T07:34:12.598765Z",
-      "content": "Wet spinning of PAN precursor fiber (3k/6k/12k, 0.8-1.2 denier per filament) including post spinning process operations.\nHeat treatment of PAN precursor to carbon fiber including stabilization, low & high temperature carbonization, surface treatment, sizing and winding.",
-      "sha256": "7768778aabbeffd0f8c0a20783b3cf29910bf9be8b793a147c54640559c0a9b7",
+      "content": "Wet spinning of PAN precursor fiber (3k/6k/12k, 0.8-1.2 denier per filament) including post spinning process operations.",
+      "sha256": "8618e5c3c26524294d2a492d542bd30e0c3fa1ddf8231a233853d6ba61a1164e",
+      "raw_text_path": "research/xlab-rs7/raw/frm-nal-pan-f6a5e087e1427ed4.txt"
+    },
+    {
+      "id": "frm-snap-nal-market",
+      "source_id": "frm-nal",
+      "original_url": "https://nal.res.in/en/technology/polyacrylonitrile-based-carbon-fiber-manufacturing-technology",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:34:12.598765Z",
+      "content": "Available in Market\nNo",
+      "sha256": "338430030bddeb4e107aeb8a128c253d7434f5a373d9768aa86d7079582a68f4",
+      "raw_text_path": "research/xlab-rs7/raw/frm-nal-pan-f6a5e087e1427ed4.txt"
+    },
+    {
+      "id": "frm-snap-nal-pilot",
+      "source_id": "frm-nal",
+      "original_url": "https://nal.res.in/en/technology/polyacrylonitrile-based-carbon-fiber-manufacturing-technology",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:34:12.598765Z",
+      "content": "Pilot plant scale employing Polyacrylonitrile based Carbon fiber manufacturing Technology having integrated continuous processes at rates suitable for small scale production.",
+      "sha256": "284f2133a708e4f11d4ed3109dceecf5bf83f25dba79a1a3e1b5faf1190f4a20",
       "raw_text_path": "research/xlab-rs7/raw/frm-nal-pan-f6a5e087e1427ed4.txt"
     },
     {
@@ -262,8 +282,8 @@
       "original_url": "https://sports-w.com/catalog/xlab_2026.pdf?vs=20260522",
       "capture_method": "direct_http_capture_pypdf_text",
       "retrieved_at": "2026-10-10T07:32:47.572829Z",
-      "content": "WEIGHT:\nXDS carbon frameset with Toray T1100 Full bike 6.8 kg (Size L)",
-      "sha256": "917bda0064bfc01ef0a6157c40300ff81c5f2b9361abc8561dd915c71bc711dd",
+      "content": "XDS carbon frameset with Toray T1100 Full bike 6.8 kg (Size L)",
+      "sha256": "603daaf4efd85dde62a3a8f6aa1e9837dd54e12d6b1daac406c5e0a8e50cf6d6",
       "raw_text_path": "research/xlab-rs7/raw/frm-catalog-2026-0b304c32bbcec49e.txt"
     },
     {
@@ -272,8 +292,8 @@
       "original_url": "https://ibccambodia.com/wp-content/uploads/2023/11/Projects-approved-by-CDC_November-2023.pdf",
       "capture_method": "direct_http_capture_pypdf_text",
       "retrieved_at": "2026-10-10T07:33:52.619558Z",
-      "content": "15 XDS Bicycle (Cambodia) \nCo., Ltd.  \nSavay Rieng Bicycle Installation Investment \nProject",
-      "sha256": "a4499c65f188e1219254a1884baa8fe67d84e2020d184a6991067a3e14632e8c",
+      "content": "15 XDS Bicycle (Cambodia)",
+      "sha256": "83bef4c9f9e74a5e7098b2643aaf034d72473abf9c3799cf43309f4bd3cdfdb2",
       "raw_text_path": "research/xlab-rs7/raw/frm-cdc-nov2023-6fdd4b1baae2338b.txt"
     },
     {
@@ -282,8 +302,8 @@
       "original_url": "https://www.atsdr.cdc.gov/toxprofiles/tp125-c5.pdf",
       "capture_method": "direct_http_capture_pypdf_text",
       "retrieved_at": "2026-10-10T07:33:51.245001Z",
-      "content": "Acrylonitrile is produced commercially by the process of propylene ammoxidation, in which propylene, \nammonia, and air are reacted in a fluidized bed in the presence of a catalyst (EPA 1984, 1985).",
-      "sha256": "d4b6f1af4da38ddfc550f2a0dd78e1f1beb4d4b818c9dec5dd54ea75c60c8878",
+      "content": "Acrylonitrile is produced commercially by the process of propylene ammoxidation, in which propylene,",
+      "sha256": "1fe14e0eabd466e5e0ad7c1da9a643186815f82c6d2d751da86597073ed2b2fe",
       "raw_text_path": "research/xlab-rs7/raw/frm-atsdr-acn-1dcbee846eb9f3f8.txt"
     },
     {
@@ -292,8 +312,8 @@
       "original_url": "https://www.atsdr.cdc.gov/toxprofiles/tp125-c5.pdf",
       "capture_method": "direct_http_capture_pypdf_text",
       "retrieved_at": "2026-10-10T07:33:51.245001Z",
-      "content": "The majority of the world’s \nproduction of acrylonitrile has shifted to the Asia Pacific, accounting for an estimated 58.1% of the \nproduction capacity, in comparison to 22.8% production capacity in North America (Brazdil 2012).",
-      "sha256": "850d57da1978ee0d2420b0ed5e3ff5bb8f5e8c06435ad2a79fac2ef21940ea0a",
+      "content": "production of acrylonitrile has shifted to the Asia Pacific, accounting for an estimated 58.1% of the",
+      "sha256": "19d23a7bf9a2487def830bc7140acc28bcd817f9b5aab1bfacb737e6ada0fd16",
       "raw_text_path": "research/xlab-rs7/raw/frm-atsdr-acn-1dcbee846eb9f3f8.txt"
     },
     {
@@ -302,8 +322,8 @@
       "original_url": "https://www.atsdr.cdc.gov/toxprofiles/tp125-c5.pdf",
       "capture_method": "direct_http_capture_pypdf_text",
       "retrieved_at": "2026-10-10T07:33:51.245001Z",
-      "content": "U.S. commercial use of acrylonitrile is 42% for acrylic fibers, 34% for ABS resins, 8% for adiponitrile, \n7% for acrylamide, 3% for nitrile rubber, and 2% for carbon fiber or other uses (Brazdil 2012).",
-      "sha256": "66fbd9f7f407ac74d7dca6229ba24beff04623c3c9a1e5aa405ee4f9189975a3",
+      "content": "7% for acrylamide, 3% for nitrile rubber, and 2% for carbon fiber or other uses (Brazdil 2012).",
+      "sha256": "9cb6d7026af13eb6a5245f920d635b480e87fee16b1fe5875e9a0785a3eae8cd",
       "raw_text_path": "research/xlab-rs7/raw/frm-atsdr-acn-1dcbee846eb9f3f8.txt"
     },
     {
@@ -322,8 +342,8 @@
       "original_url": "https://www.toraycma.com/toray-announces-consolidation-of-its-north-american-composite-materials-businesses/",
       "capture_method": "direct_http_capture",
       "retrieved_at": "2026-10-10T08:48:36.730551Z",
-      "content": "Toray Industries, Inc. (headquarters: Chuo-ku, Tokyo; President: Akihiro Nikkaku) announces the consolidation of its North American Carbon Fiber Composite Materials Businesses. Toray Composites (America), Inc. [TCA], located in Tacoma, Washington, and Toray Carbon Fibers America, Inc.[CFA], located in Decatur, Alabama have been consolidated into a single business entity – Toray Composite Materials America, Inc. [CMA].",
-      "sha256": "4ce5ba0387ce752c02331439ed5a7e2be5a375a849f171109c05348854a5b8cf",
+      "content": "[TCA], located in Tacoma, Washington, and Toray Carbon Fibers America, Inc.[CFA], located in Decatur, Alabama have been consolidated into a single business entity – Toray Composite Materials America, Inc.",
+      "sha256": "0a3f3e9025b52c53410e1cb162e1e87c48e8b6212653706638054c5719189923",
       "raw_text_path": "research/xlab-rs7/raw/frm-cma-news-2017-3836ebabfc728a5e.txt"
     },
     {
@@ -332,8 +352,8 @@
       "original_url": "https://www.toraycma.com/toray-announces-consolidation-of-its-north-american-composite-materials-businesses/",
       "capture_method": "direct_http_capture",
       "retrieved_at": "2026-10-10T08:48:36.730551Z",
-      "content": "CMA’s Spartanburg plant, will be an integrated facility to produce precursor, carbon fiber and prepreg in a single manufacturing facility. This plant is a cornerstone of Toray’s growth in North America and provides critical supply chain redundancy and diversification.",
-      "sha256": "3e41e8de7d3d2717dc7c40ee777a3bcb6b88ece3ad934b7969d69a2a95850b77",
+      "content": "CMA’s Spartanburg plant, will be an integrated facility to produce precursor, carbon fiber and prepreg in a single manufacturing facility.",
+      "sha256": "5733613011f10472cba0047b564aca10fc15b9adbe1111b67e52ef1568d9e8dd",
       "raw_text_path": "research/xlab-rs7/raw/frm-cma-news-2017-3836ebabfc728a5e.txt"
     },
     {
@@ -445,8 +465,8 @@
       "id": "frm-term-precursor",
       "subject_id": "frm-pan-precursor",
       "predicate": "precursor_definition",
-      "value": "Toray's glossary: PAN-based carbon fiber uses polyacrylonitrile fiber as its precursor",
-      "statement": "Toray's carbon fiber glossary says polyacrylonitrile fiber is the precursor for PAN-based carbon fiber. This is a general definition, not a statement about this frame.",
+      "value": "Carbon fiber glossary: PAN-based carbon fiber uses polyacrylonitrile fiber as its precursor",
+      "statement": "A carbon fiber maker's glossary says polyacrylonitrile fiber is the precursor for PAN-based carbon fiber. This is a general definition, not a statement about this frame.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -466,7 +486,7 @@
       "subject_id": "frm-carbon-fibre",
       "predicate": "process_definition",
       "value": "General definition: oxidation (stabilization) turns the PAN precursor into a cross-linked thermoset",
-      "statement": "Toray's glossary defines oxidation (stabilization) as converting the PAN precursor into a cross-linked thermoset. This is general industry chemistry, not a description of this frame.",
+      "statement": "A carbon fiber maker's glossary defines oxidation (stabilization) as converting the PAN precursor into a cross-linked thermoset. This is general industry chemistry, not a description of this frame.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -486,7 +506,7 @@
       "subject_id": "frm-carbon-fibre",
       "predicate": "process_definition",
       "value": "General definition: carbonization of stabilized PAN or pitch fiber at 1200 to 1500 °C",
-      "statement": "Toray's glossary puts carbonization of stabilized PAN or pitch fiber at 1,200 to 1,500 °C. This is a general range, not the temperature used for this frame's fiber.",
+      "statement": "A carbon fiber maker's glossary puts carbonization of stabilized PAN or pitch fiber at 1,200 to 1,500 °C. This is a general range, not the temperature used for this frame's fiber.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -644,7 +664,7 @@
       "subject_id": "frm-pan-precursor",
       "predicate": "process_route",
       "value": "Wet spinning is one published pilot-scale route to PAN precursor fiber",
-      "statement": "India's National Aerospace Laboratories describes wet spinning as one route for its pilot-scale PAN carbon fiber, which is not on the market. It is not Toray's or XDS's process.",
+      "statement": "India's National Aerospace Laboratories describes a pilot plant that uses wet spinning of PAN precursor fiber, and marks the technology as not available in the market. This describes the laboratory's own pilot plant.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -654,6 +674,18 @@
           "snapshot_id": "frm-snap-nal-spin",
           "locator": "Technology description, process list",
           "quote": "Wet spinning of PAN precursor fiber"
+        },
+        {
+          "source_id": "frm-nal",
+          "snapshot_id": "frm-snap-nal-pilot",
+          "locator": "Technology description, opening paragraph",
+          "quote": "Pilot plant scale employing Polyacrylonitrile based Carbon fiber manufacturing Technology having integrated continuous processes at rates suitable for small scale production."
+        },
+        {
+          "source_id": "frm-nal",
+          "snapshot_id": "frm-snap-nal-market",
+          "locator": "Commercialization section, availability field",
+          "quote": "Available in Market\nNo"
         }
       ],
       "premise_claim_ids": [],
@@ -959,7 +991,7 @@
       "id": "frm-e-toray-frame",
       "source": "toray",
       "target": "frame",
-      "relationship": "supplies",
+      "relationship": "brand_context",
       "claim_ids": [
         "frm-toray-fibre-brand"
       ]
@@ -1076,7 +1108,7 @@
       "node_id": "frm-pan-precursor",
       "order": 1,
       "title": "Spin PAN precursor fiber (one pilot-scale route)",
-      "summary": "Toray's glossary says polyacrylonitrile fiber is the precursor for PAN-based carbon fiber. India's NAL describes wet spinning for its pilot-scale route. No source gives Toray's route.",
+      "summary": "A carbon fiber maker's glossary says polyacrylonitrile fiber is the precursor for PAN-based carbon fiber. India's NAL describes wet spinning for its pilot-scale route. No source gives the route used for this frame's fiber.",
       "place_id": null,
       "claim_ids": [
         "frm-term-precursor",
@@ -1088,7 +1120,7 @@
       "node_id": "frm-carbon-fibre",
       "order": 1,
       "title": "Stabilize (oxidize) the precursor",
-      "summary": "A generic PAN step, per Toray's glossary: the precursor becomes a cross-linked thermoset that keeps its shape through carbonization.",
+      "summary": "A generic PAN step, per a carbon fiber maker's glossary: the precursor becomes a cross-linked thermoset that keeps its shape through carbonization.",
       "place_id": null,
       "claim_ids": [
         "frm-term-oxidation"
@@ -1099,7 +1131,7 @@
       "node_id": "frm-carbon-fibre",
       "order": 2,
       "title": "Carbonize at a generic temperature",
-      "summary": "Toray's glossary gives 1,200 to 1,500 °C for carbonizing stabilized PAN or pitch fiber. This is a general range, not this frame's fiber.",
+      "summary": "A carbon fiber maker's glossary gives 1,200 to 1,500 °C for carbonizing stabilized PAN or pitch fiber. This is a general range, not this frame's fiber.",
       "place_id": null,
       "claim_ids": [
         "frm-term-carbonization"
@@ -1144,12 +1176,11 @@
     {
       "id": "frm-gap-frame-factory",
       "title": "Which factory built this frame?",
-      "description": "XDS describes in-house frame making but names no factory for this RS7. Guangming and Cambodia are company-level leads only. A frame label, serial or build sheet would settle it.",
+      "description": "XDS describes in-house frame making but names no factory for this RS7. Guangming is a district-level lead only. No source links any site to this frame. A frame label, serial or build sheet would settle it.",
       "node_ids": [
         "frame",
         "xds",
-        "frm-xds-guangming",
-        "xds_cambodia"
+        "frm-xds-guangming"
       ]
     },
     {

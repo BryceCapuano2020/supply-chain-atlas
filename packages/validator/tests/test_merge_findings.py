@@ -1004,6 +1004,9 @@ def test_a_verification_record_must_match_its_source_and_its_snapshots(
 def test_a_failed_verification_passes_when_its_snapshots_are_marked_unverified(repo: Path) -> None:
     def mark(doc: dict[str, Any]) -> None:
         doc["snapshots"][1]["capture_method"] = "web_extraction_unverified"
+        # E6: a supply link may not rest only on an unverified capture, so this edge is context.
+        edge = next(e for e in doc["edges"] if e["id"] == "e-alloy-frame")
+        edge["relationship"] = "brand_context"
 
     edit(repo / "research" / PRODUCT / "findings" / "frame.json", mark)
     write_json(
@@ -1197,3 +1200,99 @@ def test_house_style_and_chain_rules_refuse_the_merge(
     with pytest.raises(SystemExit, match="integrity failure"):
         run(repo)
     assert expected in capsys.readouterr().out, label
+
+
+# ---- E6 and the context reach of the orphan check ------------------------------------------
+
+
+def _add_brand(doc: dict[str, Any], linked: bool) -> None:
+    doc["nodes"].append(
+        {
+            "id": "brand",
+            "label": "Brand B",
+            "kind": "actor",
+            "category": "brand",
+            "chain_tier": 2,
+            "claim_ids": ["c-brand"],
+        }
+    )
+    doc["claims"].append(
+        {
+            "id": "c-brand",
+            "subject_id": "brand",
+            "predicate": "named_as",
+            "value": "Brand B",
+            "statement": "The listing places Brand B beside Maker A's frame range.",
+            "status": "manufacturer_claim",
+            "scope": "company_context",
+            "tier": "cited",
+            "citations": [
+                {
+                    "source_id": "src-maker",
+                    "snapshot_id": "snap-maker",
+                    "locator": "Catalogue, opening line",
+                    "quote": MAKER_QUOTE,
+                }
+            ],
+            "premise_claim_ids": [],
+            "conflicts_with": [],
+        }
+    )
+    if linked:
+        doc["edges"].append(
+            {
+                "id": "e-brand-frame",
+                "source": "brand",
+                "target": "frame",
+                "relationship": "brand_context",
+                "claim_ids": ["c-brand"],
+            }
+        )
+
+
+def test_a_node_reached_only_through_a_context_edge_is_not_an_orphan(repo: Path) -> None:
+    edit(
+        repo / "research" / PRODUCT / "findings" / "frame.json",
+        lambda doc: _add_brand(doc, linked=True),
+    )
+    assert run(repo) == 0
+    assert "brand" in {n["id"] for n in bundle_of(repo)["nodes"]}
+
+
+def test_a_new_node_linked_to_no_hero_is_still_an_orphan(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    edit(
+        repo / "research" / PRODUCT / "findings" / "frame.json",
+        lambda doc: _add_brand(doc, linked=False),
+    )
+    with pytest.raises(SystemExit, match="integrity failure"):
+        run(repo)
+    assert "orphan: node brand is not connected to any hero's chain or context" in (
+        capsys.readouterr().out
+    )
+
+
+def test_a_supply_link_resting_only_on_unverified_captures_fails_e6(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def mark_maker_capture(doc: dict[str, Any]) -> None:
+        snap = next(s for s in doc["snapshots"] if s["id"] == "snap-maker")
+        snap["capture_method"] = "web_extraction_unverified"
+
+    edit(repo / "research" / PRODUCT / "findings" / "frame.json", mark_maker_capture)
+    with pytest.raises(SystemExit, match="integrity failure"):
+        run(repo)
+    out = capsys.readouterr().out
+    assert "E6 edge e-maker-frame is a supply link that rests only on unverified captures" in out
+
+
+def test_a_context_link_may_rest_on_unverified_captures(repo: Path) -> None:
+    def mark_and_relabel(doc: dict[str, Any]) -> None:
+        snap = next(s for s in doc["snapshots"] if s["id"] == "snap-maker")
+        snap["capture_method"] = "web_extraction_unverified"
+        for edge_id in ("e-maker-frame", "e-frame-bike"):
+            next(e for e in doc["edges"] if e["id"] == edge_id)["relationship"] = "brand_context"
+
+    edit(repo / "research" / PRODUCT / "findings" / "frame.json", mark_and_relabel)
+    assert run(repo) == 0

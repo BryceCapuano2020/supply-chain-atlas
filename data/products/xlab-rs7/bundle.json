@@ -247,7 +247,7 @@
     },
     {
       "id": "sumc",
-      "title": "SUMC chain products and company information",
+      "title": "SUMC company page (not re-read; text read from an index extract)",
       "publisher": "SUMC",
       "url": "https://sumc-chain.com/en/",
       "kind": "manufacturer",
@@ -396,14 +396,6 @@
       "url": "https://www.bike-magazin.de/en/about-us/magazine/backgrounds/shimano-a-visit-to-the-centre-of-power/",
       "kind": "reportage",
       "retrieved_at": "2026-10-10T07:31:45.633295Z"
-    },
-    {
-      "id": "grp-georgeron-coldforge",
-      "title": "Cold Forging Technology At Shimano",
-      "publisher": "Ron George (personal engineering blog; year taken from the URL)",
-      "url": "https://www.georgeron.com/2009/10/cold-forging-technology-at-shimano.html",
-      "kind": "reportage",
-      "retrieved_at": "2026-10-10T07:31:46.412510Z"
     },
     {
       "id": "grp-iskandarian-malaysia",
@@ -962,8 +954,8 @@
       "original_url": "https://www.toray.com/ir/management/man_010.html",
       "capture_method": "direct_http_capture",
       "retrieved_at": "2026-10-10T07:32:44.096938Z",
-      "content": "TORAYCA™\nRegular Tow Carbon Fiber\nJapan\nEhime\n8,970",
-      "sha256": "7c74d2f1a79ca3b18c3072efb59a1305537d9d8dad8c9e820a1e184d39b5c7b3"
+      "content": "Regular Tow Carbon Fiber\nJapan\nEhime\n8,970",
+      "sha256": "bb66e63039adeb83b5da159c415735e90d345b546fd4eba190669db9d9f51210"
     },
     {
       "id": "frm-snap-cma-decatur",
@@ -998,8 +990,8 @@
       "original_url": "https://www.toraycma.com/products/carbon-fiber/",
       "capture_method": "direct_http_capture",
       "retrieved_at": "2026-10-10T07:34:12.403265Z",
-      "content": "T800H – An intermediate modulus, high tensile strength fiber, with high level and balance composite properties. Designed and developed to meet the weight saving demands of aircraft applications.",
-      "sha256": "6ecb676966afc5bd7b4b460468ccd9b2921e931d63e11627e6145d2e558cf53a"
+      "content": "T800H – An intermediate modulus, high tensile strength fiber, with high level and balance composite properties.",
+      "sha256": "3a9b9a1bc703c6196c1fe10f52cff6a7d6247a96e15293af1b3bf99bda8b3585"
     },
     {
       "id": "frm-snap-term-precursor",
@@ -1007,8 +999,8 @@
       "original_url": "https://www.toraycma.com/resources/carbon-fiber-terminology/",
       "capture_method": "direct_http_capture",
       "retrieved_at": "2026-10-10T07:34:11.343258Z",
-      "content": "Raw material for carbon fiber. In case of PAN-based carbon fibers, polyacrylonitrile fiber is the precursor. Pitch-based carbon fibers use petroleum or coal tar-based precursors.",
-      "sha256": "ac1f590dafedca58335d4f986c58bd792fe1d0af3a7823c65dd82cb1e9bd0efa"
+      "content": "In case of PAN-based carbon fibers, polyacrylonitrile fiber is the precursor.",
+      "sha256": "4416d95051e916ab3c75c6259040ced0649e029a7be6fc77e497cf29ae5aef7e"
     },
     {
       "id": "frm-snap-term-oxidation",
@@ -1034,8 +1026,8 @@
       "original_url": "https://www.toraycma.com/wp-content/uploads/Torayca-Technical-Manual_4-28-2020.pdf",
       "capture_method": "direct_http_capture_pypdf_text",
       "retrieved_at": "2026-10-10T07:32:45.914134Z",
-      "content": "TORAYCA® fibers are surface treated to enhance the adhesion properties with resin \nsystems in a process known as oxidation.  Oxygen atoms are chemically added to the \nsurface of the fiber to increase the bonding characteristics.",
-      "sha256": "dc3da810cebffe07229a455e9b887fbb44e70264105171f7431e68887da1513e"
+      "content": "TORAYCA® fibers are surface treated to enhance the adhesion properties with resin",
+      "sha256": "0432417d0fb486f4f2b48ded6d6361638325629d22702a79d37786c5b183c7e8"
     },
     {
       "id": "frm-snap-manual-sizing",
@@ -1043,8 +1035,8 @@
       "original_url": "https://www.toraycma.com/wp-content/uploads/Torayca-Technical-Manual_4-28-2020.pdf",
       "capture_method": "direct_http_capture_pypdf_text",
       "retrieved_at": "2026-10-10T07:32:45.914134Z",
-      "content": "TORAYCA® fibers are treated with various sizing agents to enhance the handleability and \nbonding characteristics with various resin systems.  Below are the sizing types developed",
-      "sha256": "6564d91595ef2c28451796c112f4a3716c1f58f2d71130b4aa9cd2cfefeb8d32"
+      "content": "TORAYCA® fibers are treated with various sizing agents to enhance the handleability and",
+      "sha256": "8cc77033cce768e92266f1e74565a058f775bf7cc811031d9d280afc04d8ee29"
     },
     {
       "id": "frm-snap-nal-spin",
@@ -1052,8 +1044,26 @@
       "original_url": "https://nal.res.in/en/technology/polyacrylonitrile-based-carbon-fiber-manufacturing-technology",
       "capture_method": "direct_http_capture",
       "retrieved_at": "2026-10-10T07:34:12.598765Z",
-      "content": "Wet spinning of PAN precursor fiber (3k/6k/12k, 0.8-1.2 denier per filament) including post spinning process operations.\nHeat treatment of PAN precursor to carbon fiber including stabilization, low & high temperature carbonization, surface treatment, sizing and winding.",
-      "sha256": "7768778aabbeffd0f8c0a20783b3cf29910bf9be8b793a147c54640559c0a9b7"
+      "content": "Wet spinning of PAN precursor fiber (3k/6k/12k, 0.8-1.2 denier per filament) including post spinning process operations.",
+      "sha256": "8618e5c3c26524294d2a492d542bd30e0c3fa1ddf8231a233853d6ba61a1164e"
+    },
+    {
+      "id": "frm-snap-nal-market",
+      "source_id": "frm-nal",
+      "original_url": "https://nal.res.in/en/technology/polyacrylonitrile-based-carbon-fiber-manufacturing-technology",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:34:12.598765Z",
+      "content": "Available in Market\nNo",
+      "sha256": "338430030bddeb4e107aeb8a128c253d7434f5a373d9768aa86d7079582a68f4"
+    },
+    {
+      "id": "frm-snap-nal-pilot",
+      "source_id": "frm-nal",
+      "original_url": "https://nal.res.in/en/technology/polyacrylonitrile-based-carbon-fiber-manufacturing-technology",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:34:12.598765Z",
+      "content": "Pilot plant scale employing Polyacrylonitrile based Carbon fiber manufacturing Technology having integrated continuous processes at rates suitable for small scale production.",
+      "sha256": "284f2133a708e4f11d4ed3109dceecf5bf83f25dba79a1a3e1b5faf1190f4a20"
     },
     {
       "id": "frm-snap-sznews-gm",
@@ -1070,8 +1080,8 @@
       "original_url": "https://sports-w.com/catalog/xlab_2026.pdf?vs=20260522",
       "capture_method": "direct_http_capture_pypdf_text",
       "retrieved_at": "2026-10-10T07:32:47.572829Z",
-      "content": "WEIGHT:\nXDS carbon frameset with Toray T1100 Full bike 6.8 kg (Size L)",
-      "sha256": "917bda0064bfc01ef0a6157c40300ff81c5f2b9361abc8561dd915c71bc711dd"
+      "content": "XDS carbon frameset with Toray T1100 Full bike 6.8 kg (Size L)",
+      "sha256": "603daaf4efd85dde62a3a8f6aa1e9837dd54e12d6b1daac406c5e0a8e50cf6d6"
     },
     {
       "id": "frm-snap-cdc-xds",
@@ -1079,8 +1089,8 @@
       "original_url": "https://ibccambodia.com/wp-content/uploads/2023/11/Projects-approved-by-CDC_November-2023.pdf",
       "capture_method": "direct_http_capture_pypdf_text",
       "retrieved_at": "2026-10-10T07:33:52.619558Z",
-      "content": "15 XDS Bicycle (Cambodia) \nCo., Ltd.  \nSavay Rieng Bicycle Installation Investment \nProject",
-      "sha256": "a4499c65f188e1219254a1884baa8fe67d84e2020d184a6991067a3e14632e8c"
+      "content": "15 XDS Bicycle (Cambodia)",
+      "sha256": "83bef4c9f9e74a5e7098b2643aaf034d72473abf9c3799cf43309f4bd3cdfdb2"
     },
     {
       "id": "frm-snap-atsdr-ammox",
@@ -1088,8 +1098,8 @@
       "original_url": "https://www.atsdr.cdc.gov/toxprofiles/tp125-c5.pdf",
       "capture_method": "direct_http_capture_pypdf_text",
       "retrieved_at": "2026-10-10T07:33:51.245001Z",
-      "content": "Acrylonitrile is produced commercially by the process of propylene ammoxidation, in which propylene, \nammonia, and air are reacted in a fluidized bed in the presence of a catalyst (EPA 1984, 1985).",
-      "sha256": "d4b6f1af4da38ddfc550f2a0dd78e1f1beb4d4b818c9dec5dd54ea75c60c8878"
+      "content": "Acrylonitrile is produced commercially by the process of propylene ammoxidation, in which propylene,",
+      "sha256": "1fe14e0eabd466e5e0ad7c1da9a643186815f82c6d2d751da86597073ed2b2fe"
     },
     {
       "id": "frm-snap-atsdr-asia",
@@ -1097,8 +1107,8 @@
       "original_url": "https://www.atsdr.cdc.gov/toxprofiles/tp125-c5.pdf",
       "capture_method": "direct_http_capture_pypdf_text",
       "retrieved_at": "2026-10-10T07:33:51.245001Z",
-      "content": "The majority of the world’s \nproduction of acrylonitrile has shifted to the Asia Pacific, accounting for an estimated 58.1% of the \nproduction capacity, in comparison to 22.8% production capacity in North America (Brazdil 2012).",
-      "sha256": "850d57da1978ee0d2420b0ed5e3ff5bb8f5e8c06435ad2a79fac2ef21940ea0a"
+      "content": "production of acrylonitrile has shifted to the Asia Pacific, accounting for an estimated 58.1% of the",
+      "sha256": "19d23a7bf9a2487def830bc7140acc28bcd817f9b5aab1bfacb737e6ada0fd16"
     },
     {
       "id": "frm-snap-atsdr-use",
@@ -1106,8 +1116,8 @@
       "original_url": "https://www.atsdr.cdc.gov/toxprofiles/tp125-c5.pdf",
       "capture_method": "direct_http_capture_pypdf_text",
       "retrieved_at": "2026-10-10T07:33:51.245001Z",
-      "content": "U.S. commercial use of acrylonitrile is 42% for acrylic fibers, 34% for ABS resins, 8% for adiponitrile, \n7% for acrylamide, 3% for nitrile rubber, and 2% for carbon fiber or other uses (Brazdil 2012).",
-      "sha256": "66fbd9f7f407ac74d7dca6229ba24beff04623c3c9a1e5aa405ee4f9189975a3"
+      "content": "7% for acrylamide, 3% for nitrile rubber, and 2% for carbon fiber or other uses (Brazdil 2012).",
+      "sha256": "9cb6d7026af13eb6a5245f920d635b480e87fee16b1fe5875e9a0785a3eae8cd"
     },
     {
       "id": "frm-snap-cw-china",
@@ -1124,8 +1134,8 @@
       "original_url": "https://www.toraycma.com/toray-announces-consolidation-of-its-north-american-composite-materials-businesses/",
       "capture_method": "direct_http_capture",
       "retrieved_at": "2026-10-10T08:48:36.730551Z",
-      "content": "Toray Industries, Inc. (headquarters: Chuo-ku, Tokyo; President: Akihiro Nikkaku) announces the consolidation of its North American Carbon Fiber Composite Materials Businesses. Toray Composites (America), Inc. [TCA], located in Tacoma, Washington, and Toray Carbon Fibers America, Inc.[CFA], located in Decatur, Alabama have been consolidated into a single business entity – Toray Composite Materials America, Inc. [CMA].",
-      "sha256": "4ce5ba0387ce752c02331439ed5a7e2be5a375a849f171109c05348854a5b8cf"
+      "content": "[TCA], located in Tacoma, Washington, and Toray Carbon Fibers America, Inc.[CFA], located in Decatur, Alabama have been consolidated into a single business entity – Toray Composite Materials America, Inc.",
+      "sha256": "0a3f3e9025b52c53410e1cb162e1e87c48e8b6212653706638054c5719189923"
     },
     {
       "id": "frm-snap-cma-spartanburg-plant",
@@ -1133,8 +1143,8 @@
       "original_url": "https://www.toraycma.com/toray-announces-consolidation-of-its-north-american-composite-materials-businesses/",
       "capture_method": "direct_http_capture",
       "retrieved_at": "2026-10-10T08:48:36.730551Z",
-      "content": "CMA’s Spartanburg plant, will be an integrated facility to produce precursor, carbon fiber and prepreg in a single manufacturing facility. This plant is a cornerstone of Toray’s growth in North America and provides critical supply chain redundancy and diversification.",
-      "sha256": "3e41e8de7d3d2717dc7c40ee777a3bcb6b88ece3ad934b7969d69a2a95850b77"
+      "content": "CMA’s Spartanburg plant, will be an integrated facility to produce precursor, carbon fiber and prepreg in a single manufacturing facility.",
+      "sha256": "5733613011f10472cba0047b564aca10fc15b9adbe1111b67e52ef1568d9e8dd"
     },
     {
       "id": "frm-snap-manual-decatur-address",
@@ -1259,8 +1269,8 @@
       "original_url": "https://www.bike-magazin.de/en/about-us/magazine/backgrounds/shimano-a-visit-to-the-centre-of-power/",
       "capture_method": "direct_http_capture",
       "retrieved_at": "2026-10-10T07:31:45.633295Z",
-      "content": "It's a chilly start to the factory tour at the Shimonoseki plant in south-west Japan. Snowflakes drift in front of the halls where forging hammers pound aluminium.",
-      "sha256": "63757de45a3f09f1385286c6161e588f3680f6b6bec55fcc8200bd765d6449e9"
+      "content": "Snowflakes drift in front of the halls where forging hammers pound aluminium.",
+      "sha256": "23917e2baae84881788b0e8ce92d0dc1f99437f76b6bc9d3f7537fba33694541"
     },
     {
       "id": "grp-snap-bm-singapore",
@@ -1268,8 +1278,8 @@
       "original_url": "https://www.bike-magazin.de/en/about-us/magazine/backgrounds/shimano-a-visit-to-the-centre-of-power/",
       "capture_method": "direct_http_capture",
       "retrieved_at": "2026-10-10T07:31:45.633295Z",
-      "content": "a crank blank is gradually formed from round aluminium from the roll by upsetting and flattening. Brake bodies, gearstick components and hub bodies are created in this way.",
-      "sha256": "c5aa1769499fcaabce9ccbe2cd1869cd73f1d4bf7c9aff5dd06d052fb6b9e0f6"
+      "content": "a crank blank is gradually formed from round aluminium from the roll by upsetting and flattening.",
+      "sha256": "15561f1e18047954ba12c93d4c0fce76450616c43f45b01f2c7ce3e647b18408"
     },
     {
       "id": "grp-snap-bm-pekan",
@@ -1288,15 +1298,6 @@
       "retrieved_at": "2026-10-10T07:34:15.456216Z",
       "content": "establishing its manufacturing plant in Pekan Nenas, Johor, Malaysia in 1990",
       "sha256": "93994cbb6146eceec873b75c6143e97932ba05e0e45cfddda5fe60e8bdc96c10"
-    },
-    {
-      "id": "grp-snap-geo-1963",
-      "source_id": "grp-georgeron-coldforge",
-      "original_url": "https://www.georgeron.com/2009/10/cold-forging-technology-at-shimano.html",
-      "capture_method": "direct_http_capture",
-      "retrieved_at": "2026-10-10T07:31:46.412510Z",
-      "content": "It was in 1963 that Shimano introduced a cold forging plant to press precision parts for bicycles using dies and high pressure in order to form metal at room temperature.",
-      "sha256": "8382d204d99bbc01542e550ec3b91203815d3a013ab2de0514a9c4f771d0a9f3"
     },
     {
       "id": "grp-snap-xlab-rd",
@@ -1362,6 +1363,24 @@
       "sha256": "fe9b69764d50bacf7d3770b71b2eb505222d9360b2998fb5b9deae92f3854d2d"
     },
     {
+      "id": "grp-snap-al-head",
+      "source_id": "grp-usgs-al2026",
+      "original_url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-aluminum.pdf",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:31:35.188492Z",
+      "content": "Smelter production Yearend capacity \n 2024 2025e 2024 2025e",
+      "sha256": "abc2a7b6ef6cfb03e536028dfd74dcef27ea4509b036e825ffac395747178e63"
+    },
+    {
+      "id": "grp-snap-al-units",
+      "source_id": "grp-usgs-al2026",
+      "original_url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-aluminum.pdf",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:31:35.188492Z",
+      "content": "(Data in thousand metric tons unless otherwise specified)",
+      "sha256": "48aa547fa938456eedb1d5082b50dbcb013cad9befda7ef6e4320b4588283aac"
+    },
+    {
       "id": "grp-snap-al-world",
       "source_id": "grp-usgs-al2026",
       "original_url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-aluminum.pdf",
@@ -1378,6 +1397,24 @@
       "retrieved_at": "2026-10-10T07:33:03.613723Z",
       "content": "Guinea 351 360 142,000 150,000 7,400,000",
       "sha256": "58dbee472425c2824cee138c33f1a379834f1d509ccd0f55f0327c1e1123db29"
+    },
+    {
+      "id": "grp-snap-bx-head",
+      "source_id": "grp-usgs-bauxite2026",
+      "original_url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-bauxite-alumina.pdf",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:33:03.613723Z",
+      "content": "Alumina production5 Bauxite production Bauxite reserves6 \n2024 2025e 2024 2025e",
+      "sha256": "7f1fe3807a3607e9591de9be153a182e0a9e893fe170912e2477f3106f8e4c66"
+    },
+    {
+      "id": "grp-snap-bx-units",
+      "source_id": "grp-usgs-bauxite2026",
+      "original_url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-bauxite-alumina.pdf",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:33:03.613723Z",
+      "content": "(Data in thousand metric dry tons unless otherwise specified)",
+      "sha256": "936fc20f1b252ec8c064b2f4af9e8a7dae77c2f7f8a005dbbace20f6c4c492db"
     },
     {
       "id": "grp-snap-bx-world",
@@ -1414,6 +1451,24 @@
       "retrieved_at": "2026-10-10T07:34:18.194305Z",
       "content": "China 852 830 1,010 980",
       "sha256": "1052686d126461be0e7ad19641797ca109db61bc1a790d11a2d86b922cec9d67"
+    },
+    {
+      "id": "grp-snap-st-head",
+      "source_id": "grp-usgs-steel2026",
+      "original_url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-iron-steel.pdf",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:34:18.194305Z",
+      "content": "Pig iron Raw steel \n2024 2025e 2024 2025e",
+      "sha256": "13433c8a059c6e7058b58d9e32060e103d1e754f92cf04aa690098e9ff951555"
+    },
+    {
+      "id": "grp-snap-st-units",
+      "source_id": "grp-usgs-steel2026",
+      "original_url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-iron-steel.pdf",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:34:18.194305Z",
+      "content": "(Data in million metric tons, metal, unless otherwise specified)",
+      "sha256": "9037381d29d268f48a6b793ba08f2b0dc40f9410c56c49b5be87695957ef0b66"
     },
     {
       "id": "grp-snap-st-world",
@@ -1466,8 +1521,8 @@
       "original_url": "https://xds.co/pages/company",
       "capture_method": "direct_http",
       "retrieved_at": "2026-10-10T07:32:48.428045Z",
-      "content": "50\nCountries\n5\nGlobal Factories",
-      "sha256": "b16ae00a698817c9201ebf3511cc2595f3002b8c80c9fdbb1f92bd6ce559f33f"
+      "content": "5\nGlobal Factories",
+      "sha256": "4184ef4170bc284ace83cae630df6e23d92d06daef3c1b3a4db71f01d52d9df5"
     },
     {
       "id": "whl-s-xlab-us-wheelset",
@@ -1504,6 +1559,15 @@
       "retrieved_at": "2026-10-10T07:35:07.711775Z",
       "content": "China10 36610 60139 44140 8682.33.6",
       "sha256": "eeeb6cf5bc85f2eb5e5d3bfa2eecd6202ebc0c0da55006fc32176c3d3eaf62a6"
+    },
+    {
+      "id": "whl-s-wss-head",
+      "source_id": "whl-src-worldstainless",
+      "original_url": "https://worldstainless.org/media/press-releases/stainless-steel-melt-shop-production-increases-by-2-1-in-2025/",
+      "capture_method": "direct_http",
+      "retrieved_at": "2026-10-10T07:35:07.711775Z",
+      "content": "Stainless steel melt shop production [000 metric tonnes]\nQ4 2024Q4 202520242025% change\nQ4 '25/ Q4 '24% change\n2025/ 2024",
+      "sha256": "8fab71bf27b4f7cb10632540fdc12bc0460edc436a44a55cc2fa861963df1d54"
     },
     {
       "id": "whl-s-wss-total-row",
@@ -1547,8 +1611,8 @@
       "original_url": "https://www.parktool.com/blog/repair-help/how-to-build-a-wheel",
       "capture_method": "direct_http",
       "retrieved_at": "2026-10-10T07:34:48.412313Z",
-      "content": "The wheel is laced, but the spokes are still loose. The next objective is to evenly draw up tension in the wheel. To start, zero out the spoke nipples. Tighten each nipple just to the point where you no longer see any threads. Using a nipple driver such as the ND-1 will make this process a lot easier — otherwise, use a spoke wrench. If you are struggling to zero out the spoke nipples, it may mean your spokes are too short and you may need to re-assess your wheel build.",
-      "sha256": "d7c41cf57df815c06d3a45ebd96f25aab73058cfd20b8c8797178c029358d2ae"
+      "content": "The wheel is laced, but the spokes are still loose. The next objective is to evenly draw up tension in the wheel.",
+      "sha256": "f0a1aa507e79d1598154e8c3af9322d701473328e67068013130f67d7a8394e7"
     },
     {
       "id": "whl-s-park-truing",
@@ -1601,8 +1665,8 @@
       "original_url": "https://bridgestone.com.au/learn/lifecycle-of-a-tyre",
       "capture_method": "direct_http",
       "retrieved_at": "2026-10-10T07:33:01.507081Z",
-      "content": "The first step in the creation of a tyre is the mixing process, where up to 30 different kinds of ingredients are combined to create a thick black compound.",
-      "sha256": "3d075241f3ad45c2122fa1d591a6875672a8aac6b33bcdecc5a760aa66d5f673"
+      "content": "the mixing process, where up to 30 different kinds of ingredients are combined to create a thick black compound",
+      "sha256": "28ce2fd2bd066110cc197fbb0487d69bddb57b5f115c4c0bc4429b2f12a0c306"
     },
     {
       "id": "tyr-snap-bridgestone-cord",
@@ -1610,17 +1674,8 @@
       "original_url": "https://bridgestone.com.au/learn/lifecycle-of-a-tyre",
       "capture_method": "direct_http",
       "retrieved_at": "2026-10-10T07:33:01.507081Z",
-      "content": "Fabric is weaved into cords, coated with rubber and cut to lengths forming the carcass ply material.",
-      "sha256": "e741679706cdbcb20da4a90f6c8d2848dd649bccf291cdd5306487d5c3668c0e"
-    },
-    {
-      "id": "tyr-snap-bridgestone-bead",
-      "source_id": "tyr-src-bridgestone",
-      "original_url": "https://bridgestone.com.au/learn/lifecycle-of-a-tyre",
-      "capture_method": "direct_http",
-      "retrieved_at": "2026-10-10T07:33:01.507081Z",
-      "content": "Individual steel cord filaments are wound in a circle and coated with rubber forming the beads.",
-      "sha256": "e26224c01132227770b5372295b6b0c73e1a003032263242430fbe7ec89b4eb0"
+      "content": "Fabric is weaved into cords, coated with rubber and cut to lengths",
+      "sha256": "2eb5841670d12e731e5e637f420b2c9e00eca0cd3bc163685c0f45ebef597351"
     },
     {
       "id": "tyr-snap-bridgestone-building",
@@ -1637,17 +1692,8 @@
       "original_url": "https://bridgestone.com.au/learn/lifecycle-of-a-tyre",
       "capture_method": "direct_http",
       "retrieved_at": "2026-10-10T07:33:01.507081Z",
-      "content": "All components are vulcanised together in a mould, which shapes the ‘green tyre’ into its final state, creating the sidewall markings and tread pattern.",
-      "sha256": "14c11bd4687a5c7698779cdb349e27f247d4e6320fe202bcf7fe892bb07a5d7e"
-    },
-    {
-      "id": "tyr-snap-bridgestone-inspection",
-      "source_id": "tyr-src-bridgestone",
-      "original_url": "https://bridgestone.com.au/learn/lifecycle-of-a-tyre",
-      "capture_method": "direct_http",
-      "retrieved_at": "2026-10-10T07:33:01.507081Z",
-      "content": "The last step in the tyre manufacturing process is the careful inspection of the tyre, both by trained inspectors and specialised machines, to ensure the tyres are free of faults and ready to go on the road.",
-      "sha256": "2579d82595cc362f5579bac1e891589c7bd8d5db83c32db16f2cb0a4b2bc2ae5"
+      "content": "All components are vulcanised together in a mould, which shapes the ‘green tyre’ into its final state",
+      "sha256": "a2439b09d0c60b612d9a44085afa469cf09f673f3e5b3dcf93613036139d61a6"
     },
     {
       "id": "tyr-snap-anrpc-consumption",
@@ -1682,8 +1728,17 @@
       "original_url": "https://en.wikipedia.org/wiki/Styrene-butadiene",
       "capture_method": "direct_http",
       "retrieved_at": "2026-10-10T07:33:57.973142Z",
-      "content": "Styrene-butadiene or styrene-butadiene rubber (SBR) describe families of synthetic rubbers derived from styrene and butadiene (the version developed by Goodyear is called Neolite[1]). These materials have good abrasion resistance and good aging stability when protected by additives. In 2012, more than 5.4 million tonnes of SBR were processed worldwide.[2] About 50% of car tires are made from various types of SBR.",
-      "sha256": "561de0567c1f83d34d80c4ba2392e37bc8e4c13be8deec01510558600281df8d"
+      "content": "Styrene-butadiene or styrene-butadiene rubber (SBR) describe families of synthetic rubbers derived from styrene and butadiene (the version developed by Goodyear is called Neolite[1]).",
+      "sha256": "d5b5c97a5b51860d2bf1bb01c3034c48a48bfebbce829ad7d0791d2172e3159d"
+    },
+    {
+      "id": "tyr-snap-wiki-sbr-2",
+      "source_id": "tyr-src-wiki-sbr",
+      "original_url": "https://en.wikipedia.org/wiki/Styrene-butadiene",
+      "capture_method": "direct_http",
+      "retrieved_at": "2026-10-10T07:33:57.973142Z",
+      "content": "About 50% of car tires are made from various types of SBR.",
+      "sha256": "a51d4600be1f2e44c94d87fe00ccdbcd9bed4e5d966d0199afef064e4ea06d5b"
     },
     {
       "id": "tyr-snap-wiki-butadiene-byproduct",
@@ -1709,8 +1764,8 @@
       "original_url": "https://www.maxxis.com/us/?p=8556",
       "capture_method": "direct_http",
       "retrieved_at": "2026-10-10T07:33:49.509803Z",
-      "content": "SINGLE-PLY CASING: One layer of nylon wrapped from bead-to-bead. A single-ply casing conforms well to the terrain and is lighter weight.",
-      "sha256": "418341f88d56d7a57699f730a5f7905a3f1fac68bbcd1322ced9a64bd99d23ce"
+      "content": "SINGLE-PLY CASING: One layer of nylon wrapped from bead-to-bead.",
+      "sha256": "03ac1a415af1337c8e86f8b0a99bf0e1dcfc1b70d707291b90ef40a532ab27b9"
     },
     {
       "id": "tyr-snap-catalog-tires",
@@ -1882,8 +1937,7 @@
         "power-dual",
         "power-ant",
         "power-ble",
-        "t901b-retail",
-        "t901-family-inference"
+        "t901b-retail"
       ],
       "hotspot": {
         "x": 48.9,
@@ -1965,10 +2019,8 @@
         "tyr-claim-tyre-composition",
         "tyr-claim-step-mixing",
         "tyr-claim-step-cord",
-        "tyr-claim-step-bead",
         "tyr-claim-step-building",
-        "tyr-claim-step-curing",
-        "tyr-claim-step-inspection"
+        "tyr-claim-step-curing"
       ],
       "hotspot": {
         "x": 25.0,
@@ -2045,8 +2097,7 @@
       "chain_tier": 2,
       "claim_ids": [
         "grp-c-filing-mfg",
-        "grp-c-filing-105-orders",
-        "grp-c-georgeron-1963"
+        "grp-c-filing-105-orders"
       ]
     },
     {
@@ -2943,7 +2994,7 @@
       "subject_id": "sumc",
       "predicate": "product_family",
       "value": "SUMC lists SX12 in its product series",
-      "statement": "SUMC's product series, seen in a third-party index copy, lists the SX12 under 12-speed. This supports the model link, not batch provenance (as extracted on 10 October 2026; the page could not be re-read to confirm).",
+      "statement": "SUMC's product series, seen in a third-party index copy, lists the SX12. This supports the model link, not batch provenance (as extracted on 10 October 2026; the page could not be re-read to confirm).",
       "status": "manufacturer_claim",
       "scope": "company_context",
       "tier": "cited",
@@ -3022,8 +3073,8 @@
       "id": "power-ble",
       "subject_id": "crankset",
       "predicate": "bluetooth_behavior",
-      "value": "Bluetooth supports X-LAB app functions; live power is not sent to third-party mobile apps",
-      "statement": "X-LAB says its Bluetooth link supports the X-LAB app, but live power cannot currently be sent to third-party apps over Bluetooth.",
+      "value": "Bluetooth connection to the X-LAB Bikes app",
+      "statement": "X-LAB's connectivity support page says its Bluetooth connection is to the X-LAB Bikes app.",
       "status": "manufacturer_claim",
       "scope": "company_context",
       "tier": "cited",
@@ -3082,35 +3133,6 @@
         }
       ],
       "premise_claim_ids": [],
-      "conflicts_with": []
-    },
-    {
-      "id": "t901-family-inference",
-      "subject_id": "crankset",
-      "predicate": "possible_model_family",
-      "value": "RS7 power meter may be related to XDS T901 / Branta T901-B",
-      "statement": "An inference: the RS7 power meter may belong to the XDS T901 and Branta T901-B family. Shared naming and alloy-crank use make this plausible; the RS7 listing names neither.",
-      "status": "inferred",
-      "scope": "other_units",
-      "tier": "cited",
-      "citations": [
-        {
-          "source_id": "fcc",
-          "snapshot_id": "fcc-device",
-          "locator": "FCC filing, equipment class",
-          "quote": "XDS Spider Power Meter T901"
-        },
-        {
-          "source_id": "rouleur",
-          "snapshot_id": "t901b",
-          "locator": "Retailer product page, variant listing",
-          "quote": "T901-B BCD 110 for 2x Alloy Cranks (8 Bolt)"
-        }
-      ],
-      "premise_claim_ids": [
-        "fcc-t901",
-        "t901b-retail"
-      ],
       "conflicts_with": []
     },
     {
@@ -3181,8 +3203,8 @@
       "id": "frm-term-precursor",
       "subject_id": "frm-pan-precursor",
       "predicate": "precursor_definition",
-      "value": "Toray's glossary: PAN-based carbon fiber uses polyacrylonitrile fiber as its precursor",
-      "statement": "Toray's carbon fiber glossary says polyacrylonitrile fiber is the precursor for PAN-based carbon fiber. This is a general definition, not a statement about this frame.",
+      "value": "Carbon fiber glossary: PAN-based carbon fiber uses polyacrylonitrile fiber as its precursor",
+      "statement": "A carbon fiber maker's glossary says polyacrylonitrile fiber is the precursor for PAN-based carbon fiber. This is a general definition, not a statement about this frame.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -3202,7 +3224,7 @@
       "subject_id": "frm-carbon-fibre",
       "predicate": "process_definition",
       "value": "General definition: oxidation (stabilization) turns the PAN precursor into a cross-linked thermoset",
-      "statement": "Toray's glossary defines oxidation (stabilization) as converting the PAN precursor into a cross-linked thermoset. This is general industry chemistry, not a description of this frame.",
+      "statement": "A carbon fiber maker's glossary defines oxidation (stabilization) as converting the PAN precursor into a cross-linked thermoset. This is general industry chemistry, not a description of this frame.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -3222,7 +3244,7 @@
       "subject_id": "frm-carbon-fibre",
       "predicate": "process_definition",
       "value": "General definition: carbonization of stabilized PAN or pitch fiber at 1200 to 1500 °C",
-      "statement": "Toray's glossary puts carbonization of stabilized PAN or pitch fiber at 1,200 to 1,500 °C. This is a general range, not the temperature used for this frame's fiber.",
+      "statement": "A carbon fiber maker's glossary puts carbonization of stabilized PAN or pitch fiber at 1,200 to 1,500 °C. This is a general range, not the temperature used for this frame's fiber.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -3380,7 +3402,7 @@
       "subject_id": "frm-pan-precursor",
       "predicate": "process_route",
       "value": "Wet spinning is one published pilot-scale route to PAN precursor fiber",
-      "statement": "India's National Aerospace Laboratories describes wet spinning as one route for its pilot-scale PAN carbon fiber, which is not on the market. It is not Toray's or XDS's process.",
+      "statement": "India's National Aerospace Laboratories describes a pilot plant that uses wet spinning of PAN precursor fiber, and marks the technology as not available in the market. This describes the laboratory's own pilot plant.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -3390,6 +3412,18 @@
           "snapshot_id": "frm-snap-nal-spin",
           "locator": "Technology description, process list",
           "quote": "Wet spinning of PAN precursor fiber"
+        },
+        {
+          "source_id": "frm-nal",
+          "snapshot_id": "frm-snap-nal-pilot",
+          "locator": "Technology description, opening paragraph",
+          "quote": "Pilot plant scale employing Polyacrylonitrile based Carbon fiber manufacturing Technology having integrated continuous processes at rates suitable for small scale production."
+        },
+        {
+          "source_id": "frm-nal",
+          "snapshot_id": "frm-snap-nal-market",
+          "locator": "Commercialization section, availability field",
+          "quote": "Available in Market\nNo"
         }
       ],
       "premise_claim_ids": [],
@@ -3694,26 +3728,6 @@
       "conflicts_with": []
     },
     {
-      "id": "grp-c-georgeron-1963",
-      "subject_id": "shimano",
-      "predicate": "process_history",
-      "value": "A 2009 personal blog says Shimano introduced a cold forging plant for bicycle precision parts in 1963",
-      "statement": "Unverified: a 2009 personal blog says Shimano introduced a cold forging plant for bicycle precision parts in 1963. The blog cites no primary source.",
-      "status": "unknown",
-      "scope": "company_context",
-      "tier": "cited",
-      "citations": [
-        {
-          "source_id": "grp-georgeron-coldforge",
-          "snapshot_id": "grp-snap-geo-1963",
-          "locator": "Blog post body, history paragraph",
-          "quote": "It was in 1963 that Shimano introduced a cold forging plant to press precision parts for bicycles using dies and high pressure in order to form metal at room temperature."
-        }
-      ],
-      "premise_claim_ids": [],
-      "conflicts_with": []
-    },
-    {
       "id": "grp-c-filing-sakai",
       "subject_id": "grp-fac-sakai",
       "predicate": "production_site",
@@ -3925,7 +3939,7 @@
           "source_id": "grp-bikemag-shimano",
           "snapshot_id": "grp-snap-bm-shimonoseki",
           "locator": "Shimonoseki section, opening paragraph",
-          "quote": "It's a chilly start to the factory tour at the Shimonoseki plant in south-west Japan. Snowflakes drift in front of the halls where forging hammers pound aluminium."
+          "quote": "where forging hammers pound aluminium"
         }
       ],
       "premise_claim_ids": [],
@@ -3936,7 +3950,7 @@
       "subject_id": "grp-fac-singapore",
       "predicate": "process_observed",
       "value": "Crank blanks formed from rolled aluminum by upsetting and flattening; brake bodies and hub bodies made similarly (2016 reportage)",
-      "statement": "A 2016 BIKE magazin factory tour in Singapore says crank blanks are formed from rolled aluminum by upsetting and flattening, and brake and hub bodies in the same way. No derailleur is named.",
+      "statement": "A 2016 BIKE magazin factory tour in Singapore says a crank blank is gradually formed from round aluminum by upsetting and flattening. No derailleur is named.",
       "status": "documented",
       "scope": "company_context",
       "tier": "cited",
@@ -3945,7 +3959,7 @@
           "source_id": "grp-bikemag-shimano",
           "snapshot_id": "grp-snap-bm-singapore",
           "locator": "Singapore factory tour section, forging paragraph",
-          "quote": "a crank blank is gradually formed from round aluminium from the roll by upsetting and flattening. Brake bodies, gearstick components and hub bodies are created in this way."
+          "quote": "a crank blank is gradually formed from round aluminium from the roll by upsetting and flattening."
         }
       ],
       "premise_claim_ids": [],
@@ -4076,7 +4090,7 @@
       "subject_id": "rear_derailleur",
       "predicate": "industry_sourcing",
       "value": "Almost all bicycle component manufacturing, including derailleurs, is overseas; imported parts mostly come from China, Taiwan, Vietnam and Cambodia",
-      "statement": "A 2025 Spectrum News article says manufacturing for almost all bicycle components is overseas, and that imports mostly come from China, Taiwan, Vietnam and Cambodia. It names no Shimano plant.",
+      "statement": "A 2025 Spectrum News article says manufacturing for almost all bicycle components is overseas, and that imports mostly come from China, Taiwan, Vietnam and Cambodia. It names no derailleur plant.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -4101,22 +4115,34 @@
       "id": "grp-p-aluminium-china-share",
       "subject_id": "grp-mat-aluminium",
       "predicate": "world_production_share",
-      "value": "China about 61 percent of 2025e world primary aluminum smelter production (USGS table)",
-      "statement": "USGS estimates China's 2025 primary aluminum smelter output at 45,000 thousand metric tons, about 61% of a world total of 74,000 thousand metric tons (share calculated from the table).",
+      "value": "China 45,000 of 74,000 thousand metric tons, 2025e smelter production (about 61%, calculated from these two figures)",
+      "statement": "USGS's table gives China's aluminum smelter production in 2025 as an estimate (2025e) of 45,000 thousand metric tons, against a world total of 74,000 thousand metric tons (2025e). China's share is about 61%, calculated from these two figures.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
       "citations": [
         {
           "source_id": "grp-usgs-al2026",
+          "snapshot_id": "grp-snap-al-units",
+          "locator": "Aluminum section, opening data note (units)",
+          "quote": "(Data in thousand metric tons unless otherwise specified)"
+        },
+        {
+          "source_id": "grp-usgs-al2026",
+          "snapshot_id": "grp-snap-al-head",
+          "locator": "World Smelter Production and Capacity table, column headings and years",
+          "quote": "Smelter production Yearend capacity \n 2024 2025e 2024 2025e"
+        },
+        {
+          "source_id": "grp-usgs-al2026",
           "snapshot_id": "grp-snap-al-china",
-          "locator": "Aluminum, World Smelter Production and Capacity table, China row",
+          "locator": "World Smelter Production and Capacity table, China row",
           "quote": "China 44,000 45,000 44,600 45,000"
         },
         {
           "source_id": "grp-usgs-al2026",
           "snapshot_id": "grp-snap-al-world",
-          "locator": "Aluminum, World Smelter Production and Capacity table, world total row",
+          "locator": "World Smelter Production and Capacity table, world total row",
           "quote": "World total (rounded) 72,800 74,000 78,800 79,700"
         }
       ],
@@ -4127,22 +4153,34 @@
       "id": "grp-p-bauxite-guinea-share",
       "subject_id": "grp-mat-bauxite",
       "predicate": "world_production_share",
-      "value": "Guinea about one-third of 2025e world bauxite mine output (USGS table)",
-      "statement": "USGS estimates Guinea's 2025 bauxite output at 150,000 thousand dry metric tons, about one-third of a world total of about 440,000 thousand dry metric tons.",
+      "value": "Guinea 150,000 of 440,000 thousand dry metric tons, 2025e bauxite mine production (about 34%, calculated from these two figures)",
+      "statement": "USGS's table gives Guinea's bauxite production in 2025 as an estimate (2025e) of 150,000 thousand metric dry tons, against a world total of 440,000 thousand metric dry tons (2025e). Guinea's share is about 34%, calculated from these two figures.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
       "citations": [
         {
           "source_id": "grp-usgs-bauxite2026",
+          "snapshot_id": "grp-snap-bx-units",
+          "locator": "Bauxite and Alumina section, opening data note (units)",
+          "quote": "(Data in thousand metric dry tons unless otherwise specified)"
+        },
+        {
+          "source_id": "grp-usgs-bauxite2026",
+          "snapshot_id": "grp-snap-bx-head",
+          "locator": "World Alumina Refinery and Bauxite Mine Production table, column headings and years",
+          "quote": "Alumina production5 Bauxite production Bauxite reserves6 \n2024 2025e 2024 2025e"
+        },
+        {
+          "source_id": "grp-usgs-bauxite2026",
           "snapshot_id": "grp-snap-bx-guinea",
-          "locator": "Bauxite and Alumina, world mine production table, Guinea row",
+          "locator": "World Alumina Refinery and Bauxite Mine Production table, Guinea row",
           "quote": "Guinea 351 360 142,000 150,000 7,400,000"
         },
         {
           "source_id": "grp-usgs-bauxite2026",
           "snapshot_id": "grp-snap-bx-world",
-          "locator": "Bauxite and Alumina, production table, world total row",
+          "locator": "World Alumina Refinery and Bauxite Mine Production table, world total row (the 8 before 440,000 is footnote 8)",
           "quote": "World total (rounded) 142,000 150,000 8428,000 8440,000 29,000,000"
         }
       ],
@@ -4193,22 +4231,34 @@
       "id": "grp-p-steel-china-share",
       "subject_id": "grp-mat-steel",
       "predicate": "world_production_share",
-      "value": "China about 52 percent of 2025e world raw steel output (USGS table)",
-      "statement": "USGS estimates China's 2025 raw steel output at 980 million metric tons, about 52% of a world total of 1,900 million metric tons (share calculated from the table).",
+      "value": "China 980 of 1,900 million metric tons, 2025e raw steel production (about 52%, calculated from these two figures)",
+      "statement": "USGS's table gives China's raw steel production in 2025 as an estimate (2025e) of 980 million metric tons, against a world total of 1,900 million metric tons (2025e). China's share is about 52%, calculated from these two figures.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
       "citations": [
         {
           "source_id": "grp-usgs-steel2026",
+          "snapshot_id": "grp-snap-st-units",
+          "locator": "Iron and Steel section, opening data note (units)",
+          "quote": "(Data in million metric tons, metal, unless otherwise specified)"
+        },
+        {
+          "source_id": "grp-usgs-steel2026",
+          "snapshot_id": "grp-snap-st-head",
+          "locator": "World Production table, column headings and years",
+          "quote": "Pig iron Raw steel \n2024 2025e 2024 2025e"
+        },
+        {
+          "source_id": "grp-usgs-steel2026",
           "snapshot_id": "grp-snap-st-china",
-          "locator": "Iron and Steel, World Production table, China row",
+          "locator": "World Production table, China row",
           "quote": "China 852 830 1,010 980"
         },
         {
           "source_id": "grp-usgs-steel2026",
           "snapshot_id": "grp-snap-st-world",
-          "locator": "Iron and Steel, World Production table, world total row",
+          "locator": "World Production table, world total row",
           "quote": "World total (rounded) 1,280 1,300 1,880 1,900"
         }
       ],
@@ -4219,8 +4269,8 @@
       "id": "whl-c-branta-roof",
       "subject_id": "branta",
       "predicate": "in_house_scope",
-      "value": "X-LAB says Branta builds wheelsets and brings Tier 1 supplier rigor 'under the same roof' (marketing wording; no factory named)",
-      "statement": "X-LAB's Branta page says Branta builds wheelsets and brings Tier 1 supplier rigor under the same roof. This is marketing wording, and the page names no factory.",
+      "value": "X-LAB says Branta builds wheelsets, with Tier 1 supplier rigor under the same roof; no factory named",
+      "statement": "X-LAB's Branta page says Branta builds wheelsets and brings Tier 1 supplier rigor under the same roof. The page names no factory.",
       "status": "manufacturer_claim",
       "scope": "company_context",
       "tier": "cited",
@@ -4348,7 +4398,7 @@
       "subject_id": "whl-stainless-spoke-wire",
       "predicate": "production_share",
       "value": "China produced about 64% of 2025 stainless melt-shop output (calculated from the table)",
-      "statement": "World Stainless reports 64.2 million metric tons of stainless melt-shop output in 2025. Its table gives China 40.9 million metric tons, about 64% (calculated). This covers all stainless steel, not spoke wire.",
+      "statement": "World Stainless's melt-shop table, in thousand metric tons, gives China 40,868 and the world total 64,157 for 2025. China's share is about 64%, calculated from these two figures. The world total matches the 64.2 million metric tons in its press release. This covers all stainless steel, not spoke wire.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -4361,14 +4411,20 @@
         },
         {
           "source_id": "whl-src-worldstainless",
+          "snapshot_id": "whl-s-wss-head",
+          "locator": "Stainless steel melt shop production table, column headings",
+          "quote": "Stainless steel melt shop production [000 metric tonnes]\nQ4 2024Q4 202520242025% change\nQ4 '25/ Q4 '24% change\n2025/ 2024"
+        },
+        {
+          "source_id": "whl-src-worldstainless",
           "snapshot_id": "whl-s-wss-china-row",
-          "locator": "World Stainless melt-shop production table, China row",
+          "locator": "Stainless steel melt shop production table, China row",
           "quote": "China10 36610 60139 44140 8682.33.6"
         },
         {
           "source_id": "whl-src-worldstainless",
           "snapshot_id": "whl-s-wss-total-row",
-          "locator": "World Stainless melt-shop production table, Total row",
+          "locator": "Stainless steel melt shop production table, Total row",
           "quote": "Total16 19816 33062 82164 1570.82.1"
         }
       ],
@@ -4380,7 +4436,7 @@
       "subject_id": "wheelset",
       "predicate": "process_step_finish",
       "value": "Carbon rims are finished in a separate room, where a robot sands each rim edge (one US rim maker, 2019 tour)",
-      "statement": "In a December 2019 factory tour, one US rim maker described sanding each carbon rim edge with a robot, in a separate room. This is one maker's example, not Branta's process.",
+      "statement": "In a December 2019 factory tour, one US rim maker described sanding each carbon rim edge with a robot, in a separate room. This describes one maker's process only.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -4400,7 +4456,7 @@
       "subject_id": "wheelset",
       "predicate": "process_step_lacing",
       "value": "Spokes are laced into the rim eyelets and each nipple is threaded on a couple of turns (general workshop guide)",
-      "statement": "A general workshop guide (BikeRadar, 5 November 2008) describes laying spokes into the rim eyelets and threading the nipples on a couple of turns. This is general practice, not Branta's method.",
+      "statement": "A general workshop guide (BikeRadar, 5 November 2008) describes laying spokes into the rim eyelets and threading the nipples on a couple of turns. This describes general practice, not one maker's method.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -4420,7 +4476,7 @@
       "subject_id": "wheelset",
       "predicate": "process_step_truing",
       "value": "Wheel is tensioned evenly, then lateral truing, radial truing and dishing are corrected (general build guides)",
-      "statement": "Park Tool's general build guide (1 July 2021) describes drawing up spoke tension evenly, then correcting lateral and radial truing and dishing. This is general practice, not Branta's method.",
+      "statement": "A general wheel-build guide (1 July 2021) describes drawing up spoke tension evenly, then correcting lateral and radial truing and dishing. This describes general practice, not one maker's method.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -4451,8 +4507,8 @@
       "id": "tyr-claim-branta-no-tyres",
       "subject_id": "branta",
       "predicate": "product_scope",
-      "value": "Branta systems named on X-LAB's page do not include tires",
-      "statement": "X-LAB's Branta page lists the systems Branta builds, including wheelsets, cranksets and integrated power-meter systems. Tires are not among them, so the page does not identify a tire maker.",
+      "value": "Branta systems named on X-LAB's page; no tire maker named",
+      "statement": "X-LAB's Branta page lists wheelsets, cranksets, integrated power meter systems and other systems. It names no tire maker.",
       "status": "manufacturer_claim",
       "scope": "company_context",
       "tier": "cited",
@@ -4514,7 +4570,7 @@
       "subject_id": "tyr-natural-rubber",
       "predicate": "raw_material_origin",
       "value": "Car-tire description: mixed materials can include natural rubber from plantation rubber trees (no country named)",
-      "statement": "Bridgestone Australia says the mixing step for car tires can use natural rubber from plantation rubber trees. It names no country and does not say where this tire's rubber comes from.",
+      "statement": "A tire maker's lifecycle page says the mixing step for car tires can use natural rubber from plantation rubber trees. It names no country and does not say where this tire's rubber comes from.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -4613,7 +4669,7 @@
         },
         {
           "source_id": "tyr-src-wiki-sbr",
-          "snapshot_id": "tyr-snap-wiki-sbr",
+          "snapshot_id": "tyr-snap-wiki-sbr-2",
           "locator": "Lead section, first paragraph",
           "quote": "About 50% of car tires are made from various types of SBR."
         }
@@ -4665,8 +4721,8 @@
       "id": "tyr-claim-carbon-black",
       "subject_id": "tyr-carbon-black",
       "predicate": "material_listed",
-      "value": "Carbon black is a car-tire compound ingredient (Bridgestone) and a reinforcing agent with silica (JATMA)",
-      "statement": "Bridgestone Australia lists carbon black among the materials mixed into car-tire compound, and JATMA lists it as a reinforcing agent. Neither gives a share for the Branta tires.",
+      "value": "Carbon black is a car-tire compound ingredient (tire maker's lifecycle page) and a reinforcing agent with silica (JATMA)",
+      "statement": "A tire maker's lifecycle page lists carbon black among the materials mixed into car-tire compound, and JATMA lists it as a reinforcing agent. Neither gives a share for the R301 or R332 tires.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -4691,8 +4747,8 @@
       "id": "tyr-claim-nylon-cord",
       "subject_id": "tyr-nylon-cord",
       "predicate": "cord_material",
-      "value": "JATMA lists nylon textile cord among automobile tire cords; Maxxis says its single-ply casing is nylon",
-      "statement": "JATMA lists nylon among textile cords for car tires. Maxxis says its single-ply bicycle casing is one layer of nylon. Neither says which cord the Branta R301 or R332 uses.",
+      "value": "JATMA lists nylon among automobile tire cords; a bicycle tire casing is one nylon layer",
+      "statement": "JATMA lists nylon among textile cords for car tires. A bicycle tire maker's casing description gives a single-ply casing as one layer of nylon. Neither says which cord the R301 or R332 uses.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -4717,8 +4773,8 @@
       "id": "tyr-claim-step-mixing",
       "subject_id": "tires",
       "predicate": "process_step",
-      "value": "Car-tire step 1, mixing: up to 30 ingredients are mixed into a black compound (Bridgestone Australia)",
-      "statement": "Bridgestone Australia says the first step of car-tire making mixes up to 30 ingredients into a thick black compound. It does not describe a bicycle tire or the Branta plant.",
+      "value": "Car-tire mixing: up to 30 ingredients are mixed into a black compound (tire maker's lifecycle page)",
+      "statement": "A tire maker's lifecycle page says car-tire mixing combines up to 30 ingredients into a thick black compound. It describes car tires, not bicycle tires.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -4726,8 +4782,8 @@
         {
           "source_id": "tyr-src-bridgestone",
           "snapshot_id": "tyr-snap-bridgestone-mixing",
-          "locator": "Bridgestone Australia lifecycle page, mixing step",
-          "quote": "The first step in the creation of a tyre is the mixing process, where up to 30 different kinds of ingredients are combined to create a thick black compound."
+          "locator": "Lifecycle page, mixing step",
+          "quote": "the mixing process, where up to 30 different kinds of ingredients are combined to create a thick black compound"
         }
       ],
       "premise_claim_ids": [],
@@ -4737,8 +4793,8 @@
       "id": "tyr-claim-step-cord",
       "subject_id": "tires",
       "predicate": "process_step",
-      "value": "Car-tire step 2, casing: fabric is woven into cords, coated with rubber and cut into the carcass ply (Bridgestone Australia)",
-      "statement": "Bridgestone Australia says car-tire fabric is woven into cords, coated with rubber and cut to length to form the carcass ply. It does not mention calendering.",
+      "value": "Car-tire casing: fabric is woven into cords, coated with rubber and cut to length (tire maker's lifecycle page)",
+      "statement": "A tire maker's lifecycle page says car-tire fabric is woven into cords, coated with rubber and cut to length. It describes car tires, not bicycle tires.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -4746,28 +4802,8 @@
         {
           "source_id": "tyr-src-bridgestone",
           "snapshot_id": "tyr-snap-bridgestone-cord",
-          "locator": "Carcass Construction section",
-          "quote": "Fabric is weaved into cords, coated with rubber and cut to lengths forming the carcass ply material."
-        }
-      ],
-      "premise_claim_ids": [],
-      "conflicts_with": []
-    },
-    {
-      "id": "tyr-claim-step-bead",
-      "subject_id": "tires",
-      "predicate": "process_step",
-      "value": "Car-tire step 3, beads: steel cord filaments are wound in a circle and coated with rubber (Bridgestone Australia)",
-      "statement": "Bridgestone Australia says steel cord filaments are wound in a circle and coated with rubber to form car-tire beads. The bead type of the Branta tires is not known.",
-      "status": "industry_typical",
-      "scope": "industry_context",
-      "tier": "probable",
-      "citations": [
-        {
-          "source_id": "tyr-src-bridgestone",
-          "snapshot_id": "tyr-snap-bridgestone-bead",
-          "locator": "Bead Manufacture section",
-          "quote": "Individual steel cord filaments are wound in a circle and coated with rubber forming the beads."
+          "locator": "Lifecycle page, carcass section",
+          "quote": "Fabric is weaved into cords, coated with rubber and cut to lengths"
         }
       ],
       "premise_claim_ids": [],
@@ -4777,8 +4813,8 @@
       "id": "tyr-claim-step-building",
       "subject_id": "tires",
       "predicate": "process_step",
-      "value": "Car-tire step 4, building: components are assembled on an automated machine into a green tire (Bridgestone Australia)",
-      "statement": "Bridgestone Australia says car-tire components are assembled on an automated machine into a green tire.",
+      "value": "Car-tire building: components are assembled on an automated machine (tire maker's lifecycle page)",
+      "statement": "A tire maker's lifecycle page says car-tire components, including the tread, sidewalls, steel belts, carcass ply and beads, are assembled on an automated machine.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -4797,8 +4833,8 @@
       "id": "tyr-claim-step-curing",
       "subject_id": "tires",
       "predicate": "process_step",
-      "value": "Car-tire step 5, curing: the green tire is vulcanized in a mold that sets its shape and tread (Bridgestone Australia)",
-      "statement": "Bridgestone Australia says car-tire components are vulcanized together in a mold, which sets the final shape, sidewall markings and tread pattern.",
+      "value": "Car-tire curing: the green tire is vulcanized in a mold that shapes it into its final state (tire maker's lifecycle page)",
+      "statement": "A tire maker's lifecycle page says car-tire components are vulcanized together in a mold, which shapes the green tire into its final state.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -4806,28 +4842,8 @@
         {
           "source_id": "tyr-src-bridgestone",
           "snapshot_id": "tyr-snap-bridgestone-curing",
-          "locator": "Curing section",
-          "quote": "All components are vulcanised together in a mould, which shapes the ‘green tyre’ into its final state, creating the sidewall markings and tread pattern."
-        }
-      ],
-      "premise_claim_ids": [],
-      "conflicts_with": []
-    },
-    {
-      "id": "tyr-claim-step-inspection",
-      "subject_id": "tires",
-      "predicate": "process_step",
-      "value": "Car-tire step 6, inspection: finished tires are checked by inspectors and machines before they are ready for the road (Bridgestone Australia)",
-      "statement": "Bridgestone Australia says finished car tires are checked by trained inspectors and specialized machines before they are ready for the road.",
-      "status": "industry_typical",
-      "scope": "industry_context",
-      "tier": "probable",
-      "citations": [
-        {
-          "source_id": "tyr-src-bridgestone",
-          "snapshot_id": "tyr-snap-bridgestone-inspection",
-          "locator": "Inspecting section",
-          "quote": "The last step in the tyre manufacturing process is the careful inspection of the tyre, both by trained inspectors and specialised machines, to ensure the tyres are free of faults and ready to go on the road."
+          "locator": "Lifecycle page, curing section",
+          "quote": "All components are vulcanised together in a mould, which shapes the ‘green tyre’ into its final state"
         }
       ],
       "premise_claim_ids": [],
@@ -5056,11 +5072,9 @@
       "id": "sumc-chain",
       "source": "sumc",
       "target": "chain",
-      "relationship": "makes",
+      "relationship": "brand_context",
       "claim_ids": [
-        "sb-chain",
-        "sumc-maker",
-        "sumc-sx12"
+        "sb-chain"
       ]
     },
     {
@@ -5166,7 +5180,7 @@
       "id": "frm-e-toray-frame",
       "source": "toray",
       "target": "frame",
-      "relationship": "supplies",
+      "relationship": "brand_context",
       "claim_ids": [
         "frm-toray-fibre-brand"
       ]
@@ -5723,7 +5737,7 @@
       "node_id": "frm-pan-precursor",
       "order": 1,
       "title": "Spin PAN precursor fiber (one pilot-scale route)",
-      "summary": "Toray's glossary says polyacrylonitrile fiber is the precursor for PAN-based carbon fiber. India's NAL describes wet spinning for its pilot-scale route. No source gives Toray's route.",
+      "summary": "A carbon fiber maker's glossary says polyacrylonitrile fiber is the precursor for PAN-based carbon fiber. India's NAL describes wet spinning for its pilot-scale route. No source gives the route used for this frame's fiber.",
       "place_id": null,
       "claim_ids": [
         "frm-term-precursor",
@@ -5735,7 +5749,7 @@
       "node_id": "frm-carbon-fibre",
       "order": 1,
       "title": "Stabilize (oxidize) the precursor",
-      "summary": "A generic PAN step, per Toray's glossary: the precursor becomes a cross-linked thermoset that keeps its shape through carbonization.",
+      "summary": "A generic PAN step, per a carbon fiber maker's glossary: the precursor becomes a cross-linked thermoset that keeps its shape through carbonization.",
       "place_id": null,
       "claim_ids": [
         "frm-term-oxidation"
@@ -5746,7 +5760,7 @@
       "node_id": "frm-carbon-fibre",
       "order": 2,
       "title": "Carbonize at a generic temperature",
-      "summary": "Toray's glossary gives 1,200 to 1,500 °C for carbonizing stabilized PAN or pitch fiber. This is a general range, not this frame's fiber.",
+      "summary": "A carbon fiber maker's glossary gives 1,200 to 1,500 °C for carbonizing stabilized PAN or pitch fiber. This is a general range, not this frame's fiber.",
       "place_id": null,
       "claim_ids": [
         "frm-term-carbonization"
@@ -5786,32 +5800,9 @@
       ]
     },
     {
-      "id": "grp-proc-rd-1",
-      "node_id": "rear_derailleur",
-      "order": 1,
-      "title": "Forming crank blanks from rolled aluminum (Singapore, 2016)",
-      "summary": "A 2016 BIKE magazin tour of the Singapore plant describes crank blanks formed from rolled aluminum by upsetting and flattening, with brake and hub bodies made the same way. No derailleur is named.",
-      "place_id": null,
-      "claim_ids": [
-        "grp-c-bm-singapore-forging"
-      ]
-    },
-    {
-      "id": "grp-proc-rd-2",
-      "node_id": "rear_derailleur",
-      "order": 2,
-      "title": "Cold forging (route not confirmed for RD-R7100)",
-      "summary": "A 2009 personal blog describes Shimano cold forging in general, and a 2016 visit saw forging hammers at Shimonoseki with no product named. No source confirms cold forging for this derailleur.",
-      "place_id": null,
-      "claim_ids": [
-        "grp-c-georgeron-1963",
-        "grp-c-bm-shimonoseki-forging"
-      ]
-    },
-    {
       "id": "grp-proc-rd-3",
       "node_id": "rear_derailleur",
-      "order": 3,
+      "order": 1,
       "title": "Plant practice at Sakai (not confirmed for this derailleur)",
       "summary": "The 2016 BIKE magazin visit to Sakai describes machines that punch, forge, turn and mill. This is plant practice, not the sequence for a specific derailleur.",
       "place_id": null,
@@ -5822,7 +5813,7 @@
     {
       "id": "grp-proc-rd-4",
       "node_id": "rear_derailleur",
-      "order": 4,
+      "order": 2,
       "title": "Harden, polish and coat (finish for RD-R7100 not stated)",
       "summary": "The 2016 Sakai visit describes machines that harden, polish and coat parts. No source says whether the RD-R7100 body is anodized or painted.",
       "place_id": null,
@@ -5833,7 +5824,7 @@
     {
       "id": "grp-proc-rd-5",
       "node_id": "rear_derailleur",
-      "order": 5,
+      "order": 3,
       "title": "Assembly (plant not identified)",
       "summary": "The same 2016 Sakai visit describes machines that glue and assemble parts. The plant that assembles a given derailleur is not identified.",
       "place_id": null,
@@ -5846,7 +5837,7 @@
       "node_id": "wheelset",
       "order": 1,
       "title": "Finishing and sanding (one US rim maker, 2019 tour)",
-      "summary": "In a December 2019 factory tour, one US rim maker described finishing carbon rims in a separate room, where a robot sands each rim edge. This is one maker's example, not Branta's process.",
+      "summary": "In a December 2019 factory tour, one US rim maker described finishing carbon rims in a separate room, where a robot sands each rim edge. This describes one maker's process only.",
       "place_id": null,
       "claim_ids": [
         "whl-c-step-finish"
@@ -5879,7 +5870,7 @@
       "node_id": "tires",
       "order": 1,
       "title": "Mixing the compound (car-tire process)",
-      "summary": "In car-tire manufacture, as Bridgestone Australia describes it, up to 30 ingredients are mixed into a thick black compound.",
+      "summary": "In car-tire manufacture, a tire maker's lifecycle page says up to 30 ingredients are mixed into a thick black compound.",
       "place_id": null,
       "claim_ids": [
         "tyr-claim-step-mixing"
@@ -5890,29 +5881,18 @@
       "node_id": "tires",
       "order": 2,
       "title": "Casing cords coated with rubber (car-tire process)",
-      "summary": "In car-tire manufacture, as Bridgestone Australia describes it, fabric is woven into cords, coated with rubber and cut to length to form the carcass ply.",
+      "summary": "In car-tire manufacture, a tire maker's lifecycle page says fabric is woven into cords, coated with rubber and cut to length.",
       "place_id": null,
       "claim_ids": [
         "tyr-claim-step-cord"
       ]
     },
     {
-      "id": "tyr-proc-bead",
-      "node_id": "tires",
-      "order": 3,
-      "title": "Bead manufacture (car-tire process)",
-      "summary": "In car-tire manufacture, steel cord filaments are wound in a circle and coated with rubber to form the beads. The bead type of the Branta tires is not known.",
-      "place_id": null,
-      "claim_ids": [
-        "tyr-claim-step-bead"
-      ]
-    },
-    {
       "id": "tyr-proc-building",
       "node_id": "tires",
-      "order": 4,
-      "title": "Building the green tire (car-tire process)",
-      "summary": "In car-tire manufacture, the tread, sidewalls, steel belts, carcass ply and beads are assembled on an automated machine into a green tire.",
+      "order": 3,
+      "title": "Assembling the tire components (car-tire process)",
+      "summary": "In car-tire manufacture, a tire maker's lifecycle page says the tread, sidewalls, steel belts, carcass ply and beads are assembled on an automated machine.",
       "place_id": null,
       "claim_ids": [
         "tyr-claim-step-building"
@@ -5921,23 +5901,12 @@
     {
       "id": "tyr-proc-curing",
       "node_id": "tires",
-      "order": 5,
+      "order": 4,
       "title": "Curing (car-tire process)",
-      "summary": "In car-tire manufacture, the green tire is vulcanized in a mold, which gives it its final shape, sidewall markings and tread pattern.",
+      "summary": "In car-tire manufacture, a tire maker's lifecycle page says the green tire is vulcanized in a mold, which shapes it into its final state.",
       "place_id": null,
       "claim_ids": [
         "tyr-claim-step-curing"
-      ]
-    },
-    {
-      "id": "tyr-proc-inspection",
-      "node_id": "tires",
-      "order": 6,
-      "title": "Inspection (car-tire process)",
-      "summary": "In car-tire manufacture, finished tires are checked by trained inspectors and specialized machines to ensure they are free of faults and ready to go on the road.",
-      "place_id": null,
-      "claim_ids": [
-        "tyr-claim-step-inspection"
       ]
     }
   ],
@@ -5977,7 +5946,6 @@
       "node_ids": [
         "frame",
         "xds",
-        "xds_cambodia",
         "frm-xds-guangming",
         "toray",
         "frm-toray-ehime",
@@ -6047,7 +6015,6 @@
         "grp-c-rd-manufacturer",
         "grp-c-filing-mfg",
         "grp-c-filing-105-orders",
-        "grp-c-georgeron-1963",
         "grp-c-filing-sakai",
         "grp-c-filing-shimonoseki",
         "grp-c-filing-singapore",
@@ -6135,10 +6102,8 @@
         "tyr-claim-nylon-cord",
         "tyr-claim-step-mixing",
         "tyr-claim-step-cord",
-        "tyr-claim-step-bead",
         "tyr-claim-step-building",
-        "tyr-claim-step-curing",
-        "tyr-claim-step-inspection"
+        "tyr-claim-step-curing"
       ]
     },
     {
@@ -6168,7 +6133,6 @@
         "power-ble",
         "fcc-t901",
         "t901b-retail",
-        "t901-family-inference",
         "sb-fork",
         "sb-seatpost",
         "sb-cockpit",
@@ -6218,12 +6182,11 @@
     {
       "id": "frm-gap-frame-factory",
       "title": "Which factory built this frame?",
-      "description": "XDS describes in-house frame making but names no factory for this RS7. Guangming and Cambodia are company-level leads only. A frame label, serial or build sheet would settle it.",
+      "description": "XDS describes in-house frame making but names no factory for this RS7. Guangming is a district-level lead only. No source links any site to this frame. A frame label, serial or build sheet would settle it.",
       "node_ids": [
         "frame",
         "xds",
-        "frm-xds-guangming",
-        "xds_cambodia"
+        "frm-xds-guangming"
       ]
     },
     {
@@ -6308,7 +6271,7 @@
     {
       "id": "grp-gap-forming",
       "title": "How is the derailleur body formed?",
-      "description": "Shimano's cold forging history comes from a 2009 blog with no primary source, and 2016 visits name no product. No Shimano process record or teardown confirms the route for this model.",
+      "description": "No Shimano process record or teardown confirms the route for this model. The 2016 visits saw forging hammers at Shimonoseki with no product named, and the Singapore tour describes crank blanks, not derailleurs.",
       "node_ids": [
         "rear_derailleur",
         "shimano"
@@ -6330,6 +6293,14 @@
       "node_ids": [
         "shimano",
         "grp-fac-johor"
+      ]
+    },
+    {
+      "id": "pm-fitted-unit",
+      "title": "Which power meter is fitted?",
+      "description": "The FCC filing names an XDS T901 power meter, and a retailer lists a Branta T901-B spider. Neither names this bike's unit. The Sports Basement listing names no spider model. A teardown or build record would settle it.",
+      "node_ids": [
+        "crankset"
       ]
     },
     {
@@ -6374,7 +6345,7 @@
     {
       "id": "tyr-gap-tyre-maker",
       "title": "Who makes the Branta tires?",
-      "description": "No source names a maker, factory or country for the Branta R301 or R332. X-LAB's Branta page does not list tires among the systems Branta builds. A tire label or a maker's statement would settle it.",
+      "description": "No source names a maker, factory or country for the Branta R301 or R332. X-LAB's Branta page names wheelsets, cranksets and power meter systems, and no tire maker. A tire label or a maker's statement would settle it.",
       "node_ids": [
         "tires",
         "branta"
@@ -6401,7 +6372,7 @@
     {
       "id": "tyr-gap-process",
       "title": "Which process steps apply to a bicycle tire?",
-      "description": "The process steps come from car-tire sources and an encyclopedia, and the only bicycle casing described is Maxxis's, not Branta's. A maker's process description for the R332 would settle it.",
+      "description": "The process steps come from car-tire sources and an encyclopedia, and the one bicycle casing described comes from a different maker. A maker's process description for the R332 would settle it.",
       "node_ids": [
         "tires"
       ]

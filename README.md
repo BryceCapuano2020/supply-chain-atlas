@@ -35,19 +35,21 @@ Prerequisites, with the versions CI uses:
 - **Python 3.11 or later** as `python3`, for the repository scripts. CI runs the validator on Python 3.14.
 - **[uv](https://docs.astral.sh/uv/) 0.9.28**, which manages the validator's dependencies from `packages/validator/uv.lock`.
 - **make**.
-- **[actionlint](https://github.com/rhysd/actionlint) 1.7.12** for `make lint-actions` (`brew install actionlint`).
+- **[actionlint](https://github.com/rhysd/actionlint) 1.7.12** and **shellcheck** for `make lint-actions` (`brew install actionlint shellcheck`).
+- **Chromium** for the end-to-end tests, once per machine (`make browsers`).
 
 ```sh
 make install   # npm ci --ignore-scripts, and uv sync for packages/validator
 make browsers  # once per machine: Chromium for the end-to-end tests
 make dev       # the static app on the local dev server
-make ci        # every check that CI runs, in CI order
+make ci        # every make-based check that CI runs, in CI order (the pull-request checks run only in CI)
 ```
 
-`make hooks` points git at the committed pre-commit and pre-push hooks. `make help` lists the main targets, and [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) explains each one, including the rest.
+`make hooks` points git at the committed pre-commit and pre-push hooks. `make help` lists every target, and [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) says what each one runs and how CI uses it.
 
 ## How data reaches the page
 
+<!-- docs-check: ignore -->
 ```text
 research/<id>/
   base.json, findings/*.json, findings/base-patches.json, chapters.json
@@ -82,7 +84,8 @@ data/products/<id>/       bundle.json and its illustration, one folder per produ
 data/products/index.json  the product list the app reads
 research/                 per-product research: findings and patches (tracked), raw captures (private)
 scripts/                  merge_findings.py, capture_source.py, sync_products.py, check_products.py,
-                          check_bundle_size.py, illustrations/ (the RS7 illustration generator)
+                          check_bundle_size.py, check_docs.py, audit_captures.py, illustrations/
+                          (the RS7 illustration generator)
 docs/                     CONTRACT, ARCHITECTURE, DECISIONS, CONTRIBUTING, SECURITY, SEED_EVIDENCE,
                           RESEARCH_AGENT_PROMPT
 .github/                  CI, CodeQL, the Pages deploy, the link report, the PR title check, the
@@ -93,7 +96,7 @@ Makefile                  local entry points, one per CI job
 
 ## Deployment
 
-`.github/workflows/deploy.yml` runs after every push to `main`. It runs the full CI workflow on that commit, then builds the site with the Pages base path and publishes it to GitHub Pages. A run from another branch can run the gate but cannot publish.
+Every commit on `main` is gated once, by the CI workflow on that commit, and `ci-ok` is the check the branch ruleset requires. When that run succeeds, `.github/workflows/deploy.yml` builds the site with the Pages base path, smoke-tests the build under that path, and publishes the exact commit it tested to GitHub Pages. A deploy is skipped if `main` has moved on by then. The newer commit's run deploys instead. [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) has the details, and decision ADR-11 in [docs/DECISIONS.md](docs/DECISIONS.md) records why.
 
 The owner needs to enable three settings once the repository is on GitHub. Pages source must be **GitHub Actions**. The `github-pages` environment must allow deployments from `main` only. The branch ruleset in `.github/rulesets/main.json` must be applied, with the commands in [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md). Secret scanning, push protection and Dependabot alerts are also set in the repository's security settings.
 

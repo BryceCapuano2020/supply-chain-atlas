@@ -171,9 +171,33 @@ describe('useJourney', () => {
   });
 
   it('throws when there are no steps', () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-
-    expect(() => renderHook(() => useJourney([]))).toThrow(RangeError);
+    // React and jsdom both report the throw. Silence exactly that message, and assert it was raised.
+    const message = 'useJourney needs at least one step';
+    const logged: unknown[][] = [];
+    const reported: string[] = [];
+    const original = console.error.bind(console);
+    const spy = vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
+      if (args.some((arg) => String(arg).includes(message))) {
+        logged.push(args);
+        return;
+      }
+      original(...args);
+    });
+    const onError = (event: ErrorEvent): void => {
+      if (event.error instanceof Error && event.error.message === message) {
+        reported.push(event.error.message);
+        event.preventDefault();
+      }
+    };
+    window.addEventListener('error', onError);
+    try {
+      expect(() => renderHook(() => useJourney([]))).toThrow(RangeError);
+      expect(logged.length, 'console.error calls for the intentional error').toBeGreaterThan(0);
+      expect(reported.length, 'window errors for the intentional error').toBeGreaterThan(0);
+    } finally {
+      window.removeEventListener('error', onError);
+      spy.mockRestore();
+    }
   });
 });
 

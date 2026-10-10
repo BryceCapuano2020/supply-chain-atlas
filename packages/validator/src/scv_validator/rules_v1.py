@@ -1,4 +1,5 @@
-"""Source-linkage rules carried over from the v1 gate (backend/integrity.py).
+"""Source-linkage rules carried over from the v1 gate, part of the legacy backend that was removed.
+See docs/DECISIONS.md, ADR-1.
 
 Every rule here still applies to schema 2.0 bundles. The v2 rules in rules_v2 and rules_v3
 add to these and do not relax any of them.

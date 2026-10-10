@@ -104,8 +104,8 @@
       "original_url": "https://bridgestone.com.au/learn/lifecycle-of-a-tyre",
       "capture_method": "direct_http",
       "retrieved_at": "2026-10-10T07:33:01.507081Z",
-      "content": "The first step in the creation of a tyre is the mixing process, where up to 30 different kinds of ingredients are combined to create a thick black compound.",
-      "sha256": "3d075241f3ad45c2122fa1d591a6875672a8aac6b33bcdecc5a760aa66d5f673",
+      "content": "the mixing process, where up to 30 different kinds of ingredients are combined to create a thick black compound",
+      "sha256": "28ce2fd2bd066110cc197fbb0487d69bddb57b5f115c4c0bc4429b2f12a0c306",
       "raw_text_path": "research/xlab-rs7/raw/tyr-bridgestone-au-process-28fac99bfac29e42.txt"
     },
     {
@@ -114,18 +114,8 @@
       "original_url": "https://bridgestone.com.au/learn/lifecycle-of-a-tyre",
       "capture_method": "direct_http",
       "retrieved_at": "2026-10-10T07:33:01.507081Z",
-      "content": "Fabric is weaved into cords, coated with rubber and cut to lengths forming the carcass ply material.",
-      "sha256": "e741679706cdbcb20da4a90f6c8d2848dd649bccf291cdd5306487d5c3668c0e",
-      "raw_text_path": "research/xlab-rs7/raw/tyr-bridgestone-au-process-28fac99bfac29e42.txt"
-    },
-    {
-      "id": "tyr-snap-bridgestone-bead",
-      "source_id": "tyr-src-bridgestone",
-      "original_url": "https://bridgestone.com.au/learn/lifecycle-of-a-tyre",
-      "capture_method": "direct_http",
-      "retrieved_at": "2026-10-10T07:33:01.507081Z",
-      "content": "Individual steel cord filaments are wound in a circle and coated with rubber forming the beads.",
-      "sha256": "e26224c01132227770b5372295b6b0c73e1a003032263242430fbe7ec89b4eb0",
+      "content": "Fabric is weaved into cords, coated with rubber and cut to lengths",
+      "sha256": "2eb5841670d12e731e5e637f420b2c9e00eca0cd3bc163685c0f45ebef597351",
       "raw_text_path": "research/xlab-rs7/raw/tyr-bridgestone-au-process-28fac99bfac29e42.txt"
     },
     {
@@ -144,18 +134,8 @@
       "original_url": "https://bridgestone.com.au/learn/lifecycle-of-a-tyre",
       "capture_method": "direct_http",
       "retrieved_at": "2026-10-10T07:33:01.507081Z",
-      "content": "All components are vulcanised together in a mould, which shapes the ‘green tyre’ into its final state, creating the sidewall markings and tread pattern.",
-      "sha256": "14c11bd4687a5c7698779cdb349e27f247d4e6320fe202bcf7fe892bb07a5d7e",
-      "raw_text_path": "research/xlab-rs7/raw/tyr-bridgestone-au-process-28fac99bfac29e42.txt"
-    },
-    {
-      "id": "tyr-snap-bridgestone-inspection",
-      "source_id": "tyr-src-bridgestone",
-      "original_url": "https://bridgestone.com.au/learn/lifecycle-of-a-tyre",
-      "capture_method": "direct_http",
-      "retrieved_at": "2026-10-10T07:33:01.507081Z",
-      "content": "The last step in the tyre manufacturing process is the careful inspection of the tyre, both by trained inspectors and specialised machines, to ensure the tyres are free of faults and ready to go on the road.",
-      "sha256": "2579d82595cc362f5579bac1e891589c7bd8d5db83c32db16f2cb0a4b2bc2ae5",
+      "content": "All components are vulcanised together in a mould, which shapes the ‘green tyre’ into its final state",
+      "sha256": "a2439b09d0c60b612d9a44085afa469cf09f673f3e5b3dcf93613036139d61a6",
       "raw_text_path": "research/xlab-rs7/raw/tyr-bridgestone-au-process-28fac99bfac29e42.txt"
     },
     {
@@ -194,8 +174,18 @@
       "original_url": "https://en.wikipedia.org/wiki/Styrene-butadiene",
       "capture_method": "direct_http",
       "retrieved_at": "2026-10-10T07:33:57.973142Z",
-      "content": "Styrene-butadiene or styrene-butadiene rubber (SBR) describe families of synthetic rubbers derived from styrene and butadiene (the version developed by Goodyear is called Neolite[1]). These materials have good abrasion resistance and good aging stability when protected by additives. In 2012, more than 5.4 million tonnes of SBR were processed worldwide.[2] About 50% of car tires are made from various types of SBR.",
-      "sha256": "561de0567c1f83d34d80c4ba2392e37bc8e4c13be8deec01510558600281df8d",
+      "content": "Styrene-butadiene or styrene-butadiene rubber (SBR) describe families of synthetic rubbers derived from styrene and butadiene (the version developed by Goodyear is called Neolite[1]).",
+      "sha256": "d5b5c97a5b51860d2bf1bb01c3034c48a48bfebbce829ad7d0791d2172e3159d",
+      "raw_text_path": "research/xlab-rs7/raw/tyr-wiki-sbr-5c73925c9397b2a2.txt"
+    },
+    {
+      "id": "tyr-snap-wiki-sbr-2",
+      "source_id": "tyr-src-wiki-sbr",
+      "original_url": "https://en.wikipedia.org/wiki/Styrene-butadiene",
+      "capture_method": "direct_http",
+      "retrieved_at": "2026-10-10T07:33:57.973142Z",
+      "content": "About 50% of car tires are made from various types of SBR.",
+      "sha256": "a51d4600be1f2e44c94d87fe00ccdbcd9bed4e5d966d0199afef064e4ea06d5b",
       "raw_text_path": "research/xlab-rs7/raw/tyr-wiki-sbr-5c73925c9397b2a2.txt"
     },
     {
@@ -224,8 +214,8 @@
       "original_url": "https://www.maxxis.com/us/?p=8556",
       "capture_method": "direct_http",
       "retrieved_at": "2026-10-10T07:33:49.509803Z",
-      "content": "SINGLE-PLY CASING: One layer of nylon wrapped from bead-to-bead. A single-ply casing conforms well to the terrain and is lighter weight.",
-      "sha256": "418341f88d56d7a57699f730a5f7905a3f1fac68bbcd1322ced9a64bd99d23ce",
+      "content": "SINGLE-PLY CASING: One layer of nylon wrapped from bead-to-bead.",
+      "sha256": "03ac1a415af1337c8e86f8b0a99bf0e1dcfc1b70d707291b90ef40a532ab27b9",
       "raw_text_path": "research/xlab-rs7/raw/tyr-maxxis-bike-tech-1a7e512c6dbf6d7b.txt"
     },
     {
@@ -300,8 +290,8 @@
       "id": "tyr-claim-branta-no-tyres",
       "subject_id": "branta",
       "predicate": "product_scope",
-      "value": "Branta systems named on X-LAB's page do not include tires",
-      "statement": "X-LAB's Branta page lists the systems Branta builds, including wheelsets, cranksets and integrated power-meter systems. Tires are not among them, so the page does not identify a tire maker.",
+      "value": "Branta systems named on X-LAB's page; no tire maker named",
+      "statement": "X-LAB's Branta page lists wheelsets, cranksets, integrated power meter systems and other systems. It names no tire maker.",
       "status": "manufacturer_claim",
       "scope": "company_context",
       "tier": "cited",
@@ -363,7 +353,7 @@
       "subject_id": "tyr-natural-rubber",
       "predicate": "raw_material_origin",
       "value": "Car-tire description: mixed materials can include natural rubber from plantation rubber trees (no country named)",
-      "statement": "Bridgestone Australia says the mixing step for car tires can use natural rubber from plantation rubber trees. It names no country and does not say where this tire's rubber comes from.",
+      "statement": "A tire maker's lifecycle page says the mixing step for car tires can use natural rubber from plantation rubber trees. It names no country and does not say where this tire's rubber comes from.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -462,7 +452,7 @@
         },
         {
           "source_id": "tyr-src-wiki-sbr",
-          "snapshot_id": "tyr-snap-wiki-sbr",
+          "snapshot_id": "tyr-snap-wiki-sbr-2",
           "locator": "Lead section, first paragraph",
           "quote": "About 50% of car tires are made from various types of SBR."
         }
@@ -514,8 +504,8 @@
       "id": "tyr-claim-carbon-black",
       "subject_id": "tyr-carbon-black",
       "predicate": "material_listed",
-      "value": "Carbon black is a car-tire compound ingredient (Bridgestone) and a reinforcing agent with silica (JATMA)",
-      "statement": "Bridgestone Australia lists carbon black among the materials mixed into car-tire compound, and JATMA lists it as a reinforcing agent. Neither gives a share for the Branta tires.",
+      "value": "Carbon black is a car-tire compound ingredient (tire maker's lifecycle page) and a reinforcing agent with silica (JATMA)",
+      "statement": "A tire maker's lifecycle page lists carbon black among the materials mixed into car-tire compound, and JATMA lists it as a reinforcing agent. Neither gives a share for the R301 or R332 tires.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -540,8 +530,8 @@
       "id": "tyr-claim-nylon-cord",
       "subject_id": "tyr-nylon-cord",
       "predicate": "cord_material",
-      "value": "JATMA lists nylon textile cord among automobile tire cords; Maxxis says its single-ply casing is nylon",
-      "statement": "JATMA lists nylon among textile cords for car tires. Maxxis says its single-ply bicycle casing is one layer of nylon. Neither says which cord the Branta R301 or R332 uses.",
+      "value": "JATMA lists nylon among automobile tire cords; a bicycle tire casing is one nylon layer",
+      "statement": "JATMA lists nylon among textile cords for car tires. A bicycle tire maker's casing description gives a single-ply casing as one layer of nylon. Neither says which cord the R301 or R332 uses.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -566,8 +556,8 @@
       "id": "tyr-claim-step-mixing",
       "subject_id": "tires",
       "predicate": "process_step",
-      "value": "Car-tire step 1, mixing: up to 30 ingredients are mixed into a black compound (Bridgestone Australia)",
-      "statement": "Bridgestone Australia says the first step of car-tire making mixes up to 30 ingredients into a thick black compound. It does not describe a bicycle tire or the Branta plant.",
+      "value": "Car-tire mixing: up to 30 ingredients are mixed into a black compound (tire maker's lifecycle page)",
+      "statement": "A tire maker's lifecycle page says car-tire mixing combines up to 30 ingredients into a thick black compound. It describes car tires, not bicycle tires.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -575,8 +565,8 @@
         {
           "source_id": "tyr-src-bridgestone",
           "snapshot_id": "tyr-snap-bridgestone-mixing",
-          "locator": "Bridgestone Australia lifecycle page, mixing step",
-          "quote": "The first step in the creation of a tyre is the mixing process, where up to 30 different kinds of ingredients are combined to create a thick black compound."
+          "locator": "Lifecycle page, mixing step",
+          "quote": "the mixing process, where up to 30 different kinds of ingredients are combined to create a thick black compound"
         }
       ],
       "premise_claim_ids": [],
@@ -586,8 +576,8 @@
       "id": "tyr-claim-step-cord",
       "subject_id": "tires",
       "predicate": "process_step",
-      "value": "Car-tire step 2, casing: fabric is woven into cords, coated with rubber and cut into the carcass ply (Bridgestone Australia)",
-      "statement": "Bridgestone Australia says car-tire fabric is woven into cords, coated with rubber and cut to length to form the carcass ply. It does not mention calendering.",
+      "value": "Car-tire casing: fabric is woven into cords, coated with rubber and cut to length (tire maker's lifecycle page)",
+      "statement": "A tire maker's lifecycle page says car-tire fabric is woven into cords, coated with rubber and cut to length. It describes car tires, not bicycle tires.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -595,28 +585,8 @@
         {
           "source_id": "tyr-src-bridgestone",
           "snapshot_id": "tyr-snap-bridgestone-cord",
-          "locator": "Carcass Construction section",
-          "quote": "Fabric is weaved into cords, coated with rubber and cut to lengths forming the carcass ply material."
-        }
-      ],
-      "premise_claim_ids": [],
-      "conflicts_with": []
-    },
-    {
-      "id": "tyr-claim-step-bead",
-      "subject_id": "tires",
-      "predicate": "process_step",
-      "value": "Car-tire step 3, beads: steel cord filaments are wound in a circle and coated with rubber (Bridgestone Australia)",
-      "statement": "Bridgestone Australia says steel cord filaments are wound in a circle and coated with rubber to form car-tire beads. The bead type of the Branta tires is not known.",
-      "status": "industry_typical",
-      "scope": "industry_context",
-      "tier": "probable",
-      "citations": [
-        {
-          "source_id": "tyr-src-bridgestone",
-          "snapshot_id": "tyr-snap-bridgestone-bead",
-          "locator": "Bead Manufacture section",
-          "quote": "Individual steel cord filaments are wound in a circle and coated with rubber forming the beads."
+          "locator": "Lifecycle page, carcass section",
+          "quote": "Fabric is weaved into cords, coated with rubber and cut to lengths"
         }
       ],
       "premise_claim_ids": [],
@@ -626,8 +596,8 @@
       "id": "tyr-claim-step-building",
       "subject_id": "tires",
       "predicate": "process_step",
-      "value": "Car-tire step 4, building: components are assembled on an automated machine into a green tire (Bridgestone Australia)",
-      "statement": "Bridgestone Australia says car-tire components are assembled on an automated machine into a green tire.",
+      "value": "Car-tire building: components are assembled on an automated machine (tire maker's lifecycle page)",
+      "statement": "A tire maker's lifecycle page says car-tire components, including the tread, sidewalls, steel belts, carcass ply and beads, are assembled on an automated machine.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -646,8 +616,8 @@
       "id": "tyr-claim-step-curing",
       "subject_id": "tires",
       "predicate": "process_step",
-      "value": "Car-tire step 5, curing: the green tire is vulcanized in a mold that sets its shape and tread (Bridgestone Australia)",
-      "statement": "Bridgestone Australia says car-tire components are vulcanized together in a mold, which sets the final shape, sidewall markings and tread pattern.",
+      "value": "Car-tire curing: the green tire is vulcanized in a mold that shapes it into its final state (tire maker's lifecycle page)",
+      "statement": "A tire maker's lifecycle page says car-tire components are vulcanized together in a mold, which shapes the green tire into its final state.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -655,28 +625,8 @@
         {
           "source_id": "tyr-src-bridgestone",
           "snapshot_id": "tyr-snap-bridgestone-curing",
-          "locator": "Curing section",
-          "quote": "All components are vulcanised together in a mould, which shapes the ‘green tyre’ into its final state, creating the sidewall markings and tread pattern."
-        }
-      ],
-      "premise_claim_ids": [],
-      "conflicts_with": []
-    },
-    {
-      "id": "tyr-claim-step-inspection",
-      "subject_id": "tires",
-      "predicate": "process_step",
-      "value": "Car-tire step 6, inspection: finished tires are checked by inspectors and machines before they are ready for the road (Bridgestone Australia)",
-      "statement": "Bridgestone Australia says finished car tires are checked by trained inspectors and specialized machines before they are ready for the road.",
-      "status": "industry_typical",
-      "scope": "industry_context",
-      "tier": "probable",
-      "citations": [
-        {
-          "source_id": "tyr-src-bridgestone",
-          "snapshot_id": "tyr-snap-bridgestone-inspection",
-          "locator": "Inspecting section",
-          "quote": "The last step in the tyre manufacturing process is the careful inspection of the tyre, both by trained inspectors and specialised machines, to ensure the tyres are free of faults and ready to go on the road."
+          "locator": "Lifecycle page, curing section",
+          "quote": "All components are vulcanised together in a mould, which shapes the ‘green tyre’ into its final state"
         }
       ],
       "premise_claim_ids": [],
@@ -790,7 +740,7 @@
       "node_id": "tires",
       "order": 1,
       "title": "Mixing the compound (car-tire process)",
-      "summary": "In car-tire manufacture, as Bridgestone Australia describes it, up to 30 ingredients are mixed into a thick black compound.",
+      "summary": "In car-tire manufacture, a tire maker's lifecycle page says up to 30 ingredients are mixed into a thick black compound.",
       "place_id": null,
       "claim_ids": [
         "tyr-claim-step-mixing"
@@ -801,29 +751,18 @@
       "node_id": "tires",
       "order": 2,
       "title": "Casing cords coated with rubber (car-tire process)",
-      "summary": "In car-tire manufacture, as Bridgestone Australia describes it, fabric is woven into cords, coated with rubber and cut to length to form the carcass ply.",
+      "summary": "In car-tire manufacture, a tire maker's lifecycle page says fabric is woven into cords, coated with rubber and cut to length.",
       "place_id": null,
       "claim_ids": [
         "tyr-claim-step-cord"
       ]
     },
     {
-      "id": "tyr-proc-bead",
-      "node_id": "tires",
-      "order": 3,
-      "title": "Bead manufacture (car-tire process)",
-      "summary": "In car-tire manufacture, steel cord filaments are wound in a circle and coated with rubber to form the beads. The bead type of the Branta tires is not known.",
-      "place_id": null,
-      "claim_ids": [
-        "tyr-claim-step-bead"
-      ]
-    },
-    {
       "id": "tyr-proc-building",
       "node_id": "tires",
-      "order": 4,
-      "title": "Building the green tire (car-tire process)",
-      "summary": "In car-tire manufacture, the tread, sidewalls, steel belts, carcass ply and beads are assembled on an automated machine into a green tire.",
+      "order": 3,
+      "title": "Assembling the tire components (car-tire process)",
+      "summary": "In car-tire manufacture, a tire maker's lifecycle page says the tread, sidewalls, steel belts, carcass ply and beads are assembled on an automated machine.",
       "place_id": null,
       "claim_ids": [
         "tyr-claim-step-building"
@@ -832,23 +771,12 @@
     {
       "id": "tyr-proc-curing",
       "node_id": "tires",
-      "order": 5,
+      "order": 4,
       "title": "Curing (car-tire process)",
-      "summary": "In car-tire manufacture, the green tire is vulcanized in a mold, which gives it its final shape, sidewall markings and tread pattern.",
+      "summary": "In car-tire manufacture, a tire maker's lifecycle page says the green tire is vulcanized in a mold, which shapes it into its final state.",
       "place_id": null,
       "claim_ids": [
         "tyr-claim-step-curing"
-      ]
-    },
-    {
-      "id": "tyr-proc-inspection",
-      "node_id": "tires",
-      "order": 6,
-      "title": "Inspection (car-tire process)",
-      "summary": "In car-tire manufacture, finished tires are checked by trained inspectors and specialized machines to ensure they are free of faults and ready to go on the road.",
-      "place_id": null,
-      "claim_ids": [
-        "tyr-claim-step-inspection"
       ]
     }
   ],
@@ -857,7 +785,7 @@
     {
       "id": "tyr-gap-tyre-maker",
       "title": "Who makes the Branta tires?",
-      "description": "No source names a maker, factory or country for the Branta R301 or R332. X-LAB's Branta page does not list tires among the systems Branta builds. A tire label or a maker's statement would settle it.",
+      "description": "No source names a maker, factory or country for the Branta R301 or R332. X-LAB's Branta page names wheelsets, cranksets and power meter systems, and no tire maker. A tire label or a maker's statement would settle it.",
       "node_ids": [
         "tires",
         "branta"
@@ -884,7 +812,7 @@
     {
       "id": "tyr-gap-process",
       "title": "Which process steps apply to a bicycle tire?",
-      "description": "The process steps come from car-tire sources and an encyclopedia, and the only bicycle casing described is Maxxis's, not Branta's. A maker's process description for the R332 would settle it.",
+      "description": "The process steps come from car-tire sources and an encyclopedia, and the one bicycle casing described comes from a different maker. A maker's process description for the R332 would settle it.",
       "node_ids": [
         "tires"
       ]

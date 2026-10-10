@@ -27,14 +27,18 @@ vi.mock('./features/globe/GlobeView', async () => {
   };
 });
 
-vi.mock('./features/bike/ExplodedIllustration', async () => {
+vi.mock('./features/illustration/ExplodedIllustration', async () => {
   const React = await import('react');
   return {
-    ExplodedIllustration: forwardRef(function BikeStub(
-      props: { title?: string; heroNodeIds: string[]; onSelectNode?: (id: string) => void },
-      ref: React.ForwardedRef<{ partRect: () => null }>,
+    ExplodedIllustration: forwardRef(function IllustrationStub(
+      props: {
+        title?: string;
+        heroNodeIds: readonly string[];
+        onSelectNode?: (id: string) => void;
+      },
+      ref: React.ForwardedRef<{ partRect: () => null; partRects: () => [] }>,
     ) {
-      useImperativeHandle(ref, () => ({ partRect: () => null }), []);
+      useImperativeHandle(ref, () => ({ partRect: () => null, partRects: () => [] }), []);
       return React.createElement(
         'figure',
         { 'aria-label': props.title },
@@ -84,6 +88,41 @@ function stubBundleFetch(): void {
       return Promise.resolve(new Response('missing', { status: 404 }));
     }),
   );
+}
+
+/**
+ * An intentional throw is reported twice: by React, through console.error, and by jsdom, as an uncaught
+ * window error. This silences exactly that message in both places and records it, so the test can assert
+ * that the error was raised. Any other error still reaches the console.
+ */
+function expectIntentionalError(message: string) {
+  const original = console.error.bind(console);
+  const logged: unknown[][] = [];
+  const reported: string[] = [];
+  const spy = vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
+    if (args.some((arg) => String(arg).includes(message))) {
+      logged.push(args);
+      return;
+    }
+    original(...args);
+  });
+  const onError = (event: ErrorEvent): void => {
+    if (event.error instanceof Error && event.error.message === message) {
+      reported.push(event.error.message);
+      event.preventDefault();
+    }
+  };
+  window.addEventListener('error', onError);
+  return {
+    assertRaised(): void {
+      expect(logged.length, 'console.error calls for the intentional error').toBeGreaterThan(0);
+      expect(reported.length, 'window errors for the intentional error').toBeGreaterThan(0);
+    },
+    dispose(): void {
+      window.removeEventListener('error', onError);
+      spy.mockRestore();
+    },
+  };
 }
 
 async function mountLoaded() {
@@ -230,15 +269,16 @@ describe('App', () => {
 
   it('keeps the page when the globe fails, and says where the places are', async () => {
     stubs.globeThrows = true;
-    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const intentional = expectIntentionalError('WebGL is unavailable in this test');
     try {
       render(<App />);
       expect(
         await screen.findByRole('heading', { level: 1, name: testBikeBundle.title }),
       ).toBeInTheDocument();
       expect(screen.getByText(/The globe could not be drawn on this device/)).toBeInTheDocument();
+      intentional.assertRaised();
     } finally {
-      spy.mockRestore();
+      intentional.dispose();
     }
   });
 });

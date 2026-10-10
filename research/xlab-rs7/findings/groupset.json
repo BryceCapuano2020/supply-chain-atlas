@@ -17,14 +17,6 @@
       "retrieved_at": "2026-10-10T07:31:45.633295Z"
     },
     {
-      "id": "grp-georgeron-coldforge",
-      "title": "Cold Forging Technology At Shimano",
-      "publisher": "Ron George (personal engineering blog; year taken from the URL)",
-      "url": "https://www.georgeron.com/2009/10/cold-forging-technology-at-shimano.html",
-      "kind": "reportage",
-      "retrieved_at": "2026-10-10T07:31:46.412510Z"
-    },
-    {
       "id": "grp-iskandarian-malaysia",
       "title": "Paragon Bizhub Ink Deal with Shimano Components",
       "publisher": "The Iskandarian (Malaysian business news)",
@@ -190,8 +182,8 @@
       "original_url": "https://www.bike-magazin.de/en/about-us/magazine/backgrounds/shimano-a-visit-to-the-centre-of-power/",
       "capture_method": "direct_http_capture",
       "retrieved_at": "2026-10-10T07:31:45.633295Z",
-      "content": "It's a chilly start to the factory tour at the Shimonoseki plant in south-west Japan. Snowflakes drift in front of the halls where forging hammers pound aluminium.",
-      "sha256": "63757de45a3f09f1385286c6161e588f3680f6b6bec55fcc8200bd765d6449e9",
+      "content": "Snowflakes drift in front of the halls where forging hammers pound aluminium.",
+      "sha256": "23917e2baae84881788b0e8ce92d0dc1f99437f76b6bc9d3f7537fba33694541",
       "raw_text_path": "research/xlab-rs7/raw/grp-bikemag-shimano-3da9fe74cbecae28.txt"
     },
     {
@@ -200,8 +192,8 @@
       "original_url": "https://www.bike-magazin.de/en/about-us/magazine/backgrounds/shimano-a-visit-to-the-centre-of-power/",
       "capture_method": "direct_http_capture",
       "retrieved_at": "2026-10-10T07:31:45.633295Z",
-      "content": "a crank blank is gradually formed from round aluminium from the roll by upsetting and flattening. Brake bodies, gearstick components and hub bodies are created in this way.",
-      "sha256": "c5aa1769499fcaabce9ccbe2cd1869cd73f1d4bf7c9aff5dd06d052fb6b9e0f6",
+      "content": "a crank blank is gradually formed from round aluminium from the roll by upsetting and flattening.",
+      "sha256": "15561f1e18047954ba12c93d4c0fce76450616c43f45b01f2c7ce3e647b18408",
       "raw_text_path": "research/xlab-rs7/raw/grp-bikemag-shimano-3da9fe74cbecae28.txt"
     },
     {
@@ -223,16 +215,6 @@
       "content": "establishing its manufacturing plant in Pekan Nenas, Johor, Malaysia in 1990",
       "sha256": "93994cbb6146eceec873b75c6143e97932ba05e0e45cfddda5fe60e8bdc96c10",
       "raw_text_path": "research/xlab-rs7/raw/grp-iskandarian-malaysia-72d3793b196c5d89.txt"
-    },
-    {
-      "id": "grp-snap-geo-1963",
-      "source_id": "grp-georgeron-coldforge",
-      "original_url": "https://www.georgeron.com/2009/10/cold-forging-technology-at-shimano.html",
-      "capture_method": "direct_http_capture",
-      "retrieved_at": "2026-10-10T07:31:46.412510Z",
-      "content": "It was in 1963 that Shimano introduced a cold forging plant to press precision parts for bicycles using dies and high pressure in order to form metal at room temperature.",
-      "sha256": "8382d204d99bbc01542e550ec3b91203815d3a013ab2de0514a9c4f771d0a9f3",
-      "raw_text_path": "research/xlab-rs7/raw/grp-georgeron-coldforge-353aa4be7eee73f8.txt"
     },
     {
       "id": "grp-snap-xlab-rd",
@@ -305,6 +287,26 @@
       "raw_text_path": "research/xlab-rs7/raw/grp-usgs-al2026-2995b3e9e412eed5.txt"
     },
     {
+      "id": "grp-snap-al-head",
+      "source_id": "grp-usgs-al2026",
+      "original_url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-aluminum.pdf",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:31:35.188492Z",
+      "content": "Smelter production Yearend capacity \n 2024 2025e 2024 2025e",
+      "sha256": "abc2a7b6ef6cfb03e536028dfd74dcef27ea4509b036e825ffac395747178e63",
+      "raw_text_path": "research/xlab-rs7/raw/grp-usgs-al2026-2995b3e9e412eed5.txt"
+    },
+    {
+      "id": "grp-snap-al-units",
+      "source_id": "grp-usgs-al2026",
+      "original_url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-aluminum.pdf",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:31:35.188492Z",
+      "content": "(Data in thousand metric tons unless otherwise specified)",
+      "sha256": "48aa547fa938456eedb1d5082b50dbcb013cad9befda7ef6e4320b4588283aac",
+      "raw_text_path": "research/xlab-rs7/raw/grp-usgs-al2026-2995b3e9e412eed5.txt"
+    },
+    {
       "id": "grp-snap-al-world",
       "source_id": "grp-usgs-al2026",
       "original_url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-aluminum.pdf",
@@ -322,6 +324,26 @@
       "retrieved_at": "2026-10-10T07:33:03.613723Z",
       "content": "Guinea 351 360 142,000 150,000 7,400,000",
       "sha256": "58dbee472425c2824cee138c33f1a379834f1d509ccd0f55f0327c1e1123db29",
+      "raw_text_path": "research/xlab-rs7/raw/grp-usgs-bauxite2026-ffc39426bfd2b1da.txt"
+    },
+    {
+      "id": "grp-snap-bx-head",
+      "source_id": "grp-usgs-bauxite2026",
+      "original_url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-bauxite-alumina.pdf",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:33:03.613723Z",
+      "content": "Alumina production5 Bauxite production Bauxite reserves6 \n2024 2025e 2024 2025e",
+      "sha256": "7f1fe3807a3607e9591de9be153a182e0a9e893fe170912e2477f3106f8e4c66",
+      "raw_text_path": "research/xlab-rs7/raw/grp-usgs-bauxite2026-ffc39426bfd2b1da.txt"
+    },
+    {
+      "id": "grp-snap-bx-units",
+      "source_id": "grp-usgs-bauxite2026",
+      "original_url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-bauxite-alumina.pdf",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:33:03.613723Z",
+      "content": "(Data in thousand metric dry tons unless otherwise specified)",
+      "sha256": "936fc20f1b252ec8c064b2f4af9e8a7dae77c2f7f8a005dbbace20f6c4c492db",
       "raw_text_path": "research/xlab-rs7/raw/grp-usgs-bauxite2026-ffc39426bfd2b1da.txt"
     },
     {
@@ -362,6 +384,26 @@
       "retrieved_at": "2026-10-10T07:34:18.194305Z",
       "content": "China 852 830 1,010 980",
       "sha256": "1052686d126461be0e7ad19641797ca109db61bc1a790d11a2d86b922cec9d67",
+      "raw_text_path": "research/xlab-rs7/raw/grp-usgs-steel2026-99875e4897c8f391.txt"
+    },
+    {
+      "id": "grp-snap-st-head",
+      "source_id": "grp-usgs-steel2026",
+      "original_url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-iron-steel.pdf",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:34:18.194305Z",
+      "content": "Pig iron Raw steel \n2024 2025e 2024 2025e",
+      "sha256": "13433c8a059c6e7058b58d9e32060e103d1e754f92cf04aa690098e9ff951555",
+      "raw_text_path": "research/xlab-rs7/raw/grp-usgs-steel2026-99875e4897c8f391.txt"
+    },
+    {
+      "id": "grp-snap-st-units",
+      "source_id": "grp-usgs-steel2026",
+      "original_url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-iron-steel.pdf",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:34:18.194305Z",
+      "content": "(Data in million metric tons, metal, unless otherwise specified)",
+      "sha256": "9037381d29d268f48a6b793ba08f2b0dc40f9410c56c49b5be87695957ef0b66",
       "raw_text_path": "research/xlab-rs7/raw/grp-usgs-steel2026-99875e4897c8f391.txt"
     },
     {
@@ -530,26 +572,6 @@
           "snapshot_id": "grp-snap-fil-105",
           "locator": "Management analysis, bicycle components sales paragraph",
           "quote": "新製品の「105」、電動アシストスポーツバイクコンポーネントのSHIMANO STEPSシリーズを中心に、多くのご注文を頂きました。お客様からのご注文に対し、国内外の生産拠点において増産対応を進めたことにより、販売を伸ばしました。"
-        }
-      ],
-      "premise_claim_ids": [],
-      "conflicts_with": []
-    },
-    {
-      "id": "grp-c-georgeron-1963",
-      "subject_id": "shimano",
-      "predicate": "process_history",
-      "value": "A 2009 personal blog says Shimano introduced a cold forging plant for bicycle precision parts in 1963",
-      "statement": "Unverified: a 2009 personal blog says Shimano introduced a cold forging plant for bicycle precision parts in 1963. The blog cites no primary source.",
-      "status": "unknown",
-      "scope": "company_context",
-      "tier": "cited",
-      "citations": [
-        {
-          "source_id": "grp-georgeron-coldforge",
-          "snapshot_id": "grp-snap-geo-1963",
-          "locator": "Blog post body, history paragraph",
-          "quote": "It was in 1963 that Shimano introduced a cold forging plant to press precision parts for bicycles using dies and high pressure in order to form metal at room temperature."
         }
       ],
       "premise_claim_ids": [],
@@ -767,7 +789,7 @@
           "source_id": "grp-bikemag-shimano",
           "snapshot_id": "grp-snap-bm-shimonoseki",
           "locator": "Shimonoseki section, opening paragraph",
-          "quote": "It's a chilly start to the factory tour at the Shimonoseki plant in south-west Japan. Snowflakes drift in front of the halls where forging hammers pound aluminium."
+          "quote": "where forging hammers pound aluminium"
         }
       ],
       "premise_claim_ids": [],
@@ -778,7 +800,7 @@
       "subject_id": "grp-fac-singapore",
       "predicate": "process_observed",
       "value": "Crank blanks formed from rolled aluminum by upsetting and flattening; brake bodies and hub bodies made similarly (2016 reportage)",
-      "statement": "A 2016 BIKE magazin factory tour in Singapore says crank blanks are formed from rolled aluminum by upsetting and flattening, and brake and hub bodies in the same way. No derailleur is named.",
+      "statement": "A 2016 BIKE magazin factory tour in Singapore says a crank blank is gradually formed from round aluminum by upsetting and flattening. No derailleur is named.",
       "status": "documented",
       "scope": "company_context",
       "tier": "cited",
@@ -787,7 +809,7 @@
           "source_id": "grp-bikemag-shimano",
           "snapshot_id": "grp-snap-bm-singapore",
           "locator": "Singapore factory tour section, forging paragraph",
-          "quote": "a crank blank is gradually formed from round aluminium from the roll by upsetting and flattening. Brake bodies, gearstick components and hub bodies are created in this way."
+          "quote": "a crank blank is gradually formed from round aluminium from the roll by upsetting and flattening."
         }
       ],
       "premise_claim_ids": [],
@@ -918,7 +940,7 @@
       "subject_id": "rear_derailleur",
       "predicate": "industry_sourcing",
       "value": "Almost all bicycle component manufacturing, including derailleurs, is overseas; imported parts mostly come from China, Taiwan, Vietnam and Cambodia",
-      "statement": "A 2025 Spectrum News article says manufacturing for almost all bicycle components is overseas, and that imports mostly come from China, Taiwan, Vietnam and Cambodia. It names no Shimano plant.",
+      "statement": "A 2025 Spectrum News article says manufacturing for almost all bicycle components is overseas, and that imports mostly come from China, Taiwan, Vietnam and Cambodia. It names no derailleur plant.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -943,22 +965,34 @@
       "id": "grp-p-aluminium-china-share",
       "subject_id": "grp-mat-aluminium",
       "predicate": "world_production_share",
-      "value": "China about 61 percent of 2025e world primary aluminum smelter production (USGS table)",
-      "statement": "USGS estimates China's 2025 primary aluminum smelter output at 45,000 thousand metric tons, about 61% of a world total of 74,000 thousand metric tons (share calculated from the table).",
+      "value": "China 45,000 of 74,000 thousand metric tons, 2025e smelter production (about 61%, calculated from these two figures)",
+      "statement": "USGS's table gives China's aluminum smelter production in 2025 as an estimate (2025e) of 45,000 thousand metric tons, against a world total of 74,000 thousand metric tons (2025e). China's share is about 61%, calculated from these two figures.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
       "citations": [
         {
           "source_id": "grp-usgs-al2026",
+          "snapshot_id": "grp-snap-al-units",
+          "locator": "Aluminum section, opening data note (units)",
+          "quote": "(Data in thousand metric tons unless otherwise specified)"
+        },
+        {
+          "source_id": "grp-usgs-al2026",
+          "snapshot_id": "grp-snap-al-head",
+          "locator": "World Smelter Production and Capacity table, column headings and years",
+          "quote": "Smelter production Yearend capacity \n 2024 2025e 2024 2025e"
+        },
+        {
+          "source_id": "grp-usgs-al2026",
           "snapshot_id": "grp-snap-al-china",
-          "locator": "Aluminum, World Smelter Production and Capacity table, China row",
+          "locator": "World Smelter Production and Capacity table, China row",
           "quote": "China 44,000 45,000 44,600 45,000"
         },
         {
           "source_id": "grp-usgs-al2026",
           "snapshot_id": "grp-snap-al-world",
-          "locator": "Aluminum, World Smelter Production and Capacity table, world total row",
+          "locator": "World Smelter Production and Capacity table, world total row",
           "quote": "World total (rounded) 72,800 74,000 78,800 79,700"
         }
       ],
@@ -969,22 +1003,34 @@
       "id": "grp-p-bauxite-guinea-share",
       "subject_id": "grp-mat-bauxite",
       "predicate": "world_production_share",
-      "value": "Guinea about one-third of 2025e world bauxite mine output (USGS table)",
-      "statement": "USGS estimates Guinea's 2025 bauxite output at 150,000 thousand dry metric tons, about one-third of a world total of about 440,000 thousand dry metric tons.",
+      "value": "Guinea 150,000 of 440,000 thousand dry metric tons, 2025e bauxite mine production (about 34%, calculated from these two figures)",
+      "statement": "USGS's table gives Guinea's bauxite production in 2025 as an estimate (2025e) of 150,000 thousand metric dry tons, against a world total of 440,000 thousand metric dry tons (2025e). Guinea's share is about 34%, calculated from these two figures.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
       "citations": [
         {
           "source_id": "grp-usgs-bauxite2026",
+          "snapshot_id": "grp-snap-bx-units",
+          "locator": "Bauxite and Alumina section, opening data note (units)",
+          "quote": "(Data in thousand metric dry tons unless otherwise specified)"
+        },
+        {
+          "source_id": "grp-usgs-bauxite2026",
+          "snapshot_id": "grp-snap-bx-head",
+          "locator": "World Alumina Refinery and Bauxite Mine Production table, column headings and years",
+          "quote": "Alumina production5 Bauxite production Bauxite reserves6 \n2024 2025e 2024 2025e"
+        },
+        {
+          "source_id": "grp-usgs-bauxite2026",
           "snapshot_id": "grp-snap-bx-guinea",
-          "locator": "Bauxite and Alumina, world mine production table, Guinea row",
+          "locator": "World Alumina Refinery and Bauxite Mine Production table, Guinea row",
           "quote": "Guinea 351 360 142,000 150,000 7,400,000"
         },
         {
           "source_id": "grp-usgs-bauxite2026",
           "snapshot_id": "grp-snap-bx-world",
-          "locator": "Bauxite and Alumina, production table, world total row",
+          "locator": "World Alumina Refinery and Bauxite Mine Production table, world total row (the 8 before 440,000 is footnote 8)",
           "quote": "World total (rounded) 142,000 150,000 8428,000 8440,000 29,000,000"
         }
       ],
@@ -1035,22 +1081,34 @@
       "id": "grp-p-steel-china-share",
       "subject_id": "grp-mat-steel",
       "predicate": "world_production_share",
-      "value": "China about 52 percent of 2025e world raw steel output (USGS table)",
-      "statement": "USGS estimates China's 2025 raw steel output at 980 million metric tons, about 52% of a world total of 1,900 million metric tons (share calculated from the table).",
+      "value": "China 980 of 1,900 million metric tons, 2025e raw steel production (about 52%, calculated from these two figures)",
+      "statement": "USGS's table gives China's raw steel production in 2025 as an estimate (2025e) of 980 million metric tons, against a world total of 1,900 million metric tons (2025e). China's share is about 52%, calculated from these two figures.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
       "citations": [
         {
           "source_id": "grp-usgs-steel2026",
+          "snapshot_id": "grp-snap-st-units",
+          "locator": "Iron and Steel section, opening data note (units)",
+          "quote": "(Data in million metric tons, metal, unless otherwise specified)"
+        },
+        {
+          "source_id": "grp-usgs-steel2026",
+          "snapshot_id": "grp-snap-st-head",
+          "locator": "World Production table, column headings and years",
+          "quote": "Pig iron Raw steel \n2024 2025e 2024 2025e"
+        },
+        {
+          "source_id": "grp-usgs-steel2026",
           "snapshot_id": "grp-snap-st-china",
-          "locator": "Iron and Steel, World Production table, China row",
+          "locator": "World Production table, China row",
           "quote": "China 852 830 1,010 980"
         },
         {
           "source_id": "grp-usgs-steel2026",
           "snapshot_id": "grp-snap-st-world",
-          "locator": "Iron and Steel, World Production table, world total row",
+          "locator": "World Production table, world total row",
           "quote": "World total (rounded) 1,280 1,300 1,880 1,900"
         }
       ],
@@ -1292,32 +1350,9 @@
   ],
   "processes": [
     {
-      "id": "grp-proc-rd-1",
-      "node_id": "rear_derailleur",
-      "order": 1,
-      "title": "Forming crank blanks from rolled aluminum (Singapore, 2016)",
-      "summary": "A 2016 BIKE magazin tour of the Singapore plant describes crank blanks formed from rolled aluminum by upsetting and flattening, with brake and hub bodies made the same way. No derailleur is named.",
-      "place_id": null,
-      "claim_ids": [
-        "grp-c-bm-singapore-forging"
-      ]
-    },
-    {
-      "id": "grp-proc-rd-2",
-      "node_id": "rear_derailleur",
-      "order": 2,
-      "title": "Cold forging (route not confirmed for RD-R7100)",
-      "summary": "A 2009 personal blog describes Shimano cold forging in general, and a 2016 visit saw forging hammers at Shimonoseki with no product named. No source confirms cold forging for this derailleur.",
-      "place_id": null,
-      "claim_ids": [
-        "grp-c-georgeron-1963",
-        "grp-c-bm-shimonoseki-forging"
-      ]
-    },
-    {
       "id": "grp-proc-rd-3",
       "node_id": "rear_derailleur",
-      "order": 3,
+      "order": 1,
       "title": "Plant practice at Sakai (not confirmed for this derailleur)",
       "summary": "The 2016 BIKE magazin visit to Sakai describes machines that punch, forge, turn and mill. This is plant practice, not the sequence for a specific derailleur.",
       "place_id": null,
@@ -1328,7 +1363,7 @@
     {
       "id": "grp-proc-rd-4",
       "node_id": "rear_derailleur",
-      "order": 4,
+      "order": 2,
       "title": "Harden, polish and coat (finish for RD-R7100 not stated)",
       "summary": "The 2016 Sakai visit describes machines that harden, polish and coat parts. No source says whether the RD-R7100 body is anodized or painted.",
       "place_id": null,
@@ -1339,7 +1374,7 @@
     {
       "id": "grp-proc-rd-5",
       "node_id": "rear_derailleur",
-      "order": 5,
+      "order": 3,
       "title": "Assembly (plant not identified)",
       "summary": "The same 2016 Sakai visit describes machines that glue and assemble parts. The plant that assembles a given derailleur is not identified.",
       "place_id": null,
@@ -1378,7 +1413,7 @@
     {
       "id": "grp-gap-forming",
       "title": "How is the derailleur body formed?",
-      "description": "Shimano's cold forging history comes from a 2009 blog with no primary source, and 2016 visits name no product. No Shimano process record or teardown confirms the route for this model.",
+      "description": "No Shimano process record or teardown confirms the route for this model. The 2016 visits saw forging hammers at Shimonoseki with no product named, and the Singapore tour describes crank blanks, not derailleurs.",
       "node_ids": [
         "rear_derailleur",
         "shimano"
@@ -1400,6 +1435,14 @@
       "node_ids": [
         "shimano",
         "grp-fac-johor"
+      ]
+    },
+    {
+      "id": "pm-fitted-unit",
+      "title": "Which power meter is fitted?",
+      "description": "The FCC filing names an XDS T901 power meter, and a retailer lists a Branta T901-B spider. Neither names this bike's unit. The Sports Basement listing names no spider model. A teardown or build record would settle it.",
+      "node_ids": [
+        "crankset"
       ]
     }
   ]

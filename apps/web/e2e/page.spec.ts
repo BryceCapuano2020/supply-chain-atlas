@@ -42,6 +42,9 @@ test('the journey waits for the reader: Play the journey starts it, and it does 
   const total = String(await stepTotal(page)).padStart(2, '0');
   await expect(counter).toHaveText(`01 / ${total}`);
 
+  // A negative check has no condition to wait for: it must watch the page through the journey's
+  // six-second interval and see nothing move. Advancing a fake clock instead would fire every
+  // animation frame of the software-WebGL globe, which is slower than the wait itself.
   await page.waitForTimeout(6500);
   await expect(counter).toHaveText(/^01 \//);
 
@@ -290,6 +293,7 @@ test('each part in the index counts the statements its evidence lists, and its k
   const index = page.getByRole('region', { name: 'Parts index' });
   // The part rows are the items that carry an evidence control; the open questions are not parts.
   const rows = index.locator('li:has(button[aria-label^="Open evidence for "])');
+  await expect(rows.first()).toBeVisible();
   const total = await rows.count();
   expect(total).toBeGreaterThan(0);
 
@@ -333,6 +337,9 @@ async function sphereDiameter(page: Page): Promise<number> {
 test('the sphere is at least 470 px across on every step at 1440 by 900, and the plate stays in the viewport', async ({
   page,
 }) => {
+  // Every step of the journey, each waiting on software WebGL and a size poll. A slow CI runner needs
+  // far more than the default 30 seconds, so the walk has its own limit.
+  test.setTimeout(150_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/#step=intro');
   const plate = page.getByRole('region', { name: 'The stage' });

@@ -551,7 +551,7 @@
           "statement": "SUMC's company description, seen only through a third-party index copy, says it specializes in high-end bicycle chains. It is not a batch certificate for this chain."
         },
         "sumc-sx12": {
-          "statement": "SUMC's product series, seen in a third-party index copy, lists the SX12 under 12-speed. This supports the model link, not batch provenance."
+          "statement": "SUMC's product series, seen in a third-party index copy, lists the SX12. This supports the model link, not batch provenance."
         },
         "sumc-address": {
           "statement": "SUMC's contact details, seen in a third-party index copy, list an address in Tangxia Town, Dongguan. This is a listed address, not a production site."
@@ -700,14 +700,6 @@
           "claim_ids": [
             "sb-crankset",
             "branta-systems"
-          ]
-        },
-        "sumc-chain": {
-          "relationship": "makes",
-          "claim_ids": [
-            "sb-chain",
-            "sumc-maker",
-            "sumc-sx12"
           ]
         },
         "branta-tires": {
@@ -915,7 +907,7 @@
           "statement": "SUMC's company description, seen only through a third-party index copy, says it specializes in high-end bicycle chains. It is not a batch certificate for this chain (as extracted on 10 October 2026; the page could not be re-read to confirm)."
         },
         "sumc-sx12": {
-          "statement": "SUMC's product series, seen in a third-party index copy, lists the SX12 under 12-speed. This supports the model link, not batch provenance (as extracted on 10 October 2026; the page could not be re-read to confirm)."
+          "statement": "SUMC's product series, seen in a third-party index copy, lists the SX12. This supports the model link, not batch provenance (as extracted on 10 October 2026; the page could not be re-read to confirm)."
         },
         "sumc-address": {
           "statement": "SUMC's contact details, seen in a third-party index copy, list an address in Tangxia Town, Dongguan. This is a listed address, not a production site (as extracted on 10 October 2026; the page could not be re-read to confirm)."
@@ -944,6 +936,46 @@
         }
       },
       "reason": "Re-capture failed on 10 October 2026 and the quote could not be re-checked, so the snapshot is marked unverified (the gate reports this as a warning)."
+    },
+    {
+      "op": "set_fields",
+      "collection": "edges",
+      "records": {
+        "sumc-chain": {
+          "relationship": "brand_context",
+          "claim_ids": [
+            "sb-chain"
+          ]
+        }
+      },
+      "reason": "The SUMC claims that were read from an index extract are removed from this edge, which leaves only the Sports Basement listing naming the SUMC SX12 chain. A listing that names a brand is brand context, not a maker link, unless a source says the company makes the part."
+    },
+    {
+      "op": "remove_record",
+      "collection": "claims",
+      "id": "t901-family-inference",
+      "reason": "An inferred family link between two named companies was counted as cited. It is now a gap (pm-fitted-unit) that cites nothing. The two cited facts it rested on stay as they are."
+    },
+    {
+      "op": "set_fields",
+      "collection": "claims",
+      "records": {
+        "power-ble": {
+          "statement": "X-LAB's connectivity support page says its Bluetooth connection is to the X-LAB Bikes app.",
+          "value": "Bluetooth connection to the X-LAB Bikes app"
+        }
+      },
+      "reason": "The statement claimed a limit on third-party apps that the quoted answer does not state. It now says only what the quote says."
+    },
+    {
+      "op": "set_fields",
+      "collection": "sources",
+      "records": {
+        "sumc": {
+          "title": "SUMC company page (not re-read; text read from an index extract)"
+        }
+      },
+      "reason": "The company page could not be captured, and the text in the snapshots was read from an indexed search-result extract whose address was not recorded (legacy v1 record, locator note). The title says so; the URL is kept because original_url must match it."
     }
   ]
 }

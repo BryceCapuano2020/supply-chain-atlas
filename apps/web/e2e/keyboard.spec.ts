@@ -25,6 +25,7 @@ test('a keyboard-only reader can skip to the journey, step, play, open evidence,
   await page.goto('/#step=part-frame');
   const counter = page.getByRole('region', { name: 'Current step' }).getByText(COUNTER);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  const total = String(await page.locator('ol[aria-label="Steps"] li').count()).padStart(2, '0');
 
   // The skip link is the first stop, and it lands on the controls.
   await page.keyboard.press('Tab');
@@ -34,11 +35,11 @@ test('a keyboard-only reader can skip to the journey, step, play, open evidence,
   await expect(page.locator('#journey-controls')).toBeFocused();
 
   // Arrow keys step through the journey from the controls.
-  await expect(counter).toHaveText('03 / 11');
+  await expect(counter).toHaveText(`03 / ${total}`);
   await page.keyboard.press('ArrowRight');
-  await expect(counter).toHaveText('04 / 11');
+  await expect(counter).toHaveText(`04 / ${total}`);
   await page.keyboard.press('ArrowLeft');
-  await expect(counter).toHaveText('03 / 11');
+  await expect(counter).toHaveText(`03 / ${total}`);
 
   // Play with the keyboard, then pause with Space on the same button.
   await tabTo(page, 'Play the journey');

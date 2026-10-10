@@ -14,9 +14,10 @@ base snapshot must be an exact substring of its raw capture. When it is absent (
 are never committed), the run still checks sha256, quotes and URLs, and prints one line saying raw
 verification was skipped. --require-raw makes the absence an error.
 
-The integrity rules R14 to R19, the chain rules E1 to E5, the wording rules G1 and P1, the place
+The integrity rules R14 to R19, the chain rules E1 to E6, the wording rules G1 and P1, the place
 rules L1 and C1, the status rule H1, the conflict rule K1, the line rule I2, the verification rule
-V1 and the illustration rules are hard assertions on the merged bundle. If any fails, every
+V1 and the illustration rules are hard assertions on the merged bundle. E6 refuses a supply line
+that rests only on captures marked _unverified. If any fails, every
 violation is printed with the file it came from and nothing is written. Every drop, flip, removal
 and normalisation is printed, followed by a summary of the merged bundle and the per-hero chain.
 
@@ -1623,13 +1624,15 @@ class Merge:
                                 f"{claim['id']}",
                             )
 
-        # Orphans: every new node is upstream of a hero part (or is one).
+        # Orphans: every new node reaches a hero part through a supply edge, or through a context
+        # edge (E3). Context connects a node to the story, such as a fibre brand's plants, but it is
+        # never walked as a chain (upstream() and the app skip it).
         heroes = list(bundle["hero_node_ids"])
         reach = set(heroes)
         queue = list(heroes)
         for current in queue:
             for edge in edges:
-                if is_context(edge) or edge["target"] != current or edge["source"] in reach:
+                if edge["target"] != current or edge["source"] in reach:
                     continue
                 reach.add(edge["source"])
                 queue.append(edge["source"])
@@ -1638,7 +1641,37 @@ class Merge:
                 add(
                     "nodes",
                     node["id"],
-                    f"orphan: node {node['id']} is not connected to any hero's chain",
+                    f"orphan: node {node['id']} is not connected to any hero's chain or context",
+                )
+
+        # E6: a supply line may not rest only on captures that could not be re-read. Context lines
+        # may, because they are labelled as context and never drawn as supply.
+        capture = {s["id"]: s["capture_method"] for s in bundle["snapshots"]}
+
+        def only_unverified(claim_id: str) -> bool:
+            cites = claims[claim_id]["citations"]
+            return bool(cites) and all(
+                capture[c["snapshot_id"]].endswith("_unverified") for c in cites
+            )
+
+        for edge in edges:
+            if (
+                not is_context(edge)
+                and edge["claim_ids"]
+                and all(only_unverified(c) for c in edge["claim_ids"])
+            ):
+                add(
+                    "edges",
+                    edge["id"],
+                    f"E6 edge {edge['id']} is a supply link that rests only on unverified "
+                    "captures; it must carry a _context relationship",
+                )
+        for route in bundle["routes"]:
+            if route["claim_ids"] and all(only_unverified(c) for c in route["claim_ids"]):
+                add(
+                    "routes",
+                    route["id"],
+                    f"E6 route {route['id']} rests only on unverified captures",
                 )
         return out
 

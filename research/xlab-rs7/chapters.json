@@ -40,7 +40,6 @@
       "node_ids": [
         "frame",
         "xds",
-        "xds_cambodia",
         "frm-xds-guangming",
         "toray",
         "frm-toray-ehime",
@@ -110,7 +109,6 @@
         "grp-c-rd-manufacturer",
         "grp-c-filing-mfg",
         "grp-c-filing-105-orders",
-        "grp-c-georgeron-1963",
         "grp-c-filing-sakai",
         "grp-c-filing-shimonoseki",
         "grp-c-filing-singapore",
@@ -198,10 +196,8 @@
         "tyr-claim-nylon-cord",
         "tyr-claim-step-mixing",
         "tyr-claim-step-cord",
-        "tyr-claim-step-bead",
         "tyr-claim-step-building",
-        "tyr-claim-step-curing",
-        "tyr-claim-step-inspection"
+        "tyr-claim-step-curing"
       ]
     },
     {
@@ -231,7 +227,6 @@
         "power-ble",
         "fcc-t901",
         "t901b-retail",
-        "t901-family-inference",
         "sb-fork",
         "sb-seatpost",
         "sb-cockpit",
