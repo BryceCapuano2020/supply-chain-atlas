@@ -108,6 +108,58 @@ describe('parseBundle', () => {
     expect(issuesFor(input)).toEqual(['claims.0.citations.0.snapshot_id']);
   });
 
+  it('accepts a null source url and a null snapshot original_url (owner statements)', () => {
+    const input = structuredClone(testBikeBundle);
+    const source = input.sources[0];
+    const snapshot = input.snapshots[0];
+    if (!source || !snapshot) throw new Error('fixture has no source or snapshot');
+    Object.assign(source, { url: null });
+    Object.assign(snapshot, { original_url: null });
+
+    const parsed = parseBundle(input);
+    expect(parsed.sources[0]?.url).toBeNull();
+    expect(parsed.snapshots[0]?.original_url).toBeNull();
+  });
+
+  it('rejects a source url that is a string but not an http(s) URL', () => {
+    for (const url of ['', 'not a url', 'ftp://example.test/file', 'javascript:alert(1)']) {
+      const input = structuredClone(testBikeBundle);
+      Object.assign(input.sources[0] ?? {}, { url });
+      expect(issuesFor(input), url).toEqual(['sources.0.url']);
+    }
+  });
+
+  it('rejects a snapshot original_url that is not an http(s) URL', () => {
+    const input = structuredClone(testBikeBundle);
+    Object.assign(input.snapshots[0] ?? {}, { original_url: 'ftp://example.test/page' });
+    expect(issuesFor(input)).toEqual(['snapshots.0.original_url']);
+  });
+
+  it('rejects a source url that is absent rather than null', () => {
+    const input = structuredClone(testBikeBundle);
+    const source: Record<string, unknown> = { ...input.sources[0] };
+    delete source.url;
+    input.sources[0] = source as unknown as (typeof input.sources)[number];
+    expect(issuesFor(input)).toEqual(['sources.0.url']);
+  });
+
+  it('accepts several illustration parts for the same node_id, with unique group ids', () => {
+    const input = structuredClone(testBikeBundle);
+    const parts = input.illustration.parts.filter((part) => part.node_id === 'wheelset');
+
+    expect(parts.length).toBe(2);
+    expect(new Set(parts.map((part) => part.group_id)).size).toBe(2);
+    expect(parseBundle(input).illustration.parts).toEqual(input.illustration.parts);
+  });
+
+  it('rejects an illustration part without a node_id', () => {
+    const input = structuredClone(testBikeBundle);
+    const part: Record<string, unknown> = { ...input.illustration.parts[0] };
+    delete part.node_id;
+    input.illustration.parts[0] = part as unknown as (typeof input.illustration.parts)[number];
+    expect(issuesFor(input)).toEqual(['illustration.parts.0.node_id']);
+  });
+
   it('rejects a non-object root with an explicit root message', () => {
     expect(() => parseBundle(null)).toThrow(/\(root\)/);
   });

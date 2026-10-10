@@ -20,6 +20,7 @@ export class BundleParseError extends Error {
 }
 
 const str = z.string();
+const httpUrl = z.url({ protocol: /^https?$/ });
 const tier = z.enum(['cited', 'probable']);
 const nodeKind = z.enum(['product', 'component', 'actor', 'facility', 'material']);
 const claimStatus = z.enum([
@@ -64,7 +65,7 @@ const sourceSchema = z
     id: str,
     title: str,
     publisher: str,
-    url: str,
+    url: httpUrl.nullable(),
     kind: sourceKind,
     retrieved_at: str,
   })
@@ -74,7 +75,7 @@ const snapshotSchema = z
   .object({
     id: str,
     source_id: str,
-    original_url: str,
+    original_url: httpUrl.nullable(),
     capture_method: str,
     retrieved_at: str,
     content: str,

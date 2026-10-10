@@ -1,0 +1,196 @@
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { testBikeBundle } from '../../test/fixtures/bundle';
+import { EvidenceDrawer } from './EvidenceDrawer';
+import { makeBundle, makeClaim } from './test-helpers';
+
+const FRAME_CHAIN = ['c-frame-spec', 'c-frame-ship', 'c-frame-plant', 'c-material-industry'];
+
+function Harness({ initial }: { initial: string[] | null }): JSX.Element {
+  const [ids, setIds] = useState<string[] | null>(initial);
+  return (
+    <>
+      <button type="button" onClick={() => setIds(FRAME_CHAIN)}>
+        Open frame evidence
+      </button>
+      <button type="button">Outside control</button>
+      <EvidenceDrawer
+        bundle={testBikeBundle}
+        claimIds={ids}
+        title="Frame"
+        onClose={() => setIds(null)}
+      />
+    </>
+  );
+}
+
+afterEach(() => {
+  document.body.style.overflow = '';
+});
+
+describe('EvidenceDrawer', () => {
+  it('renders nothing while no claim set is selected', () => {
+    render(<EvidenceDrawer bundle={testBikeBundle} claimIds={null} onClose={vi.fn()} />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('is a modal dialog labelled by its title, rendered at the body level', () => {
+    render(
+      <EvidenceDrawer
+        bundle={testBikeBundle}
+        claimIds={FRAME_CHAIN}
+        title="Frame"
+        onClose={vi.fn()}
+      />,
+    );
+    const dialog = screen.getByRole('dialog', { name: 'Frame' });
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    expect(dialog.parentElement).toBe(document.body);
+  });
+
+  it('uses a default title when none is given', () => {
+    render(<EvidenceDrawer bundle={testBikeBundle} claimIds={FRAME_CHAIN} onClose={vi.fn()} />);
+    expect(screen.getByRole('dialog', { name: 'Selected claims' })).toBeInTheDocument();
+  });
+
+  it('groups claims under Cited then Probable, with counts', () => {
+    render(
+      <EvidenceDrawer
+        bundle={testBikeBundle}
+        claimIds={FRAME_CHAIN}
+        title="Frame"
+        onClose={vi.fn()}
+      />,
+    );
+    const headings = screen.getAllByRole('heading', { level: 3 });
+    expect(headings.map((heading) => heading.textContent)).toEqual(['Cited 3', 'Probable 1']);
+    expect(screen.getAllByRole('article')).toHaveLength(4);
+
+    const cited = screen.getByRole('region', { name: 'Cited 3' });
+    expect(within(cited).getAllByRole('article')).toHaveLength(3);
+    const probable = screen.getByRole('region', { name: 'Probable 1' });
+    expect(within(probable).getByText('Industry-level data')).toBeInTheDocument();
+  });
+
+  it('says so when a group is empty', () => {
+    render(
+      <EvidenceDrawer
+        bundle={testBikeBundle}
+        claimIds={['c-material-industry']}
+        title="Aluminium"
+        onClose={vi.fn()}
+      />,
+    );
+    const cited = screen.getByRole('region', { name: 'Cited 0' });
+    expect(within(cited).getByText('None in this selection.')).toBeInTheDocument();
+  });
+
+  it('shows the empty state for an empty selection', () => {
+    render(
+      <EvidenceDrawer bundle={testBikeBundle} claimIds={[]} title="Nothing" onClose={vi.fn()} />,
+    );
+    expect(screen.getByText('No source establishes this yet.')).toBeInTheDocument();
+    expect(screen.queryByRole('article')).toBeNull();
+  });
+
+  it('shows the empty state when no selected id resolves to a claim', () => {
+    render(
+      <EvidenceDrawer
+        bundle={testBikeBundle}
+        claimIds={['missing']}
+        title="Nothing"
+        onClose={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('No source establishes this yet.')).toBeInTheDocument();
+  });
+
+  it('closes from the close button', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<EvidenceDrawer bundle={testBikeBundle} claimIds={FRAME_CHAIN} onClose={onClose} />);
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes on Escape', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<EvidenceDrawer bundle={testBikeBundle} claimIds={FRAME_CHAIN} onClose={onClose} />);
+    await user.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes on a backdrop click', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<EvidenceDrawer bundle={testBikeBundle} claimIds={FRAME_CHAIN} onClose={onClose} />);
+    await user.click(screen.getByTestId('evidence-backdrop'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps Tab focus inside the dialog, wrapping in both directions', async () => {
+    const user = userEvent.setup();
+    render(<Harness initial={FRAME_CHAIN} />);
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+
+    for (let step = 0; step < 40; step += 1) {
+      await user.tab();
+      expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    }
+    for (let step = 0; step < 40; step += 1) {
+      await user.tab({ shift: true });
+      expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    }
+  });
+
+  it('pulls focus back in when something outside gets focus', async () => {
+    const user = userEvent.setup();
+    render(<Harness initial={FRAME_CHAIN} />);
+    const outside = screen.getByRole('button', { name: 'Outside control' });
+    act(() => {
+      outside.focus();
+    });
+    expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement);
+    expect(outside).not.toHaveFocus();
+    await user.keyboard('{Escape}');
+  });
+
+  it('restores focus to the element that opened it when it closes', async () => {
+    const user = userEvent.setup();
+    render(<Harness initial={null} />);
+    const opener = screen.getByRole('button', { name: 'Open frame evidence' });
+    await user.click(opener);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(opener).toHaveFocus();
+  });
+
+  it('locks body scroll while open and restores it on close', async () => {
+    const user = userEvent.setup();
+    document.body.style.overflow = 'scroll';
+    render(<Harness initial={null} />);
+
+    await user.click(screen.getByRole('button', { name: 'Open frame evidence' }));
+    expect(document.body.style.overflow).toBe('hidden');
+
+    await user.keyboard('{Escape}');
+    expect(document.body.style.overflow).toBe('scroll');
+  });
+
+  it('resolves the selected ids against the bundle', () => {
+    const bundle = makeBundle({
+      claims: [
+        ...testBikeBundle.claims,
+        makeClaim({ id: 'extra', statement: 'An extra statement.' }),
+      ],
+    });
+    render(<EvidenceDrawer bundle={bundle} claimIds={['extra']} title="Extra" onClose={vi.fn()} />);
+    expect(screen.getByText('An extra statement.')).toBeInTheDocument();
+  });
+});

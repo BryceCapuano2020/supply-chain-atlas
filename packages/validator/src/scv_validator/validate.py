@@ -44,10 +44,13 @@ def validate_bundle(bundle: object) -> Report:
     rules_v2.check_claim_tiers(ctx)
     rules_v2.check_nodes(ctx)
     rules_v2.check_countries(ctx)
+    rules_v2.check_place_nodes(ctx)
+    rules_v2.check_place_precision(ctx)
     rules_v2.check_processes(ctx)
     rules_v2.check_routes(ctx)
     rules_v2.check_hero(ctx)
     rules_v2.check_illustration(ctx)
+    rules_v2.check_hero_parts(ctx)
     rules_v2.check_edge_tiers(ctx)
 
     return make_report(

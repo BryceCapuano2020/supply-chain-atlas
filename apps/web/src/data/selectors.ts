@@ -1,8 +1,12 @@
 import type {
   Bundle,
   BundleNode,
+  Citation,
   Claim,
   Edge,
+  Gap,
+  Illustration,
+  IllustrationPart,
   Place,
   ProcessStep,
   RouteLeg,
@@ -30,6 +34,17 @@ function byId<T extends { id: string }>(items: readonly T[]): Map<string, T> {
   return new Map(items.map((item) => [item.id, item]));
 }
 
+function resolve<T>(ids: readonly string[], lookup: ReadonlyMap<string, T>): T[] {
+  const found: T[] = [];
+  for (const id of ids) {
+    const item = lookup.get(id);
+    if (item !== undefined) {
+      found.push(item);
+    }
+  }
+  return found;
+}
+
 export function indexBundle(bundle: Bundle): BundleIndex {
   return {
     nodes: byId(bundle.nodes),
@@ -41,27 +56,27 @@ export function indexBundle(bundle: Bundle): BundleIndex {
 }
 
 /**
- * An edge is `probable` only when it has claims and every one of them is probable.
- * Anything else (mixed, unknown claim ids, or no claims) is `cited`, so a line is never
- * drawn as industry-typical without positive evidence.
+ * One tier rule for every line (edge or route). A line is `probable` if any of its claims is
+ * probable, or if none of its claim ids resolve. It is `cited` only when every resolved claim
+ * is cited, so a line is never drawn as solid without positive evidence.
  */
-export function edgeTier(edge: Edge, claimsById: ReadonlyMap<string, Claim>): Tier {
-  if (edge.claim_ids.length === 0) {
-    return 'cited';
+export function lineTier(
+  claimIds: readonly string[],
+  claimsById: ReadonlyMap<string, Claim>,
+): Tier {
+  const claims = resolve(claimIds, claimsById);
+  if (claims.length === 0 || claims.some((claim) => claim.tier === 'probable')) {
+    return 'probable';
   }
-  const allProbable = edge.claim_ids.every((id) => claimsById.get(id)?.tier === 'probable');
-  return allProbable ? 'probable' : 'cited';
+  return 'cited';
 }
 
-function resolve<T>(ids: readonly string[], lookup: ReadonlyMap<string, T>): T[] {
-  const found: T[] = [];
-  for (const id of ids) {
-    const item = lookup.get(id);
-    if (item !== undefined) {
-      found.push(item);
-    }
-  }
-  return found;
+export function edgeTier(edge: Edge, claimsById: ReadonlyMap<string, Claim>): Tier {
+  return lineTier(edge.claim_ids, claimsById);
+}
+
+export function routeTier(route: RouteLeg, claimsById: ReadonlyMap<string, Claim>): Tier {
+  return lineTier(route.claim_ids, claimsById);
 }
 
 export function claimsForNode(bundle: Bundle, nodeId: string): Claim[] {
@@ -84,16 +99,28 @@ export function processesForNode(bundle: Bundle, nodeId: string): ProcessStep[] 
     .sort((a, b) => a.order - b.order);
 }
 
+/** Illustration parts drawn for a node. A node can have several, for example front and rear wheel. */
+export function partsForNode(illustration: Illustration, nodeId: string): IllustrationPart[] {
+  return illustration.parts.filter((part) => part.node_id === nodeId);
+}
+
+export function gapsForNode(bundle: Bundle, nodeId: string): Gap[] {
+  return bundle.gaps.filter((gap) => gap.node_ids.includes(nodeId));
+}
+
+/** Edges that point into `nodeId`, i.e. its direct suppliers and makers. */
+export function upstreamEdges(bundle: Bundle, nodeId: string): Edge[] {
+  return bundle.edges.filter((edge) => edge.target === nodeId);
+}
+
 /**
- * Upstream nodes reachable from `nodeId`, following edges backwards.
- * An edge reads as "source supplies target", so the upstream of X is every source of an edge
- * whose target is X, then recursively. Nodes are returned once each, grouped by chain_tier.
- * Nodes with tier 0 (finished product) or null (actors) are reached but not grouped.
+ * Ids of every node upstream of `nodeId`, nearest first, each once. An edge reads as
+ * "source supplies target", so the upstream of X is every source of an edge whose target is X,
+ * then recursively. The start node is never included, even on a cycle.
  */
-export function chainForNode(bundle: Bundle, nodeId: string): ChainGroups {
-  const index = indexBundle(bundle);
-  const groups: ChainGroups = { 1: [], 2: [], 3: [] };
+function upstreamNodeIds(bundle: Bundle, nodeId: string): string[] {
   const visited = new Set<string>([nodeId]);
+  const found: string[] = [];
   const queue = [nodeId];
 
   for (const current of queue) {
@@ -103,13 +130,55 @@ export function chainForNode(bundle: Bundle, nodeId: string): ChainGroups {
       }
       visited.add(edge.source);
       queue.push(edge.source);
-      const node = index.nodes.get(edge.source);
-      if (node && (node.chain_tier === 1 || node.chain_tier === 2 || node.chain_tier === 3)) {
-        groups[node.chain_tier].push(node);
-      }
+      found.push(edge.source);
+    }
+  }
+  return found;
+}
+
+/**
+ * Upstream nodes reachable from `nodeId`, grouped by chain_tier. Nodes with tier 0 (finished
+ * product) or null (actors) are reached but not grouped.
+ */
+export function chainForNode(bundle: Bundle, nodeId: string): ChainGroups {
+  const index = indexBundle(bundle);
+  const groups: ChainGroups = { 1: [], 2: [], 3: [] };
+
+  for (const id of upstreamNodeIds(bundle, nodeId)) {
+    const node = index.nodes.get(id);
+    if (node && (node.chain_tier === 1 || node.chain_tier === 2 || node.chain_tier === 3)) {
+      groups[node.chain_tier].push(node);
     }
   }
   return groups;
+}
+
+/**
+ * Tier counts over the claims of `nodeId` and of every node upstream of it. A claim listed on
+ * more than one of those nodes is counted once.
+ */
+export function nodeTierSummary(bundle: Bundle, nodeId: string): TierCounts {
+  const index = indexBundle(bundle);
+  const claimIds = new Set<string>();
+  for (const id of [nodeId, ...upstreamNodeIds(bundle, nodeId)]) {
+    for (const claimId of index.nodes.get(id)?.claim_ids ?? []) {
+      claimIds.add(claimId);
+    }
+  }
+
+  const counts: TierCounts = { cited: 0, probable: 0 };
+  for (const claim of resolve([...claimIds], index.claims)) {
+    counts[claim.tier] += 1;
+  }
+  return counts;
+}
+
+export function sourceForCitation(index: BundleIndex, citation: Citation): Source | undefined {
+  return index.sources.get(citation.source_id);
+}
+
+export function snapshotForCitation(index: BundleIndex, citation: Citation): Snapshot | undefined {
+  return index.snapshots.get(citation.snapshot_id);
 }
 
 export function tierCounts(bundle: Bundle): TierCounts {

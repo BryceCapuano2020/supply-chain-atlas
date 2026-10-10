@@ -1,15 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import type { Bundle, Edge, ProcessStep } from '../contract/types';
+import type { Bundle, Claim, Edge, ProcessStep } from '../contract/types';
 import { testBikeBundle } from '../test/fixtures/bundle';
 import {
   chainForNode,
   claimsForNode,
   edgeTier,
+  gapsForNode,
   indexBundle,
+  lineTier,
+  nodeTierSummary,
+  partsForNode,
   placesForNode,
   processesForNode,
   routesForNode,
+  routeTier,
+  snapshotForCitation,
+  sourceForCitation,
   tierCounts,
+  upstreamEdges,
 } from './selectors';
 
 const ids = <T extends { id: string }>(items: readonly T[]): string[] =>
@@ -37,7 +45,7 @@ describe('indexBundle', () => {
   });
 });
 
-describe('edgeTier', () => {
+describe('lineTier and edgeTier', () => {
   const claims = indexBundle(testBikeBundle).claims;
   const edge = (claim_ids: string[]): Edge => ({
     id: 'e',
@@ -55,18 +63,47 @@ describe('edgeTier', () => {
 
   it('is cited when every claim is cited', () => {
     expect(edgeTier(edge(['c-frame-spec']), claims)).toBe('cited');
+    expect(lineTier(['c-frame-spec', 'c-frame-ship'], claims)).toBe('cited');
   });
 
-  it('is cited when claims are mixed', () => {
-    expect(edgeTier(edge(['c-frame-spec', 'c-wheel-industry']), claims)).toBe('cited');
+  it('is probable when claims are mixed, because any probable claim makes the line probable', () => {
+    expect(edgeTier(edge(['c-frame-spec', 'c-wheel-industry']), claims)).toBe('probable');
   });
 
-  it('is cited when a claim id is unknown, because probable needs positive evidence', () => {
-    expect(edgeTier(edge(['c-wheel-industry', 'c-unknown']), claims)).toBe('cited');
+  it('is probable when a probable claim sits beside an unknown id', () => {
+    expect(edgeTier(edge(['c-wheel-industry', 'c-unknown']), claims)).toBe('probable');
   });
 
-  it('is cited when the edge has no claims', () => {
-    expect(edgeTier(edge([]), claims)).toBe('cited');
+  it('ignores unknown ids when every resolvable claim is cited', () => {
+    expect(edgeTier(edge(['c-frame-spec', 'c-unknown']), claims)).toBe('cited');
+  });
+
+  it('is probable when no claim id resolves', () => {
+    expect(edgeTier(edge(['c-unknown']), claims)).toBe('probable');
+  });
+
+  it('is probable when the edge has no claims', () => {
+    expect(edgeTier(edge([]), claims)).toBe('probable');
+    expect(lineTier([], claims)).toBe('probable');
+  });
+});
+
+describe('routeTier', () => {
+  const claims = indexBundle(testBikeBundle).claims;
+
+  it('agrees with the stored tier of every fixture route', () => {
+    for (const route of testBikeBundle.routes) {
+      expect(routeTier(route, claims), route.id).toBe(route.tier);
+    }
+  });
+
+  it('follows the same rule as edges, including the empty and unknown cases', () => {
+    const route = (claim_ids: string[]) => ({ ...testBikeBundle.routes[0]!, claim_ids });
+
+    expect(routeTier(route([]), claims)).toBe('probable');
+    expect(routeTier(route(['c-unknown']), claims)).toBe('probable');
+    expect(routeTier(route(['c-frame-ship', 'c-material-industry']), claims)).toBe('probable');
+    expect(routeTier(route(['c-frame-ship', 'c-unknown']), claims)).toBe('cited');
   });
 });
 
@@ -134,6 +171,59 @@ describe('processesForNode', () => {
   });
 });
 
+describe('partsForNode', () => {
+  it('returns every part drawn for a component, in illustration order', () => {
+    expect(partsForNode(testBikeBundle.illustration, 'wheelset').map((p) => p.group_id)).toEqual([
+      'wheelset',
+      'wheelset_rear',
+    ]);
+  });
+
+  it('returns one part for a single-part component', () => {
+    expect(partsForNode(testBikeBundle.illustration, 'frame').map((p) => p.group_id)).toEqual([
+      'frame',
+    ]);
+  });
+
+  it('returns an empty list for a node with no part or an unknown node', () => {
+    expect(partsForNode(testBikeBundle.illustration, 'frame_plant')).toEqual([]);
+    expect(partsForNode(testBikeBundle.illustration, 'nope')).toEqual([]);
+  });
+});
+
+describe('gapsForNode', () => {
+  it('returns the gaps that list the node', () => {
+    expect(ids(gapsForNode(testBikeBundle, 'wheelset'))).toEqual(['gap-rims']);
+  });
+
+  it('returns an empty list when no gap names the node', () => {
+    expect(gapsForNode(testBikeBundle, 'frame')).toEqual([]);
+    expect(gapsForNode(testBikeBundle, 'nope')).toEqual([]);
+  });
+});
+
+describe('upstreamEdges', () => {
+  it('returns only the edges that point directly into the node', () => {
+    expect(ids(upstreamEdges(testBikeBundle, 'bike'))).toEqual([
+      'e-frame-bike',
+      'e-wheelset-bike',
+      'e-brand-bike',
+    ]);
+    expect(ids(upstreamEdges(testBikeBundle, 'frame'))).toEqual([
+      'e-plant-frame',
+      'e-material-frame',
+    ]);
+  });
+
+  it('does not include edges from further upstream', () => {
+    expect(ids(upstreamEdges(testBikeBundle, 'bike'))).not.toContain('e-plant-frame');
+  });
+
+  it('returns an empty list for a node with nothing upstream', () => {
+    expect(upstreamEdges(testBikeBundle, 'material_aluminium')).toEqual([]);
+  });
+});
+
 describe('chainForNode', () => {
   it('walks edges backwards from the product and groups upstream nodes by chain_tier', () => {
     const groups = chainForNode(testBikeBundle, 'bike');
@@ -174,6 +264,73 @@ describe('chainForNode', () => {
       edges: [{ id: 'e-ghost', source: 'ghost', target: 'bike', relationship: 'x', claim_ids: [] }],
     });
     expect(chainForNode(bundle, 'bike')).toEqual({ 1: [], 2: [], 3: [] });
+  });
+});
+
+describe('nodeTierSummary', () => {
+  it('counts the node and its whole upstream chain, which for the product is every claim', () => {
+    expect(nodeTierSummary(testBikeBundle, 'bike')).toEqual(tierCounts(testBikeBundle));
+    expect(nodeTierSummary(testBikeBundle, 'bike')).toEqual({ cited: 5, probable: 2 });
+  });
+
+  it('counts a component own claims plus its factory and material', () => {
+    expect(nodeTierSummary(testBikeBundle, 'frame')).toEqual({ cited: 3, probable: 1 });
+  });
+
+  it('counts only its own claims for a node with nothing upstream', () => {
+    expect(nodeTierSummary(testBikeBundle, 'material_aluminium')).toEqual({
+      cited: 0,
+      probable: 1,
+    });
+    expect(nodeTierSummary(testBikeBundle, 'frame_plant')).toEqual({ cited: 1, probable: 0 });
+  });
+
+  it('counts a claim once when several nodes in the chain list it', () => {
+    const bundle = withBundle({
+      nodes: testBikeBundle.nodes.map((node) =>
+        node.id === 'bike'
+          ? { ...node, claim_ids: [...node.claim_ids, 'c-frame-spec', 'c-material-industry'] }
+          : node,
+      ),
+    });
+    expect(nodeTierSummary(bundle, 'bike')).toEqual({ cited: 5, probable: 2 });
+  });
+
+  it('skips unknown claim ids and returns zeros for an unknown node', () => {
+    const bundle = withBundle({
+      nodes: testBikeBundle.nodes.map((node) =>
+        node.id === 'frame' ? { ...node, claim_ids: ['c-unknown', 'c-frame-spec'] } : node,
+      ),
+    });
+    expect(nodeTierSummary(bundle, 'frame')).toEqual({ cited: 2, probable: 1 });
+    expect(nodeTierSummary(testBikeBundle, 'nope')).toEqual({ cited: 0, probable: 0 });
+  });
+
+  it('counts a probable claim as probable, never as cited', () => {
+    const claims: Claim[] = testBikeBundle.claims.map((claim) =>
+      claim.id === 'c-frame-spec' ? { ...claim, tier: 'probable' } : claim,
+    );
+    const bundle = withBundle({ claims });
+    expect(nodeTierSummary(bundle, 'frame')).toEqual({ cited: 2, probable: 2 });
+  });
+});
+
+describe('citation lookups', () => {
+  const index = indexBundle(testBikeBundle);
+  const brandCitation = testBikeBundle.claims[0]!.citations[0]!;
+  const industryCitation = testBikeBundle.claims[5]!.citations[0]!;
+
+  it('finds the source and snapshot a citation points at', () => {
+    expect(sourceForCitation(index, brandCitation)?.id).toBe('src-brand');
+    expect(snapshotForCitation(index, brandCitation)?.id).toBe('snap-brand');
+    expect(sourceForCitation(index, industryCitation)?.kind).toBe('industry_data');
+    expect(snapshotForCitation(index, industryCitation)?.id).toBe('snap-industry');
+  });
+
+  it('returns undefined for a citation whose ids are not in the bundle', () => {
+    const dangling = { ...brandCitation, source_id: 'src-missing', snapshot_id: 'snap-missing' };
+    expect(sourceForCitation(index, dangling)).toBeUndefined();
+    expect(snapshotForCitation(index, dangling)).toBeUndefined();
   });
 });
 

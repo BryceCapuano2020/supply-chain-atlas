@@ -1,0 +1,68 @@
+.stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  box-shadow: inset 0 0 0 1px var(--color-line);
+  transition: opacity 400ms ease;
+}
+
+.stage canvas {
+  display: block;
+}
+
+.limb {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.limbRing {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 0.6;
+  opacity: 0.85;
+}
+
+.anchor {
+  pointer-events: none;
+}
+
+.label {
+  position: absolute;
+  left: 9px;
+  top: -7px;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-ink);
+  text-shadow:
+    0 0 3px var(--color-paper),
+    0 0 2px var(--color-paper);
+}
+
+/* Imprecise places sit inside a wider ring, so their label starts further out. */
+.labelImprecise {
+  left: 34px;
+}
+
+/* Labels flip to the left of the dot in the right half of the view, so they stay on the plate. */
+.anchor[data-side='left'] .label {
+  left: auto;
+  right: 9px;
+}
+
+.anchor[data-side='left'] .labelImprecise {
+  left: auto;
+  right: 34px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage {
+    transition: none;
+  }
+}

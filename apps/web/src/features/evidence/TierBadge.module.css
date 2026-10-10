@@ -1,0 +1,24 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  line-height: 1.4;
+  color: var(--color-ink);
+}
+
+.key {
+  display: inline-block;
+  flex: none;
+  width: 20px;
+  border-top: 2px solid var(--color-accent);
+}
+
+.key[data-tier='probable'] {
+  border-top-style: dashed;
+  border-top-color: var(--color-ink);
+}

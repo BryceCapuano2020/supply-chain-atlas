@@ -1,0 +1,63 @@
+import { render, screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { testBikeBundle } from '../../test/fixtures/bundle';
+import { GapsPanel } from './GapsPanel';
+import { makeBundle } from './test-helpers';
+
+describe('GapsPanel', () => {
+  it('lists every open question under the heading, with the count', () => {
+    render(<GapsPanel bundle={testBikeBundle} />);
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'What we could not find out' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('1 open question')).toBeInTheDocument();
+    const item = screen
+      .getByRole('heading', { level: 3, name: 'Rim supplier not named' })
+      .closest('li');
+    expect(item).not.toBeNull();
+    expect(
+      within(item as HTMLElement).getByText('No source in this fixture names the rim supplier.'),
+    ).toBeInTheDocument();
+    expect(within(item as HTMLElement).getByText('Parts: Wheelset')).toBeInTheDocument();
+  });
+
+  it('pluralises the count', () => {
+    const bundle = makeBundle({
+      gaps: [
+        ...testBikeBundle.gaps,
+        { id: 'gap-two', title: 'Second gap', description: 'Something else.', node_ids: [] },
+      ],
+    });
+    render(<GapsPanel bundle={bundle} />);
+    expect(screen.getByText('2 open questions')).toBeInTheDocument();
+  });
+
+  it('shows only the gaps for one part', () => {
+    render(<GapsPanel bundle={testBikeBundle} nodeId="wheelset" />);
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'Rim supplier not named' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('1 open question')).toBeInTheDocument();
+    expect(screen.queryByText(/Parts:/)).toBeNull();
+  });
+
+  it('shows the part empty state when a part has no open questions', () => {
+    render(<GapsPanel bundle={testBikeBundle} nodeId="frame" />);
+    expect(screen.getByText('No open questions recorded for this part.')).toBeInTheDocument();
+    expect(screen.getByText('0 open questions')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 3 })).toBeNull();
+  });
+
+  it('shows the general empty state when nothing is open at all', () => {
+    render(<GapsPanel bundle={makeBundle({ gaps: [] })} />);
+    expect(screen.getByText('No open questions recorded.')).toBeInTheDocument();
+    expect(screen.getByText('0 open questions')).toBeInTheDocument();
+  });
+
+  it('treats a null node id the same as no node', () => {
+    render(<GapsPanel bundle={testBikeBundle} nodeId={null} />);
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'Rim supplier not named' }),
+    ).toBeInTheDocument();
+  });
+});

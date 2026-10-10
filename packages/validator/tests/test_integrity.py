@@ -9,7 +9,8 @@ from typing import Any
 import pytest
 
 from scv_validator import strict_json_loads, validate_bundle
-from tests.support import QUOTE, STAMP, citation, codes, valid_bundle
+from scv_validator.vocab import NULL_URL_KINDS, SOURCE_KINDS
+from tests.support import QUOTE, STAMP, URL, citation, codes, valid_bundle
 
 
 def test_accepts_linked_snapshot_bundle() -> None:
@@ -197,3 +198,87 @@ def test_source_status_laundering_requires_independent_document() -> None:
         {**citation("gov-excerpt", "gov"), "locator": "Record body"}
     )
     assert "evidence_laundering" not in codes(bundle)
+
+
+# D1: a null URL is allowed only for owner_statement and owner_anecdote sources.
+
+
+def owner_bundle(kind: str, status: str, scope: str) -> dict[str, Any]:
+    """A bundle whose only source is an owner-kind source with no public URL."""
+    bundle = valid_bundle()
+    bundle["sources"][0].update(kind=kind, url=None)
+    bundle["snapshots"][0]["original_url"] = None
+    bundle["claims"][0].update(status=status, scope=scope)
+    return bundle
+
+
+@pytest.mark.parametrize(
+    ("kind", "status", "scope"),
+    [
+        ("owner_statement", "owner_reported", "owner_unit"),
+        ("owner_anecdote", "anecdotal", "other_units"),
+    ],
+)
+def test_null_url_is_accepted_for_owner_kinds(kind: str, status: str, scope: str) -> None:
+    report = validate_bundle(owner_bundle(kind, status, scope))
+    assert report["ok"], report["findings"]
+
+
+@pytest.mark.parametrize("kind", sorted(SOURCE_KINDS - NULL_URL_KINDS))
+def test_null_url_is_rejected_for_every_other_kind(kind: str) -> None:
+    bundle = valid_bundle()
+    bundle["sources"][0].update(kind=kind, url=None)
+    bundle["snapshots"][0]["original_url"] = None
+    found = codes(bundle)
+    assert "source_url" in found
+    assert "snapshot_url_null" in found
+
+
+@pytest.mark.parametrize("kind", sorted(NULL_URL_KINDS))
+def test_owner_source_with_a_url_still_needs_a_matching_snapshot(kind: str) -> None:
+    bundle = valid_bundle()
+    bundle["sources"][0]["kind"] = kind
+    bundle["snapshots"][0]["original_url"] = None
+    assert "snapshot_url_mismatch" in codes(bundle)
+
+
+@pytest.mark.parametrize(
+    ("kind", "status", "scope"),
+    [
+        ("owner_statement", "owner_reported", "owner_unit"),
+        ("owner_anecdote", "anecdotal", "other_units"),
+    ],
+)
+def test_owner_source_without_url_rejects_a_snapshot_url(
+    kind: str, status: str, scope: str
+) -> None:
+    bundle = owner_bundle(kind, status, scope)
+    bundle["snapshots"][0]["original_url"] = URL
+    assert "snapshot_url_mismatch" in codes(bundle)
+
+
+def test_non_owner_snapshot_cannot_drop_its_source_url() -> None:
+    bundle = valid_bundle()
+    bundle["snapshots"][0]["original_url"] = None
+    found = codes(bundle)
+    assert "snapshot_url_mismatch" in found
+    assert "source_url" not in found
+
+
+def test_owner_source_url_key_must_be_present() -> None:
+    bundle = owner_bundle("owner_statement", "owner_reported", "owner_unit")
+    del bundle["sources"][0]["url"]
+    assert "source_url" in codes(bundle)
+
+
+def test_snapshot_original_url_key_must_be_present() -> None:
+    bundle = owner_bundle("owner_statement", "owner_reported", "owner_unit")
+    del bundle["snapshots"][0]["original_url"]
+    assert "snapshot_url_mismatch" in codes(bundle)
+
+
+def test_non_null_url_is_still_checked_for_owner_kinds() -> None:
+    bundle = owner_bundle("owner_statement", "owner_reported", "owner_unit")
+    bundle["sources"][0]["url"] = "ftp://example.test/statement"
+    bundle["snapshots"][0]["original_url"] = "ftp://example.test/statement"
+    assert "source_url" in codes(bundle)

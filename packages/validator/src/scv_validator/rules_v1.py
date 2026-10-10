@@ -23,6 +23,7 @@ from scv_validator.jsonio import text_sha256
 from scv_validator.vocab import (
     MANUFACTURER_OR_OWNER_KINDS,
     MAX_SNAPSHOT_CHARS,
+    NULL_URL_KINDS,
     ORIGIN_TERMS,
     SCOPES,
     SOURCE_KINDS,
@@ -53,6 +54,17 @@ def check_top_level(ctx: Context) -> None:
         )
 
 
+def _null_url_allowed(kind: object) -> bool:
+    return is_member(kind, NULL_URL_KINDS)
+
+
+def _source_url_allowed(source: dict[str, Any]) -> bool:
+    url = source.get("url")
+    if url is None:
+        return _null_url_allowed(source.get("kind"))
+    return safe_url(url)
+
+
 def check_sources(ctx: Context) -> None:
     findings = ctx.findings
     for i, source in ctx.dict_items("sources"):
@@ -71,11 +83,12 @@ def check_sources(ctx: Context) -> None:
             findings.add(
                 "source_kind", f"{path}.kind", "Source kind is not recognized by the contract."
             )
-        if not safe_url(source.get("url")):
+        if "url" not in source or not _source_url_allowed(source):
             findings.add(
                 "source_url",
                 f"{path}.url",
-                "Source URL must be an exact HTTP(S) URL or null for conversation evidence.",
+                "Source URL must be an exact HTTP(S) URL. It may be null only for "
+                "owner_statement and owner_anecdote sources.",
             )
         if not valid_timestamp(source.get("retrieved_at")):
             findings.add(
@@ -97,12 +110,18 @@ def check_snapshots(ctx: Context) -> None:
                 f"{path}.source_id",
                 "Snapshot must reference an existing source.",
             )
-        elif snapshot.get("original_url") != source.get("url"):
+        elif "original_url" not in snapshot or snapshot["original_url"] != source.get("url"):
             findings.add(
                 "snapshot_url_mismatch",
                 f"{path}.original_url",
-                "Snapshot URL must exactly equal the linked source URL, "
-                "including null conversation URLs.",
+                "Snapshot URL must exactly equal the linked source URL.",
+            )
+        elif snapshot["original_url"] is None and not _null_url_allowed(source.get("kind")):
+            findings.add(
+                "snapshot_url_null",
+                f"{path}.original_url",
+                "Snapshot original_url may be null only when its source is an owner_statement "
+                "or owner_anecdote.",
             )
         if not is_text(snapshot.get("capture_method")):
             findings.add(

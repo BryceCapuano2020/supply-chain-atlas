@@ -1,4 +1,4 @@
-"""Passing and failing cases for schema 2.0 rules R1 to R10."""
+"""Passing and failing cases for schema 2.0 rules R1 to R13."""
 
 from __future__ import annotations
 
@@ -223,6 +223,9 @@ def test_r7_passes_for_cited_route_over_cited_claims() -> None:
 
 def test_r7_passes_for_probable_route_over_probable_claims() -> None:
     bundle = with_two_places(probable_base())
+    # Both ends of a probable-only route are reached only by probable claims: country (R13).
+    for fixture_place in bundle["places"]:
+        fixture_place["precision"] = "country"
     bundle["routes"] = [route("typical-leg", tier="probable", claim_ids=["frame-typical"])]
     assert_ok(bundle)
 
@@ -268,6 +271,22 @@ def test_r7_fails_when_cited_route_rests_on_probable_claim() -> None:
 
 def test_r7_fails_when_probable_route_rests_only_on_cited_claims() -> None:
     assert "route_tier_mismatch" in codes(_with_route(tier="probable"))
+
+
+def test_r7_fails_when_mixed_route_is_marked_cited() -> None:
+    bundle = with_two_places(probable_base())
+    bundle["routes"] = [
+        route("mixed-leg", tier="cited", claim_ids=["frame-material", "frame-typical"])
+    ]
+    assert "route_tier_mismatch" in codes(bundle)
+
+
+def test_r7_passes_when_mixed_route_is_marked_probable() -> None:
+    bundle = with_two_places(probable_base())
+    bundle["routes"] = [
+        route("mixed-leg", tier="probable", claim_ids=["frame-material", "frame-typical"])
+    ]
+    assert_ok(bundle)
 
 
 # R8: hero_node_ids is a non-empty list of component nodes.
@@ -337,6 +356,25 @@ def test_r9_fails_for_duplicate_group_id() -> None:
     assert "illustration_group_duplicate" in codes(bundle)
 
 
+def test_r9_allows_several_parts_for_one_node() -> None:
+    bundle = valid_bundle()
+    bundle["nodes"].append(node("wheelset", "component", 1))
+    bundle["illustration"]["parts"] += [
+        {"node_id": "wheelset", "group_id": "wheel-front", "explode": {"dx": -80, "dy": 0}},
+        {"node_id": "wheelset", "group_id": "wheel-rear", "explode": {"dx": 80, "dy": 0}},
+    ]
+    assert_ok(bundle)
+
+
+def test_r9_fails_for_group_id_shared_by_parts_of_different_nodes() -> None:
+    bundle = valid_bundle()
+    bundle["nodes"].append(node("wheelset", "component", 1))
+    bundle["illustration"]["parts"].append(
+        {"node_id": "wheelset", "group_id": "frame", "explode": {"dx": 1, "dy": 1}}
+    )
+    assert "illustration_group_duplicate" in codes(bundle)
+
+
 def test_r9_fails_for_part_on_an_actor() -> None:
     bundle = valid_bundle()
     bundle["nodes"].append(node("maker", "actor", None))
@@ -379,31 +417,146 @@ def test_r10_passes_for_probable_edge_between_components() -> None:
     assert "probable_edge_to_firm" not in codes(bundle)
 
 
-def test_r10_fails_for_probable_edge_into_an_actor() -> None:
+FIRM_NODES = [("actor", None), ("facility", 2)]
+
+
+def _firm_edge(kind: str, chain_tier: object, claim_ids: list[str]) -> dict[str, Any]:
+    """A bundle with a firm node that supplies the frame through the given edge claims."""
     bundle = probable_base()
-    bundle["nodes"].append(node("maker", "actor", None))
+    bundle["nodes"].append(node("maker", kind, chain_tier))
     bundle["edges"].append(
         {
             "id": "maker-frame",
             "source": "maker",
             "target": "frame",
             "relationship": "supplies",
-            "claim_ids": ["frame-typical"],
+            "claim_ids": claim_ids,
         }
     )
+    return bundle
+
+
+@pytest.mark.parametrize(("kind", "chain_tier"), FIRM_NODES, ids=["actor", "facility"])
+def test_r10_fails_for_all_probable_edge_into_a_firm(kind: str, chain_tier: object) -> None:
+    bundle = _firm_edge(kind, chain_tier, ["frame-typical"])
     assert "probable_edge_to_firm" in codes(bundle)
 
 
-def test_r10_allows_actor_edge_that_carries_a_cited_claim() -> None:
-    bundle = probable_base()
-    bundle["nodes"].append(node("maker", "actor", None))
-    bundle["edges"].append(
-        {
-            "id": "maker-frame",
-            "source": "maker",
-            "target": "frame",
-            "relationship": "supplies",
-            "claim_ids": ["frame-material", "frame-typical"],
-        }
-    )
+@pytest.mark.parametrize(("kind", "chain_tier"), FIRM_NODES, ids=["actor", "facility"])
+def test_r10_fails_for_mixed_edge_into_a_firm(kind: str, chain_tier: object) -> None:
+    bundle = _firm_edge(kind, chain_tier, ["frame-material", "frame-typical"])
+    assert "probable_edge_to_firm" in codes(bundle)
+
+
+@pytest.mark.parametrize(("kind", "chain_tier"), FIRM_NODES, ids=["actor", "facility"])
+def test_r10_passes_for_all_cited_edge_into_a_firm(kind: str, chain_tier: object) -> None:
+    bundle = _firm_edge(kind, chain_tier, ["frame-material"])
     assert "probable_edge_to_firm" not in codes(bundle)
+
+
+# R11: every place lists at least one existing node; route and process references must exist.
+
+
+def test_r11_passes_when_each_place_lists_an_existing_node() -> None:
+    assert_ok(with_two_places(valid_bundle()))
+
+
+@pytest.mark.parametrize("node_ids", [[], ["ghost"], None], ids=["empty", "unknown", "null"])
+def test_r11_fails_when_place_lists_no_existing_node(node_ids: list[str] | None) -> None:
+    bundle = valid_bundle()
+    bundle["places"] = [place("origin-a", "US")]
+    bundle["places"][0]["node_ids"] = node_ids
+    assert "place_orphan" in codes(bundle)
+
+
+def test_r11_passes_when_one_listed_node_exists() -> None:
+    bundle = valid_bundle()
+    bundle["places"] = [place("origin-a", "US", node_ids=["ghost", "frame"])]
+    found = codes(bundle)
+    assert "place_orphan" not in found
+    assert "missing_reference" in found
+
+
+def test_r11_route_and_process_place_references_must_exist() -> None:
+    bundle = _with_route(to_place_id="nowhere")
+    bundle["processes"] = [process("frame-cut", place_id="nowhere")]
+    found = codes(bundle)
+    assert "route_place" in found
+    assert "process_place" in found
+
+
+# R12: once illustration parts are listed, every hero node has at least one part.
+
+
+def test_r12_passes_when_every_hero_has_a_part() -> None:
+    assert_ok(valid_bundle())
+
+
+def test_r12_passes_when_no_parts_are_listed() -> None:
+    bundle = valid_bundle()
+    bundle["illustration"]["parts"] = []
+    bundle["nodes"].append(node("wheelset", "component", 1))
+    bundle["hero_node_ids"] = ["frame", "wheelset"]
+    assert "hero_without_part" not in codes(bundle)
+
+
+def test_r12_fails_when_a_hero_has_no_part() -> None:
+    bundle = valid_bundle()
+    bundle["nodes"].append(node("wheelset", "component", 1))
+    bundle["hero_node_ids"] = ["frame", "wheelset"]
+    assert "hero_without_part" in codes(bundle)
+
+
+def test_r12_passes_when_the_missing_hero_gains_a_part() -> None:
+    bundle = valid_bundle()
+    bundle["nodes"].append(node("wheelset", "component", 1))
+    bundle["hero_node_ids"] = ["frame", "wheelset"]
+    bundle["illustration"]["parts"].append(
+        {"node_id": "wheelset", "group_id": "wheelset", "explode": {"dx": 0, "dy": 40}}
+    )
+    assert_ok(bundle)
+
+
+# R13: a place reached only by probable claims is pinned no finer than country or region.
+
+
+def _probable_place(precision: str, *, reached_by: str, claim_ids: list[str]) -> dict[str, Any]:
+    """A place at origin-a, reached through its own claim_ids, a process or a route."""
+    bundle = with_two_places(probable_base())
+    bundle["places"][0]["precision"] = precision
+    if reached_by == "place":
+        bundle["places"][0]["claim_ids"] = claim_ids
+    elif reached_by == "process":
+        bundle["processes"] = [
+            process("frame-typical-step", place_id="origin-a", claim_ids=claim_ids)
+        ]
+    else:
+        bundle["routes"] = [
+            route("typical-leg", tier="probable", claim_ids=claim_ids, from_place_id="origin-a")
+        ]
+    return bundle
+
+
+@pytest.mark.parametrize("precision", ["country", "region"])
+def test_r13_passes_for_probable_only_place_at_country_or_region(precision: str) -> None:
+    bundle = _probable_place(precision, reached_by="place", claim_ids=["frame-typical"])
+    assert_ok(bundle)
+
+
+@pytest.mark.parametrize("precision", ["city", "site", "Country", ""])
+@pytest.mark.parametrize("reached_by", ["place", "process", "route"])
+def test_r13_fails_for_probable_only_place_pinned_finer(precision: str, reached_by: str) -> None:
+    bundle = _probable_place(precision, reached_by=reached_by, claim_ids=["frame-typical"])
+    assert "probable_place_precision" in codes(bundle)
+
+
+def test_r13_passes_for_city_place_with_a_cited_claim() -> None:
+    bundle = _probable_place("city", reached_by="place", claim_ids=["frame-material"])
+    assert_ok(bundle)
+
+
+def test_r13_passes_for_city_place_with_mixed_claims() -> None:
+    bundle = _probable_place(
+        "city", reached_by="process", claim_ids=["frame-material", "frame-typical"]
+    )
+    assert "probable_place_precision" not in codes(bundle)

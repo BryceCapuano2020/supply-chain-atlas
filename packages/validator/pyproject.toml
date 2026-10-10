@@ -28,10 +28,10 @@ target-version = "py311"
 select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [tool.mypy]
-files = ["src"]
+files = ["src", "tests"]
 mypy_path = "src"
 strict = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--cov=scv_validator --cov-report=term-missing --cov-fail-under=90"
+addopts = "--cov=scv_validator --cov-report=term-missing --cov-fail-under=95"

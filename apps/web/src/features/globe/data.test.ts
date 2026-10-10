@@ -1,0 +1,377 @@
+import { describe, expect, it } from 'vitest';
+import type { Bundle } from '../../contract/types';
+import { testBikeBundle } from '../../test/fixtures/bundle';
+import { buildGlobeData, type GlobeOptions } from './data';
+
+const NONE: GlobeOptions = { activeNodeIds: [], activePlaceIds: [], activeRouteIds: [] };
+
+function bundleWith(patch: Partial<Bundle>): Bundle {
+  return { ...structuredClone(testBikeBundle), ...patch };
+}
+
+function activeIds(items: readonly { id: string; active: boolean }[]): string[] {
+  return items.filter((item) => item.active).map((item) => item.id);
+}
+
+describe('buildGlobeData: points', () => {
+  it('makes one point per place with its label, precision and tier', () => {
+    const { points } = buildGlobeData(testBikeBundle, NONE);
+
+    expect(points.map((point) => point.id)).toEqual(['pl-assembly', 'pl-plant', 'pl-mill']);
+    expect(points[0]).toMatchObject({
+      label: 'Test Assembly Hall',
+      lat: 37.7749,
+      lon: -122.4194,
+      precision: 'city',
+      tier: 'cited',
+    });
+    expect(points[2]?.tier).toBe('probable');
+  });
+
+  it('marks a place probable when it has no resolvable claims (D2)', () => {
+    const bundle = bundleWith({
+      places: [{ ...testBikeBundle.places[0]!, claim_ids: ['missing-claim'] }],
+      routes: [],
+      edges: [],
+    });
+    expect(buildGlobeData(bundle, NONE).points[0]?.tier).toBe('probable');
+  });
+
+  it('marks a place probable when any of its claims is probable, cited only if all are cited', () => {
+    const place = testBikeBundle.places[0]!;
+    const mixed = bundleWith({
+      places: [{ ...place, claim_ids: ['c-bike-assembled', 'c-material-industry'] }],
+      routes: [],
+      edges: [],
+    });
+    expect(buildGlobeData(mixed, NONE).points[0]?.tier).toBe('probable');
+
+    const allCited = bundleWith({
+      places: [{ ...place, claim_ids: ['c-bike-assembled', 'c-frame-plant'] }],
+      routes: [],
+      edges: [],
+    });
+    expect(buildGlobeData(allCited, NONE).points[0]?.tier).toBe('cited');
+  });
+});
+
+describe('buildGlobeData: arcs', () => {
+  it('takes arcs from routes and from edges between places, de-duplicated by coordinates', () => {
+    const { arcs } = buildGlobeData(testBikeBundle, NONE);
+
+    // frame -> bike and the frame route share coordinates, so they are one arc.
+    // material -> frame and the material route share coordinates, so they are one arc.
+    // frame_plant -> frame and test_cycle -> bike have identical coordinates and are dropped.
+    // wheelset has no place, so wheelset -> bike has no arc.
+    expect(arcs.map((arc) => arc.id)).toEqual(['rt-frame-to-assembly', 'rt-material-to-plant']);
+  });
+
+  it('draws each arc from upstream (the route origin) to downstream', () => {
+    const [frameArc] = buildGlobeData(testBikeBundle, NONE).arcs;
+    expect(frameArc?.from).toEqual({ lat: 22.5431, lon: 114.0579 });
+    expect(frameArc?.to).toEqual({ lat: 37.7749, lon: -122.4194 });
+  });
+
+  it('derives an arc from an edge whose nodes have places, from the source to the target', () => {
+    const bundle = bundleWith({ routes: [] });
+    const { arcs } = buildGlobeData(bundle, NONE);
+
+    const materialArc = arcs.find((arc) => arc.from.lat === 40.7128);
+    expect(materialArc).toMatchObject({
+      id: 'e-material-frame',
+      from: { lat: 40.7128, lon: -74.006 },
+      to: { lat: 22.5431, lon: 114.0579 },
+      tier: 'probable',
+    });
+    expect(arcs.map((arc) => arc.id)).toEqual(['e-frame-bike', 'e-material-frame']);
+  });
+
+  it('uses the most precise place of each node, whatever the bundle order', () => {
+    const bundle = bundleWith({
+      routes: [],
+      edges: [
+        {
+          id: 'e-supply',
+          source: 'frame_plant',
+          target: 'frame',
+          relationship: 'made_by',
+          claim_ids: ['c-frame-plant'],
+        },
+      ],
+      places: [
+        {
+          id: 'pl-country',
+          label: 'China',
+          lat: 35.86,
+          lon: 104.19,
+          country: 'CN',
+          precision: 'country',
+          role: 'component_factory',
+          claim_ids: ['c-frame-plant'],
+          node_ids: ['frame_plant'],
+        },
+        {
+          id: 'pl-site',
+          label: 'Test Frame Plant',
+          lat: 22.5431,
+          lon: 114.0579,
+          country: 'CN',
+          precision: 'site',
+          role: 'component_factory',
+          claim_ids: ['c-frame-plant'],
+          node_ids: ['frame_plant'],
+        },
+        {
+          id: 'pl-frame',
+          label: 'Frame city',
+          lat: 23.13,
+          lon: 113.26,
+          country: 'CN',
+          precision: 'city',
+          role: 'component_factory',
+          claim_ids: ['c-frame-plant'],
+          node_ids: ['frame'],
+        },
+      ],
+    });
+    const { arcs } = buildGlobeData(bundle, NONE);
+    expect(arcs).toHaveLength(1);
+    expect(arcs[0]?.from).toEqual({ lat: 22.5431, lon: 114.0579 });
+    expect(arcs[0]?.to).toEqual({ lat: 23.13, lon: 113.26 });
+  });
+
+  it('drops arcs whose route endpoints are missing or whose coordinates coincide', () => {
+    const bundle = bundleWith({
+      routes: [
+        {
+          id: 'rt-dangling',
+          from_place_id: 'pl-plant',
+          to_place_id: 'pl-nowhere',
+          mode: 'road',
+          node_ids: ['frame'],
+          claim_ids: ['c-frame-ship'],
+          tier: 'cited',
+        },
+        {
+          id: 'rt-same-spot',
+          from_place_id: 'pl-plant',
+          to_place_id: 'pl-plant',
+          mode: 'road',
+          node_ids: ['frame'],
+          claim_ids: ['c-frame-ship'],
+          tier: 'cited',
+        },
+      ],
+      edges: [],
+    });
+    expect(buildGlobeData(bundle, NONE).arcs).toEqual([]);
+  });
+
+  it('keeps a cited arc over a probable one for the same from and to pair', () => {
+    const bundle = bundleWith({
+      routes: [
+        {
+          id: 'rt-probable',
+          from_place_id: 'pl-mill',
+          to_place_id: 'pl-plant',
+          mode: 'sea',
+          node_ids: ['material_aluminium'],
+          claim_ids: ['c-material-industry'],
+          tier: 'probable',
+        },
+        {
+          id: 'rt-cited',
+          from_place_id: 'pl-mill',
+          to_place_id: 'pl-plant',
+          mode: 'sea',
+          node_ids: ['material_aluminium'],
+          claim_ids: ['c-frame-spec'],
+          tier: 'cited',
+        },
+      ],
+      edges: [],
+    });
+    const { arcs } = buildGlobeData(bundle, NONE);
+    expect(arcs).toHaveLength(1);
+    expect(arcs[0]).toMatchObject({ id: 'rt-cited', tier: 'cited' });
+  });
+
+  it('upgrades a probable route to cited when an edge between the same places is cited', () => {
+    const bundle = bundleWith({
+      routes: [
+        {
+          id: 'rt-probable',
+          from_place_id: 'pl-plant',
+          to_place_id: 'pl-assembly',
+          mode: 'unknown',
+          node_ids: ['frame'],
+          claim_ids: ['c-material-industry'],
+          tier: 'probable',
+        },
+      ],
+      edges: [
+        {
+          id: 'e-frame-bike',
+          source: 'frame',
+          target: 'bike',
+          relationship: 'listed_component',
+          claim_ids: ['c-frame-spec'],
+        },
+      ],
+    });
+    const { arcs } = buildGlobeData(bundle, NONE);
+    expect(arcs).toHaveLength(1);
+    expect(arcs[0]).toMatchObject({ id: 'e-frame-bike', tier: 'cited' });
+  });
+
+  it('keeps a probable arc when the duplicate is also probable, and merges active flags', () => {
+    const bundle = bundleWith({
+      routes: [
+        {
+          id: 'rt-material',
+          from_place_id: 'pl-mill',
+          to_place_id: 'pl-plant',
+          mode: 'sea',
+          node_ids: ['material_aluminium'],
+          claim_ids: ['c-material-industry'],
+          tier: 'probable',
+        },
+      ],
+    });
+    const { arcs } = buildGlobeData(bundle, { ...NONE, activeNodeIds: ['frame'] });
+    const material = arcs.find((arc) => arc.from.lat === 40.7128);
+    expect(material).toMatchObject({ id: 'rt-material', tier: 'probable', active: true });
+    expect(arcs).toHaveLength(2);
+  });
+
+  it('never returns a zero-length arc', () => {
+    const { arcs } = buildGlobeData(testBikeBundle, NONE);
+    for (const arc of arcs) {
+      expect(arc.from.lat === arc.to.lat && arc.from.lon === arc.to.lon).toBe(false);
+    }
+  });
+});
+
+describe('buildGlobeData: tier of arcs (D2)', () => {
+  it('is probable for an edge with no resolvable claims', () => {
+    const bundle = bundleWith({
+      routes: [],
+      edges: [
+        {
+          id: 'e-unsourced',
+          source: 'frame',
+          target: 'bike',
+          relationship: 'listed_component',
+          claim_ids: ['missing'],
+        },
+      ],
+    });
+    expect(buildGlobeData(bundle, NONE).arcs[0]?.tier).toBe('probable');
+  });
+
+  it('is probable for an edge with any probable claim, cited only when every claim is cited', () => {
+    const edgeWith = (claim_ids: string[]) =>
+      bundleWith({
+        routes: [],
+        edges: [{ id: 'e', source: 'frame', target: 'bike', relationship: 'x', claim_ids }],
+      });
+
+    expect(
+      buildGlobeData(edgeWith(['c-frame-spec', 'c-material-industry']), NONE).arcs[0]?.tier,
+    ).toBe('probable');
+    expect(buildGlobeData(edgeWith(['c-frame-spec', 'c-bike-assembled']), NONE).arcs[0]?.tier).toBe(
+      'cited',
+    );
+  });
+});
+
+describe('buildGlobeData: active flags', () => {
+  it('marks points and arcs for an active node and their endpoints', () => {
+    const { points, arcs } = buildGlobeData(testBikeBundle, { ...NONE, activeNodeIds: ['bike'] });
+
+    expect(arcs.map((arc) => [arc.id, arc.active])).toEqual([
+      ['rt-frame-to-assembly', true],
+      ['rt-material-to-plant', false],
+    ]);
+    // pl-assembly is the bike; pl-plant is the upstream end of the arc into it.
+    expect(activeIds(points)).toEqual(['pl-assembly', 'pl-plant']);
+  });
+
+  it('marks what an active route names, and its endpoints', () => {
+    const { points, arcs } = buildGlobeData(testBikeBundle, {
+      ...NONE,
+      activeRouteIds: ['rt-material-to-plant'],
+    });
+    expect(activeIds(arcs)).toEqual(['rt-material-to-plant']);
+    expect(activeIds(points)).toEqual(['pl-plant', 'pl-mill']);
+  });
+
+  it('marks a place named directly', () => {
+    const { points } = buildGlobeData(testBikeBundle, { ...NONE, activePlaceIds: ['pl-mill'] });
+    expect(activeIds(points)).toEqual(['pl-mill']);
+  });
+
+  it('marks a point active when one of its nodes is active', () => {
+    const { points } = buildGlobeData(testBikeBundle, { ...NONE, activeNodeIds: ['test_cycle'] });
+    expect(activeIds(points)).toContain('pl-assembly');
+  });
+
+  it('has no active items when nothing is selected', () => {
+    const { points, arcs } = buildGlobeData(testBikeBundle, NONE);
+    expect(activeIds(points)).toEqual([]);
+    expect(activeIds(arcs)).toEqual([]);
+  });
+});
+
+describe('buildGlobeData: focus', () => {
+  const sphere = (points: { lat: number; lon: number }[]) => points;
+
+  it('centres on the active places', () => {
+    const { focus } = buildGlobeData(testBikeBundle, { ...NONE, activePlaceIds: ['pl-assembly'] });
+    expect(focus?.lat).toBeCloseTo(37.7749, 6);
+    expect(focus?.lon).toBeCloseTo(-122.4194, 6);
+  });
+
+  it('centres on the centroid of several active places', () => {
+    const { focus, points } = buildGlobeData(testBikeBundle, {
+      ...NONE,
+      activePlaceIds: ['pl-assembly', 'pl-plant'],
+    });
+    const active = points.filter((point) => point.active);
+    expect(active).toHaveLength(2);
+    const expected = centroidByVectors(sphere(active));
+    expect(focus?.lat).toBeCloseTo(expected.lat, 6);
+    expect(focus?.lon).toBeCloseTo(expected.lon, 6);
+  });
+
+  it('centres on all places when nothing is active', () => {
+    const { focus, points } = buildGlobeData(testBikeBundle, NONE);
+    const expected = centroidByVectors(sphere(points));
+    expect(focus?.lat).toBeCloseTo(expected.lat, 6);
+    expect(focus?.lon).toBeCloseTo(expected.lon, 6);
+  });
+
+  it('is null when the bundle has no places', () => {
+    const bundle = bundleWith({ places: [], routes: [], edges: [] });
+    expect(buildGlobeData(bundle, NONE)).toEqual({ points: [], arcs: [], focus: null });
+  });
+});
+
+/** Independent reference: average of unit vectors, written here rather than shared with the code. */
+function centroidByVectors(points: readonly { lat: number; lon: number }[]) {
+  let x = 0;
+  let y = 0;
+  let z = 0;
+  for (const { lat, lon } of points) {
+    const la = (lat * Math.PI) / 180;
+    const lo = (lon * Math.PI) / 180;
+    x += Math.cos(la) * Math.cos(lo);
+    y += Math.cos(la) * Math.sin(lo);
+    z += Math.sin(la);
+  }
+  const length = Math.hypot(x, y, z);
+  return {
+    lat: (Math.atan2(z / length, Math.hypot(x, y) / length) * 180) / Math.PI,
+    lon: (Math.atan2(y, x) * 180) / Math.PI,
+  };
+}

@@ -1,4 +1,4 @@
-"""Schema 2.0 rules R1 to R10.
+"""Schema 2.0 rules R1 to R13.
 
 R1  schema_version is "2.0"                       schema_version_mismatch
 R2  tier, status and scope agree; claim tier      claim_tier, tier_status_mismatch
@@ -6,10 +6,14 @@ R3  probable claim not pinned on actor/facility   probable_claim_on_firm
 R4  node kind and chain_tier                      node_kind, bad_chain_tier
 R5  place country is two uppercase letters        bad_country
 R6  processes                                     process_*
-R7  routes                                        route_*
+R7  routes; tier is cited iff every claim is      route_*
 R8  hero_node_ids                                 hero_nodes, hero_node_unknown, hero_node_kind
 R9  illustration                                  illustration_*
-R10 probable-only edge avoids actor/facility      probable_edge_to_firm
+R10 edge with any probable claim avoids           probable_edge_to_firm
+    actor/facility
+R11 every place lists an existing node            place_orphan
+R12 every hero node has a part once parts exist   hero_without_part
+R13 probable-only place is country or region      probable_place_precision
 """
 
 from __future__ import annotations
@@ -26,7 +30,13 @@ from scv_validator.common import (
     resolved,
 )
 from scv_validator.context import Context
-from scv_validator.vocab import NODE_KINDS, SCHEMA_VERSION, TIERS, TRANSPORT_MODES
+from scv_validator.vocab import (
+    NODE_KINDS,
+    PROBABLE_PRECISIONS,
+    SCHEMA_VERSION,
+    TIERS,
+    TRANSPORT_MODES,
+)
 
 FIRM_KINDS = frozenset({"actor", "facility"})
 ILLUSTRATED_KINDS = frozenset({"product", "component"})
@@ -112,6 +122,58 @@ def check_countries(ctx: Context) -> None:
                 "bad_country",
                 f"$.places[{i}].country",
                 "Place country must be an ISO 3166-1 alpha-2 code: two uppercase letters.",
+            )
+
+
+def check_place_nodes(ctx: Context) -> None:
+    """R11: each place lists at least one existing node."""
+    nodes = ctx.maps["nodes"]
+    for i, place in ctx.dict_items("places"):
+        refs = place.get("node_ids")
+        if not isinstance(refs, list) or not any(
+            isinstance(ref, str) and ref in nodes for ref in refs
+        ):
+            ctx.findings.add(
+                "place_orphan",
+                f"$.places[{i}].node_ids",
+                "Every place must list at least one existing node in node_ids.",
+            )
+
+
+def check_place_precision(ctx: Context) -> None:
+    """R13: a place reached only by probable claims is pinned no finer than country or region.
+
+    A place is reached by its own claim_ids, by processes and routes that name it, and by
+    the claims those processes and routes carry.
+    """
+    claims = ctx.maps["claims"]
+    reached: dict[str, set[str]] = {}
+
+    def reach(place_id: object, claim_ids: object) -> None:
+        if isinstance(place_id, str) and isinstance(claim_ids, list):
+            reached.setdefault(place_id, set()).update(
+                claim_id for claim_id in claim_ids if isinstance(claim_id, str)
+            )
+
+    for _, place in ctx.dict_items("places"):
+        reach(place.get("id"), place.get("claim_ids"))
+    for _, step in ctx.dict_items("processes"):
+        reach(step.get("place_id"), step.get("claim_ids"))
+    for _, leg in ctx.dict_items("routes"):
+        for field_name in ("from_place_id", "to_place_id"):
+            reach(leg.get(field_name), leg.get("claim_ids"))
+
+    for i, place in ctx.dict_items("places"):
+        place_id = place.get("id")
+        claim_ids = reached.get(place_id, set()) if isinstance(place_id, str) else set()
+        tiers = [claims[cid].get("tier") for cid in claim_ids if cid in claims]
+        probable_only = bool(tiers) and all(tier == "probable" for tier in tiers)
+        if probable_only and not is_member(place.get("precision"), PROBABLE_PRECISIONS):
+            ctx.findings.add(
+                "probable_place_precision",
+                f"$.places[{i}].precision",
+                "A place reached only by probable claims must have precision 'country' or "
+                "'region'; industry-level statements may not be pinned to a city or site.",
             )
 
 
@@ -327,8 +389,29 @@ def check_illustration(ctx: Context) -> None:
             )
 
 
+def check_hero_parts(ctx: Context) -> None:
+    """R12: once illustration parts are listed, every hero node has at least one part."""
+    illustration = ctx.bundle.get("illustration")
+    parts = illustration.get("parts") if isinstance(illustration, dict) else None
+    hero = ctx.bundle.get("hero_node_ids")
+    if not isinstance(parts, list) or not parts or not isinstance(hero, list):
+        return
+    placed = {
+        part.get("node_id")
+        for part in parts
+        if isinstance(part, dict) and isinstance(part.get("node_id"), str)
+    }
+    for j, ref in enumerate(hero):
+        if isinstance(ref, str) and ref not in placed:
+            ctx.findings.add(
+                "hero_without_part",
+                f"$.hero_node_ids[{j}]",
+                f"Hero node {ref} needs at least one illustration part.",
+            )
+
+
 def check_edge_tiers(ctx: Context) -> None:
-    """R10: an edge whose claims are all probable may not join an actor or facility."""
+    """R10: an edge with any probable claim may not join an actor or facility."""
     nodes = ctx.maps["nodes"]
     for i, edge in ctx.dict_items("edges"):
         claim_ids = edge.get("claim_ids")
@@ -339,7 +422,7 @@ def check_edge_tiers(ctx: Context) -> None:
             for c in claim_ids
             if isinstance(c, str) and c in ctx.maps["claims"]
         ]
-        if not claims or not all(claim.get("tier") == "probable" for claim in claims):
+        if not any(claim.get("tier") == "probable" for claim in claims):
             continue
         if any(
             is_member(nodes[endpoint].get("kind"), FIRM_KINDS)
@@ -348,5 +431,5 @@ def check_edge_tiers(ctx: Context) -> None:
             ctx.findings.add(
                 "probable_edge_to_firm",
                 f"$.edges[{i}]",
-                "An edge supported only by probable claims may not join an actor or facility.",
+                "An edge with any probable claim may not join an actor or facility.",
             )

@@ -173,7 +173,8 @@ def attach(bundle: dict[str, Any], record: dict[str, Any]) -> dict[str, Any]:
     return record
 
 
-def place(place_id: str, country: str = "US") -> dict[str, Any]:
+def place(place_id: str, country: str = "US", node_ids: list[str] | None = None) -> dict[str, Any]:
+    """A city-precision place that lists the frame node, unless node_ids says otherwise."""
     return {
         "id": place_id,
         "label": place_id.title(),
@@ -183,7 +184,7 @@ def place(place_id: str, country: str = "US") -> dict[str, Any]:
         "precision": "city",
         "role": "fixture",
         "claim_ids": [],
-        "node_ids": [],
+        "node_ids": ["frame"] if node_ids is None else list(node_ids),
     }
 
 

@@ -48,9 +48,13 @@ SOURCE_KINDS = frozenset(
 MANUFACTURER_OR_OWNER_KINDS = frozenset(
     {"manufacturer", "manufacturer_catalog", "owner_anecdote", "owner_statement"}
 )
+# Only these kinds may have no public URL (D1).
+NULL_URL_KINDS = frozenset({"owner_statement", "owner_anecdote"})
 TIERS = frozenset({"cited", "probable"})
 NODE_KINDS = frozenset({"product", "component", "actor", "facility", "material"})
 TRANSPORT_MODES = frozenset({"sea", "air", "road", "rail", "unknown"})
+# A place used only by probable claims may be pinned no finer than this (R13).
+PROBABLE_PRECISIONS = frozenset({"country", "region"})
 
 UNKNOWN_TERMS = (
     "unknown",

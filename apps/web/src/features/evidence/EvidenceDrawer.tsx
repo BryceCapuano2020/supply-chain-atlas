@@ -1,0 +1,170 @@
+import { useEffect, useId, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import type { Bundle, Claim, Tier } from '../../contract/types';
+import { ClaimCard } from './ClaimCard';
+import { TIER_LABEL, TIER_NOTE } from './labels';
+import { indexEvidence, partitionByTier, resolveClaims } from './model';
+import shared from './shared.module.css';
+import styles from './EvidenceDrawer.module.css';
+
+interface EvidenceDrawerProps {
+  bundle: Bundle;
+  claimIds: string[] | null;
+  title?: string;
+  onClose: () => void;
+}
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+
+function focusableWithin(root: HTMLElement): HTMLElement[] {
+  return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE));
+}
+
+export function EvidenceDrawer({
+  bundle,
+  claimIds,
+  title,
+  onClose,
+}: EvidenceDrawerProps): JSX.Element | null {
+  const open = claimIds !== null;
+  const titleId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  const index = useMemo(() => indexEvidence(bundle), [bundle]);
+  const groups = useMemo(
+    () => partitionByTier(resolveClaims(claimIds ?? [], index.claims)),
+    [claimIds, index],
+  );
+
+  useEffect(() => {
+    closeRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!open || dialog === null) {
+      return;
+    }
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const bodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    dialog.focus();
+
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeRef.current();
+        return;
+      }
+      if (event.key !== 'Tab') {
+        return;
+      }
+      const items = focusableWithin(dialog);
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (first === undefined || last === undefined) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const active = document.activeElement;
+      if (event.shiftKey && (active === first || active === dialog)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    const onFocusIn = (event: FocusEvent): void => {
+      if (event.target instanceof Node && !dialog.contains(event.target)) {
+        (focusableWithin(dialog)[0] ?? dialog).focus();
+      }
+    };
+
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('focusin', onFocusIn);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('focusin', onFocusIn);
+      document.body.style.overflow = bodyOverflow;
+      previous?.focus();
+    };
+  }, [open]);
+
+  if (!open) {
+    return null;
+  }
+
+  const total = groups.cited.length + groups.probable.length;
+
+  return createPortal(
+    <>
+      <div
+        className={styles.backdrop}
+        aria-hidden="true"
+        data-testid="evidence-backdrop"
+        onClick={() => closeRef.current()}
+      />
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className={styles.dialog}
+      >
+        <header className={styles.header}>
+          <div className={styles.heading}>
+            <p className={shared.kicker}>Evidence</p>
+            <h2 id={titleId} className={styles.title}>
+              {title ?? 'Selected claims'}
+            </h2>
+          </div>
+          <button type="button" className={styles.close} onClick={() => closeRef.current()}>
+            Close
+          </button>
+        </header>
+
+        <div className={styles.body}>
+          {total === 0 ? (
+            <p className={styles.empty}>No source establishes this yet.</p>
+          ) : (
+            <>
+              <ClaimGroup bundle={bundle} tier="cited" claims={groups.cited} />
+              <ClaimGroup bundle={bundle} tier="probable" claims={groups.probable} />
+            </>
+          )}
+        </div>
+      </div>
+    </>,
+    document.body,
+  );
+}
+
+interface ClaimGroupProps {
+  bundle: Bundle;
+  tier: Tier;
+  claims: readonly Claim[];
+}
+
+function ClaimGroup({ bundle, tier, claims }: ClaimGroupProps): JSX.Element {
+  const headingId = useId();
+  return (
+    <section className={styles.group} aria-labelledby={headingId}>
+      <header className={styles.groupHeader}>
+        <h3 id={headingId} className={styles.groupTitle}>
+          {TIER_LABEL[tier]} <span className={styles.count}>{claims.length}</span>
+        </h3>
+        <p className={shared.muted}>{TIER_NOTE[tier]}</p>
+      </header>
+      {claims.length === 0 ? (
+        <p className={shared.muted}>None in this selection.</p>
+      ) : (
+        claims.map((claim) => <ClaimCard key={claim.id} bundle={bundle} claim={claim} />)
+      )}
+    </section>
+  );
+}

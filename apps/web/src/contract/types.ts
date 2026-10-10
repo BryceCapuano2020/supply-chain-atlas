@@ -26,18 +26,19 @@ export type SourceKind =
   | 'government_data';
 export type TransportMode = 'sea' | 'air' | 'road' | 'rail' | 'unknown';
 
+/** `url` is null only for owner statements that have no public URL. */
 export interface Source {
   id: string;
   title: string;
   publisher: string;
-  url: string;
+  url: string | null;
   kind: SourceKind;
   retrieved_at: string;
 }
 export interface Snapshot {
   id: string;
   source_id: string;
-  original_url: string;
+  original_url: string | null;
   capture_method: string;
   retrieved_at: string;
   content: string;

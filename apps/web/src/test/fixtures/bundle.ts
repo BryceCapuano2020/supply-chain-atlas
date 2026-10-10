@@ -21,6 +21,7 @@ export const testBikeBundle: Bundle = {
     parts: [
       { node_id: 'frame', group_id: 'frame', explode: { dx: -40, dy: -20 } },
       { node_id: 'wheelset', group_id: 'wheelset', explode: { dx: 60, dy: 30 } },
+      { node_id: 'wheelset', group_id: 'wheelset_rear', explode: { dx: -60, dy: 30 } },
     ],
   },
   sources: [

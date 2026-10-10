@@ -49,9 +49,7 @@ def valid_timestamp(value: object) -> bool:
 
 
 def safe_url(value: object) -> bool:
-    """Exact http(s) URL, or None (conversation evidence has no URL)."""
-    if value is None:
-        return True
+    """Exact http(s) URL with no credentials. Whether null is allowed is decided by the caller."""
     if not isinstance(value, str) or not value or value != value.strip():
         return False
     try:
