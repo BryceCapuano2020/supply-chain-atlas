@@ -9,6 +9,7 @@ import { journeyReducer } from './reducer';
 import type { JourneyState } from './reducer';
 
 const steps = buildJourney(testBikeBundle);
+const last = steps.length - 1;
 
 function renderControls(state: JourneyState = { index: 0, playing: false }) {
   const dispatch = vi.fn();
@@ -17,7 +18,7 @@ function renderControls(state: JourneyState = { index: 0, playing: false }) {
   return { dispatch, user };
 }
 
-/** Wires the controls to the real reducer, so keyboard use is tested end to end. */
+/** Wires the controls to the real reducer, so the buttons are tested end to end. */
 function LiveControls({ initial }: { initial: JourneyState }) {
   const [state, dispatch] = useReducer(journeyReducer(steps), initial);
   return (
@@ -34,16 +35,31 @@ describe('JourneyControls', () => {
   it('names the previous, play and next buttons', () => {
     renderControls();
 
-    expect(screen.getByRole('button', { name: 'Previous step' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Next step' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Play the journey' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeInTheDocument();
   });
 
   it('shows Pause while playing', () => {
     renderControls({ index: 0, playing: true });
 
     expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Play' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Play the journey' })).not.toBeInTheDocument();
+  });
+
+  it('disables Previous on the first step and Next on the last', () => {
+    const { unmount } = render(
+      <JourneyControls steps={steps} state={{ index: 0, playing: false }} dispatch={vi.fn()} />,
+    );
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
+    unmount();
+
+    render(
+      <JourneyControls steps={steps} state={{ index: last, playing: false }} dispatch={vi.fn()} />,
+    );
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
   });
 
   it('gives each step a dot with a label that includes its title', () => {
@@ -69,11 +85,11 @@ describe('JourneyControls', () => {
   });
 
   it('dispatches the matching action for each transport button', async () => {
-    const { dispatch, user } = renderControls();
+    const { dispatch, user } = renderControls({ index: 1, playing: false });
 
-    await user.click(screen.getByRole('button', { name: 'Previous step' }));
-    await user.click(screen.getByRole('button', { name: 'Play' }));
-    await user.click(screen.getByRole('button', { name: 'Next step' }));
+    await user.click(screen.getByRole('button', { name: 'Previous' }));
+    await user.click(screen.getByRole('button', { name: 'Play the journey' }));
+    await user.click(screen.getByRole('button', { name: 'Next' }));
 
     expect(dispatch.mock.calls).toEqual([
       [{ type: 'prev' }],
@@ -90,56 +106,41 @@ describe('JourneyControls', () => {
     expect(dispatch).toHaveBeenCalledWith({ type: 'goto', index: 4 });
   });
 
-  it('moves between steps with the arrow keys when focus is in the controls', async () => {
+  it('toggles playback once with the space bar on the play button, which is the native activation', async () => {
     const { dispatch, user } = renderControls();
 
-    screen.getByRole('button', { name: 'Next step' }).focus();
-    await user.keyboard('{ArrowLeft}');
-    await user.keyboard('{ArrowRight}');
-
-    expect(dispatch.mock.calls).toEqual([[{ type: 'prev' }], [{ type: 'next' }]]);
-  });
-
-  it('toggles playback once with the space bar, not also clicking the focused button', async () => {
-    const { dispatch, user } = renderControls();
-
-    screen.getByRole('button', { name: 'Next step' }).focus();
+    screen.getByRole('button', { name: 'Play the journey' }).focus();
     await user.keyboard(' ');
 
     expect(dispatch.mock.calls).toEqual([[{ type: 'toggle' }]]);
   });
 
-  it('ignores other keys', async () => {
+  it('leaves the space bar alone on Next, which keeps its own activation', async () => {
     const { dispatch, user } = renderControls();
 
-    screen.getByRole('button', { name: 'Next step' }).focus();
-    await user.keyboard('a');
+    screen.getByRole('button', { name: 'Next' }).focus();
+    await user.keyboard(' ');
 
-    expect(dispatch).not.toHaveBeenCalled();
+    expect(dispatch.mock.calls).toEqual([[{ type: 'next' }]]);
   });
 
-  it('moves through the steps from the keyboard with the real reducer', async () => {
+  it('moves through the steps with the real reducer, and Space pauses and plays', async () => {
     const user = userEvent.setup();
     render(<LiveControls initial={{ index: 0, playing: false }} />);
 
-    screen.getByRole('button', { name: 'Step 1: Test Bike' }).focus();
-    await user.keyboard('{ArrowRight}{ArrowRight}');
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByRole('button', { name: 'Step 3: Frame' })).toHaveAttribute(
       'aria-current',
       'step',
     );
 
-    await user.keyboard('{ArrowLeft}');
-    expect(screen.getByRole('button', { name: 'Step 2: Frame, Wheelset' })).toHaveAttribute(
-      'aria-current',
-      'step',
-    );
-
+    screen.getByRole('button', { name: 'Play the journey' }).focus();
     await user.keyboard(' ');
-    expect(screen.getByText('at 1 playing')).toBeInTheDocument();
+    expect(screen.getByText('at 2 playing')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
 
     await user.keyboard(' ');
-    expect(screen.getByText('at 1 paused')).toBeInTheDocument();
+    expect(screen.getByText('at 2 paused')).toBeInTheDocument();
   });
 });

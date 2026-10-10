@@ -138,7 +138,7 @@ describe('ExplodedBike', () => {
     it('names the figure after the product title', async () => {
       render(<ExplodedBike {...bike()} />);
       await loaded();
-      expect(screen.getByRole('group', { name: 'Test Bike' })).toBeInTheDocument();
+      expect(screen.getByRole('figure', { name: 'Test Bike' })).toBeInTheDocument();
     });
 
     it('renders the caption slot', async () => {
@@ -243,10 +243,17 @@ describe('ExplodedBike', () => {
       expect(group(container, 'frame')).toHaveAttribute('transform', 'translate(0 0)');
 
       rerender(<ExplodedBike {...bike({ exploded: true })} />);
-      expect(group(container, 'frame')).toHaveAttribute('transform', 'translate(-40 -20)');
-      expect(group(container, 'wheelset-front')).toHaveAttribute('transform', 'translate(60 30)');
-      expect(group(container, 'wheelset-rear')).toHaveAttribute('transform', 'translate(-60 30)');
-      expect(group(container, 'cockpit')).toHaveAttribute('transform', 'translate(80 -50)');
+      // Recorded offsets at EXPLODE_TRAVEL (0.72).
+      expect(group(container, 'frame')).toHaveAttribute('transform', 'translate(-28.8 -14.4)');
+      expect(group(container, 'wheelset-front')).toHaveAttribute(
+        'transform',
+        'translate(43.2 21.6)',
+      );
+      expect(group(container, 'wheelset-rear')).toHaveAttribute(
+        'transform',
+        'translate(-43.2 21.6)',
+      );
+      expect(group(container, 'cockpit')).toHaveAttribute('transform', 'translate(57.6 -36)');
     });
 
     it('returns the parts to the assembled position when collapsed', async () => {
@@ -262,10 +269,11 @@ describe('ExplodedBike', () => {
       await loaded();
 
       rerender(<ExplodedBike {...bike({ exploded: true })} />);
-      expect(group(container, 'frame')).not.toHaveAttribute('transform', 'translate(-40 -20)');
+      expect(group(container, 'frame')).not.toHaveAttribute('transform', 'translate(-28.8 -14.4)');
 
       await waitFor(
-        () => expect(group(container, 'frame')).toHaveAttribute('transform', 'translate(-40 -20)'),
+        () =>
+          expect(group(container, 'frame')).toHaveAttribute('transform', 'translate(-28.8 -14.4)'),
         { timeout: 2500 },
       );
     });
@@ -274,8 +282,9 @@ describe('ExplodedBike', () => {
       render(<ExplodedBike {...bike({ exploded: true })} />);
       await loaded();
       const button = screen.getByRole('button', { name: 'Frame' });
-      expect(parseFloat(button.style.left)).toBeCloseTo(35);
-      expect(parseFloat(button.style.top)).toBeCloseTo(55 - (20 / 600) * 100);
+      // The frame's offset is drawn at EXPLODE_TRAVEL (0.72), so the hotspot moves 0.72 of the old step.
+      expect(parseFloat(button.style.left)).toBeCloseTo(36.4);
+      expect(parseFloat(button.style.top)).toBeCloseTo(55 - (14.4 / 600) * 100);
     });
 
     it('keeps the hotspot on the node home point when assembled', async () => {

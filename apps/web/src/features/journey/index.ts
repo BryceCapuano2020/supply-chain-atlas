@@ -17,8 +17,19 @@ export {
   isContextRelationship,
   SITE_RELATIONSHIP,
   candidateSites,
+  makerSites,
   supplyChainFor,
   supplyEdges,
   upstreamSupplyIds,
   type SupplyChain,
 } from './supply';
+export { countOf, candidateSentence, introStandfirst } from './sentences';
+export {
+  farthestSite,
+  formatKm,
+  kmFromPurchase,
+  placeName,
+  placeRole,
+  purchasePlace,
+  type PlaceRole,
+} from './places';

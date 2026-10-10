@@ -22,3 +22,11 @@
   border-top-style: dashed;
   border-top-color: var(--color-ink);
 }
+
+.key[data-tier='site'] {
+  border-top: 1px dotted var(--color-accent);
+}
+
+.key[data-tier='context'] {
+  border-top: 1px dotted var(--color-muted);
+}

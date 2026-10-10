@@ -6,6 +6,18 @@ export const EXPLODE_DURATION_MS = 700;
 /** Share of the clock one part spends travelling. The rest of the clock staggers the parts. */
 const PART_SPAN = 0.55;
 
+/**
+ * The explode offsets are drawn at this share of their recorded length. A full-length explosion
+ * spreads the parts so far that the exploded drawing fills the plate at about 60% of the assembled
+ * drawing's size; at this share the two are close to the same size, and both still fill the plate.
+ */
+export const EXPLODE_TRAVEL = 0.72;
+
+/** The travel a part makes when exploded, in view box units: its recorded offset, at EXPLODE_TRAVEL. */
+export function explodeTravel(part: IllustrationPart): { dx: number; dy: number } {
+  return { dx: part.explode.dx * EXPLODE_TRAVEL, dy: part.explode.dy * EXPLODE_TRAVEL };
+}
+
 export function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
 }
@@ -22,7 +34,8 @@ function roundCoordinate(value: number): number {
 /** Displacement of a part at `progress` (0 to 1, before easing), in view box units. */
 export function partOffset(part: IllustrationPart, progress: number): { dx: number; dy: number } {
   const eased = easeInOutCubic(progress);
-  return { dx: part.explode.dx * eased, dy: part.explode.dy * eased };
+  const travel = explodeTravel(part);
+  return { dx: travel.dx * eased, dy: travel.dy * eased };
 }
 
 /** SVG transform string that moves a part to its eased position for `progress` (0 to 1). */

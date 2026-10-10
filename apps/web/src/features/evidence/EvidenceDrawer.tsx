@@ -30,6 +30,8 @@ export function EvidenceDrawer({
   const open = claimIds !== null;
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const closeRef = useRef(onClose);
   const index = useMemo(() => indexEvidence(bundle), [bundle]);
   const groups = useMemo(
@@ -49,7 +51,17 @@ export function EvidenceDrawer({
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const bodyOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    dialog.focus();
+    // The rest of the page is inert while the dialog is open: no reading, no focus, no clicks.
+    const inerted = Array.from(document.body.children).filter(
+      (element) =>
+        !element.contains(dialog) &&
+        element !== backdropRef.current &&
+        !element.hasAttribute('inert'),
+    );
+    for (const element of inerted) {
+      element.setAttribute('inert', '');
+    }
+    (titleRef.current ?? dialog).focus();
 
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') {
@@ -90,6 +102,9 @@ export function EvidenceDrawer({
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('focusin', onFocusIn);
       document.body.style.overflow = bodyOverflow;
+      for (const element of inerted) {
+        element.removeAttribute('inert');
+      }
       previous?.focus();
     };
   }, [open]);
@@ -103,6 +118,7 @@ export function EvidenceDrawer({
   return createPortal(
     <>
       <div
+        ref={backdropRef}
         className={styles.backdrop}
         aria-hidden="true"
         data-testid="evidence-backdrop"
@@ -116,17 +132,17 @@ export function EvidenceDrawer({
         tabIndex={-1}
         className={styles.dialog}
       >
-        <header className={styles.header}>
+        <div className={styles.header}>
           <div className={styles.heading}>
-            <p className={shared.kicker}>Evidence</p>
-            <h2 id={titleId} className={styles.title}>
-              {title ?? 'Selected claims'}
+            <p className={shared.kicker}>Sources for this step</p>
+            <h2 id={titleId} ref={titleRef} tabIndex={-1} className={styles.title}>
+              {title ?? 'Selected statements'}
             </h2>
           </div>
           <button type="button" className={styles.close} onClick={() => closeRef.current()}>
             Close
           </button>
-        </header>
+        </div>
 
         <div className={styles.body}>
           {total === 0 ? (
@@ -154,12 +170,12 @@ function ClaimGroup({ bundle, tier, claims }: ClaimGroupProps): JSX.Element {
   const headingId = useId();
   return (
     <section className={styles.group} aria-labelledby={headingId}>
-      <header className={styles.groupHeader}>
+      <div className={styles.groupHeader}>
         <h3 id={headingId} className={styles.groupTitle}>
           {TIER_LABEL[tier]} <span className={styles.count}>{claims.length}</span>
         </h3>
         <p className={shared.muted}>{TIER_NOTE[tier]}</p>
-      </header>
+      </div>
       {claims.length === 0 ? (
         <p className={shared.muted}>None in this selection.</p>
       ) : (

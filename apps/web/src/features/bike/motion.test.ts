@@ -21,18 +21,19 @@ describe('partTransform', () => {
     expect(partTransform(frame, 0)).toBe('translate(0 0)');
   });
 
-  it('reaches the full explode offset at progress 1', () => {
-    expect(partTransform(frame, 1)).toBe('translate(-40 -20)');
+  // The explode travel is drawn at EXPLODE_TRAVEL (0.72) of the recorded offset: -40 and -20 become -28.8 and -14.4.
+  it('reaches the full explode travel at progress 1', () => {
+    expect(partTransform(frame, 1)).toBe('translate(-28.8 -14.4)');
   });
 
   it('clamps progress outside 0 to 1', () => {
     expect(partTransform(frame, -3)).toBe('translate(0 0)');
-    expect(partTransform(frame, 7)).toBe('translate(-40 -20)');
+    expect(partTransform(frame, 7)).toBe('translate(-28.8 -14.4)');
   });
 
-  it('applies easing, so the midpoint is exactly half the offset and early steps are small', () => {
-    expect(partTransform(frame, 0.5)).toBe('translate(-20 -10)');
-    expect(partTransform(frame, 0.2)).toBe('translate(-1.28 -0.64)');
+  it('applies easing, so the midpoint is exactly half the travel and early steps are small', () => {
+    expect(partTransform(frame, 0.5)).toBe('translate(-14.4 -7.2)');
+    expect(partTransform(frame, 0.2)).toBe('translate(-0.92 -0.46)');
   });
 
   it('never returns negative zero', () => {
@@ -49,7 +50,7 @@ describe('partOffset', () => {
       expect(dx).toBeGreaterThanOrEqual(previous);
       previous = dx;
     }
-    expect(previous).toBe(60);
+    expect(previous).toBeCloseTo(43.2, 9);
   });
 });
 

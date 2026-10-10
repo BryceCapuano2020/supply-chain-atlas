@@ -245,7 +245,7 @@ describe('ClaimCard', () => {
     const bundle = makeBundle({ claims: [...testBikeBundle.claims, other] });
     const claim = makeClaim({ id: 'mine', conflicts_with: ['other'] });
     render(<ClaimCard bundle={bundle} claim={claim} />);
-    const section = screen.getByRole('heading', { name: 'Conflicts with' }).closest('section');
+    const section = screen.getByText('Conflicts with').closest('div');
     expect(section).not.toBeNull();
     expect(
       within(section as HTMLElement).getByText('The other source gives a different grade.'),
@@ -257,7 +257,7 @@ describe('ClaimCard', () => {
     const bundle = makeBundle({ claims: [...testBikeBundle.claims, premise] });
     const claim = makeClaim({ id: 'derived', premise_claim_ids: ['premise'] });
     render(<ClaimCard bundle={bundle} claim={claim} />);
-    const section = screen.getByRole('heading', { name: 'Based on' }).closest('section');
+    const section = screen.getByText('Based on').closest('div');
     expect(section).not.toBeNull();
     expect(
       within(section as HTMLElement).getByText('A listing names the module.'),

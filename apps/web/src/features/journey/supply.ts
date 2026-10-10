@@ -108,7 +108,10 @@ export function supplyChainFor(bundle: Bundle, nodeId: string): SupplyChain {
   const makers = upstream.filter(
     (node) => (node.kind === 'actor' || node.chain_tier === 2) && !siteIds.has(node.id),
   );
-  const materials = upstream.filter((node) => node.chain_tier === 3);
+  // A candidate site is a maker's plant, not a material: it is listed under its maker only (E1).
+  const materials = upstream.filter(
+    (node) => node.chain_tier === 3 && node.kind !== 'actor' && !siteIds.has(node.id),
+  );
   const sites = candidateSites(
     bundle,
     makers.filter((node) => node.kind === 'actor').map((node) => node.id),
@@ -116,4 +119,20 @@ export function supplyChainFor(bundle: Bundle, nodeId: string): SupplyChain {
   );
 
   return { makers, sites, materials };
+}
+
+/**
+ * The makers of one node that operate candidate sites, with those sites (E1). A maker with no site
+ * is left out. The site list excludes the node itself and the other makers.
+ */
+export function makerSites(
+  bundle: Bundle,
+  nodeId: string,
+): { maker: BundleNode; sites: BundleNode[] }[] {
+  const chain = supplyChainFor(bundle, nodeId);
+  const exclude = new Set([nodeId, ...chain.makers.map((maker) => maker.id)]);
+  return chain.makers
+    .filter((maker) => maker.kind === 'actor')
+    .map((maker) => ({ maker, sites: candidateSites(bundle, [maker.id], exclude) }))
+    .filter((entry) => entry.sites.length > 0);
 }

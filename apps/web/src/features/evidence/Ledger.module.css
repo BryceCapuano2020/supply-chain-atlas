@@ -221,3 +221,9 @@
     border-bottom: var(--rule);
   }
 }
+
+/* The knowledge bar of a hero part spans the whole row, under its name. */
+.know {
+  grid-column: 1 / -1;
+  padding: 0 0 var(--space-4) calc(var(--space-6) + 2.2rem);
+}

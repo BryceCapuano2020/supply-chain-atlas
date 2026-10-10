@@ -8,6 +8,8 @@ interface GapsPanelProps {
   bundle: Bundle;
   /** Scope to one part: shows the first few open questions with a disclosure for the rest. */
   nodeId?: string | null;
+  /** Level of the panel heading, so it sits under the right parent. */
+  headingLevel?: 2 | 3;
 }
 
 function plural(count: number): string {
@@ -17,7 +19,7 @@ function plural(count: number): string {
 function GapItem({ gap, parts }: { gap: Gap; parts?: string | undefined }): JSX.Element {
   return (
     <li className={styles.item}>
-      <h3 className={styles.itemTitle}>{gap.title}</h3>
+      <h4 className={styles.itemTitle}>{gap.title}</h4>
       <p className={styles.description}>{gap.description}</p>
       {parts !== undefined && <p className={shared.kicker}>Parts: {parts}</p>}
     </li>
@@ -67,9 +69,14 @@ function GroupDisclosure({
 }
 
 /** The open questions. Scoped to a part, a short list with "Show all". Whole product, grouped by part. */
-export function GapsPanel({ bundle, nodeId }: GapsPanelProps): JSX.Element {
+export function GapsPanel({ bundle, nodeId, headingLevel = 2 }: GapsPanelProps): JSX.Element {
+  const Heading = headingLevel === 3 ? 'h3' : 'h2';
   const headingId = useId();
   const scopeId = nodeId ?? null;
+  const scopeLabel =
+    scopeId === null
+      ? 'all parts'
+      : (bundle.nodes.find((node) => node.id === scopeId)?.label ?? scopeId);
   const [showAll, setShowAll] = useState(false);
   const labels = useMemo(
     () => new Map(bundle.nodes.map((node) => [node.id, node.label])),
@@ -82,9 +89,9 @@ export function GapsPanel({ bundle, nodeId }: GapsPanelProps): JSX.Element {
 
   return (
     <section className={styles.panel} aria-labelledby={headingId}>
-      <h2 id={headingId} className={styles.title}>
-        What we could not find out
-      </h2>
+      <Heading id={headingId} className={styles.title}>
+        Open questions: {scopeLabel}
+      </Heading>
       <p className={shared.kicker}>{plural(gaps.length)}</p>
 
       {gaps.length === 0 ? (

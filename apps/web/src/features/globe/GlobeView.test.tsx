@@ -23,7 +23,7 @@ const stub = vi.hoisted(() => {
   return {
     camera,
     controls,
-    pointOfView: vi.fn(),
+    pointOfView: vi.fn(() => ({ lat: 0, lng: 0, altitude: 1.5 })),
     methods: {},
   };
 });
@@ -33,7 +33,9 @@ vi.mock('react-globe.gl', async () => {
   stub.methods = {
     pointOfView: stub.pointOfView,
     controls: () => stub.controls,
-    renderer: () => ({ setPixelRatio: vi.fn() }),
+    renderer: () => ({ setPixelRatio: vi.fn(), domElement: document.createElement('canvas') }),
+    pauseAnimation: vi.fn(),
+    resumeAnimation: vi.fn(),
     camera: () => stub.camera,
     getGlobeRadius: () => 100,
     getCoords: () => ({ x: 0, y: 0, z: 100 }),
@@ -151,8 +153,9 @@ describe('GlobeView with WebGL', () => {
       1,
     );
 
-    fireEvent.click(within(list).getByRole('button', { name: 'Test Frame Plant' }));
-    expect(onSelectPoint).toHaveBeenCalledWith('pl-plant');
+    // Beside the globe the list is text for screen readers; the keyboard uses the visible fallback.
+    expect(within(list).getByText('Test Frame Plant')).toBeInTheDocument();
+    expect(onSelectPoint).not.toHaveBeenCalled();
   });
 
   it('pans to a new focus over 700 milliseconds', async () => {

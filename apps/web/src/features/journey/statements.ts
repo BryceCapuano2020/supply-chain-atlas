@@ -1,4 +1,4 @@
-import type { Tier } from '../../contract/types';
+import type { ClaimStatus, Tier } from '../../contract/types';
 
 /** Longest statement the caption shows. Anything longer is cut to a full sentence or left out. */
 export const CAPTION_MAX_CHARS = 180;
@@ -8,6 +8,10 @@ export interface CaptionLine {
   text: string;
   /** The claim's tier, or null for a line that is not a claim (an open question or a note). */
   tier: Tier | null;
+  /** The claim's status, shown beside the tier when it is not a documented fact. */
+  status?: ClaimStatus;
+  /** A generated sentence about candidate sites (E1), tagged as a company site. */
+  site?: boolean;
 }
 
 function collapse(text: string): string {
@@ -61,7 +65,7 @@ export const CAPTION_BUDGET_CHARS = 240;
  * statement always fits, because each one is already within the limit. Duplicates are dropped.
  */
 export function captionLines(
-  claims: readonly { statement: string; tier: Tier }[],
+  claims: readonly { statement: string; tier: Tier; status?: ClaimStatus }[],
   max = 2,
   budget = CAPTION_BUDGET_CHARS,
 ): CaptionLine[] {
@@ -73,7 +77,7 @@ export function captionLines(
       continue;
     }
     seen.add(text);
-    eligible.push({ text, tier: claim.tier });
+    eligible.push({ text, tier: claim.tier, status: claim.status });
   }
   eligible.sort(
     (a, b) =>

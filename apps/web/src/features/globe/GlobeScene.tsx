@@ -16,8 +16,9 @@ import countriesTopology from 'world-atlas/countries-110m.json';
 import type { GlobeArc, GlobeFocus, GlobePoint } from './data';
 import { focalLengthPx, silhouetteRadiusPx } from './geo';
 import { labelPriority, layoutLabels, type LabelCandidate } from './labels';
-import { arcLayer, borderLayer, graticuleLayer, LAND_ALTITUDE, shortPlaceName } from './layers';
+import { arcLayer, borderLayer, graticuleLayer, LAND_ALTITUDE } from './layers';
 import { type Palette, readPalette } from './palette';
+import { watchContextLoss } from './loss';
 import type { GlobeHandle, GlobeProjection } from './types';
 import styles from './GlobeScene.module.css';
 
@@ -45,11 +46,10 @@ function geometryOf(datum: object) {
   return (datum as { geometry: { type: string; coordinates: number[] } }).geometry;
 }
 
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+
 function prefersReducedMotion(): boolean {
-  return (
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
+  return typeof window.matchMedia === 'function' && window.matchMedia(REDUCED_MOTION_QUERY).matches;
 }
 
 function projectToScreen(globe: GlobeMethods, lat: number, lon: number): GlobeProjection {
@@ -67,26 +67,35 @@ function clampedPixelRatio(): number {
   return Math.min(MAX_PIXEL_RATIO, window.devicePixelRatio || 1);
 }
 
-/** How a place is drawn. Candidate sites and the purchase place have their own marks (E1, E2). */
-function markerKind(point: GlobePoint): 'purchase' | 'site' | 'active' | 'place' | 'imprecise' {
+/**
+ * How a mark is drawn. Candidate sites (E1) are hollow rings, industry totals are large soft rings,
+ * context places are small grey rings, and the purchase place is a diamond (E2).
+ */
+type MarkKind = 'purchase' | 'site' | 'industry' | 'context' | 'active' | 'place';
+
+function markerKind(point: GlobePoint): MarkKind {
   if (point.purchase) {
     return 'purchase';
+  }
+  if (point.role === 'industry') {
+    return 'industry';
+  }
+  if (point.role === 'context') {
+    return 'context';
   }
   if (point.site) {
     return 'site';
   }
-  if (!(point.precision === 'site' || point.precision === 'city')) {
-    return 'imprecise';
-  }
   return point.active ? 'active' : 'place';
 }
 
-const MARKER_CLASS: Record<ReturnType<typeof markerKind>, string | undefined> = {
+const MARKER_CLASS: Record<MarkKind, string | undefined> = {
   purchase: styles.markerPurchase,
   site: styles.markerSite,
+  industry: styles.markerIndustry,
+  context: styles.markerContext,
   active: styles.markerActive,
   place: styles.markerPlace,
-  imprecise: styles.markerImprecise,
 };
 
 interface ScenePalette {
@@ -120,6 +129,13 @@ export interface GlobeSceneProps {
   focus: GlobeFocus | null;
   /** Label every near-side place, not only the active ones (the overview). */
   labelAll?: boolean;
+  /** False while the journey is paused by the reader: the globe stops turning and the arcs stop flowing. */
+  motion?: boolean;
+  /** False when the stage is off screen or the tab is hidden: the render loop pauses. */
+  active?: boolean;
+  onSelectPoint?: ((id: string) => void) | undefined;
+  onContextLost?: () => void;
+  onContextRestored?: () => void;
   className?: string | undefined;
 }
 
@@ -129,10 +145,21 @@ export interface GlobeSceneProps {
  *
  * Place marks and labels are an overlay of DOM elements, placed every frame from the globe's own
  * projection. A place on the far side is never marked or labelled, and labels are laid out so
- * none overlaps another, the limb or the frame.
+ * none overlaps another, the limb or the frame. Each frame writes only the values that changed.
  */
 const GlobeScene = forwardRef<GlobeHandle, GlobeSceneProps>(function GlobeScene(
-  { points, arcs, focus, labelAll = false, className },
+  {
+    points,
+    arcs,
+    focus,
+    labelAll = false,
+    motion = true,
+    active = true,
+    onSelectPoint,
+    onContextLost,
+    onContextRestored,
+    className,
+  },
   ref,
 ) {
   const globeRef = useRef<GlobeMethods | undefined>(undefined);
@@ -141,19 +168,23 @@ const GlobeScene = forwardRef<GlobeHandle, GlobeSceneProps>(function GlobeScene(
   const limbRef = useRef<SVGCircleElement>(null);
   const sizeRef = useRef<{ width: number; height: number } | null>(null);
   const pointerDownRef = useRef(false);
-  const [initialReducedMotion] = useState(prefersReducedMotion);
-  const reducedMotionRef = useRef(initialReducedMotion);
+  const [reduced, setReduced] = useState(prefersReducedMotion);
   const mountedRef = useRef(false);
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const scene = useScenePalette();
   const { palette } = scene;
+  // Turning and flowing both stop when the reader has paused the journey or asked for less motion.
+  const moving = motion && !reduced;
 
   const focusLat = focus?.lat ?? null;
   const focusLon = focus?.lon ?? null;
   const focusAltitude = focus?.altitude ?? FOCUS_ALTITUDE;
   const anyActive = points.some((point) => point.active) || arcs.some((arc) => arc.active);
 
-  const arcData = useMemo(() => arcLayer(arcs, palette, anyActive), [arcs, palette, anyActive]);
+  const arcData = useMemo(
+    () => arcLayer(arcs, palette, anyActive, moving),
+    [arcs, palette, anyActive, moving],
+  );
   const fixedPaths = useMemo(
     () => [...graticuleLayer(palette), ...borderLayer(countryBorders, palette.border)],
     [palette],
@@ -179,10 +210,9 @@ const GlobeScene = forwardRef<GlobeHandle, GlobeSceneProps>(function GlobeScene(
   const syncAutoRotate = useCallback(() => {
     const controls = globeRef.current?.controls();
     if (controls) {
-      controls.autoRotate =
-        focusLat === null && !reducedMotionRef.current && !pointerDownRef.current;
+      controls.autoRotate = focusLat === null && moving && !pointerDownRef.current;
     }
-  }, [focusLat]);
+  }, [focusLat, moving]);
 
   // Measure the stage so the globe always matches its container.
   useEffect(() => {
@@ -212,7 +242,7 @@ const GlobeScene = forwardRef<GlobeHandle, GlobeSceneProps>(function GlobeScene(
     return () => observer.disconnect();
   }, []);
 
-  // One-time setup once the globe exists: pixel ratio, zoom limits, rotation speed.
+  // One-time setup once the globe exists: pixel ratio, zoom limits, rotation speed, context loss.
   useEffect(() => {
     const globe = globeRef.current;
     if (globe === undefined) {
@@ -230,6 +260,12 @@ const GlobeScene = forwardRef<GlobeHandle, GlobeSceneProps>(function GlobeScene(
     controls.minDistance = radius * (1 + 0.6);
     controls.maxDistance = radius * (1 + 2.4);
     controls.autoRotateSpeed = AUTO_ROTATE_SPEED;
+    return watchContextLoss(globe.renderer().domElement, {
+      onLost: () => onContextLost?.(),
+      onRestored: () => onContextRestored?.(),
+    });
+    // The handlers are read when the context changes, so the watch is set up once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Frame the globe on the focus, or on the default view. Animated after the first frame.
@@ -244,22 +280,37 @@ const GlobeScene = forwardRef<GlobeHandle, GlobeSceneProps>(function GlobeScene(
       } else {
         // Leaving a focus: ease back to the whole globe, keeping the turn where it is.
         const current = globe.pointOfView();
-        const duration = reducedMotionRef.current ? 0 : TRANSITION_MS;
+        const duration = moving ? TRANSITION_MS : 0;
         globe.pointOfView(
           { lat: current.lat, lng: current.lng, altitude: DEFAULT_ALTITUDE },
           duration,
         );
       }
     } else {
-      const duration = mountedRef.current && !reducedMotionRef.current ? TRANSITION_MS : 0;
+      const duration = mountedRef.current && moving ? TRANSITION_MS : 0;
       globe.pointOfView({ lat: focusLat, lng: focusLon, altitude: focusAltitude }, duration);
     }
     mountedRef.current = true;
+    // `moving` only decides how long the move takes, so a change to it does not move the camera.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusLat, focusLon, focusAltitude]);
 
   useEffect(() => {
     syncAutoRotate();
   }, [syncAutoRotate]);
+
+  // The render loop runs only while the stage is on screen and the tab is visible.
+  useEffect(() => {
+    const globe = globeRef.current;
+    if (globe === undefined) {
+      return;
+    }
+    if (active) {
+      globe.resumeAnimation();
+    } else {
+      globe.pauseAnimation();
+    }
+  }, [active]);
 
   // Gentle rotation only when nothing is focused. Paused while the pointer is down.
   useEffect(() => {
@@ -276,22 +327,40 @@ const GlobeScene = forwardRef<GlobeHandle, GlobeSceneProps>(function GlobeScene(
   }, [syncAutoRotate]);
 
   useEffect(() => {
-    const motion =
-      typeof window.matchMedia === 'function'
-        ? window.matchMedia('(prefers-reduced-motion: reduce)')
-        : null;
-    const onChange = () => {
-      reducedMotionRef.current = motion?.matches ?? false;
-      syncAutoRotate();
-    };
-    motion?.addEventListener('change', onChange);
-    return () => motion?.removeEventListener('change', onChange);
-  }, [syncAutoRotate]);
+    const motionQuery =
+      typeof window.matchMedia === 'function' ? window.matchMedia(REDUCED_MOTION_QUERY) : null;
+    const onChange = () => setReduced(motionQuery?.matches ?? false);
+    motionQuery?.addEventListener('change', onChange);
+    return () => motionQuery?.removeEventListener('change', onChange);
+  }, []);
 
-  // Per frame: the limb, the place marks and the labels. Reads first, then writes.
+  // Per frame, only while active: the limb, the marks and the labels. Reads first, then writes.
+  // Each value is written only when it differs from the last frame.
   useEffect(() => {
+    if (!active) {
+      return;
+    }
     let frame = 0;
     let lastRadius: number | null | undefined;
+    const written = new Map<string, string>();
+    const sizes = new Map<string, { caption: string; width: number; height: number }>();
+    const write = (
+      element: HTMLElement | SVGElement,
+      key: string,
+      property: string,
+      value: string,
+    ) => {
+      const cacheKey = `${key}\u0000${property}`;
+      if (written.get(cacheKey) === value) {
+        return;
+      }
+      written.set(cacheKey, value);
+      if (property === 'display') {
+        (element as HTMLElement).style.display = value;
+      } else if (property === 'transform') {
+        (element as HTMLElement).style.transform = value;
+      }
+    };
     const tick = () => {
       frame = requestAnimationFrame(tick);
       const globe = globeRef.current;
@@ -300,12 +369,26 @@ const GlobeScene = forwardRef<GlobeHandle, GlobeSceneProps>(function GlobeScene(
       if (!globe || !size) {
         return;
       }
+      // Reads: the camera, the limb, and every mark's projection.
       const camera = globe.camera() as PerspectiveCamera;
       const radius = silhouetteRadiusPx(
         globe.getGlobeRadius(),
         camera.position.length(),
         focalLengthPx(size.height, camera.fov),
       );
+      const { points: current, labelAll: all } = latestRef.current;
+      const projected = current.map((point) => ({
+        point,
+        screen: projectToScreen(globe, point.lat, point.lon),
+      }));
+      const labels = new Map<string, HTMLElement>();
+      overlay?.querySelectorAll<HTMLElement>('[data-label]').forEach((element) => {
+        if (element.dataset.label) {
+          labels.set(element.dataset.label, element);
+        }
+      });
+
+      // Writes: the limb first.
       const circle = limbRef.current;
       if (circle && radius !== lastRadius) {
         lastRadius = radius;
@@ -320,35 +403,33 @@ const GlobeScene = forwardRef<GlobeHandle, GlobeSceneProps>(function GlobeScene(
       if (!overlay) {
         return;
       }
-      const { points: current, labelAll: all } = latestRef.current;
-      const projected = current.map((point) => ({
-        point,
-        screen: projectToScreen(globe, point.lat, point.lon),
-      }));
 
-      // Labels must be shown to be measured, so show each candidate, measure, then decide.
-      const labels = new Map<string, HTMLElement>();
-      overlay.querySelectorAll<HTMLElement>('[data-label]').forEach((element) => {
-        if (element.dataset.label) {
-          labels.set(element.dataset.label, element);
-        }
-      });
+      // Labels must be shown to be measured. Sizes are measured once per caption and then kept.
       const candidates: LabelCandidate[] = [];
       for (const { point, screen } of projected) {
         const element = labels.get(point.id);
         if (!element || !screen.visible) {
           continue;
         }
-        if (!(point.active || point.purchase || all)) {
+        if (!(point.active || point.purchase || point.role === 'industry' || all)) {
           continue;
         }
-        element.style.display = '';
+        let known = sizes.get(point.id);
+        if (known === undefined || known.caption !== point.caption) {
+          write(element, `label:${point.id}`, 'display', '');
+          known = {
+            caption: point.caption,
+            width: element.offsetWidth,
+            height: element.offsetHeight,
+          };
+          sizes.set(point.id, known);
+        }
         candidates.push({
           id: point.id,
           x: screen.x,
           y: screen.y,
-          width: element.offsetWidth,
-          height: element.offsetHeight,
+          width: known.width,
+          height: known.height,
           priority: labelPriority({
             active: point.active || point.purchase === true,
             cited: point.tier === 'cited',
@@ -365,8 +446,13 @@ const GlobeScene = forwardRef<GlobeHandle, GlobeSceneProps>(function GlobeScene(
       for (const { point, screen } of projected) {
         const marker = overlay.querySelector<HTMLElement>(`[data-marker="${point.id}"]`);
         if (marker) {
-          marker.style.display = screen.visible ? '' : 'none';
-          marker.style.transform = `translate(${screen.x.toFixed(1)}px, ${screen.y.toFixed(1)}px)`;
+          write(marker, `marker:${point.id}`, 'display', screen.visible ? '' : 'none');
+          write(
+            marker,
+            `marker:${point.id}`,
+            'transform',
+            `translate(${screen.x.toFixed(1)}px, ${screen.y.toFixed(1)}px)`,
+          );
         }
         const element = labels.get(point.id);
         if (!element) {
@@ -374,16 +460,21 @@ const GlobeScene = forwardRef<GlobeHandle, GlobeSceneProps>(function GlobeScene(
         }
         const spot = placed.get(point.id);
         if (!spot) {
-          element.style.display = 'none';
+          write(element, `label:${point.id}`, 'display', 'none');
           continue;
         }
-        element.style.display = '';
-        element.style.transform = `translate(${spot.left.toFixed(1)}px, ${spot.top.toFixed(1)}px)`;
+        write(element, `label:${point.id}`, 'display', '');
+        write(
+          element,
+          `label:${point.id}`,
+          'transform',
+          `translate(${spot.left.toFixed(1)}px, ${spot.top.toFixed(1)}px)`,
+        );
       }
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [active]);
 
   const width = size?.width ?? FALLBACK_SIZE;
   const height = size?.height ?? FALLBACK_SIZE;
@@ -426,6 +517,7 @@ const GlobeScene = forwardRef<GlobeHandle, GlobeSceneProps>(function GlobeScene(
         arcStartLng="startLng"
         arcEndLat="endLat"
         arcEndLng="endLng"
+        arcAltitude="altitude"
         arcColor="color"
         arcStroke="stroke"
         arcDashLength="dashLength"
@@ -437,17 +529,23 @@ const GlobeScene = forwardRef<GlobeHandle, GlobeSceneProps>(function GlobeScene(
         arcCircularResolution={8}
         arcsTransitionDuration={0}
       />
-      <div ref={overlayRef} className={styles.overlay} aria-hidden="true">
+      <div ref={overlayRef} className={styles.overlay}>
         {points.map((point) => {
           const kind = markerKind(point);
-          const dimmed = anyActive && !point.active && !point.site && !point.purchase;
+          const dimmed =
+            anyActive && !point.active && !point.site && !point.purchase && kind !== 'industry';
+          const classes = [MARKER_CLASS[kind], dimmed ? styles.dimmed : '']
+            .filter(Boolean)
+            .join(' ');
           return (
-            <span
+            <button
               key={`marker:${point.id}`}
+              type="button"
+              tabIndex={-1}
+              aria-hidden="true"
               data-marker={point.id}
-              className={[MARKER_CLASS[kind], dimmed ? styles.dimmed : '']
-                .filter(Boolean)
-                .join(' ')}
+              className={classes}
+              onClick={() => onSelectPoint?.(point.id)}
             />
           );
         })}
@@ -455,10 +553,11 @@ const GlobeScene = forwardRef<GlobeHandle, GlobeSceneProps>(function GlobeScene(
           <span
             key={`label:${point.id}`}
             data-label={point.id}
+            aria-hidden="true"
             className={point.active || point.purchase ? styles.labelActive : styles.label}
             style={{ display: 'none' }}
           >
-            {shortPlaceName(point.label)}
+            {point.caption}
           </span>
         ))}
       </div>

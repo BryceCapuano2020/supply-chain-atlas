@@ -5,7 +5,6 @@ import { buildJourney, NO_SOURCE_LINE } from './buildJourney';
 import type { JourneyStep } from './buildJourney';
 
 const FRAME_SPEC = 'The Test Bike frame is a 6061 aluminium alloy frame.';
-const FRAME_SHIP = 'Frames are shipped to the Test Assembly Hall in San Francisco.';
 const FRAME_PLANT = 'The Test Frame Plant welds the frame tubes for Test Cycle Co.';
 const BIKE_ASSEMBLED = 'The Test Bike is assembled by Test Cycle Co.';
 const MATERIAL_INDUSTRY =
@@ -80,10 +79,10 @@ describe('buildJourney on the test bike bundle', () => {
       nodeId: 'frame',
       eyebrow: 'Part 1 of 2',
       title: 'Frame',
-      body: [FRAME_SPEC, FRAME_SHIP, FRAME_PLANT],
+      body: [BIKE_ASSEMBLED, FRAME_SPEC],
       lines: [
-        { text: 'The Test Bike is assembled by Test Cycle Co.', tier: 'cited' },
-        { text: 'The Test Bike frame is a 6061 aluminium alloy frame.', tier: 'cited' },
+        { text: BIKE_ASSEMBLED, tier: 'cited', status: 'manufacturer_claim' },
+        { text: FRAME_SPEC, tier: 'cited', status: 'manufacturer_claim' },
       ],
       claimIds: [
         'c-frame-spec',
@@ -95,7 +94,8 @@ describe('buildJourney on the test bike bundle', () => {
       nodeIds: ['frame', 'frame_plant'],
       placeIds: ['pl-plant', 'pl-assembly', 'pl-mill'],
       routeIds: ['rt-frame-to-assembly', 'rt-material-to-plant'],
-      tier: 'probable',
+      // The tier is the tier of the statements the caption shows: both are cited.
+      tier: 'cited',
     });
   });
 
@@ -108,10 +108,15 @@ describe('buildJourney on the test bike bundle', () => {
       title: 'Frame',
       body: [FRAME_PLANT, MATERIAL_INDUSTRY],
       lines: [
-        { text: 'The Test Frame Plant welds the frame tubes for Test Cycle Co.', tier: 'cited' },
+        {
+          text: 'The Test Frame Plant welds the frame tubes for Test Cycle Co.',
+          tier: 'cited',
+          status: 'manufacturer_claim',
+        },
         {
           text: 'Road bike frames are typically made from 6061 aluminium. Industry-level, not confirmed for the Test Bike.',
           tier: 'probable',
+          status: 'industry_typical',
         },
       ],
       claimIds: ['c-material-industry', 'c-frame-plant'],
@@ -134,6 +139,7 @@ describe('buildJourney on the test bike bundle', () => {
         {
           text: 'Road bike rims are typically alloy or carbon. Industry-level, not confirmed for the Test Bike.',
           tier: 'probable',
+          status: 'industry_typical',
         },
         { text: 'Rim supplier not named', tier: null },
       ],
@@ -146,11 +152,24 @@ describe('buildJourney on the test bike bundle', () => {
     expect(steps.some((step) => step.id === 'materials-wheelset')).toBe(false);
   });
 
-  it('derives tier: null without claims, probable when any collected claim is probable', () => {
+  it('derives the step tier from the statements shown: null without any, probable if one is probable', () => {
     expect(stepById(steps, 'intro').tier).toBeNull();
     expect(stepById(steps, 'explode').tier).toBeNull();
     expect(stepById(steps, 'part-wheelset').tier).toBe('probable');
-    expect(stepById(steps, 'overview').tier).toBe('probable');
+    // The overview's two shown statements are both cited, so its tier is cited, whatever sits behind it.
+    expect(stepById(steps, 'overview').tier).toBe('cited');
+  });
+
+  it('never labels a step probable when the statements it shows are cited', () => {
+    for (const step of steps) {
+      const shown = step.lines.filter((line) => line.tier !== null);
+      const expected = shown.some((line) => line.tier === 'probable')
+        ? 'probable'
+        : shown.length > 0
+          ? 'cited'
+          : null;
+      expect(step.tier).toBe(expected);
+    }
   });
 
   it('derives tier cited when every collected claim is cited', () => {
@@ -167,8 +186,11 @@ describe('buildJourney on the test bike bundle', () => {
     });
   });
 
-  it('shows at most three claim statements, cited first', () => {
-    expect(stepById(steps, 'overview').body).toEqual([BIKE_ASSEMBLED, FRAME_SPEC, FRAME_SHIP]);
+  it('shows at most two claim statements, cited first', () => {
+    expect(stepById(steps, 'overview').body).toEqual([
+      'Test Cycle Co. designs bicycles.',
+      BIKE_ASSEMBLED,
+    ]);
     expect(stepById(steps, 'part-frame').body).not.toContain(MATERIAL_INDUSTRY);
   });
 
@@ -186,11 +208,8 @@ describe('buildJourney on the test bike bundle', () => {
       }),
     );
 
-    expect(stepById(reordered, 'part-frame').body).toEqual([
-      FRAME_SPEC,
-      FRAME_PLANT,
-      MATERIAL_INDUSTRY,
-    ]);
+    expect(stepById(reordered, 'part-frame').body).toEqual([FRAME_SPEC, FRAME_PLANT]);
+    expect(stepById(reordered, 'part-frame').tier).toBe('cited');
   });
 
   it('collects every node, claim, place and route in the overview', () => {
@@ -204,10 +223,10 @@ describe('buildJourney on the test bike bundle', () => {
     expect(overview.routeIds).toEqual(testBikeBundle.routes.map((route) => route.id));
   });
 
-  it('takes intro and exploded view text from the bundle description', () => {
+  it('takes the intro standfirst from the bundle counts and the exploded view text from the description', () => {
     expect(stepById(steps, 'intro')).toMatchObject({
       title: testBikeBundle.title,
-      body: [testBikeBundle.subtitle],
+      body: ['2 parts. 3 places we can name. 1 thing no source would tell us.'],
     });
     expect(stepById(steps, 'explode')).toMatchObject({
       title: 'Frame, Wheelset',
@@ -229,6 +248,7 @@ describe('buildJourney on the test bike bundle', () => {
       NO_SOURCE_LINE,
       testBikeBundle.subtitle,
       testBikeBundle.product_scope,
+      ...steps.filter((step) => step.kind === 'intro').flatMap((step) => step.body),
       ...testBikeBundle.claims.map((claim) => claim.statement),
       ...testBikeBundle.gaps.map((gap) => gap.title),
     ]);
@@ -251,6 +271,7 @@ describe('buildJourney on the test bike bundle', () => {
       RIM_GAP,
       testBikeBundle.subtitle,
       testBikeBundle.product_scope,
+      ...steps.filter((step) => step.kind === 'intro').flatMap((step) => step.body),
     ];
     for (const step of steps.filter((item) => item.claimIds.length === 0)) {
       expect(step.body.some((line) => explanations.includes(line))).toBe(true);
@@ -366,10 +387,12 @@ describe('buildJourney for other bundle shapes', () => {
     expect(stepById(steps, 'explode')).toMatchObject({ title: testBikeBundle.title, nodeIds: [] });
   });
 
-  it('explains an empty description with the no-source line', () => {
+  it('explains an empty product scope with the no-source line, and still counts the intro from the bundle', () => {
     const steps = buildJourney(withBundle({ subtitle: '  ', product_scope: '' }));
 
-    expect(stepById(steps, 'intro').body).toEqual([NO_SOURCE_LINE]);
+    expect(stepById(steps, 'intro').body).toEqual([
+      '2 parts. 3 places we can name. 1 thing no source would tell us.',
+    ]);
     expect(stepById(steps, 'explode').body).toEqual([NO_SOURCE_LINE]);
   });
 });

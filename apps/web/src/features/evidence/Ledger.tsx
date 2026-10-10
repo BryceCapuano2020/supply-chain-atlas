@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Bundle, BundleNode, Claim } from '../../contract/types';
 import { TierBadge } from './TierBadge';
+import { KnowledgeBar } from './KnowledgeBar';
 import {
   chainClaimIds,
   countTiers,
@@ -34,6 +35,8 @@ interface LedgerRow {
   number: number;
   headline: Claim | undefined;
   counts: TierCount;
+  /** Open questions filed under this part. */
+  open: number;
   claimIds: string[];
   hero: boolean;
   searchText: string;
@@ -50,6 +53,7 @@ function buildRows(bundle: Bundle, index: EvidenceIndex): LedgerRow[] {
         number: position + 1,
         headline: headlineClaim(node, index.claims),
         counts: countTiers(resolveClaims(claimIds, index.claims)),
+        open: bundle.gaps.filter((gap) => gap.node_ids.includes(node.id)).length,
         claimIds,
         hero: bundle.hero_node_ids.includes(node.id),
         searchText: [node.label, ...own.map((claim) => claim.value)].join(' ').toLowerCase(),
@@ -111,22 +115,22 @@ export function Ledger({
 
   const countText =
     rows.length === 0
-      ? 'This bundle lists no components.'
-      : `Showing ${visible.length} of ${rows.length} components`;
+      ? 'This bundle lists no parts.'
+      : `Showing ${visible.length} of ${rows.length} parts`;
 
   return (
     <section className={styles.ledger} aria-labelledby={headingId}>
       <div className={styles.heading}>
         <p className={shared.kicker}>Index</p>
         <h2 id={headingId} className={styles.title}>
-          Components
+          Parts
         </h2>
       </div>
 
       <div className={styles.controls}>
         <div className={styles.search}>
           <label htmlFor={inputId} className={shared.kicker}>
-            Search components
+            Search parts
           </label>
           <input
             ref={inputRef}
@@ -144,7 +148,7 @@ export function Ledger({
           </p>
         </div>
 
-        <div role="group" aria-label="Filter components" className={styles.chips}>
+        <div role="group" aria-label="Filter parts" className={styles.chips}>
           {FILTERS.map((option) => (
             <button
               key={option.id}
@@ -166,8 +170,8 @@ export function Ledger({
       {visible.length === 0 ? (
         <p className={styles.empty}>
           {rows.length === 0
-            ? 'No components are recorded for this product.'
-            : 'No component matches this search and filter.'}
+            ? 'No parts are recorded for this product.'
+            : 'No part matches this search and filter.'}
         </p>
       ) : (
         <ul className={styles.list}>
@@ -221,8 +225,8 @@ function LedgerRowItem({
         </span>
       </button>
       <span className={styles.counts}>
-        <span>{row.counts.cited} cited</span>
-        <span>{row.counts.probable} probable</span>
+        <span>{row.counts.cited} cited statements</span>
+        <span>{row.counts.probable} probable statements</span>
       </span>
       <button
         type="button"
@@ -232,6 +236,13 @@ function LedgerRowItem({
       >
         Evidence
       </button>
+      {row.hero && (
+        <div className={styles.know}>
+          <KnowledgeBar
+            counts={{ cited: row.counts.cited, probable: row.counts.probable, open: row.open }}
+          />
+        </div>
+      )}
     </li>
   );
 }

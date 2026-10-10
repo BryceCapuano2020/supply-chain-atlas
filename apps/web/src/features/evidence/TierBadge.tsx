@@ -15,3 +15,26 @@ export function TierBadge({ tier }: TierBadgeProps): JSX.Element {
     </span>
   );
 }
+
+/**
+ * A company site (E1): a plant or company location a maker operates, not yet tied to this part.
+ * It is never tagged as cited.
+ */
+export function SiteBadge(): JSX.Element {
+  return (
+    <span className={styles.badge} data-tier="site">
+      <span className={styles.key} data-tier="site" aria-hidden="true" />
+      Company site
+    </span>
+  );
+}
+
+/** A context place: a record about the company, not a place where this part was made. */
+export function ContextBadge(): JSX.Element {
+  return (
+    <span className={styles.badge} data-tier="context">
+      <span className={styles.key} data-tier="context" aria-hidden="true" />
+      Context
+    </span>
+  );
+}

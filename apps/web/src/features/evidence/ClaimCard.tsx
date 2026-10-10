@@ -219,12 +219,10 @@ function RelatedClaims({
   heading: string;
   claims: readonly Claim[];
 }): JSX.Element {
-  const headingId = useId();
+  // A plain group, not a region: each card would otherwise add two landmarks of the same name.
   return (
-    <section className={styles.related} aria-labelledby={headingId}>
-      <h4 id={headingId} className={shared.kicker}>
-        {heading}
-      </h4>
+    <div className={styles.related}>
+      <p className={shared.kicker}>{heading}</p>
       <ul className={styles.relatedList}>
         {claims.map((claim) => (
           <li key={claim.id} className={styles.relatedItem}>
@@ -233,6 +231,6 @@ function RelatedClaims({
           </li>
         ))}
       </ul>
-    </section>
+    </div>
   );
 }

@@ -128,3 +128,19 @@ export function silhouetteRadiusPx(
   }
   return (focalPx * globeRadius) / Math.sqrt(gap);
 }
+
+/** Mean radius of the Earth in kilometres (IUGG). */
+export const EARTH_RADIUS_KM = 6371.0088;
+
+/** Straight-line distance over the surface of the Earth, in kilometres (great circle, not a route). */
+export function distanceKm(a: GeoPosition, b: GeoPosition): number {
+  return greatCircleAngle(a, b) * DEG * EARTH_RADIUS_KM;
+}
+
+/**
+ * Angular radius, in degrees, of the cap of the globe a camera at `altitude` (in globe radii above
+ * the surface) can see. Points beyond it are on the far side of the limb.
+ */
+export function visibleCapDeg(altitude: number): number {
+  return Math.acos(1 / (1 + Math.max(0, altitude))) / DEG;
+}

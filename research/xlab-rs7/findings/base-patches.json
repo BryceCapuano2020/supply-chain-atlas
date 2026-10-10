@@ -5,21 +5,21 @@
       "snapshot_id": "sb-frame",
       "content": "XDS Carbon Frame, Toray T-700",
       "raw_text_path": "research/xlab-rs7/raw/sports-basement-b6e83b52f13dae67.txt",
-      "reason": "The legacy snapshot held only 'T-700', which does not name the XDS maker or Toray. Extended to the full listing line (raw line 1817) so the frame edges to XDS and Toray are backed by the quote."
+      "reason": "The legacy snapshot held only 'T-700', which does not name the XDS maker or Toray. Extended to the full listing line (the full listing line) so the frame edges to XDS and Toray are backed by the quote."
     },
     {
       "op": "set_citation",
       "claim_id": "sb-frame",
       "snapshot_id": "sb-frame",
-      "locator": "Sports Basement RS7 components table, Frame row (line 1817)",
+      "locator": "Sports Basement RS7 components table, Frame row",
       "quote": "XDS Carbon Frame, Toray T-700",
-      "reason": "The quote follows the extended snapshot; the old locator (line 1644) does not match the captured text."
+      "reason": "The quote follows the extended snapshot; the old locator (an earlier line) does not match the captured text."
     },
     {
       "op": "set_citation",
       "claim_id": "sumc-maker",
       "snapshot_id": "sumc-maker",
-      "locator": "Company description, third-party index copy (about five months old; the company site did not open)",
+      "locator": "Company description, third-party index copy (about five months old; the company's own site did not open)",
       "quote": "specializing in the production of high -end bicycle chains",
       "reason": "Locator names the source type and its access limit plainly."
     },
@@ -27,7 +27,7 @@
       "op": "set_citation",
       "claim_id": "sumc-sx12",
       "snapshot_id": "sumc-model",
-      "locator": "Product series page, third-party index copy (about five months old; the company site did not open)",
+      "locator": "Product series page, third-party index copy (about five months old; the company's own site did not open)",
       "quote": "SX12",
       "reason": "Locator names the source type and its access limit plainly."
     },
@@ -35,7 +35,7 @@
       "op": "set_citation",
       "claim_id": "sumc-address",
       "snapshot_id": "sumc-city",
-      "locator": "Contact page, third-party index copy (about five months old; the company site did not open)",
+      "locator": "Contact page, third-party index copy (about five months old; the company's own site did not open)",
       "quote": "Tangxia Town, Dongguan City",
       "reason": "Locator names the source type and its access limit plainly."
     },
@@ -235,14 +235,231 @@
       "reason": "Quote carries the brand or model the claim names, so the statement is backed by the quoted row."
     },
     {
+      "op": "set_citation",
+      "claim_id": "sb-cockpit",
+      "snapshot_id": "sb-cockpit",
+      "locator": "Sports Basement RS7 components table, Handlebar / Stem row",
+      "quote": "Branta Carbon Integrated",
+      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "sb-bottom_bracket",
+      "snapshot_id": "sb-bb",
+      "locator": "Sports Basement RS7 components table, Bottom Bracket row",
+      "quote": "BSA 24mm",
+      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "xlab-frame-grade",
+      "snapshot_id": "xlab-frame",
+      "locator": "X-LAB US RS7 specifications, Frame row",
+      "quote": "Toray T800",
+      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "xlab-cassette",
+      "snapshot_id": "xlab-cassette",
+      "locator": "X-LAB US RS7 specifications, Cassette row",
+      "quote": "CS-R7101",
+      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "xlab-chain",
+      "snapshot_id": "xlab-chain",
+      "locator": "X-LAB US RS7 specifications, Chain row",
+      "quote": "CN-M7100",
+      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "xlab-tires",
+      "snapshot_id": "xlab-tires",
+      "locator": "X-LAB US RS7 specifications, Tires row",
+      "quote": "R301 30C",
+      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "catalog-wheel",
+      "snapshot_id": "catalog-wheel",
+      "locator": "2026 X-LAB catalog, RS7 Wheelset page",
+      "quote": "C50 Base",
+      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "owner-purchase",
+      "snapshot_id": "owner-text",
+      "locator": "Owner's message, 10 October 2026",
+      "quote": "mechanical. just bought it from sports basement presidio",
+      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "xlab-xds",
+      "snapshot_id": "xlab-xds",
+      "locator": "Launch announcement, opening paragraph",
+      "quote": "performance brand of the world's largest bike maker XDS",
+      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "branta-inhouse",
+      "snapshot_id": "branta-inhouse",
+      "locator": "X-LAB Branta page, Branta Advantage section",
+      "quote": "Branta™ is XDS’ in-house componentry",
+      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "branta-systems",
+      "snapshot_id": "branta-system",
+      "locator": "X-LAB Branta page, In-house Componentry section",
+      "quote": "wheelsets, cranksets, integrated power meter systems",
+      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "gov-xds",
+      "snapshot_id": "gov-established",
+      "locator": "Company profile, first paragraph (Chinese original)",
+      "quote": "成立于1995年",
+      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "gov-carbon",
+      "snapshot_id": "gov-carbon",
+      "locator": "Company profile, second paragraph (Chinese original)",
+      "quote": "深圳市喜德盛碳纤科技有限公司",
+      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "power-dual",
+      "snapshot_id": "conn-dual",
+      "locator": "Connectivity FAQ, measurement answer",
+      "quote": "dual-sided",
+      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "power-ant",
+      "snapshot_id": "conn-ant",
+      "locator": "Connectivity FAQ, ANT+ answer",
+      "quote": "through ANT+",
+      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "power-ble",
+      "snapshot_id": "conn-ble",
+      "locator": "Connectivity FAQ, Bluetooth answer",
+      "quote": "Bluetooth to the X‑LAB Bikes app",
+      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "fcc-t901",
+      "snapshot_id": "fcc-device",
+      "locator": "FCC filing, equipment class",
+      "quote": "XDS Spider Power Meter T901",
+      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "fcc-t901",
+      "snapshot_id": "fcc-applicant",
+      "locator": "FCC filing, applicant field",
+      "quote": "Shenzhen Xidesheng Bicycle Co., Ltd.",
+      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "t901b-retail",
+      "snapshot_id": "t901b",
+      "locator": "Retailer product page, variant listing",
+      "quote": "T901-B BCD 110 for 2x Alloy Cranks (8 Bolt)",
+      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "t901-family-inference",
+      "snapshot_id": "fcc-device",
+      "locator": "FCC filing, equipment class",
+      "quote": "XDS Spider Power Meter T901",
+      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "t901-family-inference",
+      "snapshot_id": "t901b",
+      "locator": "Retailer product page, variant listing",
+      "quote": "T901-B BCD 110 for 2x Alloy Cranks (8 Bolt)",
+      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "store-address",
+      "snapshot_id": "store-loc",
+      "locator": "Store location page, address block",
+      "quote": "610 Old Mason Street\nSan Francisco, CA 94129",
+      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "customs-context",
+      "snapshot_id": "customs-party",
+      "locator": "Cargo entry, consignee field",
+      "quote": "XDS BICYCLE\n(CAMBODIA )\nCO.,LTD",
+      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "customs-context",
+      "snapshot_id": "customs-city",
+      "locator": "Cargo entry, consignee address",
+      "quote": "KRONG SVAY\nRIENG,",
+      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "customs-context",
+      "snapshot_id": "customs-goods",
+      "locator": "Cargo entry, goods description",
+      "quote": "BICYCLE\nPARTS",
+      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "customs-context",
+      "snapshot_id": "customs-destination",
+      "locator": "Cargo entry, destination field",
+      "quote": "FINAL DESTINATION=\nSVAYRIENG,\nCAMBODIA",
+      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "customs-context",
+      "snapshot_id": "customs-transit",
+      "locator": "Cargo entry, transit description",
+      "quote": "CAMBODIA VIA HO CHI\nMINH CAT LAI PORT BY\nTRUCK TO CONSIGNEE",
+      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
+    },
+    {
       "op": "set_fields",
       "collection": "claims",
       "records": {
         "sb-frame": {
-          "statement": "The Sports Basement listing names an XDS carbon frame with Toray T-700 fibre. The frame was not inspected."
+          "statement": "The Sports Basement listing names an XDS carbon frame with Toray T-700 fiber. The frame was not inspected.",
+          "value": "Toray T-700"
         },
         "sb-fork": {
-          "statement": "The Sports Basement listing names an XDS carbon fork with Toray T-700 fibre. The fork was not inspected."
+          "statement": "The Sports Basement listing names an XDS carbon fork with Toray T-700 fiber. The fork was not inspected."
         },
         "sb-cockpit": {
           "statement": "The Sports Basement listing names a Branta carbon integrated handlebar and stem."
@@ -263,7 +480,8 @@
           "statement": "The Sports Basement listing names Shimano 105 BR-R7170 brakes."
         },
         "sb-cassette": {
-          "statement": "The Sports Basement listing names a CS-R9012 cassette, 12-speed, 11 to 34 teeth. It names no brand for it."
+          "statement": "The Sports Basement listing names a CS-R9012 cassette, 12-speed, 11 to 34 teeth. It names no brand for it.",
+          "value": "CS-R9012"
         },
         "sb-crankset": {
           "statement": "The Sports Basement listing names a Branta alloy power-meter crankset. It does not name the spider model."
@@ -275,34 +493,44 @@
           "statement": "The Sports Basement listing names Shimano SM-RT70 rotors."
         },
         "sb-chain": {
-          "statement": "The Sports Basement listing names a SUMC SX12 chain."
+          "statement": "The Sports Basement listing names a SUMC SX12 chain.",
+          "value": "SUMC SX12"
         },
         "sb-wheelset": {
-          "statement": "The Sports Basement listing names a Branta C45 Base carbon wheelset. It does not name the hub or rim maker."
+          "statement": "The Sports Basement listing names a Branta C45 Base carbon wheelset. It does not name the hub or rim maker.",
+          "value": "Branta C45 Base",
+          "predicate": "listed_model"
         },
         "sb-tires": {
-          "statement": "The Sports Basement listing names Branta R332 tyres. It does not name the tyre maker."
+          "statement": "The Sports Basement listing names Branta R332 tires. It does not name the tire maker.",
+          "value": "Branta R332, 700x32C"
         },
         "sb-saddle": {
           "statement": "The Sports Basement listing names a Branta R302 saddle. It does not name the saddle maker."
         },
         "xlab-frame-grade": {
-          "statement": "X-LAB's current US specification names Toray T800 fibre for the frame. It conflicts with the Sports Basement listing and says nothing about this bike's frame."
+          "statement": "X-LAB's current US specification names Toray T800 fiber for the frame. It conflicts with the Sports Basement listing and says nothing about this bike's frame.",
+          "value": "Toray T800"
         },
         "xlab-cassette": {
-          "statement": "X-LAB's current US specification names a Shimano 105 CS-R7101 cassette, not the CS-R9012 in the Sports Basement listing."
+          "statement": "X-LAB's current US specification names a Shimano 105 CS-R7101 cassette, not the CS-R9012 in the Sports Basement listing.",
+          "value": "Shimano 105 CS-R7101"
         },
         "xlab-chain": {
-          "statement": "X-LAB's current US specification names a Shimano CN-M7100 chain, not the SUMC SX12 in the Sports Basement listing."
+          "statement": "X-LAB's current US specification names a Shimano CN-M7100 chain, not the SUMC SX12 in the Sports Basement listing.",
+          "value": "Shimano CN-M7100"
         },
         "xlab-tires": {
-          "statement": "X-LAB's current US specification names Branta R301 30C tyres, not the R332 in the Sports Basement listing."
+          "statement": "X-LAB's current US specification names Branta R301 30C tires, not the R332 in the Sports Basement listing.",
+          "value": "Branta R301, 30C"
         },
         "catalog-wheel": {
-          "statement": "A 2026 X-LAB catalogue, as distributed by Sports-W, lists a Branta C50 Base carbon wheelset. The Sports Basement listing names the C45 Base."
+          "statement": "A 2026 X-LAB catalog, as distributed by Sports-W, lists a Branta C50 Base carbon wheelset. The Sports Basement listing names the C45 Base.",
+          "value": "Branta C50 Base",
+          "predicate": "listed_model"
         },
         "owner-purchase": {
-          "statement": "The owner says the bike is a mechanical RS7 bought from Sports Basement Presidio. The parts and build paperwork have not been inspected."
+          "statement": "The owner says the bike is the mechanical build and was bought at Sports Basement Presidio. The parts were not inspected."
         },
         "xlab-xds": {
           "statement": "An X-LAB launch announcement, distributed through PR Newswire, calls X-LAB the in-house performance brand of XDS. It describes brand affiliation, not legal ownership."
@@ -311,7 +539,7 @@
           "statement": "X-LAB says Branta is XDS's in-house componentry. That brand link does not show that every Branta part is made in-house."
         },
         "branta-systems": {
-          "statement": "X-LAB says Branta builds wheelsets, cranksets and integrated power-meter systems. This does not identify the maker of the RS7's tyres or saddle."
+          "statement": "X-LAB says Branta builds wheelsets, cranksets and integrated power-meter systems. This does not identify the maker of the RS7's tires or saddle."
         },
         "gov-xds": {
           "statement": "A 2021 Guangming District government profile says Xidesheng was founded in 1995 and covers bicycle R&D, manufacturing, sales and service."
@@ -320,7 +548,7 @@
           "statement": "The same profile names a carbon-technology subsidiary, Shenzhen Xidesheng Carbon Technology. This is company context, not evidence of the frame's plant."
         },
         "sumc-maker": {
-          "statement": "SUMC's company description, seen only through a third-party index copy, says it specialises in high-end bicycle chains. It is not a batch certificate for this chain."
+          "statement": "SUMC's company description, seen only through a third-party index copy, says it specializes in high-end bicycle chains. It is not a batch certificate for this chain."
         },
         "sumc-sx12": {
           "statement": "SUMC's product series, seen in a third-party index copy, lists the SX12 under 12-speed. This supports the model link, not batch provenance."
@@ -344,7 +572,7 @@
           "statement": "Rouleur Cycles lists a Branta T901-B spider for 2x alloy cranks. This is a family-level lead, not proof of the installed spider."
         },
         "t901-family-inference": {
-          "statement": "The RS7 power meter may belong to the XDS T901 and Branta T901-B family. Shared naming and alloy-crank use make this plausible; the RS7 listing names neither."
+          "statement": "An inference: the RS7 power meter may belong to the XDS T901 and Branta T901-B family. Shared naming and alloy-crank use make this plausible; the RS7 listing names neither."
         },
         "store-address": {
           "statement": "Sports Basement's location page lists its Presidio store at 610 Old Mason Street, San Francisco. The owner's purchase there is separately owner-reported."
@@ -357,10 +585,21 @@
     },
     {
       "op": "set_fields",
+      "collection": "sources",
+      "records": {
+        "owner": {
+          "title": "Owner's account",
+          "publisher": "The bike's owner"
+        }
+      },
+      "reason": "The owner's own words are cited as the owner's account, not as a conversation transcript."
+    },
+    {
+      "op": "set_fields",
       "collection": "nodes",
       "records": {
         "tires": {
-          "label": "Tyres"
+          "label": "Tires"
         },
         "xds_cambodia": {
           "label": "XDS Bicycle (Cambodia)"
@@ -540,22 +779,22 @@
       "records": {
         "san-francisco": {
           "label": "San Francisco, United States",
-          "coordinate_note": "Schematic city-centre marker, not the store's geocode. The store's city and address are source-backed."
+          "coordinate_note": "Schematic city-center marker, not the store's geocode; the store's city and address are source-backed."
         },
         "shenzhen": {
           "label": "Shenzhen, China",
-          "coordinate_note": "Schematic city-centre marker, not a factory coordinate. The company's link to Shenzhen is source-backed."
+          "coordinate_note": "Schematic city-center marker, not a factory coordinate; the company's link to Shenzhen is source-backed."
         },
         "dongguan": {
           "label": "Dongguan, China",
-          "coordinate_note": "Schematic city-centre marker, not a supplier gate. The locality comes from SUMC's listed address."
+          "coordinate_note": "Schematic city-center marker, not a supplier gate; the locality comes from SUMC's listed address."
         },
         "svay-rieng": {
           "label": "Svay Rieng, Cambodia",
-          "coordinate_note": "Schematic city-centre marker, not a factory coordinate. The customs entry names the consignee and destination city only."
+          "coordinate_note": "Schematic city-center marker, not a factory coordinate; the customs entry names the consignee and destination city only."
         }
       },
-      "reason": "Places named City, Country; coordinate notes say what the marker is and is not."
+      "reason": "Places named City, Country or Country; coordinate notes are one plain sentence saying what the marker is and is not."
     },
     {
       "op": "set_fields",
@@ -659,7 +898,7 @@
     {
       "op": "set_top",
       "field": "product_scope",
-      "value": "This study follows the published Sports Basement mechanical RS7 build, cross-checked with X-LAB's US specification and a 2026 Japan-market catalogue; the owner's own parts have not been inspected. Probable items are industry-level figures for materials and processes, not confirmed for this bike.",
+      "value": "This study follows the published Sports Basement mechanical RS7 build, cross-checked with X-LAB's US specification and a 2026 Japan-market catalog; the owner's own parts have not been inspected. Probable items are industry-level figures for materials and processes, not confirmed for this bike.",
       "reason": "Two plain sentences; the probable sentence is now part of the scope text."
     }
   ]

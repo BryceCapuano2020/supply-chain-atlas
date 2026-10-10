@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef, type RefObject } from 'react';
-import type { Tier } from '../contract/types';
 import type { BikeHandle } from '../features/bike';
 import type { GlobeHandle } from '../features/globe';
 import {
@@ -21,13 +20,17 @@ const SITE_RING_CLASS = styles.ringSite ?? '';
 export const STAGGER_MS = 50;
 export const DRAW_MS = 500;
 
+/**
+ * How a leader is drawn: a solid orange line for a cited place, a dashed ink line for a probable
+ * one, and a dotted orange line to a hollow ring for a candidate site (E1). Never solid for a site.
+ */
+export type ConnectorKind = 'cited' | 'probable' | 'site';
+
 export interface ConnectorTarget {
   id: string;
   lat: number;
   lon: number;
-  tier: Tier;
-  /** A candidate site (E1): drawn thinner, with a hollow end ring. */
-  site?: boolean;
+  kind: ConnectorKind;
 }
 
 interface ConnectorsProps {
@@ -41,13 +44,21 @@ interface ConnectorsProps {
   targets: readonly ConnectorTarget[];
   /** Candidate sites for the part. Above one, the bike end is tagged with the count. */
   siteCount?: number;
+  /** False when the stage is off screen or the tab is hidden: no frames are scheduled. */
+  active?: boolean;
+}
+
+/** The text and positions of one frame, compared with the last one so unchanged frames write nothing. */
+function signatureOf(parts: readonly (string | number)[]): string {
+  return parts.join('|');
 }
 
 /**
  * Leader lines from the highlighted part on the bike to the places on the globe. Positions are
- * read on every animation frame, so they follow the globe as it turns and the layout as it moves.
- * They are written straight to the DOM, not through React state. The component is keyed by step,
- * so each step draws its lines in again, one after another.
+ * read on every animation frame while the stage is on screen, so they follow the globe as it turns
+ * and the layout as it moves. The lines are written straight to the DOM, not through React state,
+ * and only when something has changed. The component is keyed by step, so each step draws its
+ * lines in again, one after another.
  */
 export function Connectors({
   stageRef,
@@ -57,6 +68,7 @@ export function Connectors({
   originNodeId,
   targets,
   siteCount = 0,
+  active = true,
 }: ConnectorsProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const tagRef = useRef<HTMLSpanElement>(null);
@@ -64,7 +76,7 @@ export function Connectors({
 
   useEffect(() => {
     const svg = svgRef.current;
-    if (!svg) {
+    if (!svg || !active) {
       return;
     }
     const slots = Array.from(svg.querySelectorAll<SVGGElement>('g[data-slot]'));
@@ -73,8 +85,13 @@ export function Connectors({
     let frame = 0;
     let width = 0;
     let height = 0;
+    let last = '';
 
     const hideAll = () => {
+      if (last === 'hidden') {
+        return;
+      }
+      last = 'hidden';
       for (const slot of slots) {
         slot.style.display = 'none';
       }
@@ -88,6 +105,7 @@ export function Connectors({
 
     const draw = () => {
       frame = requestAnimationFrame(draw);
+      // Reads first: every rectangle and projection this frame needs.
       const stage = stageRef.current;
       const bike = bikeRef.current;
       const globe = globeRef.current;
@@ -101,26 +119,22 @@ export function Connectors({
         hideAll();
         return;
       }
-      if (stageRect.width !== width || stageRect.height !== height) {
-        width = stageRect.width;
-        height = stageRect.height;
-        svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
-      }
-
-      const part = bike.partRect(originNodeId);
-      if (!part) {
+      // A part made of two groups (a wheelset) is led from its first group, not from the empty
+      // space between them, so the leader starts on the object.
+      const first = bike.partRects?.(originNodeId)[0] ?? bike.partRect(originNodeId);
+      if (!first) {
         hideAll();
         return;
       }
-      const from = {
-        x: part.left + part.width / 2 - stageRect.left,
-        y: part.top + part.height / 2 - stageRect.top,
-      };
       const boxRect = box.getBoundingClientRect();
+      const from = {
+        x: first.left + first.width / 2 - stageRect.left,
+        y: first.top + first.height / 2 - stageRect.top,
+      };
       const offsetX = boxRect.left - stageRect.left;
       const offsetY = boxRect.top - stageRect.top;
 
-      const candidates: (ConnectorCandidate & { tier: Tier; site: boolean })[] = [];
+      const candidates: (ConnectorCandidate & { kind: ConnectorKind })[] = [];
       for (const target of targets) {
         const projected = globe.project(target.lat, target.lon);
         if (projected === null) {
@@ -132,22 +146,45 @@ export function Connectors({
           y: offsetY + projected.y,
           visible: projected.visible,
           facing: projected.facing,
-          tier: target.tier,
-          site: target.site === true,
+          kind: target.kind,
         });
       }
       const chosen = chooseConnectors(candidates, MAX_CONNECTORS);
 
+      // Writes: only what changed since the last frame.
+      const tagText = chosen.length > 0 && siteCount > 1 ? `${siteCount} sites` : '';
+      const signature = signatureOf([
+        Math.round(stageRect.width),
+        Math.round(stageRect.height),
+        from.x.toFixed(1),
+        from.y.toFixed(1),
+        tagText,
+        ...chosen.flatMap((target) => [
+          target.id,
+          target.kind,
+          target.x.toFixed(1),
+          target.y.toFixed(1),
+        ]),
+      ]);
+      if (signature === last) {
+        return;
+      }
+      last = signature;
+
+      if (stageRect.width !== width || stageRect.height !== height) {
+        width = stageRect.width;
+        height = stageRect.height;
+        svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+      }
       if (origin) {
         origin.style.display = chosen.length > 0 ? '' : 'none';
         origin.setAttribute('cx', String(from.x));
         origin.setAttribute('cy', String(from.y));
       }
       if (tag) {
-        const show = chosen.length > 0 && siteCount > 1;
-        tag.style.display = show ? '' : 'none';
-        if (show) {
-          tag.textContent = `${siteCount} sites`;
+        tag.style.display = tagText === '' ? 'none' : '';
+        if (tagText !== '') {
+          tag.textContent = tagText;
           tag.style.left = `${from.x + 10}px`;
           tag.style.top = `${from.y + 12}px`;
         }
@@ -167,8 +204,8 @@ export function Connectors({
           'class',
           [
             LINE_CLASS,
-            target.tier === 'probable' ? PROBABLE_CLASS : '',
-            target.site ? SITE_CLASS : '',
+            target.kind === 'probable' ? PROBABLE_CLASS : '',
+            target.kind === 'site' ? SITE_CLASS : '',
           ]
             .filter(Boolean)
             .join(' '),
@@ -176,13 +213,13 @@ export function Connectors({
         const ring = slot.querySelector('[data-role="ring"]');
         ring?.setAttribute('cx', String(target.x));
         ring?.setAttribute('cy', String(target.y));
-        ring?.setAttribute('class', target.site ? SITE_RING_CLASS : RING_CLASS);
+        ring?.setAttribute('class', target.kind === 'site' ? SITE_RING_CLASS : RING_CLASS);
       });
     };
 
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, [stageRef, bikeRef, globeRef, globeBoxRef, originNodeId, targets, siteCount]);
+  }, [stageRef, bikeRef, globeRef, globeBoxRef, originNodeId, targets, siteCount, active]);
 
   return (
     <>

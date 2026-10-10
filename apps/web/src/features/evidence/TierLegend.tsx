@@ -1,18 +1,18 @@
-import type { Tier } from '../../contract/types';
-import { TIER_LEGEND } from './labels';
-import badge from './TierBadge.module.css';
+import { LEGEND_ITEMS } from './labels';
+import { LegendSwatch } from './LegendSwatch';
 import styles from './TierLegend.module.css';
 
-const TIERS: readonly Tier[] = ['cited', 'probable'];
-
+/** The four marks and what each one means, in the words of the one legend definition. */
 export function TierLegend(): JSX.Element {
   return (
-    <section className={styles.legend} aria-label="Evidence tiers">
+    <section className={styles.legend} aria-label="How to read the marks">
       <ul className={styles.list}>
-        {TIERS.map((tier) => (
-          <li key={tier} className={styles.item}>
-            <span className={badge.key} data-tier={tier} aria-hidden="true" />
-            <span>{TIER_LEGEND[tier]}</span>
+        {LEGEND_ITEMS.map((item) => (
+          <li key={item.kind} className={styles.item}>
+            <LegendSwatch kind={item.kind} />
+            <span>
+              <strong className={styles.term}>{item.term}:</strong> {item.meaning}
+            </span>
           </li>
         ))}
       </ul>

@@ -20,8 +20,9 @@ export function Method({ bundle, bundleUrl }: MethodProps): JSX.Element {
           How to read this atlas
         </h2>
         <p className={styles.lede}>
-          Each line on this page is backed by a claim, and each claim by a quote from a source with
-          its date and a fingerprint of the page it came from. Nothing is drawn without one.
+          Every sourced line has a statement behind it, and each statement a quote from a source
+          with its date and a fingerprint of the page it came from. Possible paths are not recorded
+          shipments. They are drawn only to show distance.
         </p>
         <div className={styles.scope}>
           <p className={styles.kicker}>Scope</p>
@@ -31,20 +32,6 @@ export function Method({ bundle, bundleUrl }: MethodProps): JSX.Element {
 
       <div className={styles.columns}>
         <div className={styles.column}>
-          <p>
-            <strong>Cited</strong> means a source says this about this product or the companies
-            behind it. It is drawn as a solid line.
-          </p>
-          <p>
-            <strong>Probable</strong> means the statement is typical for the material or industry,
-            from trade or industry data. It is not confirmed for this product. It is drawn dashed
-            and labelled as probable wherever it appears.
-          </p>
-          <p>
-            <strong>Possible path</strong> is not a recorded shipment. It is a faint dotted line
-            from an upstream place to the place where the product was bought, showing how far the
-            part could have travelled if it came from there.
-          </p>
           <TierLegend />
         </div>
 
@@ -64,7 +51,7 @@ export function Method({ bundle, bundleUrl }: MethodProps): JSX.Element {
           </p>
           <p>
             <a className={styles.download} href={bundleUrl} download={`${bundle.id}-bundle.json`}>
-              Download the raw bundle (JSON)
+              Data (JSON)
             </a>
           </p>
         </div>

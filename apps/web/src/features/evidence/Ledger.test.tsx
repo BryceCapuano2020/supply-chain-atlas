@@ -85,10 +85,10 @@ describe('Ledger', () => {
 
   it('counts cited and probable claims for the node and its upstream chain', () => {
     renderLedger();
-    expect(within(rowFor('Frame')).getByText('3 cited')).toBeInTheDocument();
-    expect(within(rowFor('Frame')).getByText('1 probable')).toBeInTheDocument();
-    expect(within(rowFor('Wheelset')).getByText('0 cited')).toBeInTheDocument();
-    expect(within(rowFor('Wheelset')).getByText('1 probable')).toBeInTheDocument();
+    expect(within(rowFor('Frame')).getByText('3 cited statements')).toBeInTheDocument();
+    expect(within(rowFor('Frame')).getByText('1 probable statements')).toBeInTheDocument();
+    expect(within(rowFor('Wheelset')).getByText('0 cited statements')).toBeInTheDocument();
+    expect(within(rowFor('Wheelset')).getByText('1 probable statements')).toBeInTheDocument();
   });
 
   it('marks hero parts in words', () => {
@@ -121,11 +121,11 @@ describe('Ledger', () => {
   it('filters rows by label and claim value as you type', async () => {
     const user = userEvent.setup();
     renderLedger();
-    const search = screen.getByRole('searchbox', { name: 'Search components' });
+    const search = screen.getByRole('searchbox', { name: 'Search parts' });
     await user.type(search, 'carbon');
     expect(screen.queryByText('Frame', { selector: 'span' })).toBeNull();
     expect(rowFor('Wheelset')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Showing 1 of 2 components');
+    expect(screen.getByRole('status')).toHaveTextContent('Showing 1 of 2 parts');
 
     await user.clear(search);
     await user.type(search, 'wheelset');
@@ -145,8 +145,8 @@ describe('Ledger', () => {
     const user = userEvent.setup();
     renderLedger();
     await user.type(screen.getByRole('searchbox'), 'zzz');
-    expect(screen.getByText('No component matches this search and filter.')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Showing 0 of 2 components');
+    expect(screen.getByText('No part matches this search and filter.')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Showing 0 of 2 parts');
   });
 
   it('focuses the search field with the slash key when nothing is focused', async () => {
@@ -199,21 +199,21 @@ describe('Ledger', () => {
     renderLedger(bundleWithCitedFork());
     await user.click(screen.getByRole('button', { name: 'Has probable' }));
     await user.type(screen.getByRole('searchbox'), 'fork');
-    expect(screen.getByText('No component matches this search and filter.')).toBeInTheDocument();
+    expect(screen.getByText('No part matches this search and filter.')).toBeInTheDocument();
   });
 
   it('says so when the bundle has no components', () => {
     renderLedger(
       makeBundle({ nodes: testBikeBundle.nodes.filter((node) => node.kind !== 'component') }),
     );
-    expect(screen.getByRole('status')).toHaveTextContent('This bundle lists no components.');
-    expect(screen.getByText('No components are recorded for this product.')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('This bundle lists no parts.');
+    expect(screen.getByText('No parts are recorded for this product.')).toBeInTheDocument();
   });
 
   it('announces the result count politely', () => {
     renderLedger();
     const status = screen.getByRole('status');
     expect(status).toHaveAttribute('aria-live', 'polite');
-    expect(status).toHaveTextContent('Showing 2 of 2 components');
+    expect(status).toHaveTextContent('Showing 2 of 2 parts');
   });
 });

@@ -13,21 +13,22 @@ function reducedMotionQuery(): MediaQueryList | null {
   return window.matchMedia(REDUCED_MOTION_QUERY);
 }
 
-/** Playback starts on its own unless the reader has asked for reduced motion. */
-function initialState(): JourneyState {
-  return { index: 0, playing: !(reducedMotionQuery()?.matches ?? false) };
-}
+/** The journey starts on the first step and waits for the reader. Playback is never on by default. */
+const INITIAL: JourneyState = { index: 0, playing: false };
 
+/**
+ * The journey's clock. While playing it moves to the next step after `intervalMs`. The countdown
+ * restarts on every step change, so a manual step is never cut short. Reduced motion pauses it.
+ */
 export function useJourney(
   steps: readonly JourneyStep[],
   opts: { intervalMs?: number } = {},
 ): { state: JourneyState; step: JourneyStep; dispatch: (action: JourneyAction) => void } {
   const intervalMs = opts.intervalMs ?? DEFAULT_INTERVAL_MS;
   const reducer = useMemo(() => journeyReducer(steps), [steps]);
-  const [state, dispatch] = useReducer(reducer, null, initialState);
+  const [state, dispatch] = useReducer(reducer, INITIAL);
   const { index, playing } = state;
 
-  // Restarts the countdown whenever the step changes, so a manual step is never cut short.
   useEffect(() => {
     if (!playing) {
       return;

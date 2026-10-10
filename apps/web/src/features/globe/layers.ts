@@ -6,6 +6,11 @@ const FADED_ARC = 0.16;
 const GRATICULE_STEP = 30;
 export const LAND_ALTITUDE = 0.002;
 const PATH_ALTITUDE = 0.0045;
+/**
+ * A possible path rises well clear of the surface, so the whole arc stays above the limb and is
+ * drawn as one continuous line, never broken where it passes behind the sphere (E2).
+ */
+export const POSSIBLE_ARC_ALTITUDE = 0.14;
 
 export interface ArcDatum {
   key: string;
@@ -13,6 +18,8 @@ export interface ArcDatum {
   startLng: number;
   endLat: number;
   endLng: number;
+  /** Height of the arc's apex above the surface. Undefined keeps the globe's automatic height. */
+  altitude?: number;
   color: string;
   stroke: number | null;
   dashLength: number;
@@ -36,6 +43,8 @@ export function arcLayer(
   arcs: readonly GlobeArc[],
   palette: Palette,
   anyActive: boolean,
+  /** False when motion is off (paused by the reader, or reduced motion): cited arcs stop flowing. */
+  animate = true,
 ): ArcDatum[] {
   const layers: ArcDatum[] = [];
   for (const arc of arcs) {
@@ -57,24 +66,28 @@ export function arcLayer(
         dashInitialGap: 0,
         dashAnimateTime: 0,
       });
-      layers.push({
-        ...shared,
-        key: `${arc.id}:flow`,
-        color: withAlpha(palette.paper, dim ? FADED_ARC : 0.95),
-        stroke: 0.6,
-        dashLength: 0.04,
-        dashGap: 0.96,
-        dashInitialGap: 0,
-        dashAnimateTime: 3600,
-      });
+      if (animate) {
+        layers.push({
+          ...shared,
+          key: `${arc.id}:flow`,
+          color: withAlpha(palette.paper, dim ? FADED_ARC : 0.95),
+          stroke: 0.6,
+          dashLength: 0.04,
+          dashGap: 0.96,
+          dashInitialGap: 0,
+          dashAnimateTime: 3600,
+        });
+      }
     } else if (arc.kind === 'possible') {
       layers.push({
         ...shared,
+        altitude: POSSIBLE_ARC_ALTITUDE,
         key: arc.id,
         color: withAlpha(palette.ink, dim ? FADED_ARC : 0.7),
         stroke: null,
-        dashLength: 0.012,
-        dashGap: 0.03,
+        // Dots, not dashes: probable lines are dashed, so a possible path must read as dotted (E2).
+        dashLength: 0.006,
+        dashGap: 0.024,
         dashInitialGap: 0,
         dashAnimateTime: 0,
       });

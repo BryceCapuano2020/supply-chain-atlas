@@ -59,6 +59,7 @@ export function stageView(
     };
   }
   if (step.kind === 'intro' || step.kind === 'explode') {
+    // No place is active: every located place is a quiet dot while the globe turns on its own.
     return {
       focusNodeId: null,
       nodeIds: [],
@@ -108,15 +109,15 @@ function pickedView(bundle: Bundle, nodeId: string): StageView {
 }
 
 /**
- * The step whose part the chapter describes. A step with a hero shows that hero. Steps without
- * one (intro, explode, overview) keep the part of the most recent step that had one.
+ * What the chapter below the stage describes. A part or materials step shows that part. The intro,
+ * the exploded view and the overview show the overview chapter, the hero parts side by side.
  */
 export function chapterNodeId(steps: readonly JourneyStep[], index: number): string | null {
-  for (let position = Math.min(index, steps.length - 1); position >= 0; position -= 1) {
-    const nodeId = steps[position]?.nodeId;
-    if (nodeId) {
-      return nodeId;
-    }
-  }
-  return steps.find((step) => step.nodeId !== null)?.nodeId ?? null;
+  const step = steps[Math.min(index, steps.length - 1)];
+  return step?.nodeId ?? null;
+}
+
+/** True when the chapter for this step is the overview of all hero parts. */
+export function isOverviewChapter(steps: readonly JourneyStep[], index: number): boolean {
+  return chapterNodeId(steps, index) === null;
 }

@@ -288,7 +288,7 @@
       "id": "tyr-nylon-cord",
       "label": "Nylon cord",
       "kind": "material",
-      "category": "tyre cord",
+      "category": "tire cord",
       "chain_tier": 3,
       "claim_ids": [
         "tyr-claim-nylon-cord"
@@ -300,8 +300,8 @@
       "id": "tyr-claim-branta-no-tyres",
       "subject_id": "branta",
       "predicate": "product_scope",
-      "value": "Branta systems named on X-LAB's page do not include tyres",
-      "statement": "X-LAB's Branta page lists the systems Branta builds, including wheelsets, cranksets and integrated power-meter systems. Tyres are not among them, so the page does not identify a tyre maker.",
+      "value": "Branta systems named on X-LAB's page do not include tires",
+      "statement": "X-LAB's Branta page lists the systems Branta builds, including wheelsets, cranksets and integrated power-meter systems. Tires are not among them, so the page does not identify a tire maker.",
       "status": "manufacturer_claim",
       "scope": "company_context",
       "tier": "cited",
@@ -309,7 +309,7 @@
         {
           "source_id": "branta",
           "snapshot_id": "tyr-snap-branta-list",
-          "locator": "Branta section, 'The Art and Science of In-House Componentry' (text line 172)",
+          "locator": "X-LAB Branta page, 'The Art and Science of In-House Componentry' section",
           "quote": "Branta builds wheelsets, cranksets, integrated power meter systems, electric motors, suspensions, software, and much more."
         }
       ],
@@ -320,8 +320,8 @@
       "id": "tyr-claim-catalog-tires",
       "subject_id": "tires",
       "predicate": "listed_model",
-      "value": "X-LAB 2026 catalog lists Branta R332, 700x32C, 60TPI on the RS7",
-      "statement": "The 2026 X-LAB catalogue lists Branta R332 700x32C, 60 TPI tyres on the RS7. This is a catalogue build, not confirmed for this bike, and it conflicts with the US specification's R301 30C.",
+      "value": "Branta R332, 700x32C",
+      "statement": "The 2026 X-LAB catalog lists Branta R332 700x32C, 60 TPI tires on the RS7. This is a catalog listing, not confirmed for this bike, and it conflicts with the US specification's R301 30C.",
       "status": "manufacturer_claim",
       "scope": "published_build",
       "tier": "cited",
@@ -329,7 +329,7 @@
         {
           "source_id": "catalog",
           "snapshot_id": "tyr-snap-catalog-tires",
-          "locator": "X-LAB 2026 catalog, RS7 / Road / Performance page 8, TIRES row (text line 284)",
+          "locator": "2026 X-LAB catalog, RS7 Road Performance page, Tires row",
           "quote": "Branta R332, 700x32C, 60TPI"
         }
       ],
@@ -342,8 +342,8 @@
       "id": "tyr-claim-tyre-composition",
       "subject_id": "tires",
       "predicate": "material_composition",
-      "value": "Automobile tyre weight: about half rubber, 25% reinforcing agent, 13% tyre cord (JATMA)",
-      "statement": "JATMA, Japan's automobile tyre association, says about half a car tyre's weight is rubber (29% natural, 18% synthetic), with reinforcing agents 25% and cord 13%. It is a car figure.",
+      "value": "Automobile tire weight: about half rubber, 25% reinforcing agent, 13% tire cord (JATMA)",
+      "statement": "JATMA, Japan's automobile tire association, says about half a car tire's weight is rubber (29% natural, 18% synthetic), with reinforcing agents 25% and cord 13%. It is a car figure.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -351,7 +351,7 @@
         {
           "source_id": "tyr-src-jatma",
           "snapshot_id": "tyr-snap-jatma-composition",
-          "locator": "JATMA Raw Materials page, first paragraph (text line 16)",
+          "locator": "JATMA materials page, first paragraph",
           "quote": "approximately half consists of rubber (natural rubber 29% and synthetic rubber 18%)"
         }
       ],
@@ -362,8 +362,8 @@
       "id": "tyr-claim-nr-plantation",
       "subject_id": "tyr-natural-rubber",
       "predicate": "raw_material_origin",
-      "value": "Car-tyre description: mixed materials can include natural rubber from plantation rubber trees (no country named)",
-      "statement": "Bridgestone Australia says the mixing step for car tyres can use natural rubber from plantation rubber trees. It names no country and does not say where this tyre's rubber comes from.",
+      "value": "Car-tire description: mixed materials can include natural rubber from plantation rubber trees (no country named)",
+      "statement": "Bridgestone Australia says the mixing step for car tires can use natural rubber from plantation rubber trees. It names no country and does not say where this tire's rubber comes from.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -371,7 +371,7 @@
         {
           "source_id": "tyr-src-bridgestone",
           "snapshot_id": "tyr-snap-bridgestone-mixing-list",
-          "locator": "Mixing step, Bridgestone Australia lifecycle page (text line 254)",
+          "locator": "Bridgestone Australia lifecycle page, mixing step",
           "quote": "Materials mixed can include natural rubber, which is sourced from rubber trees in plantations"
         }
       ],
@@ -382,8 +382,8 @@
       "id": "tyr-claim-nr-th-id",
       "subject_id": "tyr-natural-rubber",
       "predicate": "production_volume",
-      "value": "Reported ANRPC figures: Thailand 4.87 Mt and Indonesia 3.2 Mt (no year given); world 15.140 Mt 'last year'",
-      "statement": "A European Rubber Journal article of 26 January 2024, citing ANRPC, gives Thailand 4.87 and Indonesia 3.2 million tonnes of rubber, with no year. These are world figures, not this tyre's origin.",
+      "value": "Reported ANRPC figures: Thailand 4.87 million metric tons and Indonesia 3.2 million metric tons (no year given); world 15.140 million metric tons 'last year'",
+      "statement": "A European Rubber Journal article of 26 January 2024, citing ANRPC, gives Thailand 4.87 and Indonesia 3.2 million metric tons of rubber, with no year. These are world figures, not this tire's origin.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -391,13 +391,13 @@
         {
           "source_id": "tyr-src-erj",
           "snapshot_id": "tyr-snap-erj-thai-indo",
-          "locator": "Article body, paragraph 3 (text line 29)",
+          "locator": "Article body, third paragraph",
           "quote": "Thailand maintained its leading position with 4.87 million tonnes of production followed by Indonesia at 3.2 million tonnes, recent data from the ANRPC also shows."
         },
         {
           "source_id": "tyr-src-erj",
           "snapshot_id": "tyr-snap-erj-thai-indo",
-          "locator": "Article body, paragraph 5 (text line 31)",
+          "locator": "Article body, fifth paragraph",
           "quote": "Overall, global NR production rose 6.5% year-on-year to 15.140 million tonnes last year"
         }
       ],
@@ -408,8 +408,8 @@
       "id": "tyr-claim-nr-ci",
       "subject_id": "tyr-natural-rubber",
       "predicate": "production_volume",
-      "value": "Reported ANRPC figure: Cote d'Ivoire just under 1.5 Mt in 2023, up over 16%",
-      "statement": "A European Rubber Journal article, citing ANRPC, says Cote d'Ivoire's natural rubber output rose by over 16% in 2023 to just under 1.5 million tonnes. This is world production, not this tyre's rubber.",
+      "value": "Reported ANRPC figure: Côte d'Ivoire just under 1.5 million metric tons in 2023, up over 16%",
+      "statement": "A European Rubber Journal article, citing ANRPC, says Côte d'Ivoire's natural rubber output rose by over 16% in 2023 to just under 1.5 million metric tons. This is world production, not this tire's rubber.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -417,7 +417,7 @@
         {
           "source_id": "tyr-src-erj",
           "snapshot_id": "tyr-snap-erj-ivoire",
-          "locator": "Article lead paragraph (text line 28)",
+          "locator": "Article lead paragraph",
           "quote": "The west African country increased NR output by over 16% year-on-year in 2023, producing just under 1.5 million tonnes, according to the Association of Natural Rubber Producing Countries."
         }
       ],
@@ -428,8 +428,8 @@
       "id": "tyr-claim-nr-consumption",
       "subject_id": "tyr-natural-rubber",
       "predicate": "consumption_share",
-      "value": "ANRPC says the tyre industry accounts for the majority of natural rubber consumption",
-      "statement": "ANRPC's Secretary-General says the tyre industry still accounts for the majority of global natural rubber consumption. This is the trade body's industry-wide view, not a measured share.",
+      "value": "ANRPC says the tire industry accounts for the majority of natural rubber consumption",
+      "statement": "ANRPC's Secretary-General says the tire industry still accounts for the majority of global natural rubber consumption. This is the trade body's industry-wide view, not a measured share.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -437,7 +437,7 @@
         {
           "source_id": "tyr-src-anrpc",
           "snapshot_id": "tyr-snap-anrpc-consumption",
-          "locator": "Secretary-General message, paragraph 1 (text line 64)",
+          "locator": "Secretary-General message, first paragraph",
           "quote": "its foundational role in global transportation and the tire industry - which continues to account for the majority of global consumption"
         }
       ],
@@ -448,8 +448,8 @@
       "id": "tyr-claim-sbr",
       "subject_id": "tyr-synthetic-rubber",
       "predicate": "material_composition",
-      "value": "Wikipedia says about 50% of car tyres are made from SBR (encyclopedia summary; car-tyre figure)",
-      "statement": "Wikipedia's styrene-butadiene article says about 50% of car tyres are made from types of SBR. This is an encyclopedia figure for car tyres, not for bicycle tyres.",
+      "value": "Wikipedia says about 50% of car tires are made from SBR (encyclopedia summary; car-tire figure)",
+      "statement": "Wikipedia's styrene-butadiene article says about 50% of car tires are made from types of SBR. This is an encyclopedia figure for car tires, not for bicycle tires.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -457,13 +457,13 @@
         {
           "source_id": "tyr-src-wiki-sbr",
           "snapshot_id": "tyr-snap-wiki-sbr",
-          "locator": "Lead section, first paragraph (text line 127)",
+          "locator": "Lead section, first paragraph",
           "quote": "describe families of synthetic rubbers derived from styrene and butadiene"
         },
         {
           "source_id": "tyr-src-wiki-sbr",
           "snapshot_id": "tyr-snap-wiki-sbr",
-          "locator": "Lead section, first paragraph (text line 127)",
+          "locator": "Lead section, first paragraph",
           "quote": "About 50% of car tires are made from various types of SBR."
         }
       ],
@@ -483,7 +483,7 @@
         {
           "source_id": "tyr-src-wiki-butadiene",
           "snapshot_id": "tyr-snap-wiki-butadiene-byproduct",
-          "locator": "Production section, steam-cracking paragraph (text line 301)",
+          "locator": "Production section, steam-cracking paragraph",
           "quote": "In the United States, western Europe, and Japan, butadiene is produced as a byproduct of the steam cracking process used to produce ethylene and other alkenes."
         }
       ],
@@ -493,9 +493,9 @@
     {
       "id": "tyr-claim-butadiene-use",
       "subject_id": "tyr-butadiene",
-      "predicate": "use_in_tyres",
-      "value": "About 75% of butadiene goes into synthetic rubbers, including for tyres (Wikipedia)",
-      "statement": "Wikipedia's 1,3-butadiene article says about 75% of manufactured butadiene goes into synthetic rubbers for tyres and consumer goods. This is a general figure, not one for bicycle tyres.",
+      "predicate": "use_in_tires",
+      "value": "About 75% of butadiene goes into synthetic rubbers, including for tires (Wikipedia)",
+      "statement": "Wikipedia's 1,3-butadiene article says about 75% of manufactured butadiene goes into synthetic rubbers for tires and consumer goods. This is a general figure, not one for bicycle tires.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -503,7 +503,7 @@
         {
           "source_id": "tyr-src-wiki-butadiene",
           "snapshot_id": "tyr-snap-wiki-butadiene-use",
-          "locator": "Uses section, first paragraph (text line 321)",
+          "locator": "Uses section, first paragraph",
           "quote": "Most butadiene (75% of the manufactured 1,3-butadiene[9]) is used to make synthetic rubbers for the manufacture of tires and components of many consumer items."
         }
       ],
@@ -514,8 +514,8 @@
       "id": "tyr-claim-carbon-black",
       "subject_id": "tyr-carbon-black",
       "predicate": "material_listed",
-      "value": "Carbon black is a car-tyre compound ingredient (Bridgestone) and a reinforcing agent with silica (JATMA)",
-      "statement": "Bridgestone Australia lists carbon black among the materials mixed into car-tyre compound, and JATMA lists it as a reinforcing agent. Neither gives a share for the Branta tyres.",
+      "value": "Carbon black is a car-tire compound ingredient (Bridgestone) and a reinforcing agent with silica (JATMA)",
+      "statement": "Bridgestone Australia lists carbon black among the materials mixed into car-tire compound, and JATMA lists it as a reinforcing agent. Neither gives a share for the Branta tires.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -523,7 +523,7 @@
         {
           "source_id": "tyr-src-bridgestone",
           "snapshot_id": "tyr-snap-bridgestone-mixing-list",
-          "locator": "Mixing step, Bridgestone Australia lifecycle page (text line 254)",
+          "locator": "Bridgestone Australia lifecycle page, mixing step",
           "quote": "carbon black, sulphur and other chemical agents"
         },
         {
@@ -540,8 +540,8 @@
       "id": "tyr-claim-nylon-cord",
       "subject_id": "tyr-nylon-cord",
       "predicate": "cord_material",
-      "value": "JATMA lists nylon textile cord among automobile tyre cords; Maxxis says its single-ply casing is nylon",
-      "statement": "JATMA lists nylon among textile cords for car tyres. Maxxis says its single-ply bicycle casing is one layer of nylon. Neither says which cord the Branta R301 or R332 uses.",
+      "value": "JATMA lists nylon textile cord among automobile tire cords; Maxxis says its single-ply casing is nylon",
+      "statement": "JATMA lists nylon among textile cords for car tires. Maxxis says its single-ply bicycle casing is one layer of nylon. Neither says which cord the Branta R301 or R332 uses.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -549,13 +549,13 @@
         {
           "source_id": "tyr-src-jatma",
           "snapshot_id": "tyr-snap-jatma-table",
-          "locator": "JATMA basic composition table, Tyre cord row",
+          "locator": "JATMA basic composition table, tire cord row",
           "quote": "Textile cord (Nylon, Polyester, Rayon, etc.)"
         },
         {
           "source_id": "tyr-src-maxxis",
           "snapshot_id": "tyr-snap-maxxis-casing",
-          "locator": "Basic tyre construction, Casing section, single-ply casing (text line 89)",
+          "locator": "Basic tire construction, casing section, single-ply casing",
           "quote": "SINGLE-PLY CASING: One layer of nylon wrapped from bead-to-bead."
         }
       ],
@@ -566,8 +566,8 @@
       "id": "tyr-claim-step-mixing",
       "subject_id": "tires",
       "predicate": "process_step",
-      "value": "Car-tyre step 1, mixing: up to 30 ingredients are mixed into a black compound (Bridgestone Australia)",
-      "statement": "Bridgestone Australia says the first step of car-tyre making mixes up to 30 ingredients into a thick black compound. It does not describe a bicycle tyre or the Branta plant.",
+      "value": "Car-tire step 1, mixing: up to 30 ingredients are mixed into a black compound (Bridgestone Australia)",
+      "statement": "Bridgestone Australia says the first step of car-tire making mixes up to 30 ingredients into a thick black compound. It does not describe a bicycle tire or the Branta plant.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -575,7 +575,7 @@
         {
           "source_id": "tyr-src-bridgestone",
           "snapshot_id": "tyr-snap-bridgestone-mixing",
-          "locator": "Mixing step, Bridgestone Australia lifecycle page (text line 254)",
+          "locator": "Bridgestone Australia lifecycle page, mixing step",
           "quote": "The first step in the creation of a tyre is the mixing process, where up to 30 different kinds of ingredients are combined to create a thick black compound."
         }
       ],
@@ -586,8 +586,8 @@
       "id": "tyr-claim-step-cord",
       "subject_id": "tires",
       "predicate": "process_step",
-      "value": "Car-tyre step 2, casing: fabric is woven into cords, coated with rubber and cut into the carcass ply (Bridgestone Australia)",
-      "statement": "Bridgestone Australia says car-tyre fabric is woven into cords, coated with rubber and cut to length to form the carcass ply. It does not mention calendering.",
+      "value": "Car-tire step 2, casing: fabric is woven into cords, coated with rubber and cut into the carcass ply (Bridgestone Australia)",
+      "statement": "Bridgestone Australia says car-tire fabric is woven into cords, coated with rubber and cut to length to form the carcass ply. It does not mention calendering.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -595,7 +595,7 @@
         {
           "source_id": "tyr-src-bridgestone",
           "snapshot_id": "tyr-snap-bridgestone-cord",
-          "locator": "Carcass Construction section (text line 258)",
+          "locator": "Carcass Construction section",
           "quote": "Fabric is weaved into cords, coated with rubber and cut to lengths forming the carcass ply material."
         }
       ],
@@ -606,8 +606,8 @@
       "id": "tyr-claim-step-bead",
       "subject_id": "tires",
       "predicate": "process_step",
-      "value": "Car-tyre step 3, beads: steel cord filaments are wound in a circle and coated with rubber (Bridgestone Australia)",
-      "statement": "Bridgestone Australia says steel cord filaments are wound in a circle and coated with rubber to form car-tyre beads. The bead type of the Branta tyres is not known.",
+      "value": "Car-tire step 3, beads: steel cord filaments are wound in a circle and coated with rubber (Bridgestone Australia)",
+      "statement": "Bridgestone Australia says steel cord filaments are wound in a circle and coated with rubber to form car-tire beads. The bead type of the Branta tires is not known.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -615,7 +615,7 @@
         {
           "source_id": "tyr-src-bridgestone",
           "snapshot_id": "tyr-snap-bridgestone-bead",
-          "locator": "Bead Manufacture section (text line 262)",
+          "locator": "Bead Manufacture section",
           "quote": "Individual steel cord filaments are wound in a circle and coated with rubber forming the beads."
         }
       ],
@@ -626,8 +626,8 @@
       "id": "tyr-claim-step-building",
       "subject_id": "tires",
       "predicate": "process_step",
-      "value": "Car-tyre step 4, building: components are assembled on an automated machine into a green tyre (Bridgestone Australia)",
-      "statement": "Bridgestone Australia says car-tyre components are assembled on an automated machine into a green tyre.",
+      "value": "Car-tire step 4, building: components are assembled on an automated machine into a green tire (Bridgestone Australia)",
+      "statement": "Bridgestone Australia says car-tire components are assembled on an automated machine into a green tire.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -635,7 +635,7 @@
         {
           "source_id": "tyr-src-bridgestone",
           "snapshot_id": "tyr-snap-bridgestone-building",
-          "locator": "Building section (text line 264)",
+          "locator": "Building section",
           "quote": "The tyre components, comprising of the rubber tread and sidewalls, steel belts, carcass ply and beads are assembled on an automated machine."
         }
       ],
@@ -646,8 +646,8 @@
       "id": "tyr-claim-step-curing",
       "subject_id": "tires",
       "predicate": "process_step",
-      "value": "Car-tyre step 5, curing: the green tyre is vulcanised in a mould that sets its shape and tread (Bridgestone Australia)",
-      "statement": "Bridgestone Australia says car-tyre components are vulcanised together in a mould, which sets the final shape, sidewall markings and tread pattern.",
+      "value": "Car-tire step 5, curing: the green tire is vulcanized in a mold that sets its shape and tread (Bridgestone Australia)",
+      "statement": "Bridgestone Australia says car-tire components are vulcanized together in a mold, which sets the final shape, sidewall markings and tread pattern.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -655,7 +655,7 @@
         {
           "source_id": "tyr-src-bridgestone",
           "snapshot_id": "tyr-snap-bridgestone-curing",
-          "locator": "Curing section (text line 266)",
+          "locator": "Curing section",
           "quote": "All components are vulcanised together in a mould, which shapes the ‘green tyre’ into its final state, creating the sidewall markings and tread pattern."
         }
       ],
@@ -666,8 +666,8 @@
       "id": "tyr-claim-step-inspection",
       "subject_id": "tires",
       "predicate": "process_step",
-      "value": "Car-tyre step 6, inspection: finished tyres are checked by inspectors and machines before they are ready for the road (Bridgestone Australia)",
-      "statement": "Bridgestone Australia says finished car tyres are checked by trained inspectors and specialised machines before they are ready for the road.",
+      "value": "Car-tire step 6, inspection: finished tires are checked by inspectors and machines before they are ready for the road (Bridgestone Australia)",
+      "statement": "Bridgestone Australia says finished car tires are checked by trained inspectors and specialized machines before they are ready for the road.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -675,7 +675,7 @@
         {
           "source_id": "tyr-src-bridgestone",
           "snapshot_id": "tyr-snap-bridgestone-inspection",
-          "locator": "Inspecting section (text line 268)",
+          "locator": "Inspecting section",
           "quote": "The last step in the tyre manufacturing process is the careful inspection of the tyre, both by trained inspectors and specialised machines, to ensure the tyres are free of faults and ready to go on the road."
         }
       ],
@@ -749,7 +749,7 @@
       "node_ids": [
         "tyr-natural-rubber"
       ],
-      "coordinate_note": "Country marker at the approximate centre of Thailand. It marks national output in world figures (year not given), not the origin of this tyre's rubber."
+      "coordinate_note": "Country marker at the approximate center of Thailand; it marks national output in world figures (year not given), not the origin of this tire's rubber."
     },
     {
       "id": "tyr-indonesia",
@@ -765,11 +765,11 @@
       "node_ids": [
         "tyr-natural-rubber"
       ],
-      "coordinate_note": "Country marker at the approximate centre of Indonesia. It marks national output in world figures (year not given), not the origin of this tyre's rubber."
+      "coordinate_note": "Country marker at the approximate center of Indonesia; it marks national output in world figures (year not given), not the origin of this tire's rubber."
     },
     {
       "id": "tyr-cote-divoire",
-      "label": "Cote d'Ivoire",
+      "label": "Côte d'Ivoire",
       "lat": 7.54,
       "lon": -5.55,
       "country": "CI",
@@ -781,7 +781,7 @@
       "node_ids": [
         "tyr-natural-rubber"
       ],
-      "coordinate_note": "Country marker at the approximate centre of Cote d'Ivoire. It marks national output in world figures (2023), not the origin of this tyre's rubber."
+      "coordinate_note": "Country marker at the approximate center of Côte d'Ivoire; it marks national output in world figures (2023), not the origin of this tire's rubber."
     }
   ],
   "processes": [
@@ -789,8 +789,8 @@
       "id": "tyr-proc-mixing",
       "node_id": "tires",
       "order": 1,
-      "title": "Mixing the compound (car-tyre process)",
-      "summary": "In car-tyre manufacture, as Bridgestone Australia describes it, up to 30 ingredients are mixed into a thick black compound.",
+      "title": "Mixing the compound (car-tire process)",
+      "summary": "In car-tire manufacture, as Bridgestone Australia describes it, up to 30 ingredients are mixed into a thick black compound.",
       "place_id": null,
       "claim_ids": [
         "tyr-claim-step-mixing"
@@ -800,8 +800,8 @@
       "id": "tyr-proc-cord",
       "node_id": "tires",
       "order": 2,
-      "title": "Casing cords coated with rubber (car-tyre process)",
-      "summary": "In car-tyre manufacture, as Bridgestone Australia describes it, fabric is woven into cords, coated with rubber and cut to length to form the carcass ply.",
+      "title": "Casing cords coated with rubber (car-tire process)",
+      "summary": "In car-tire manufacture, as Bridgestone Australia describes it, fabric is woven into cords, coated with rubber and cut to length to form the carcass ply.",
       "place_id": null,
       "claim_ids": [
         "tyr-claim-step-cord"
@@ -811,8 +811,8 @@
       "id": "tyr-proc-bead",
       "node_id": "tires",
       "order": 3,
-      "title": "Bead manufacture (car-tyre process)",
-      "summary": "In car-tyre manufacture, steel cord filaments are wound in a circle and coated with rubber to form the beads. The bead type of the Branta tyres is not known.",
+      "title": "Bead manufacture (car-tire process)",
+      "summary": "In car-tire manufacture, steel cord filaments are wound in a circle and coated with rubber to form the beads. The bead type of the Branta tires is not known.",
       "place_id": null,
       "claim_ids": [
         "tyr-claim-step-bead"
@@ -822,8 +822,8 @@
       "id": "tyr-proc-building",
       "node_id": "tires",
       "order": 4,
-      "title": "Building the green tyre (car-tyre process)",
-      "summary": "In car-tyre manufacture, the tread, sidewalls, steel belts, carcass ply and beads are assembled on an automated machine into a green tyre.",
+      "title": "Building the green tire (car-tire process)",
+      "summary": "In car-tire manufacture, the tread, sidewalls, steel belts, carcass ply and beads are assembled on an automated machine into a green tire.",
       "place_id": null,
       "claim_ids": [
         "tyr-claim-step-building"
@@ -833,8 +833,8 @@
       "id": "tyr-proc-curing",
       "node_id": "tires",
       "order": 5,
-      "title": "Curing (car-tyre process)",
-      "summary": "In car-tyre manufacture, the green tyre is vulcanised in a mould, which gives it its final shape, sidewall markings and tread pattern.",
+      "title": "Curing (car-tire process)",
+      "summary": "In car-tire manufacture, the green tire is vulcanized in a mold, which gives it its final shape, sidewall markings and tread pattern.",
       "place_id": null,
       "claim_ids": [
         "tyr-claim-step-curing"
@@ -844,8 +844,8 @@
       "id": "tyr-proc-inspection",
       "node_id": "tires",
       "order": 6,
-      "title": "Inspection (car-tyre process)",
-      "summary": "In car-tyre manufacture, finished tyres are checked by trained inspectors and specialised machines to ensure they are free of faults and ready to go on the road.",
+      "title": "Inspection (car-tire process)",
+      "summary": "In car-tire manufacture, finished tires are checked by trained inspectors and specialized machines to ensure they are free of faults and ready to go on the road.",
       "place_id": null,
       "claim_ids": [
         "tyr-claim-step-inspection"
@@ -856,8 +856,8 @@
   "gaps": [
     {
       "id": "tyr-gap-tyre-maker",
-      "title": "Who makes the Branta tyres?",
-      "description": "No source names a maker, factory or country for the Branta R301 or R332. X-LAB's Branta page does not list tyres among the systems Branta builds. A tyre label or a maker's statement would settle it.",
+      "title": "Who makes the Branta tires?",
+      "description": "No source names a maker, factory or country for the Branta R301 or R332. X-LAB's Branta page does not list tires among the systems Branta builds. A tire label or a maker's statement would settle it.",
       "node_ids": [
         "tires",
         "branta"
@@ -865,7 +865,7 @@
     },
     {
       "id": "tyr-gap-compound",
-      "title": "What compound and casing do the tyres use?",
+      "title": "What compound and casing do the tires use?",
       "description": "No source gives the rubber compound, casing or bead type for the R301 or R332. X-LAB and retailer listings give model, size, TPI and clearance only. A maker's datasheet would settle it.",
       "node_ids": [
         "tires"
@@ -873,8 +873,8 @@
     },
     {
       "id": "tyr-gap-rubber-origin",
-      "title": "Where does this tyre's rubber come from?",
-      "description": "The country rubber figures are world production, not this tyre's rubber. No source ties the Branta tyres to a plantation, dealer or country. A supplier declaration would settle it.",
+      "title": "Where does this tire's rubber come from?",
+      "description": "The country rubber figures are world production, not this tire's rubber. No source ties the Branta tires to a plantation, dealer or country. A supplier declaration would settle it.",
       "node_ids": [
         "tires",
         "tyr-natural-rubber",
@@ -883,8 +883,8 @@
     },
     {
       "id": "tyr-gap-process",
-      "title": "Which process steps apply to a bicycle tyre?",
-      "description": "The process steps come from car-tyre sources and an encyclopedia, and the only bicycle casing described is Maxxis's, not Branta's. A maker's process description for the R332 would settle it.",
+      "title": "Which process steps apply to a bicycle tire?",
+      "description": "The process steps come from car-tire sources and an encyclopedia, and the only bicycle casing described is Maxxis's, not Branta's. A maker's process description for the R332 would settle it.",
       "node_ids": [
         "tires"
       ]

@@ -25,21 +25,24 @@ describe('TierBadge', () => {
 });
 
 describe('TierLegend', () => {
-  it('explains both tiers in one sentence each', () => {
+  it('explains the four marks in one sentence each', () => {
     render(<TierLegend />);
+    expect(screen.getByText('Cited:')).toBeInTheDocument();
+    expect(screen.getByText(/a source says this about this product\./)).toBeInTheDocument();
+    expect(screen.getByText('Probable:')).toBeInTheDocument();
     expect(
-      screen.getByText('Cited: a source says this about this product or the companies behind it.'),
+      screen.getByText(/typical for the industry, not confirmed for this product\./),
     ).toBeInTheDocument();
+    expect(screen.getByText('Company site:')).toBeInTheDocument();
+    expect(screen.getByText('Possible path:')).toBeInTheDocument();
     expect(
-      screen.getByText(
-        'Probable: typical for the material or industry. Not confirmed for this product.',
-      ),
+      screen.getByText(/not a recorded shipment; drawn to show distance\./),
     ).toBeInTheDocument();
   });
 
   it('is a named region and keeps the wording product-neutral', () => {
     render(<TierLegend />);
-    const region = screen.getByRole('region', { name: 'Evidence tiers' });
+    const region = screen.getByRole('region', { name: 'How to read the marks' });
     expect(region).toHaveTextContent(/this product/);
     expect(region).not.toHaveTextContent(/bike/i);
   });

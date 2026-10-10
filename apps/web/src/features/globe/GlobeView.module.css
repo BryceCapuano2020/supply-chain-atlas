@@ -23,7 +23,7 @@
   gap: var(--space-4);
   align-content: start;
   width: min(100%, 40rem);
-  aspect-ratio: 1 / 1;
+  height: 100%;
   max-height: 100%;
   overflow: auto;
   padding: var(--space-6);
@@ -99,4 +99,10 @@
   letter-spacing: var(--label-tracking);
   text-transform: uppercase;
   color: var(--color-muted);
+}
+
+/* The globe's slot fills the box the stage gives it; the scene inside fills the slot. */
+.scene {
+  position: absolute;
+  inset: 0;
 }

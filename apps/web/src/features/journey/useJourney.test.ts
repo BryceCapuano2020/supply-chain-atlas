@@ -66,11 +66,13 @@ describe('useJourney', () => {
     vi.useRealTimers();
   });
 
-  it('starts playing and advances every 6 seconds by default', () => {
+  it('waits for the reader, then advances every 6 seconds', () => {
     const { result } = renderHook(() => useJourney(steps));
 
-    expect(result.current.state).toEqual({ index: 0, playing: true });
+    expect(result.current.state).toEqual({ index: 0, playing: false });
     expect(result.current.step).toBe(steps[0]);
+    expect(vi.getTimerCount()).toBe(0);
+    act(() => result.current.dispatch({ type: 'play' }));
 
     advance(5999);
     expect(indexOf(result)).toBe(0);
@@ -82,6 +84,7 @@ describe('useJourney', () => {
 
   it('honours a custom interval', () => {
     const { result } = renderHook(() => useJourney(steps, { intervalMs: 1000 }));
+    act(() => result.current.dispatch({ type: 'play' }));
 
     advance(2000);
     expect(indexOf(result)).toBe(2);
@@ -89,6 +92,7 @@ describe('useJourney', () => {
 
   it('stops at the last step', () => {
     const { result } = renderHook(() => useJourney(steps, { intervalMs: 100 }));
+    act(() => result.current.dispatch({ type: 'play' }));
 
     advance(100 * last, 100);
     expect(indexOf(result)).toBe(last);
@@ -104,6 +108,7 @@ describe('useJourney', () => {
 
   it('restarts the countdown after a manual step', () => {
     const { result } = renderHook(() => useJourney(steps));
+    act(() => result.current.dispatch({ type: 'play' }));
 
     advance(4000);
     act(() => result.current.dispatch({ type: 'next' }));
@@ -118,6 +123,7 @@ describe('useJourney', () => {
 
   it('pause cancels the pending advance', () => {
     const { result } = renderHook(() => useJourney(steps));
+    act(() => result.current.dispatch({ type: 'play' }));
 
     advance(2000);
     act(() => result.current.dispatch({ type: 'pause' }));
@@ -128,7 +134,8 @@ describe('useJourney', () => {
   });
 
   it('clears its timer on unmount', () => {
-    const { unmount } = renderHook(() => useJourney(steps));
+    const { result, unmount } = renderHook(() => useJourney(steps));
+    act(() => result.current.dispatch({ type: 'play' }));
     expect(vi.getTimerCount()).toBe(1);
 
     unmount();
@@ -137,6 +144,7 @@ describe('useJourney', () => {
 
   it('exposes the step for the current index', () => {
     const { result } = renderHook(() => useJourney(steps, { intervalMs: 50 }));
+    act(() => result.current.dispatch({ type: 'play' }));
 
     advance(150);
     expect(result.current.step).toBe(steps[3]);
@@ -158,7 +166,7 @@ describe('useJourney with reduced motion', () => {
     vi.useRealTimers();
   });
 
-  it('does not autoplay, but play still starts playback', () => {
+  it('does not autoplay under reduced motion, but play still starts playback', () => {
     stubReducedMotion(true);
     const { result } = renderHook(() => useJourney(steps));
 
@@ -174,6 +182,7 @@ describe('useJourney with reduced motion', () => {
   it('pauses when reduced motion is switched on during playback', () => {
     const media = stubReducedMotion(false);
     const { result } = renderHook(() => useJourney(steps));
+    act(() => result.current.dispatch({ type: 'play' }));
     expect(result.current.state.playing).toBe(true);
 
     act(() => media.emit(false));
@@ -205,10 +214,11 @@ describe('useJourney without matchMedia', () => {
     vi.useRealTimers();
   });
 
-  it('autoplays as if reduced motion is not set', () => {
+  it('still waits for the reader when matchMedia is missing', () => {
     const { result } = renderHook(() => useJourney(steps));
 
-    expect(result.current.state.playing).toBe(true);
+    expect(result.current.state.playing).toBe(false);
+    act(() => result.current.dispatch({ type: 'play' }));
     advance(6000);
     expect(indexOf(result)).toBe(1);
   });

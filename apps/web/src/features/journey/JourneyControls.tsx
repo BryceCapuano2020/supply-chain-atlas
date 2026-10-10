@@ -1,4 +1,3 @@
-import type { KeyboardEvent } from 'react';
 import type { JourneyStep } from './buildJourney';
 import type { JourneyAction, JourneyState } from './reducer';
 import styles from './JourneyControls.module.css';
@@ -7,54 +6,39 @@ interface JourneyControlsProps {
   steps: readonly JourneyStep[];
   state: JourneyState;
   dispatch: (action: JourneyAction) => void;
+  /** Id of the group, so a skip link can land on it. */
+  id?: string;
 }
 
-export function JourneyControls({ steps, state, dispatch }: JourneyControlsProps) {
-  // Every focusable control is a button inside this group, so the key handling lives on them.
-  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>): void => {
-    switch (event.key) {
-      case 'ArrowLeft':
-        event.preventDefault();
-        dispatch({ type: 'prev' });
-        break;
-      case 'ArrowRight':
-        event.preventDefault();
-        dispatch({ type: 'next' });
-        break;
-      case ' ':
-        // Stops a focused button from also firing its own click on the space bar.
-        event.preventDefault();
-        dispatch({ type: 'toggle' });
-        break;
-    }
-  };
-
+/**
+ * Previous, play or pause, Next, and one dot per step. Space and Enter are the browser's own
+ * button activation, so Space only toggles play on the play button. Arrow keys are handled by the
+ * stage, so they step from anywhere in the stage controls.
+ */
+export function JourneyControls({ steps, state, dispatch, id }: JourneyControlsProps) {
+  const last = steps.length - 1;
   return (
-    <div className={styles.controls} role="group" aria-label="Journey">
+    <div id={id} className={styles.controls} role="group" aria-label="Journey" tabIndex={-1}>
       <div className={styles.transport}>
         <button
           type="button"
           className={styles.button}
-          aria-label="Previous step"
-          onKeyDown={onKeyDown}
+          disabled={state.index <= 0}
           onClick={() => dispatch({ type: 'prev' })}
         >
           Previous
         </button>
         <button
           type="button"
-          className={styles.button}
-          aria-label={state.playing ? 'Pause' : 'Play'}
-          onKeyDown={onKeyDown}
+          className={`${styles.button} ${styles.primary}`}
           onClick={() => dispatch({ type: 'toggle' })}
         >
-          {state.playing ? 'Pause' : 'Play'}
+          {state.playing ? 'Pause' : 'Play the journey'}
         </button>
         <button
           type="button"
           className={styles.button}
-          aria-label="Next step"
-          onKeyDown={onKeyDown}
+          disabled={state.index >= last}
           onClick={() => dispatch({ type: 'next' })}
         >
           Next
@@ -64,16 +48,17 @@ export function JourneyControls({ steps, state, dispatch }: JourneyControlsProps
         {steps.map((step, index) => {
           const label = `Step ${index + 1}: ${step.title}`;
           return (
-            <li key={step.id}>
+            <li key={step.id} className={styles.dotItem}>
               <button
                 type="button"
                 className={styles.dot}
                 aria-label={label}
                 title={label}
                 aria-current={index === state.index ? 'step' : undefined}
-                onKeyDown={onKeyDown}
                 onClick={() => dispatch({ type: 'goto', index })}
-              />
+              >
+                <span className={styles.dotMark} aria-hidden="true" />
+              </button>
             </li>
           );
         })}

@@ -1,14 +1,17 @@
-/* Fixed height: a step never moves the figures above it. Statements are whole, so the band is
-   sized for the longest of them, and the capture checks every step fits. */
+/*
+ * Fixed height: a step never moves the figures above it or the controls inside it. Statements are
+ * whole, so the band is sized for the longest of them; the text column keeps its height either way.
+ */
 .band {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.9fr) minmax(0, 1.1fr);
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 0.95fr) minmax(0, 1.25fr);
   gap: var(--space-6);
   align-items: start;
   height: var(--band-height);
-  padding: 10px var(--space-6);
+  padding: 14px var(--space-6) 12px;
   border-top: var(--rule);
   background: var(--color-panel);
+  overflow: hidden;
 }
 
 .text {
@@ -16,6 +19,15 @@
   align-content: start;
   gap: 6px;
   min-width: 0;
+}
+
+.metaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px var(--space-3);
+  min-height: 32px;
 }
 
 .meta {
@@ -34,6 +46,7 @@
   color: var(--color-ink);
 }
 
+/* The step title is a plain paragraph, not a heading: the page has one h1 and the chapter has the h2. */
 .title {
   font-family: var(--font-serif);
   font-size: clamp(1.5rem, 1.1rem + 0.9vw, 2rem);
@@ -47,20 +60,39 @@
   gap: 4px;
 }
 
-.line {
+.line,
+.siteLine {
   font-family: var(--font-sans);
   font-size: 14px;
   line-height: 1.45;
   color: var(--color-ink);
 }
 
-.probableTag {
+.tag,
+.probableTag,
+.siteTag {
   margin-right: 6px;
   font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: var(--label-tracking);
   text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.tag {
   color: var(--color-accent-text);
+}
+
+.probableTag {
+  color: var(--color-ink);
+}
+
+.status {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-muted);
 }
 
 .glance {
@@ -108,17 +140,24 @@
   color: var(--color-muted);
 }
 
+.mix,
+.farthest {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--color-ink);
+}
+
 .mix {
   font-family: var(--font-mono);
-  font-size: var(--label-size);
-  letter-spacing: var(--label-tracking);
+  font-size: 11px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--color-ink);
 }
 
 .side {
   display: grid;
-  gap: 6px;
+  gap: 8px;
+  align-content: start;
   align-content: start;
   min-width: 0;
   padding-left: var(--space-6);
@@ -130,10 +169,12 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-3);
+  /* Fixed height, so the controls below never move when a step has no statements to offer. */
+  min-height: 32px;
 }
 
 .evidence {
-  min-height: 30px;
+  min-height: 32px;
   font-family: var(--font-mono);
   font-size: var(--label-size);
   letter-spacing: var(--label-tracking);
@@ -163,6 +204,7 @@
 
 .note {
   font-size: 13px;
+  line-height: 1.4;
   color: var(--color-muted);
 }
 

@@ -199,3 +199,94 @@
     border-top: var(--rule);
   }
 }
+
+.where {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.conflicts {
+  padding-top: var(--space-8);
+  border-top: var(--rule);
+}
+
+/* The overview: the four hero parts side by side, each a column with its own rule. */
+.overview {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: var(--rule);
+}
+
+.overviewRow {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4) var(--space-4) var(--space-6) 0;
+}
+
+.overviewRow + .overviewRow {
+  padding-left: var(--space-4);
+  border-left: var(--rule);
+}
+
+.overviewName {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.overviewFacts {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.overviewFacts > div {
+  display: grid;
+  gap: 2px;
+}
+
+.overviewFacts dd {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  line-height: 1.35;
+}
+
+.overviewActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+
+@media (max-width: 1099px) {
+  .overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .overviewRow:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+@media (max-width: 599px) {
+  .overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .overviewRow,
+  .overviewRow + .overviewRow {
+    padding-left: 0;
+    border-left: 0;
+    border-top: var(--rule);
+  }
+}

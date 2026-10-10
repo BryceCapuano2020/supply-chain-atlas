@@ -1,0 +1,33 @@
+.swatch {
+  display: block;
+  position: relative;
+  width: 26px;
+  height: 0;
+  border-top: 1.5px solid var(--color-accent);
+}
+
+.swatch[data-kind='probable'] {
+  border-top-style: dashed;
+  border-top-color: var(--color-ink);
+}
+
+.swatch[data-kind='possible'] {
+  border-top: 1px dotted var(--color-ink);
+}
+
+/* A candidate site is a hollow ring at the end of a dotted orange rule. */
+.swatch[data-kind='site'] {
+  border-top: 1px dotted var(--color-accent);
+}
+
+.swatch[data-kind='site']::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  top: -4px;
+  width: 7px;
+  height: 7px;
+  border: 1.25px solid var(--color-accent);
+  border-radius: 50%;
+  background: transparent;
+}

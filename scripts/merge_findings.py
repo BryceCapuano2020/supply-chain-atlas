@@ -7,9 +7,10 @@ bytes. Base patches are applied first, each with a reason. Source records that s
 merged into one. Snapshots and claims that fail verification are dropped with everything that
 depends on them. Colliding or unresolvable ids stop the run.
 
-Integrity rules R14 to R19, the chain rules E1 to E5 and the wording rules G1 and P1 are hard
-assertions on the merged bundle: if any fails, every violation is printed with the file it came
-from and nothing is written.
+Integrity rules R14 to R19, the chain rules E1 to E5, the wording rules G1 and P1, the place rules
+L1 and C1, the status rule H1, the conflict rule K1 and the line rule I2 are hard assertions on the
+merged bundle: if any fails, every violation is printed with the file it came from and nothing is
+written.
 Every drop, flip, removal and normalisation is printed, followed by a summary of the merged bundle
 and the per-hero chain.
 
@@ -69,14 +70,43 @@ SUPPLY_VOCABULARY: dict[str, tuple[frozenset[str], frozenset[str]]] = {
 # G1: a gap title is a question of at most this many characters; a description at most the second.
 GAP_TITLE_MAX = 60
 GAP_DESCRIPTION_MAX = 220
-# P1: prose fields must use British spelling and plain wording. Quoted text is exempt.
+# P1: prose fields use American spelling (BRITISH_SPELLING is refused) and plain wording that never
+# describes the research process (PROSE_WORDS). Quoted text is exempt.
 PROSE_WORDS = re.compile(
     r"\bcaptur\w*|\braw (?:line|text|file|capture|page)s?\b|this bundle|\bresearcher\w*|\bsearch\w*"
-    r"|\bcrawl\w*|\bfiber\w*|\baluminum\b|\btires?\b|\bcenters?\b|\bmolds?\b|\bmolded\b"
-    r"|\bcatalogs?\b|\banalyz\w*|\borganiz\w*|\bwe\b|\bour\b|\bmy\b",
+    r"|\bcrawl\w*|\bHTTP\b|\bPDF\b|\btext lines?\b|\bsnapshots?\b|\bsha256\b|\bwe\b|\bour\b|\bmy\b",
+    re.IGNORECASE,
+)
+BRITISH_SPELLING = re.compile(
+    r"\b(?:fibres?|fibreglass|aluminium|tyres?|catalogues?|cent(?:re|res|red)|mould\w*"
+    r"|vulcanis\w*|carbonis\w*|stabilis\w*|oxidis\w*|specialis\w*|kilomet(?:re|res)|rigour"
+    r"|colours?|labell\w*|programme\w*|analys(?:e|ed|ing)|organis\w*|recognis\w*|realis\w*"
+    r"|summaris\w*|minimis\w*|maximis\w*|optimis\w*|utilis\w*|characteris\w*|emphasis(?:e|ed|ing)"
+    r"|behaviour\w*|favour\w*|neighbour\w*|travell\w*|modell\w*|cancell\w*|ageing|licence|defence"
+    r"|tonnes?|metres?|litres?|sulphur\w*|anodis\w*|normalis\w*|standardis\w*|prioritis\w*"
+    r"|centralis\w*|finalis\w*|authoris\w*|categoris\w*|criticis\w*|whilst|amongst|judgement"
+    r"|practis(?:e|ed|ing))\b",
     re.IGNORECASE,
 )
 PROSE_FIRST_PERSON = re.compile(r"\bI\b")
+# L1: place labels are "City, Country", "Region, Country" or the country name alone, in American
+# English. Country-precision markers carry the bare country name.
+COUNTRY_NAMES: dict[str, str] = {
+    "CI": "Côte d'Ivoire",
+    "CN": "China",
+    "ID": "Indonesia",
+    "JP": "Japan",
+    "KH": "Cambodia",
+    "MY": "Malaysia",
+    "PH": "Philippines",
+    "SG": "Singapore",
+    "TH": "Thailand",
+    "US": "United States",
+}
+# H1: an inferred or unknown statement says so in its first words.
+HONESTY_PREFIX = {"inferred": "An inference:", "unknown": "Unverified:"}
+# K1: a conflicting pair shows its disputed values side by side.
+CONFLICT_VALUE_MAX = 60
 QUOTED = re.compile(r'"[^"]*"|\u201c[^\u201d]*\u201d')
 # E1: a facility links to its company with this relationship and nothing else.
 SITE_RELATIONSHIP = "operates_site"
@@ -229,7 +259,7 @@ NEW_CHAPTERS: tuple[dict[str, Any], ...] = (
     },
     {
         "id": "frame-makers",
-        "title": "Frame: XDS named as maker, no factory named",
+        "title": "Frame: XDS is the named maker, but no factory is named",
         "node_ids": [
             "frame",
             "xds",
@@ -265,7 +295,7 @@ NEW_CHAPTERS: tuple[dict[str, Any], ...] = (
     },
     {
         "id": "frame-industry",
-        "title": "Carbon fibre and acrylonitrile: industry figures, not this frame",
+        "title": "Carbon fiber and acrylonitrile: industry figures, not this frame",
         "node_ids": ["frame", "frm-carbon-fibre", "frm-pan-precursor", "frm-acrylonitrile"],
         "claim_ids": [
             "frm-term-precursor",
@@ -280,7 +310,7 @@ NEW_CHAPTERS: tuple[dict[str, Any], ...] = (
     },
     {
         "id": "groupset-sites",
-        "title": "Shimano: filings name sites, not the plant for this model",
+        "title": "Shimano: filings name sites, not the plant for this derailleur",
         "node_ids": [
             "rear_derailleur",
             "shimano",
@@ -343,7 +373,7 @@ NEW_CHAPTERS: tuple[dict[str, Any], ...] = (
     },
     {
         "id": "wheelset-branta",
-        "title": "Wheelset: Branta named as maker, rim and spoke makers not named",
+        "title": "Wheelset: Branta is the named maker; rim and spoke makers are not named",
         "node_ids": ["wheelset", "branta", "xds", "whl-carbon-rim"],
         "claim_ids": [
             "whl-c-branta-roof",
@@ -358,7 +388,7 @@ NEW_CHAPTERS: tuple[dict[str, Any], ...] = (
     },
     {
         "id": "tyres",
-        "title": "Tyres: industry rubber and process steps, no maker traced",
+        "title": "Tires: industry rubber and process steps; no maker traced",
         "node_ids": [
             "tires",
             "tyr-natural-rubber",
@@ -1063,12 +1093,12 @@ class Merge:
                 fail(f"place {place['id']} has coordinates outside the valid range")
             only_probable = all(claims[c]["tier"] == "probable" for c in place["claim_ids"])
             if only_probable and place["precision"] == "city":
-                note = place.get("coordinate_note", "").rstrip()
+                note = place.get("coordinate_note", "").rstrip().rstrip(".")
                 place["precision"] = "country"
                 place["coordinate_note"] = (
-                    f"{note} Precision lowered to country: its only evidence is industry-level "
-                    "and names no city."
-                ).strip()
+                    f"{note}; precision lowered to country because its only evidence is "
+                    "industry-level and names no city."
+                )
                 self.ledger.note("R13 precision", f"{place['id']}: city -> country")
 
     def check_processes(self) -> None:
@@ -1342,14 +1372,19 @@ class Merge:
                     f"G1 gap {gap['id']} lists a non-hero node before its hero parts",
                 )
 
-        # P1: prose is plain and British, and never describes the research process.
+        # P1: prose is plain American English and never describes the research process.
         def prose(coll: str, record_id: str, text: str) -> None:
             stripped = QUOTED.sub(" ", text)
-            if PROSE_WORDS.search(stripped) or PROSE_FIRST_PERSON.search(stripped):
+            hit = (
+                PROSE_WORDS.search(stripped)
+                or BRITISH_SPELLING.search(stripped)
+                or PROSE_FIRST_PERSON.search(stripped)
+            )
+            if hit:
                 add(
                     "claims" if coll == "claims" else coll,
                     record_id,
-                    f"P1 {coll} {record_id}: {text[:90]!r}",
+                    f"P1 {coll} {record_id}: {hit.group(0)!r} in {text[:90]!r}",
                 )
 
         for claim in bundle["claims"]:
@@ -1612,6 +1647,76 @@ class Merge:
                     f"E3 base edge {edge['id']} is context but its relationship "
                     f"{edge['relationship']} does not end in _context",
                 )
+
+        # L1: place labels name the place and its country in American English; a country marker
+        # carries only the country name. C1: a coordinate note is one plain sentence.
+        for place in bundle["places"]:
+            name = COUNTRY_NAMES.get(place["country"])
+            label = place["label"]
+            if name is None:
+                ok = False
+            elif place["precision"] == "country":
+                ok = label == name
+            else:
+                ok = label == name or label.endswith(f", {name}")
+            if not ok:
+                add(
+                    "places",
+                    place["id"],
+                    f"L1 place {place['id']} label {label!r} must read City, {name} or {name}",
+                )
+            note = place.get("coordinate_note")
+            if note is not None and (
+                not note.endswith(".") or len(re.split(r"(?<=[.!?])\s+", note.strip())) != 1
+            ):
+                add(
+                    "places",
+                    place["id"],
+                    f"C1 place {place['id']} coordinate note is not one sentence",
+                )
+
+        # H1: an inferred or unknown claim says so in its statement's first words.
+        for claim in bundle["claims"]:
+            prefix = HONESTY_PREFIX.get(claim["status"])
+            if prefix is not None and not claim["statement"].startswith(prefix):
+                add(
+                    "claims",
+                    claim["id"],
+                    f"H1 {claim['status']} claim {claim['id']} must start with {prefix!r}",
+                )
+
+        # K1: each conflict pair is two parallel claims: the same predicate and a short bare value.
+        for claim in bundle["claims"]:
+            for other_id in claim["conflicts_with"]:
+                other = claims[other_id]
+                if other["predicate"] != claim["predicate"]:
+                    add(
+                        "claims",
+                        claim["id"],
+                        f"K1 conflict {claim['id']} / {other_id}: predicates differ "
+                        f"({claim['predicate']} vs {other['predicate']})",
+                    )
+                for side in (claim, other):
+                    if len(side["value"]) > CONFLICT_VALUE_MAX:
+                        add(
+                            "claims",
+                            side["id"],
+                            f"K1 conflicting claim {side['id']} value is longer than "
+                            f"{CONFLICT_VALUE_MAX} characters",
+                        )
+
+        # I2: an unknown or inferred claim supports no line (edge or route).
+        for claim in bundle["claims"]:
+            if claim["status"] in ("unknown", "inferred"):
+                for line_coll, lines in (("edges", edges), ("routes", bundle["routes"])):
+                    for line in lines:
+                        if claim["id"] in line["claim_ids"]:
+                            add(
+                                line_coll,
+                                line["id"],
+                                f"I2 {line['id']} is drawn on {claim['status']} claim "
+                                f"{claim['id']}",
+                            )
 
         # Orphans: every new node is upstream of a hero part (or is one).
         heroes = list(bundle["hero_node_ids"])

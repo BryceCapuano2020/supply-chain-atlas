@@ -19,6 +19,7 @@ describe('stageView', () => {
         focusNodeId: null,
         nodeIds: [],
         placeIds: [],
+        sitePlaceIds: [],
         globeView: 'default',
       });
     }
@@ -62,14 +63,14 @@ describe('stageView', () => {
 });
 
 describe('chapterNodeId', () => {
-  it('names the hero of the step, or of the last step that had one', () => {
+  it('names the hero of a part step', () => {
     const indexOfPart = steps.findIndex((item) => item.id === 'part-frame');
     expect(chapterNodeId(steps, indexOfPart)).toBe('frame');
-    const overview = steps.length - 1;
-    expect(chapterNodeId(steps, overview)).toBe(steps[overview - 1]?.nodeId ?? null);
   });
 
-  it('falls back to the first part before any part step is reached', () => {
-    expect(chapterNodeId(steps, 0)).toBe('frame');
+  it('has no part for the intro, the exploded view or the overview, so the overview chapter shows', () => {
+    expect(chapterNodeId(steps, 0)).toBeNull();
+    expect(chapterNodeId(steps, 1)).toBeNull();
+    expect(chapterNodeId(steps, steps.length - 1)).toBeNull();
   });
 });

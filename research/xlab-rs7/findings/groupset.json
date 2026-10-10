@@ -19,7 +19,7 @@
     {
       "id": "grp-georgeron-coldforge",
       "title": "Cold Forging Technology At Shimano",
-      "publisher": "Ron George (personal engineering blog, post dated 2 Oct 2009 in its URL)",
+      "publisher": "Ron George (personal engineering blog; year taken from the URL)",
       "url": "https://www.georgeron.com/2009/10/cold-forging-technology-at-shimano.html",
       "kind": "reportage",
       "retrieved_at": "2026-10-10T07:31:46.412510Z"
@@ -454,7 +454,7 @@
     },
     {
       "id": "grp-mat-aluminium",
-      "label": "Aluminium",
+      "label": "Aluminum",
       "kind": "material",
       "category": "metal",
       "chain_tier": 3,
@@ -508,7 +508,7 @@
         {
           "source_id": "grp-shimano-yuho22",
           "snapshot_id": "grp-snap-fil-mfg",
-          "locator": "Business segment description, bicycle components, text line 224",
+          "locator": "Business segment description, bicycle components",
           "quote": "当社及び連結子会社であるShimano(Singapore)Pte.Ltd.、Shimano Components(Malaysia)Sdn.Bhd.、Shimano (Kunshan) Bicycle Components Co., Ltd.他が製造及び販売を行っております。"
         }
       ],
@@ -528,7 +528,7 @@
         {
           "source_id": "grp-shimano-yuho22",
           "snapshot_id": "grp-snap-fil-105",
-          "locator": "Management analysis, bicycle components sales paragraph, text line 687",
+          "locator": "Management analysis, bicycle components sales paragraph",
           "quote": "新製品の「105」、電動アシストスポーツバイクコンポーネントのSHIMANO STEPSシリーズを中心に、多くのご注文を頂きました。お客様からのご注文に対し、国内外の生産拠点において増産対応を進めたことにより、販売を伸ばしました。"
         }
       ],
@@ -540,7 +540,7 @@
       "subject_id": "shimano",
       "predicate": "process_history",
       "value": "A 2009 personal blog says Shimano introduced a cold forging plant for bicycle precision parts in 1963",
-      "statement": "A 2009 personal engineering blog says Shimano introduced a cold forging plant for bicycle precision parts in 1963. The blog gives no primary source, so the date is unverified.",
+      "statement": "Unverified: a 2009 personal blog says Shimano introduced a cold forging plant for bicycle precision parts in 1963. The blog cites no primary source.",
       "status": "unknown",
       "scope": "company_context",
       "tier": "cited",
@@ -548,7 +548,7 @@
         {
           "source_id": "grp-georgeron-coldforge",
           "snapshot_id": "grp-snap-geo-1963",
-          "locator": "Blog post body, history paragraph, text line 9",
+          "locator": "Blog post body, history paragraph",
           "quote": "It was in 1963 that Shimano introduced a cold forging plant to press precision parts for bicycles using dies and high pressure in order to form metal at room temperature."
         }
       ],
@@ -568,7 +568,7 @@
         {
           "source_id": "grp-shimano-yuho22",
           "snapshot_id": "grp-snap-fil-sakai",
-          "locator": "Major properties table, head office and head plant row, text line 779",
+          "locator": "Major properties table, head office and head plant row",
           "quote": "本社及び本社工場(堺市堺区)自転車部品、釣具、その他製造設備他"
         }
       ],
@@ -588,7 +588,7 @@
         {
           "source_id": "grp-shimano-yuho22",
           "snapshot_id": "grp-snap-fil-shimonoseki",
-          "locator": "Major properties table, Shimonoseki plant row, text line 780",
+          "locator": "Major properties table, Shimonoseki plant row",
           "quote": "下関工場(山口県下関市)自転車部品製造設備他"
         }
       ],
@@ -608,13 +608,13 @@
         {
           "source_id": "grp-shimano-yuho22",
           "snapshot_id": "grp-snap-fil-ppe-sg",
-          "locator": "Overseas subsidiary properties table, Singapore row, text line 789",
+          "locator": "Overseas subsidiary properties table, Singapore row",
           "quote": "シンガポール自転車部品、釣具製造設備"
         },
         {
           "source_id": "grp-shimano-yuho22",
           "snapshot_id": "grp-snap-fil-mfg",
-          "locator": "Business segment description, text line 224",
+          "locator": "Business segment description, bicycle components",
           "quote": "Shimano(Singapore)Pte.Ltd."
         }
       ],
@@ -634,13 +634,13 @@
         {
           "source_id": "grp-shimano-yuho22",
           "snapshot_id": "grp-snap-fil-ppe-my",
-          "locator": "Overseas subsidiary properties table, Malaysia (Johor) row, text line 789",
+          "locator": "Overseas subsidiary properties table, Malaysia (Johor) row",
           "quote": "マレーシアジョホール自転車部品、釣具製造設備"
         },
         {
           "source_id": "grp-shimano-yuho22",
           "snapshot_id": "grp-snap-fil-mfg",
-          "locator": "Business segment description, text line 224",
+          "locator": "Business segment description, bicycle components",
           "quote": "Shimano Components(Malaysia)Sdn.Bhd."
         }
       ],
@@ -660,13 +660,13 @@
         {
           "source_id": "grp-shimano-yuho22",
           "snapshot_id": "grp-snap-fil-ppe-ks",
-          "locator": "Overseas subsidiary properties table, Kunshan row, text line 790",
+          "locator": "Overseas subsidiary properties table, Kunshan row",
           "quote": "中国昆山自転車部品製造設備"
         },
         {
           "source_id": "grp-shimano-yuho22",
           "snapshot_id": "grp-snap-fil-mfg",
-          "locator": "Business segment description, text line 224",
+          "locator": "Business segment description, bicycle components",
           "quote": "Shimano (Kunshan) Bicycle Components Co., Ltd."
         }
       ],
@@ -686,7 +686,7 @@
         {
           "source_id": "grp-shimano-yuho22",
           "snapshot_id": "grp-snap-fil-ppe-tj",
-          "locator": "Overseas subsidiary properties table, Tianjin row, text line 790",
+          "locator": "Overseas subsidiary properties table, Tianjin row",
           "quote": "中国天津自転車部品製造設備"
         }
       ],
@@ -706,7 +706,7 @@
         {
           "source_id": "grp-shimano-yuho22",
           "snapshot_id": "grp-snap-fil-ppe-ph",
-          "locator": "Overseas subsidiary properties table, Philippines row, text line 790",
+          "locator": "Overseas subsidiary properties table, Philippines row",
           "quote": "フィリピンバタンガス自転車部品製造設備"
         }
       ],
@@ -726,7 +726,7 @@
         {
           "source_id": "grp-bikemag-shimano",
           "snapshot_id": "grp-snap-bm-sakai-products",
-          "locator": "Sakai section, paragraph on products (text line 115)",
+          "locator": "Sakai section, paragraph on products",
           "quote": "Mainly high-end components from the XT, XTR, Ultegra and Dura Ace series are built here."
         }
       ],
@@ -746,7 +746,7 @@
         {
           "source_id": "grp-bikemag-shimano",
           "snapshot_id": "grp-snap-bm-sakai-process",
-          "locator": "Sakai section, automation paragraph (text line 114)",
+          "locator": "Sakai section, automation paragraph",
           "quote": "The machines punch, forge, turn and mill; they harden, polish, coat, glue and assemble."
         }
       ],
@@ -757,8 +757,8 @@
       "id": "grp-c-bm-shimonoseki-forging",
       "subject_id": "grp-fac-shimonoseki",
       "predicate": "process_observed",
-      "value": "Forging hammers pound aluminium in the Shimonoseki halls (2016 reportage)",
-      "statement": "A 2016 BIKE magazin visit to Shimonoseki describes forging hammers pounding aluminium in its halls. The passage gives no forging temperature and names no product.",
+      "value": "Forging hammers pound aluminum in the Shimonoseki halls (2016 reportage)",
+      "statement": "A 2016 BIKE magazin visit to Shimonoseki describes forging hammers pounding aluminum in its halls. The passage gives no forging temperature and names no product.",
       "status": "documented",
       "scope": "company_context",
       "tier": "cited",
@@ -766,7 +766,7 @@
         {
           "source_id": "grp-bikemag-shimano",
           "snapshot_id": "grp-snap-bm-shimonoseki",
-          "locator": "Shimonoseki section, opening paragraph (text line 103)",
+          "locator": "Shimonoseki section, opening paragraph",
           "quote": "It's a chilly start to the factory tour at the Shimonoseki plant in south-west Japan. Snowflakes drift in front of the halls where forging hammers pound aluminium."
         }
       ],
@@ -777,8 +777,8 @@
       "id": "grp-c-bm-singapore-forging",
       "subject_id": "grp-fac-singapore",
       "predicate": "process_observed",
-      "value": "Crank blanks formed from rolled aluminium by upsetting and flattening; brake bodies and hub bodies made similarly (2016 reportage)",
-      "statement": "A 2016 BIKE magazin factory tour in Singapore says crank blanks are formed from rolled aluminium by upsetting and flattening, and brake and hub bodies in the same way. No derailleur is named.",
+      "value": "Crank blanks formed from rolled aluminum by upsetting and flattening; brake bodies and hub bodies made similarly (2016 reportage)",
+      "statement": "A 2016 BIKE magazin factory tour in Singapore says crank blanks are formed from rolled aluminum by upsetting and flattening, and brake and hub bodies in the same way. No derailleur is named.",
       "status": "documented",
       "scope": "company_context",
       "tier": "cited",
@@ -786,7 +786,7 @@
         {
           "source_id": "grp-bikemag-shimano",
           "snapshot_id": "grp-snap-bm-singapore",
-          "locator": "Singapore factory tour section, forging paragraph (text line 120)",
+          "locator": "Singapore factory tour section, forging paragraph",
           "quote": "a crank blank is gradually formed from round aluminium from the roll by upsetting and flattening. Brake bodies, gearstick components and hub bodies are created in this way."
         }
       ],
@@ -806,7 +806,7 @@
         {
           "source_id": "grp-bikemag-shimano",
           "snapshot_id": "grp-snap-bm-pekan",
-          "locator": "Malaysia section, paragraph 1 (text line 124)",
+          "locator": "Malaysia section, paragraph on Shimano's largest factory",
           "quote": "In neighbouring Malaysia, Shimano's largest factory is located in the small town of Pekan Nanas"
         }
       ],
@@ -826,7 +826,7 @@
         {
           "source_id": "grp-iskandarian-malaysia",
           "snapshot_id": "grp-snap-iskandar-1990",
-          "locator": "Article body, paragraph 1 (text line 65)",
+          "locator": "Article body, first paragraph",
           "quote": "establishing its manufacturing plant in Pekan Nenas, Johor, Malaysia in 1990"
         }
       ],
@@ -846,7 +846,7 @@
         {
           "source_id": "xlab",
           "snapshot_id": "grp-snap-xlab-rd",
-          "locator": "X-LAB US RS7 specifications, rear derailleur row (line 593)",
+          "locator": "X-LAB US RS7 specifications, Rear Derailleur row",
           "quote": "Shimano 105 RD-R7100"
         }
       ],
@@ -866,7 +866,7 @@
         {
           "source_id": "sb",
           "snapshot_id": "grp-snap-sb-rd",
-          "locator": "Sports Basement RS7 components table, rear derailleur row (line 1821)",
+          "locator": "Sports Basement RS7 components table, Rear Derailleur row",
           "quote": "Shimano 105 RD-R7100"
         }
       ],
@@ -877,8 +877,8 @@
       "id": "grp-c-rd-material-list",
       "subject_id": "rear_derailleur",
       "predicate": "material",
-      "value": "Retailer lists aluminium, fibreglass composite, stainless steel and steel for the 105 RD-R7100",
-      "statement": "A Rose Bikes listing for the 105 RD-R7100 gives its materials as aluminium, fibreglass composite, stainless steel and steel. It does not say which part uses which.",
+      "value": "Retailer lists aluminum, fiberglass composite, stainless steel and steel for the 105 RD-R7100",
+      "statement": "A Rose Bikes listing for the 105 RD-R7100 gives its materials as aluminum, fiberglass composite, stainless steel and steel. It does not say which part uses which.",
       "status": "documented",
       "scope": "published_build",
       "tier": "cited",
@@ -886,7 +886,7 @@
         {
           "source_id": "grp-rose-rd",
           "snapshot_id": "grp-snap-rose-material",
-          "locator": "Product details list, material row (text line 210)",
+          "locator": "Product details list, material row",
           "quote": "Material: aluminium, fibreglass composite, stainless steel, steel"
         }
       ],
@@ -906,7 +906,7 @@
         {
           "source_id": "grp-rose-rd",
           "snapshot_id": "grp-snap-rose-maker",
-          "locator": "Product details, manufacturer row (text line 225)",
+          "locator": "Product details, manufacturer row",
           "quote": "Manufacturer: SHIMANO INC., 3-77 Oimatsu-cho, Sakai-ku, Sakai-shi, Osaka 590-8577, Japan"
         }
       ],
@@ -926,13 +926,13 @@
         {
           "source_id": "grp-spectrum-tariff",
           "snapshot_id": "grp-snap-sp-overseas",
-          "locator": "Article paragraph on component manufacturing (text line 104)",
+          "locator": "Article paragraph on component manufacturing",
           "quote": "Manufacturing for almost all of the components used to make bicycles — from derailleurs to brakes to tires — is overseas."
         },
         {
           "source_id": "grp-spectrum-tariff",
           "snapshot_id": "grp-snap-sp-asia",
-          "locator": "Article paragraph on imports (text line 96)",
+          "locator": "Article paragraph on imports",
           "quote": "almost all of which come from China, Taiwan, Vietnam and Cambodia"
         }
       ],
@@ -943,8 +943,8 @@
       "id": "grp-p-aluminium-china-share",
       "subject_id": "grp-mat-aluminium",
       "predicate": "world_production_share",
-      "value": "China about 61 percent of 2025e world primary aluminium smelter production (USGS table)",
-      "statement": "USGS estimates China's 2025 primary aluminium smelter output at 45,000 thousand tonnes, about 61% of a world total of 74,000 thousand tonnes (share calculated from the table).",
+      "value": "China about 61 percent of 2025e world primary aluminum smelter production (USGS table)",
+      "statement": "USGS estimates China's 2025 primary aluminum smelter output at 45,000 thousand metric tons, about 61% of a world total of 74,000 thousand metric tons (share calculated from the table).",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -952,13 +952,13 @@
         {
           "source_id": "grp-usgs-al2026",
           "snapshot_id": "grp-snap-al-china",
-          "locator": "Aluminum, World Smelter Production and Capacity table, China row (text line 97)",
+          "locator": "Aluminum, World Smelter Production and Capacity table, China row",
           "quote": "China 44,000 45,000 44,600 45,000"
         },
         {
           "source_id": "grp-usgs-al2026",
           "snapshot_id": "grp-snap-al-world",
-          "locator": "Aluminum, World Smelter Production and Capacity table, world total row (text line 105)",
+          "locator": "Aluminum, World Smelter Production and Capacity table, world total row",
           "quote": "World total (rounded) 72,800 74,000 78,800 79,700"
         }
       ],
@@ -970,7 +970,7 @@
       "subject_id": "grp-mat-bauxite",
       "predicate": "world_production_share",
       "value": "Guinea about one-third of 2025e world bauxite mine output (USGS table)",
-      "statement": "USGS estimates Guinea's 2025 bauxite output at 150,000 thousand dry tonnes, about one-third of a world total of about 440,000 thousand dry tonnes.",
+      "statement": "USGS estimates Guinea's 2025 bauxite output at 150,000 thousand dry metric tons, about one-third of a world total of about 440,000 thousand dry metric tons.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -978,13 +978,13 @@
         {
           "source_id": "grp-usgs-bauxite2026",
           "snapshot_id": "grp-snap-bx-guinea",
-          "locator": "Bauxite and Alumina, world mine production table, Guinea row (text line 78)",
+          "locator": "Bauxite and Alumina, world mine production table, Guinea row",
           "quote": "Guinea 351 360 142,000 150,000 7,400,000"
         },
         {
           "source_id": "grp-usgs-bauxite2026",
           "snapshot_id": "grp-snap-bx-world",
-          "locator": "Bauxite and Alumina, production table, world total row (text line 91)",
+          "locator": "Bauxite and Alumina, production table, world total row",
           "quote": "World total (rounded) 142,000 150,000 8428,000 8440,000 29,000,000"
         }
       ],
@@ -996,7 +996,7 @@
       "subject_id": "grp-mat-bauxite",
       "predicate": "conversion_ratio",
       "value": "About 4 tons of dried bauxite per 2 tons of alumina, as a general rule",
-      "statement": "USGS says as a general rule 4 tonnes of dried bauxite are needed to produce 2 tonnes of alumina. This is an industry conversion, not a figure for the RS7.",
+      "statement": "USGS says as a general rule 4 metric tons of dried bauxite are needed to produce 2 metric tons of alumina. This is an industry conversion, not a figure for the RS7.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -1004,7 +1004,7 @@
         {
           "source_id": "grp-usgs-bauxite2026",
           "snapshot_id": "grp-snap-bx-ratio",
-          "locator": "Bauxite and Alumina, footnote 1 (text line 104)",
+          "locator": "Bauxite and Alumina, footnote 1",
           "quote": "As a general rule, 4 tons of dried bauxite is required to produce 2 tons of alumina"
         }
       ],
@@ -1015,8 +1015,8 @@
       "id": "grp-p-alumina-to-smelters",
       "subject_id": "grp-mat-alumina",
       "predicate": "end_use_share",
-      "value": "About 70 percent of US alumina output went to primary aluminium smelters (2025, USGS domestic section)",
-      "statement": "USGS's domestic section says about 70% of US alumina output went to primary aluminium smelters. This is a US figure, not a world figure or an RS7 fact.",
+      "value": "About 70 percent of US alumina output went to primary aluminum smelters (2025, USGS domestic section)",
+      "statement": "USGS's domestic section says about 70% of US alumina output went to primary aluminum smelters. This is a US figure, not a world figure or an RS7 fact.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -1024,7 +1024,7 @@
         {
           "source_id": "grp-usgs-bauxite2026",
           "snapshot_id": "grp-snap-bx-smelter",
-          "locator": "Bauxite and Alumina, Domestic Production and Use paragraph (text line 12)",
+          "locator": "Bauxite and Alumina, Domestic Production and Use paragraph",
           "quote": "About 70% of the alumina produced went to primary aluminum smelters"
         }
       ],
@@ -1036,7 +1036,7 @@
       "subject_id": "grp-mat-steel",
       "predicate": "world_production_share",
       "value": "China about 52 percent of 2025e world raw steel output (USGS table)",
-      "statement": "USGS estimates China's 2025 raw steel output at 980 million tonnes, about 52% of a world total of 1,900 million tonnes (share calculated from the table).",
+      "statement": "USGS estimates China's 2025 raw steel output at 980 million metric tons, about 52% of a world total of 1,900 million metric tons (share calculated from the table).",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -1044,13 +1044,13 @@
         {
           "source_id": "grp-usgs-steel2026",
           "snapshot_id": "grp-snap-st-china",
-          "locator": "Iron and Steel, World Production table, China row (text line 98)",
+          "locator": "Iron and Steel, World Production table, China row",
           "quote": "China 852 830 1,010 980"
         },
         {
           "source_id": "grp-usgs-steel2026",
           "snapshot_id": "grp-snap-st-world",
-          "locator": "Iron and Steel, World Production table, world total row (text line 108)",
+          "locator": "Iron and Steel, World Production table, world total row",
           "quote": "World total (rounded) 1,280 1,300 1,880 1,900"
         }
       ],
@@ -1187,7 +1187,7 @@
       "node_ids": [
         "grp-fac-sakai"
       ],
-      "coordinate_note": "Approximate city-centre marker for Sakai, Osaka, from general geography, not from a source; not the plant gate."
+      "coordinate_note": "Approximate city-center marker for Sakai, Osaka, from general geography, not from a source and not the plant gate."
     },
     {
       "id": "grp-place-shimonoseki",
@@ -1204,7 +1204,7 @@
       "node_ids": [
         "grp-fac-shimonoseki"
       ],
-      "coordinate_note": "Approximate city-centre marker for Shimonoseki, Yamaguchi, from general geography; not the plant gate."
+      "coordinate_note": "Approximate city-center marker for Shimonoseki, Yamaguchi, from general geography; not the plant gate."
     },
     {
       "id": "grp-place-singapore",
@@ -1221,7 +1221,7 @@
       "node_ids": [
         "grp-fac-singapore"
       ],
-      "coordinate_note": "Approximate city-centre marker for Singapore, from general geography; not a factory gate."
+      "coordinate_note": "Approximate city-center marker for Singapore, from general geography; not a factory gate."
     },
     {
       "id": "grp-place-pekan-nenas",
@@ -1239,7 +1239,7 @@
       "node_ids": [
         "grp-fac-johor"
       ],
-      "coordinate_note": "Approximate town-centre marker for Pekan Nanas, Johor, from general geography; not a factory gate. The FY2022 filing names only Johor. BIKE magazine spells the town Pekan Nanas; the 2022 Iskandarian article spells it Pekan Nenas."
+      "coordinate_note": "Approximate town-center marker for Pekan Nanas, Johor, from general geography; not a factory gate; the FY2022 filing names only Johor, and the 2022 Iskandarian article spells the town Pekan Nenas."
     },
     {
       "id": "grp-place-kunshan",
@@ -1255,7 +1255,7 @@
       "node_ids": [
         "grp-fac-kunshan"
       ],
-      "coordinate_note": "Approximate city-centre marker for Kunshan, Jiangsu, from general geography; not a factory gate."
+      "coordinate_note": "Approximate city-center marker for Kunshan, Jiangsu, from general geography; not a factory gate."
     },
     {
       "id": "grp-place-tianjin",
@@ -1271,7 +1271,7 @@
       "node_ids": [
         "grp-fac-tianjin"
       ],
-      "coordinate_note": "Approximate city-centre marker for Tianjin, from general geography; not a factory gate."
+      "coordinate_note": "Approximate city-center marker for Tianjin, from general geography; not a factory gate."
     },
     {
       "id": "grp-place-batangas",
@@ -1287,7 +1287,7 @@
       "node_ids": [
         "grp-fac-batangas"
       ],
-      "coordinate_note": "Approximate city-centre marker for Batangas City, from general geography; not a factory gate."
+      "coordinate_note": "Approximate city-center marker for Batangas City, from general geography; not a factory gate."
     }
   ],
   "processes": [
@@ -1295,8 +1295,8 @@
       "id": "grp-proc-rd-1",
       "node_id": "rear_derailleur",
       "order": 1,
-      "title": "Forming crank blanks from rolled aluminium (Singapore, 2016)",
-      "summary": "A 2016 BIKE magazin tour of the Singapore plant describes crank blanks formed from rolled aluminium by upsetting and flattening, with brake and hub bodies made the same way. No derailleur is named.",
+      "title": "Forming crank blanks from rolled aluminum (Singapore, 2016)",
+      "summary": "A 2016 BIKE magazin tour of the Singapore plant describes crank blanks formed from rolled aluminum by upsetting and flattening, with brake and hub bodies made the same way. No derailleur is named.",
       "place_id": null,
       "claim_ids": [
         "grp-c-bm-singapore-forging"
@@ -1330,7 +1330,7 @@
       "node_id": "rear_derailleur",
       "order": 4,
       "title": "Harden, polish and coat (finish for RD-R7100 not stated)",
-      "summary": "The 2016 Sakai visit describes machines that harden, polish and coat parts. No source says whether the RD-R7100 body is anodised or painted.",
+      "summary": "The 2016 Sakai visit describes machines that harden, polish and coat parts. No source says whether the RD-R7100 body is anodized or painted.",
       "place_id": null,
       "claim_ids": [
         "grp-c-bm-sakai-process"
@@ -1353,7 +1353,7 @@
     {
       "id": "grp-gap-plant",
       "title": "Which Shimano plant makes this derailleur?",
-      "description": "Shimano's FY2022 report lists production sites but does not say which makes 105 parts, and the 2016 reportage does not name the 105 series. A plant marking or production batch for this unit would settle it.",
+      "description": "Shimano's FY2022 report lists production sites but does not say which makes 105 parts, and the 2016 magazine visits do not name the 105 series. A plant marking or production batch for this unit would settle it.",
       "node_ids": [
         "rear_derailleur",
         "shimano",
@@ -1368,7 +1368,7 @@
     },
     {
       "id": "grp-gap-alloy",
-      "title": "Which aluminium alloy is the derailleur body?",
+      "title": "Which aluminum alloy is the derailleur body?",
       "description": "No source gives the alloy grade or temper for the RD-R7100 body. A 2009 blog's 6061 example is a general case, not Shimano's alloy. A Shimano material specification would settle it.",
       "node_ids": [
         "rear_derailleur",
@@ -1387,7 +1387,7 @@
     {
       "id": "grp-gap-steel",
       "title": "Which derailleur parts are steel?",
-      "description": "A retailer lists aluminium, fibreglass composite, stainless steel and steel, but not which part uses which material or what steel grade. A Shimano material breakdown would settle it.",
+      "description": "A retailer lists aluminum, fiberglass composite, stainless steel and steel, but not which part uses which material or what steel grade. A Shimano material breakdown would settle it.",
       "node_ids": [
         "rear_derailleur",
         "grp-mat-steel"
@@ -1396,7 +1396,7 @@
     {
       "id": "grp-gap-current-sites",
       "title": "Is the Shimano site list still current?",
-      "description": "The list rests on Shimano's FY2022 report and 2016 reportage, and Shimano's own pages returned HTTP 403. A 2022 report of extra Johor space is not cited, as its completion is unconfirmed. Later filings would settle it.",
+      "description": "The list rests on Shimano's FY2022 report and 2016 magazine visits; Shimano's own pages could not be opened. A 2022 report of added Johor space is left out until its completion is confirmed.",
       "node_ids": [
         "shimano",
         "grp-fac-johor"

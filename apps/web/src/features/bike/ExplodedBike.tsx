@@ -1,5 +1,6 @@
 import {
   forwardRef,
+  type KeyboardEvent,
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
@@ -10,6 +11,9 @@ import {
 } from 'react';
 import type { BundleNode, IllustrationPart, Illustration } from '../../contract/types';
 import { anchorAt, emphasisFor, labelSide, type LabelSide, type Point } from './layout';
+import { fitFrameToAspect } from './frame';
+import { explodeTravel } from './motion';
+import { nextRovingId } from './roving';
 import {
   clockProgress,
   easeInOutCubic,
@@ -24,6 +28,8 @@ import styles from './ExplodedBike.module.css';
 export interface BikeHandle {
   /** Union bounding rectangle, in client pixels, of every part group of a node. */
   partRect(nodeId: string): DOMRect | null;
+  /** The rectangle of each part group of a node, in illustration order, in client pixels. */
+  partRects?(nodeId: string): DOMRect[];
 }
 
 export interface ExplodedBikeProps {
@@ -39,6 +45,9 @@ export interface ExplodedBikeProps {
   title?: string;
   caption?: ReactNode;
 }
+
+/** Below this width the hotspots are removed: the parts index is the selector there. */
+export const HOTSPOT_MIN_WIDTH_PX = 640;
 
 interface MountedPart {
   element: Element;
@@ -127,11 +136,9 @@ function frameFor(
       continue;
     }
     const box = graphic.getBBox();
+    // Each state is cropped to its own positions, so the drawing fills the plate in both states.
     const moves: readonly (readonly [number, number])[] = travel
-      ? [
-          [0, 0],
-          [part.explode.dx, part.explode.dy],
-        ]
+      ? [[explodeTravel(part).dx, explodeTravel(part).dy]]
       : [[0, 0]];
     for (const [dx, dy] of moves) {
       left = Math.min(left, box.x + dx);
@@ -256,6 +263,10 @@ export const ExplodedBike = forwardRef<BikeHandle, ExplodedBikeProps>(function E
   const failure = current?.status === 'error' ? current : null;
 
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [rovingId, setRovingId] = useState<string | null>(null);
+  const buttonsRef = useRef(new Map<string, HTMLButtonElement>());
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [plateAspect, setPlateAspect] = useState<number | null>(null);
   const [reduceMotion, setReduceMotion] = useState(prefersReducedMotion);
   const target = exploded ? 1 : 0;
   const [clock, setClock] = useState(target);
@@ -299,9 +310,26 @@ export const ExplodedBike = forwardRef<BikeHandle, ExplodedBikeProps>(function E
   // The crop eases from the assembled bike to the exploded one as the parts travel, so the
   // assembled bike fills the plate and the camera pulls back with the explode.
   const fullFrame = { x: 0, y: 0, width: viewWidth, height: viewHeight };
-  const frame = ready
-    ? blendFrames(ready.assembled, ready.exploded, easeInOutCubic(shownClock))
-    : fullFrame;
+  // The crop is widened to the plate's own shape, so the drawing fills the plate with no letterbox.
+  const frame = fitFrameToAspect(
+    ready ? blendFrames(ready.assembled, ready.exploded, easeInOutCubic(shownClock)) : fullFrame,
+    plateAspect,
+  );
+
+  useEffect(() => {
+    const element = stageRef.current;
+    if (!element || typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    const measure = () => {
+      const { width, height } = element.getBoundingClientRect();
+      setPlateAspect(width > 0 && height > 0 ? width / height : null);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -388,17 +416,20 @@ export const ExplodedBike = forwardRef<BikeHandle, ExplodedBikeProps>(function E
     }
   }, [ready, mountedParts, heroNodeIds, exploded, activeNodeId]);
 
-  useImperativeHandle(
-    ref,
-    () => ({
+  useImperativeHandle(ref, () => {
+    const rectsOf = (nodeId: string): DOMRect[] => {
+      if (!ready) {
+        return [];
+      }
+      return illustration.parts
+        .filter((part) => part.node_id === nodeId)
+        .map((part) => ready.parts.get(part.group_id)?.element.getBoundingClientRect())
+        .filter((rect): rect is DOMRect => rect !== undefined);
+    };
+    return {
+      partRects: rectsOf,
       partRect(nodeId: string): DOMRect | null {
-        if (!ready) {
-          return null;
-        }
-        const rects = illustration.parts
-          .filter((part) => part.node_id === nodeId)
-          .map((part) => ready.parts.get(part.group_id)?.element.getBoundingClientRect())
-          .filter((rect): rect is DOMRect => rect !== undefined);
+        const rects = rectsOf(nodeId);
         if (rects.length === 0) {
           return null;
         }
@@ -408,9 +439,8 @@ export const ExplodedBike = forwardRef<BikeHandle, ExplodedBikeProps>(function E
         const bottom = Math.max(...rects.map((rect) => rect.bottom));
         return new DOMRect(left, top, right - left, bottom - top);
       },
-    }),
-    [ready, illustration.parts],
-  );
+    };
+  }, [ready, illustration.parts]);
 
   const placements = ready
     ? buildPlacements(
@@ -434,14 +464,28 @@ export const ExplodedBike = forwardRef<BikeHandle, ExplodedBikeProps>(function E
   );
 
   const emphasisState = { heroNodeIds, exploded, activeNodeId };
+  const rovingOrder = placements.map((placement) => placement.nodeId);
+  const rovingTarget =
+    rovingId !== null && rovingOrder.includes(rovingId)
+      ? rovingId
+      : activeNodeId !== null && rovingOrder.includes(activeNodeId)
+        ? activeNodeId
+        : (rovingOrder[0] ?? null);
+
+  // One tab stop for the whole group: arrows move between parts, Tab leaves the group.
+  const onHotspotKey = (event: KeyboardEvent<HTMLButtonElement>, nodeId: string) => {
+    const next = nextRovingId(rovingOrder, nodeId, event.key);
+    if (next === null) {
+      return;
+    }
+    event.preventDefault();
+    setRovingId(next);
+    buttonsRef.current.get(next)?.focus();
+  };
 
   return (
-    <figure
-      role="group"
-      aria-label={title ?? 'Exploded illustration'}
-      className={cx(styles.figure, className)}
-    >
-      <div className={styles.stage} style={{ aspectRatio: `${frame.width} / ${frame.height}` }}>
+    <figure aria-label={title ?? 'Exploded illustration'} className={cx(styles.figure, className)}>
+      <div ref={stageRef} className={styles.stage} data-roving-group="">
         <div ref={hostRef} className={styles.host} aria-hidden="true" />
 
         {!ready && !failure && (
@@ -471,9 +515,18 @@ export const ExplodedBike = forwardRef<BikeHandle, ExplodedBikeProps>(function E
               return (
                 <button
                   key={placement.nodeId}
+                  ref={(element) => {
+                    if (element) {
+                      buttonsRef.current.set(placement.nodeId, element);
+                    } else {
+                      buttonsRef.current.delete(placement.nodeId);
+                    }
+                  }}
                   type="button"
+                  tabIndex={placement.nodeId === rovingTarget ? 0 : -1}
                   aria-label={placement.label}
                   aria-pressed={placement.nodeId === activeNodeId}
+                  onKeyDown={(event) => onHotspotKey(event, placement.nodeId)}
                   className={cx(
                     styles.hotspot,
                     !placement.hero && styles.hotspotQuiet,
@@ -484,7 +537,10 @@ export const ExplodedBike = forwardRef<BikeHandle, ExplodedBikeProps>(function E
                   onClick={() => onSelectNode?.(placement.nodeId)}
                   onPointerEnter={() => setHoveredId(placement.nodeId)}
                   onPointerLeave={() => setHoveredId(null)}
-                  onFocus={() => setHoveredId(placement.nodeId)}
+                  onFocus={() => {
+                    setRovingId(placement.nodeId);
+                    setHoveredId(placement.nodeId);
+                  }}
                   onBlur={() => setHoveredId(null)}
                 />
               );

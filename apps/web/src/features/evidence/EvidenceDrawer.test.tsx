@@ -52,7 +52,7 @@ describe('EvidenceDrawer', () => {
 
   it('uses a default title when none is given', () => {
     render(<EvidenceDrawer bundle={testBikeBundle} claimIds={FRAME_CHAIN} onClose={vi.fn()} />);
-    expect(screen.getByRole('dialog', { name: 'Selected claims' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Selected statements' })).toBeInTheDocument();
   });
 
   it('groups claims under Cited then Probable, with counts', () => {

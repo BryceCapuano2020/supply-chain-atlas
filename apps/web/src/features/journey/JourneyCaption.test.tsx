@@ -36,7 +36,9 @@ describe('JourneyCaption', () => {
 
     expect(screen.getByText('03 / 06')).toBeInTheDocument();
     expect(screen.getByText('Part 1 of 2')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'Frame' })).toBeInTheDocument();
+    // The title is a paragraph: the page keeps one h1 and the chapter owns the h2.
+    expect(screen.queryByRole('heading', { name: 'Frame' })).not.toBeInTheDocument();
+    expect(screen.getByText('Frame')).toBeInTheDocument();
     for (const line of stepAt('part-frame').lines) {
       expect(screen.getByText(line.text, { exact: false })).toBeInTheDocument();
     }
@@ -64,12 +66,27 @@ describe('JourneyCaption', () => {
     expect(screen.getByText('Probable')).toBeInTheDocument();
   });
 
-  it('shows the evidence mix as counts of cited and probable claims', () => {
+  it('labels each statement with its own tier, not the step as a whole', () => {
+    renderCaption(stepAt('part-frame'));
+
+    expect(screen.getAllByText('Cited').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Probable')).not.toBeInTheDocument();
+  });
+
+  it('counts the statements as statements, by tier, when there are any', () => {
     renderCaption(stepAt('part-frame'));
     const glance = glanceFor(testBikeBundle, stepAt('part-frame'));
 
-    expect(screen.getByText(`${glance.cited} cited`)).toBeInTheDocument();
-    expect(screen.getByText(`${glance.probable} probable`)).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(`${glance.cited} cited statement`))).toBeInTheDocument();
+  });
+
+  it('writes the farthest candidate site with its straight-line distance, when there is one', () => {
+    renderCaption(stepAt('part-frame'));
+    const glance = glanceFor(testBikeBundle, stepAt('part-frame'));
+
+    if (glance.farthest !== null) {
+      expect(screen.getByText(/Farthest candidate site:/)).toHaveTextContent('straight line');
+    }
   });
 
   it('shows the at-a-glance numbers for the step', () => {
@@ -101,12 +118,21 @@ describe('JourneyCaption', () => {
     expect(onOpenEvidence).toHaveBeenCalledTimes(1);
   });
 
-  it('disables the evidence button with an explanation when the step has no claims', () => {
-    renderCaption(stepAt('intro'), 0);
+  it('disables the evidence button and names the next step when the step has no statements', () => {
+    render(
+      <JourneyCaption
+        step={stepAt('intro')}
+        index={0}
+        total={steps.length}
+        nextTitle="Exploded view"
+        onOpenEvidence={vi.fn()}
+      />,
+    );
     const button = screen.getByRole('button', { name: 'See the evidence' });
 
     expect(button).toBeDisabled();
-    expect(button).toHaveAccessibleDescription('No claims to show.');
+    expect(button).toHaveAccessibleDescription('Next: Exploded view');
+    expect(screen.queryByText(/No claims to show/)).not.toBeInTheDocument();
   });
 
   it('does not offer the explanation when the evidence button works', () => {
@@ -117,12 +143,10 @@ describe('JourneyCaption', () => {
     expect(button).not.toHaveAccessibleDescription();
   });
 
-  it('announces text changes politely', () => {
-    renderCaption(stepAt('part-frame'));
+  it('is not a live region, so the whole caption is never announced', () => {
+    const { container } = renderCaption(stepAt('part-frame'));
 
-    const region = screen.getByRole('heading', { name: 'Frame' }).closest('[aria-live]');
-    expect(region).toHaveAttribute('aria-live', 'polite');
-    expect(region).toHaveTextContent('Part 1 of 2');
+    expect(container.querySelector('[aria-live]')).toBeNull();
   });
 
   it('updates the text when the step changes', () => {
@@ -137,7 +161,7 @@ describe('JourneyCaption', () => {
       />,
     );
 
-    expect(screen.getByRole('heading', { name: 'Frame' })).toBeInTheDocument();
+    expect(screen.getByText('Frame')).toBeInTheDocument();
     expect(screen.getByText('04 / 06')).toBeInTheDocument();
     expect(screen.getByText('Probable')).toBeInTheDocument();
   });

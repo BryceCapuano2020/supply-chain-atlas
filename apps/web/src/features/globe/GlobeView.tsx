@@ -21,6 +21,12 @@ export interface GlobeViewProps {
   focus: GlobeFocus | null;
   /** Label every near-side place (the overview), not only the active ones. */
   labelAll?: boolean | undefined;
+  /** False while the journey is paused by the reader, or under reduced motion: no turning, no flow. */
+  motion?: boolean | undefined;
+  /** False when the stage is off screen or the tab is hidden. */
+  active?: boolean | undefined;
+  /** Accessible name of the figure: what the globe shows for the current step, in words. */
+  label?: string | undefined;
   onSelectPoint?: ((id: string) => void) | undefined;
   className?: string | undefined;
 }
@@ -33,29 +39,26 @@ const PRECISION_WORD: Record<string, string> = {
   country: 'Country',
 };
 
-function coordinateKey(lat: number, lon: number): string {
-  return `${lat},${lon}`;
-}
-
-function formatCoordinates(lat: number, lon: number): string {
-  return `${lat.toFixed(2)}, ${lon.toFixed(2)}`;
-}
-
 interface PlaceListProps {
   points: GlobePoint[];
   arcs: GlobeArc[];
   onSelectPoint: ((id: string) => void) | undefined;
+  /** The visible list is the fallback, with buttons a keyboard can use. The hidden one is text. */
   variant: 'visible' | 'hidden';
 }
 
+function coordinateKey(lat: number, lon: number): string {
+  return `${lat},${lon}`;
+}
+
 /**
- * The places and routes as text. It is the fallback when there is no WebGL, and while the globe
- * loads. With the globe showing, the same list stays for screen readers.
+ * The places and routes as text. It is the fallback when there is no WebGL, when the context is
+ * lost and while the globe loads. Beside the globe it stays for screen readers, as plain text.
  */
 function PlaceList({ points, arcs, onSelectPoint, variant }: PlaceListProps) {
   const labels = new Map(points.map((point) => [coordinateKey(point.lat, point.lon), point.label]));
-  const nameAt = (lat: number, lon: number) =>
-    labels.get(coordinateKey(lat, lon)) ?? formatCoordinates(lat, lon);
+  const nameAt = (lat: number, lon: number) => labels.get(coordinateKey(lat, lon)) ?? '';
+  const interactive = variant === 'visible' && onSelectPoint !== undefined;
 
   return (
     <section
@@ -67,24 +70,34 @@ function PlaceList({ points, arcs, onSelectPoint, variant }: PlaceListProps) {
         <p className={styles.empty}>No places are recorded for this product yet.</p>
       ) : (
         <ol className={styles.places}>
-          {points.map((point) => (
-            <li key={point.id} className={styles.place}>
-              {onSelectPoint ? (
-                <button
-                  type="button"
-                  className={styles.placeButton}
-                  onClick={() => onSelectPoint(point.id)}
-                >
-                  {point.label}
-                </button>
-              ) : (
-                <span className={styles.placeName}>{point.label}</span>
-              )}
-              <span className={styles.meta}>
-                {PRECISION_WORD[point.precision] ?? point.precision} · {TIER_WORD[point.tier]}
-              </span>
-            </li>
-          ))}
+          {points.map((point) => {
+            const meta = [
+              PRECISION_WORD[point.precision] ?? point.precision,
+              point.role === 'context' ? 'Context' : point.role === 'site' ? 'Company site' : null,
+              point.km !== null && point.role !== 'purchase'
+                ? `${point.km.toLocaleString('en-US')} km from the shop, straight line`
+                : null,
+              point.tier === 'cited' || point.role === 'context' ? null : TIER_WORD[point.tier],
+            ]
+              .filter(Boolean)
+              .join(' · ');
+            return (
+              <li key={point.id} className={styles.place}>
+                {interactive ? (
+                  <button
+                    type="button"
+                    className={styles.placeButton}
+                    onClick={() => onSelectPoint?.(point.id)}
+                  >
+                    {point.label}
+                  </button>
+                ) : (
+                  <span className={styles.placeName}>{point.label}</span>
+                )}
+                <span className={styles.meta}>{meta}</span>
+              </li>
+            );
+          })}
         </ol>
       )}
       {arcs.length > 0 && (
@@ -96,7 +109,11 @@ function PlaceList({ points, arcs, onSelectPoint, variant }: PlaceListProps) {
                 <span>
                   {nameAt(arc.from.lat, arc.from.lon)} to {nameAt(arc.to.lat, arc.to.lon)}
                 </span>
-                <span className={styles.meta}>{TIER_WORD[arc.tier]}</span>
+                <span className={styles.meta}>
+                  {arc.kind === 'possible'
+                    ? 'Possible path, not a recorded shipment'
+                    : TIER_WORD[arc.tier]}
+                </span>
               </li>
             ))}
           </ul>
@@ -117,6 +134,10 @@ class GlobeBoundary extends Component<
     return { failed: true };
   }
 
+  override componentDidCatch(error: unknown): void {
+    console.error('The globe failed to render', error);
+  }
+
   override render(): ReactNode {
     return this.state.failed ? this.props.fallback : this.props.children;
   }
@@ -124,14 +145,16 @@ class GlobeBoundary extends Component<
 
 /**
  * The product's places and supply routes on a 3D globe, drawn as a printed plate. Falls back to
- * a styled list where WebGL is unavailable, and shows the same list to screen readers.
+ * a styled list where WebGL is unavailable, and when the browser drops the WebGL context; the
+ * same list is shown to screen readers beside the globe.
  */
 export const GlobeView = forwardRef<GlobeHandle, GlobeViewProps>(function GlobeView(
-  { points, arcs, focus, labelAll, onSelectPoint, className },
+  { points, arcs, focus, labelAll, motion = true, active = true, label, onSelectPoint, className },
   ref,
 ) {
   const sceneRef = useRef<GlobeHandle | null>(null);
   const [webgl] = useState(() => supportsWebGL());
+  const [contextLost, setContextLost] = useState(false);
 
   useImperativeHandle(
     ref,
@@ -146,18 +169,29 @@ export const GlobeView = forwardRef<GlobeHandle, GlobeViewProps>(function GlobeV
   );
 
   return (
-    <figure className={className ? `${styles.plate} ${className}` : styles.plate}>
+    <figure
+      className={className ? `${styles.plate} ${className}` : styles.plate}
+      aria-label={label}
+    >
       {webgl ? (
         <GlobeBoundary fallback={fallback}>
           <Suspense fallback={fallback}>
-            <GlobeScene
-              ref={sceneRef}
-              points={points}
-              arcs={arcs}
-              focus={focus}
-              labelAll={labelAll === true}
-            />
-            <PlaceList points={points} arcs={arcs} onSelectPoint={onSelectPoint} variant="hidden" />
+            {contextLost && fallback}
+            <div hidden={contextLost} className={styles.scene}>
+              <GlobeScene
+                ref={sceneRef}
+                points={points}
+                arcs={arcs}
+                focus={focus}
+                labelAll={labelAll === true}
+                motion={motion}
+                active={active}
+                onSelectPoint={onSelectPoint}
+                onContextLost={() => setContextLost(true)}
+                onContextRestored={() => setContextLost(false)}
+              />
+            </div>
+            <PlaceList points={points} arcs={arcs} onSelectPoint={undefined} variant="hidden" />
           </Suspense>
         </GlobeBoundary>
       ) : (

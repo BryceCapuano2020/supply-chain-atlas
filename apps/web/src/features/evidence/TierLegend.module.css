@@ -13,9 +13,13 @@
 
 .item {
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr);
-  align-items: center;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: baseline;
   gap: var(--space-3);
   font-size: 15px;
   line-height: 1.5;
+}
+
+.term {
+  font-weight: 500;
 }

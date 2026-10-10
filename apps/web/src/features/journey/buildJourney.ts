@@ -10,8 +10,14 @@ import type {
 } from '../../contract/types';
 import { indexBundle, processesForNode } from '../../data/selectors';
 import type { BundleIndex } from '../../data/selectors';
-import { supplyChainFor, supplyEdges } from './supply';
-import { captionLines, completeSentences, type CaptionLine } from './statements';
+import { makerSites, supplyChainFor, supplyEdges } from './supply';
+import { candidateSentence, introStandfirst, overviewSitesSentence } from './sentences';
+import {
+  captionLines,
+  CAPTION_BUDGET_CHARS,
+  completeSentences,
+  type CaptionLine,
+} from './statements';
 
 /** The explode caption shows the product scope's first whole sentences, as the masthead does. */
 const STANDFIRST_CHARS = 200;
@@ -24,19 +30,22 @@ export interface JourneyStep {
   nodeId: string | null;
   eyebrow: string;
   title: string;
+  /** The text of each caption line, in order. */
   body: string[];
-  /** Complete caption statements, with the tier of each. Never truncated. */
+  /** Complete caption lines, each with the tier of its statement. Never truncated. */
   lines: CaptionLine[];
+  /** Every claim behind the step, for the evidence drawer. */
   claimIds: string[];
   nodeIds: string[];
   placeIds: string[];
   routeIds: string[];
+  /** The tier of the statements the caption shows (not of every claim behind the step). */
   tier: Tier | null;
 }
 
 export const NO_SOURCE_LINE = 'No source in this bundle covers this step.';
 
-const MAX_BODY_CLAIMS = 3;
+const MAX_STATEMENTS = 2;
 const GAP_EYEBROW = 'What we could not find out';
 
 interface StepHead {
@@ -70,14 +79,9 @@ function resolve<T>(ids: readonly string[], lookup: ReadonlyMap<string, T>): T[]
   return found;
 }
 
-function labelsOf(nodes: readonly BundleNode[]): string {
-  return nodes.map((node) => node.label).join(', ');
-}
-
 /**
  * Collects what touches the given nodes: edges between them (plus `edgeNodeIds` as the
- * downstream end), places and routes that mention them. Routes and places pull in their own
- * endpoints and claims when the step is built.
+ * downstream end), places and routes that mention them.
  */
 function select(
   bundle: Bundle,
@@ -97,14 +101,6 @@ function select(
   };
 }
 
-function statementsFor(claims: readonly Claim[]): string[] {
-  const ordered = [
-    ...claims.filter((claim) => claim.tier === 'cited'),
-    ...claims.filter((claim) => claim.tier === 'probable'),
-  ];
-  return ordered.slice(0, MAX_BODY_CLAIMS).map((claim) => claim.statement);
-}
-
 function gapTitles(bundle: Bundle, nodeIds: readonly string[]): string[] {
   const scope = new Set(nodeIds);
   return bundle.gaps
@@ -112,39 +108,43 @@ function gapTitles(bundle: Bundle, nodeIds: readonly string[]): string[] {
     .map((gap) => gap.title);
 }
 
-function bodyFor(
-  bundle: Bundle,
-  claims: readonly Claim[],
-  nodeIds: readonly string[],
-  explainGaps: boolean,
-): string[] {
-  const lines = statementsFor(claims);
-  if (explainGaps || lines.length === 0) {
-    lines.push(...gapTitles(bundle, nodeIds));
+/** The tier of the statements a caption shows: probable if any is probable, null with none. */
+export function tierOfLines(lines: readonly CaptionLine[]): Tier | null {
+  const statements = lines.filter((line) => line.tier !== null);
+  if (statements.length === 0) {
+    return null;
   }
-  return lines.length > 0 ? lines : [NO_SOURCE_LINE];
+  return statements.some((line) => line.tier === 'probable') ? 'probable' : 'cited';
 }
 
-/** Caption lines: complete statements first, then open questions when there are none to show. */
+/**
+ * Caption lines: generated candidate-site sentences first, then up to two complete statements
+ * within the budget left over, then open questions when the step has nothing else to show.
+ */
 function linesFor(
   bundle: Bundle,
   claims: readonly Claim[],
   nodeIds: readonly string[],
+  sentences: readonly CaptionLine[],
   explainGaps: boolean,
 ): CaptionLine[] {
-  const lines = captionLines(claims);
-  if (explainGaps || lines.length === 0) {
+  const used = sentences.reduce((total, line) => total + line.text.length, 0);
+  const statements = captionLines(claims, MAX_STATEMENTS, Math.max(0, CAPTION_BUDGET_CHARS - used));
+  const lines: CaptionLine[] = [...sentences, ...statements];
+  if (explainGaps || statements.length === 0) {
     const gaps = gapTitles(bundle, nodeIds).map((text) => ({ text, tier: null }));
-    lines.push(...gaps.slice(0, Math.max(0, 2 - lines.length)));
+    lines.push(...gaps.slice(0, Math.max(0, MAX_STATEMENTS + 1 - statements.length)));
   }
   return lines.length > 0 ? lines : [{ text: NO_SOURCE_LINE, tier: null }];
 }
 
-function tierOf(claims: readonly Claim[]): Tier | null {
-  if (claims.length === 0) {
-    return null;
-  }
-  return claims.some((claim) => claim.tier === 'probable') ? 'probable' : 'cited';
+/** Candidate-site sentences for each maker of a part that operates sites (E1). */
+function siteSentences(bundle: Bundle, nodeId: string): CaptionLine[] {
+  return makerSites(bundle, nodeId).map(({ maker, sites }) => ({
+    text: candidateSentence(maker.label, sites.length),
+    tier: null,
+    site: true,
+  }));
 }
 
 function buildStep(
@@ -152,7 +152,7 @@ function buildStep(
   index: BundleIndex,
   head: StepHead,
   selection: Selection,
-  explainGaps: boolean,
+  options: { explainGaps: boolean; sentences?: readonly CaptionLine[] },
 ): JourneyStep {
   const nodeIds = unique(selection.nodes.map((node) => node.id));
   const routeIds = unique(selection.routes.map((route) => route.id));
@@ -172,22 +172,18 @@ function buildStep(
     ]),
     index.claims,
   );
+  const lines = linesFor(bundle, claims, nodeIds, options.sentences ?? [], options.explainGaps);
 
   return {
     ...head,
-    body: bodyFor(bundle, claims, nodeIds, explainGaps),
-    lines: linesFor(bundle, claims, nodeIds, explainGaps),
+    body: lines.map((line) => line.text),
+    lines,
     claimIds: claims.map((claim) => claim.id),
     nodeIds,
     placeIds: places.map((place) => place.id),
     routeIds,
-    tier: tierOf(claims),
+    tier: tierOfLines(lines),
   };
-}
-
-function textBody(...parts: readonly string[]): string[] {
-  const lines = parts.filter((part) => part.trim().length > 0);
-  return lines.length > 0 ? lines : [NO_SOURCE_LINE];
 }
 
 function partStep(
@@ -209,7 +205,7 @@ function partStep(
       title: hero.label,
     },
     select(bundle, [hero, ...upstream]),
-    upstream.length === 0,
+    { explainGaps: upstream.length === 0, sentences: siteSentences(bundle, hero.id) },
   );
   if (upstream.length > 0 || step.claimIds.length > 0) {
     return step;
@@ -238,11 +234,29 @@ function materialsStep(
       processes: processesForNode(bundle, hero.id),
       edgeNodeIds: [hero.id],
     }),
-    false,
+    { explainGaps: false, sentences: siteSentences(bundle, hero.id) },
   );
 }
 
-function overviewStep(bundle: Bundle, index: BundleIndex): JourneyStep {
+function overviewStep(
+  bundle: Bundle,
+  index: BundleIndex,
+  heroes: readonly BundleNode[],
+): JourneyStep {
+  const siteKeys = new Set<string>();
+  const makerIds = new Set<string>();
+  for (const hero of heroes) {
+    for (const { maker, sites } of makerSites(bundle, hero.id)) {
+      makerIds.add(maker.id);
+      for (const site of sites) {
+        siteKeys.add(`${maker.id}:${site.id}`);
+      }
+    }
+  }
+  const summary: CaptionLine[] =
+    siteKeys.size > 0
+      ? [{ text: overviewSitesSentence(siteKeys.size, makerIds.size), tier: null, site: true }]
+      : [];
   return buildStep(
     bundle,
     index,
@@ -254,14 +268,15 @@ function overviewStep(bundle: Bundle, index: BundleIndex): JourneyStep {
       routes: bundle.routes,
       processes: bundle.processes,
     },
-    false,
+    { explainGaps: false, sentences: summary },
   );
 }
 
 /**
  * The ordered story for a bundle: intro, exploded view, then for each hero component a `part`
  * step (who makes it, candidate sites and where) and, when there is a tier-3 chain, a `materials`
- * step, then an overview. Context-only relationships are not supply links and are left out. Every string shown comes from bundle content.
+ * step, then an overview. Context-only relationships are not supply links and are left out.
+ * Every string shown comes from bundle content, or is generated from its counts.
  */
 export function buildJourney(bundle: Bundle): JourneyStep[] {
   const index = indexBundle(bundle);
@@ -269,6 +284,12 @@ export function buildJourney(bundle: Bundle): JourneyStep[] {
     const node = index.nodes.get(id);
     return node ? [node] : [];
   });
+  const introText = introStandfirst({
+    parts: bundle.nodes.filter((node) => node.kind === 'component').length,
+    places: bundle.places.length,
+    openQuestions: bundle.gaps.length,
+  });
+  const scope = completeSentences(bundle.product_scope, STANDFIRST_CHARS) ?? NO_SOURCE_LINE;
 
   const steps: JourneyStep[] = [
     {
@@ -277,8 +298,8 @@ export function buildJourney(bundle: Bundle): JourneyStep[] {
       nodeId: null,
       eyebrow: 'Introduction',
       title: bundle.title,
-      body: textBody(bundle.subtitle),
-      lines: textBody(bundle.subtitle).map((text) => ({ text, tier: null })),
+      body: [introText],
+      lines: [{ text: introText, tier: null }],
       claimIds: [],
       nodeIds: [],
       placeIds: [],
@@ -290,14 +311,9 @@ export function buildJourney(bundle: Bundle): JourneyStep[] {
       kind: 'explode',
       nodeId: null,
       eyebrow: 'Exploded view',
-      title: labelsOf(heroes) || bundle.title,
-      body: textBody(bundle.product_scope),
-      lines: [
-        {
-          text: completeSentences(bundle.product_scope, STANDFIRST_CHARS) ?? NO_SOURCE_LINE,
-          tier: null,
-        },
-      ],
+      title: heroes.map((node) => node.label).join(', ') || bundle.title,
+      body: [scope],
+      lines: [{ text: scope, tier: null }],
       claimIds: [],
       nodeIds: heroes.map((node) => node.id),
       placeIds: [],
@@ -316,6 +332,6 @@ export function buildJourney(bundle: Bundle): JourneyStep[] {
     }
   });
 
-  steps.push(overviewStep(bundle, index));
+  steps.push(overviewStep(bundle, index, heroes));
   return steps;
 }

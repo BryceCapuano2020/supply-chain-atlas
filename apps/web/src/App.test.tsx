@@ -91,8 +91,10 @@ async function renderLoaded() {
   return screen.getByRole('region', { name: 'The stage' });
 }
 
+/** The caption's step title. It is a paragraph, not a heading, so the page keeps one h1. */
 function captionTitle(stage: HTMLElement): string {
-  return within(stage).getByRole('heading', { level: 2 }).textContent ?? '';
+  const band = within(stage).getByRole('region', { name: 'Current step' });
+  return band.querySelector('p[class*="title"]')?.textContent ?? '';
 }
 
 describe('App', () => {
@@ -114,15 +116,15 @@ describe('App', () => {
     const components = testBikeBundle.nodes.filter((node) => node.kind === 'component').length;
     const cited = testBikeBundle.claims.filter((claim) => claim.tier === 'cited').length;
     const probable = testBikeBundle.claims.filter((claim) => claim.tier === 'probable').length;
-    expect(screen.getByText('Components', { selector: 'dt' }).closest('div')).toHaveTextContent(
+    expect(screen.getByText('Parts', { selector: 'dt' }).closest('div')).toHaveTextContent(
       String(components),
     );
     expect(screen.getByText('Sources', { selector: 'dt' }).closest('div')).toHaveTextContent(
       String(testBikeBundle.sources.length),
     );
-    const claims = screen.getByText('Claims', { selector: 'dt' }).closest('div');
-    expect(claims).toHaveTextContent(`${cited} cited`);
-    expect(claims).toHaveTextContent(`${probable} probable`);
+    const statements = screen.getByText('Statements', { selector: 'dt' }).closest('div');
+    expect(statements).toHaveTextContent(`${cited} cited`);
+    expect(statements).toHaveTextContent(`${probable} probable`);
     expect(
       screen.getAllByText('Open questions', { selector: 'dt' })[0]?.closest('div'),
     ).toHaveTextContent(String(testBikeBundle.gaps.length));
@@ -134,7 +136,7 @@ describe('App', () => {
     const stage = await renderLoaded();
     expect(within(stage).getByText(lastCounter)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
 
     expect(
       within(stage).getByText(`02 / ${String(STEP_TOTAL).padStart(2, '0')}`),
@@ -144,7 +146,7 @@ describe('App', () => {
 
   it('selects a part when its ledger row is pressed, and the chapter follows', async () => {
     await renderLoaded();
-    const ledger = screen.getByRole('region', { name: 'Components' });
+    const ledger = screen.getByRole('region', { name: 'Parts index' });
     const row = within(ledger)
       .getAllByRole('button')
       .find(
@@ -161,9 +163,7 @@ describe('App', () => {
     const stage = screen.getByRole('region', { name: 'The stage' });
     expect(captionTitle(stage)).toBe('Wheelset');
     // The stage caption and the chapter both name the part.
-    expect(
-      screen.getAllByRole('heading', { level: 2, name: 'Wheelset' }).length,
-    ).toBeGreaterThanOrEqual(2);
+    expect(screen.getByRole('heading', { level: 2, name: 'Wheelset' })).toBeInTheDocument();
   });
 
   it('opens the evidence drawer from the caption and closes it with Escape', async () => {
@@ -183,12 +183,12 @@ describe('App', () => {
     const stage = await renderLoaded();
 
     expect(captionTitle(stage)).toBe('Wheelset');
-    expect(within(stage).getByRole('button', { name: 'Play' })).toBeInTheDocument();
+    expect(within(stage).getByRole('button', { name: 'Play the journey' })).toBeInTheDocument();
   });
 
   it('writes the current step back into the hash', async () => {
     const stage = await renderLoaded();
-    fireEvent.click(within(stage).getByRole('button', { name: 'Next step' }));
+    fireEvent.click(within(stage).getByRole('button', { name: 'Next' }));
     expect(window.location.hash).toBe('#step=explode');
   });
 
