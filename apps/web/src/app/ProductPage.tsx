@@ -1,18 +1,20 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { conflictPairs, placeName, supplyChainFor } from '../data';
-import { ConflictsPanel, EvidenceDrawer, GapsPanel, Ledger } from '../features/evidence';
+import { placeName, supplyChainFor } from '../data';
+import { EvidenceDrawer, GapsPanel } from '../features/evidence';
 import { buildJourney, journeyReducer, useJourney, type JourneyAction } from '../features/journey';
-import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
 
-import { Chapter, OverviewChapter } from './Chapter';
-import { buildChapter, overviewRows } from './chapterModel';
+import { OverviewDossier, PartDossier } from './Chapter';
+import { buildDossier, overviewRows } from './chapterModel';
 import { Masthead } from './Masthead';
 import { Method } from './Method';
 import styles from './Page.module.css';
+import { Bibliography } from './sections/Bibliography';
+import { DisputeMatrixSection } from './sections/DisputeMatrix';
+import { disputeMatrix, disputesForPart } from './sections/disputes';
+import { PartsTable } from './sections/PartsTable';
 import { buildStageGlobe, Stage } from './Stage';
 import { chapterNodeId, stageView } from './stageView';
-import { TopBar } from './TopBar';
 import { useIdleCursor } from './useIdleCursor';
 import { useRecordView } from './useRecordView';
 import { useStepHash } from './useStepHash';
@@ -22,9 +24,28 @@ import type { GlobeHandle } from '../features/globe';
 import type { IllustrationHandle } from '../features/illustration';
 
 const DEFAULT_INTERVAL_MS = 6000;
+
+/**
+ * Scrolls a section into view and focuses its heading, so a keyboard reader lands in it. Where the
+ * engine has no scrollIntoView (jsdom has none), the section is only focused.
+ */
+function revealSection(id: string): void {
+  const target = document.getElementById(id);
+  if (target === null) {
+    return;
+  }
+  if (typeof Reflect.get(target, 'scrollIntoView') === 'function') {
+    const reduced =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  }
+  target.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+}
 /** The recording view holds each step for five seconds and loops. */
 const RECORD_INTERVAL_MS = 5000;
-const CONTROLS_ID = 'journey-controls';
+/** The journey's controls. The shell's skip link on an item page points here. */
+export const CONTROLS_ID = 'journey-controls';
 
 interface EvidenceRequest {
   claimIds: string[];
@@ -51,7 +72,6 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
   const steps = useMemo(() => buildJourney(bundle), [bundle]);
   const stepIds = useMemo(() => steps.map((item) => item.id), [steps]);
   const reducer = useMemo(() => journeyReducer(steps), [steps]);
-  const reduced = usePrefersReducedMotion();
   const {
     state,
     step,
@@ -73,22 +93,30 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
   const [evidence, setEvidence] = useState<EvidenceRequest | null>(null);
   const [userPaused, setUserPaused] = useState(false);
   const [announcement, setAnnouncement] = useState('');
+  // Counts the reader's part selections. Each one scrolls the dossier into view, even a repeat.
+  const [dossierRequest, setDossierRequest] = useState(0);
 
   // A reader's pick applies to the step it was made on. Moving on clears it.
   const pickedNodeId = pick !== null && pick.index === state.index ? pick.nodeId : null;
   const view = useMemo(() => stageView(bundle, step, pickedNodeId), [bundle, step, pickedNodeId]);
   const globe = useMemo(() => buildStageGlobe(bundle, view), [bundle, view]);
   const chapterId = view.focusNodeId ?? chapterNodeId(steps, state.index);
-  const chapter = useMemo(
-    () => (chapterId === null ? null : buildChapter(bundle, chapterId, claims)),
+  const dossier = useMemo(
+    () => (chapterId === null ? null : buildDossier(bundle, chapterId, claims)),
     [bundle, chapterId, claims],
   );
-  const overview = useMemo(() => overviewRows(bundle), [bundle]);
-  const pairs = useMemo(() => conflictPairs(bundle), [bundle]);
-  const partLabels = useMemo(
-    () => new Map(bundle.nodes.map((node) => [node.id, node.label])),
-    [bundle],
+  const matrix = useMemo(() => disputeMatrix(bundle), [bundle]);
+  const partDisputes = useMemo(
+    () => (chapterId === null ? [] : disputesForPart(matrix, chapterId)),
+    [matrix, chapterId],
   );
+  const overview = useMemo(() => overviewRows(bundle), [bundle]);
+
+  useEffect(() => {
+    if (dossierRequest > 0) {
+      revealSection('dossier');
+    }
+  }, [dossierRequest]);
 
   /**
    * Every change the reader makes goes through here. A step change the reader made is announced
@@ -138,6 +166,15 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
     [dispatchJourney, readerDispatch, steps, state.index],
   );
 
+  /** A part chosen from the page (the table or the matrix): its dossier opens and is scrolled to. */
+  const selectPart = useCallback(
+    (nodeId: string) => {
+      selectNode(nodeId);
+      setDossierRequest((count) => count + 1);
+    },
+    [selectNode],
+  );
+
   /** A place on the globe: its part's step opens, and the place's own statements open as evidence. */
   const selectPlace = useCallback(
     (placeId: string) => {
@@ -163,27 +200,13 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
     [bundle, openEvidence, selectNode],
   );
 
-  /** Scrolls to the method section and moves focus to its heading, so a keyboard reader lands on it. */
-  const showMethod = useCallback(() => {
-    const target = document.getElementById('method');
-    target?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
-    target?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
-  }, [reduced]);
-
   const bundleUrl = `${productBase(baseUrl, bundle.id)}bundle.json`;
   const svgUrl = `${productBase(baseUrl, bundle.id)}${bundle.illustration.asset}`;
   const motion = !userPaused;
 
   return (
     <>
-      {!record && (
-        <a className={styles['skip']} href={`#${CONTROLS_ID}`}>
-          Skip to the journey controls
-        </a>
-      )}
-      {!record && <TopBar researchedAt={bundle.researched_at} onMethod={showMethod} />}
-
-      <main id="main" className={record ? styles['recording'] : styles['page']}>
+      <main id="main" tabIndex={-1} className={record ? styles['recording'] : styles['page']}>
         <Masthead bundle={bundle} />
 
         <Stage
@@ -205,53 +228,47 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
           controlsId={CONTROLS_ID}
         />
 
-        {!record && chapter !== null && (
-          <Chapter bundle={bundle} chapter={chapter} onOpenEvidence={openEvidence} />
+        {!record && dossier !== null && (
+          <PartDossier
+            bundle={bundle}
+            dossier={dossier}
+            disputes={partDisputes}
+            onOpenEvidence={openEvidence}
+          />
         )}
 
-        {!record && chapter === null && (
-          <OverviewChapter
+        {!record && dossier === null && (
+          <OverviewDossier
             rows={overview}
-            onSelectNode={selectNode}
+            onSelectNode={selectPart}
             onOpenEvidence={openEvidence}
           />
         )}
 
         {!record && (
-          <div className={styles['conflicts']}>
-            <ConflictsPanel
-              pairs={pairs}
-              labels={partLabels}
-              heading="Where the listings disagree"
-              emptyText="No two sources disagree in this bundle."
-              onOpenEvidence={openEvidence}
-            />
-          </div>
+          <DisputeMatrixSection
+            matrix={matrix}
+            activeNodeId={chapterId}
+            onSelectPart={selectPart}
+            onOpenEvidence={openEvidence}
+          />
         )}
 
         {!record && (
-          <section className={styles['index']} aria-label="Parts index">
-            <Ledger
-              bundle={bundle}
-              activeNodeId={chapterId}
-              onSelectNode={selectNode}
-              onOpenEvidence={openEvidence}
-            />
-            <GapsPanel bundle={bundle} headingLevel={2} />
-          </section>
+          <PartsTable
+            bundle={bundle}
+            activeNodeId={chapterId}
+            onSelectPart={selectPart}
+            onOpenEvidence={openEvidence}
+          />
         )}
+
+        {!record && <GapsPanel bundle={bundle} headingLevel={2} />}
+
+        {!record && <Bibliography bundle={bundle} onOpenEvidence={openEvidence} />}
 
         {!record && <Method bundle={bundle} bundleUrl={bundleUrl} />}
       </main>
-
-      {!record && (
-        <footer className={styles['footer']}>
-          <div className={styles['footerInner']}>
-            <span className={styles['wordmark']}>Supply Chain Atlas</span>
-            <span className={styles['kicker']}>{bundle.title}</span>
-          </div>
-        </footer>
-      )}
 
       <EvidenceDrawer
         bundle={bundle}

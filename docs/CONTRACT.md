@@ -1,6 +1,8 @@
-# Bundle contract, version 2.0
+# Bundle contract, version 2.1
 
 Each product is one bundle at `data/products/<id>/bundle.json`, with its illustration file beside it. The bundle is the only place product-specific facts live. The app is product-agnostic: nothing in the code may name a product.
+
+The current version is 2.1. It adds a catalogue entry for each item: a catalog number, a category, a one-sentence summary, a revision time, editorial lead claims for each node, and two journey titles. Schema 2.0 bundles are still accepted, without those fields. The versioning policy is at the end of this document, in [Versioning policy](#versioning-policy).
 
 The site is static. There is no server, API, admin token or database. `scripts/sync_products.py` copies `data/products/**` into the web app. The integrity gate (`packages/validator`, package `scv_validator`) runs in CI and through `make validate-data`. It is not part of `vite build`. A bundle that fails the gate fails CI.
 
@@ -10,18 +12,37 @@ The example below is illustrative. It is not a real product, and `example.com` s
 
 ```json
 {
-  "schema_version": "2.0",
+  "schema_version": "2.1",
   "id": "example-bike",
   "title": "Example Bike",
   "subtitle": "Illustrative record, not a real product",
+  "number": 99,
+  "category": "Example road bicycle",
+  "summary": "An illustrative record that shows each contract field; it describes no real product.",
   "researched_at": "2026-10-10T03:00:00Z",
   "product_scope": "Illustrative example for this contract; no real product is described",
-  "hero_node_ids": ["frame"],
+  "journey": {
+    "explode_title": "One part, one claim",
+    "overview_title": "The sources"
+  },
+  "hero_node_ids": [
+    "frame"
+  ],
   "illustration": {
     "asset": "illustration.svg",
-    "view_box": [1000, 600],
+    "view_box": [
+      1000,
+      600
+    ],
     "parts": [
-      { "node_id": "frame", "group_id": "frame", "explode": { "dx": 0, "dy": -40 } }
+      {
+        "node_id": "frame",
+        "group_id": "frame",
+        "explode": {
+          "dx": 0,
+          "dy": -40
+        }
+      }
     ]
   },
   "sources": [
@@ -63,9 +84,41 @@ The example below is illustrative. It is not a real product, and `example.com` s
     }
   ],
   "nodes": [
-    { "id": "bike", "label": "Bike", "kind": "product", "category": "road bike", "chain_tier": 0, "claim_ids": [] },
-    { "id": "frame", "label": "Frame", "kind": "component", "category": "frameset", "chain_tier": 1, "claim_ids": ["frame-spec"], "hotspot": { "x": 40, "y": 50 } },
-    { "id": "frame-material", "label": "Carbon fiber", "kind": "material", "category": "material", "chain_tier": 3, "claim_ids": ["frame-typical"] }
+    {
+      "id": "bike",
+      "label": "Bike",
+      "kind": "product",
+      "category": "road bike",
+      "chain_tier": 0,
+      "claim_ids": []
+    },
+    {
+      "id": "frame",
+      "label": "Frame",
+      "kind": "component",
+      "category": "frameset",
+      "chain_tier": 1,
+      "claim_ids": [
+        "frame-spec"
+      ],
+      "hotspot": {
+        "x": 40,
+        "y": 50
+      },
+      "lead_claim_ids": [
+        "frame-spec"
+      ]
+    },
+    {
+      "id": "frame-material",
+      "label": "Carbon fiber",
+      "kind": "material",
+      "category": "material",
+      "chain_tier": 3,
+      "claim_ids": [
+        "frame-typical"
+      ]
+    }
   ],
   "claims": [
     {
@@ -78,7 +131,12 @@ The example below is illustrative. It is not a real product, and `example.com` s
       "scope": "published_build",
       "tier": "cited",
       "citations": [
-        { "source_id": "maker-spec", "snapshot_id": "maker-spec-excerpt", "locator": "Specification table, Frame row", "quote": "Frame: carbon fiber front triangle." }
+        {
+          "source_id": "maker-spec",
+          "snapshot_id": "maker-spec-excerpt",
+          "locator": "Specification table, Frame row",
+          "quote": "Frame: carbon fiber front triangle."
+        }
       ],
       "premise_claim_ids": [],
       "conflicts_with": []
@@ -93,29 +151,71 @@ The example below is illustrative. It is not a real product, and `example.com` s
       "scope": "industry_context",
       "tier": "probable",
       "citations": [
-        { "source_id": "trade-frames", "snapshot_id": "trade-frames-excerpt", "locator": "Opening paragraph", "quote": "Road bike frames are commonly made from carbon fiber." }
+        {
+          "source_id": "trade-frames",
+          "snapshot_id": "trade-frames-excerpt",
+          "locator": "Opening paragraph",
+          "quote": "Road bike frames are commonly made from carbon fiber."
+        }
       ],
       "premise_claim_ids": [],
       "conflicts_with": []
     }
   ],
   "edges": [
-    { "id": "frame-in-bike", "source": "frame", "target": "bike", "relationship": "part_of", "claim_ids": ["frame-spec"] },
-    { "id": "material-in-frame", "source": "frame-material", "target": "frame", "relationship": "made_from", "claim_ids": ["frame-typical"] }
+    {
+      "id": "frame-in-bike",
+      "source": "frame",
+      "target": "bike",
+      "relationship": "part_of",
+      "claim_ids": [
+        "frame-spec"
+      ]
+    },
+    {
+      "id": "material-in-frame",
+      "source": "frame-material",
+      "target": "frame",
+      "relationship": "made_from",
+      "claim_ids": [
+        "frame-typical"
+      ]
+    }
   ],
   "places": [],
   "processes": [],
   "routes": [],
   "chapters": [
-    { "id": "frame", "title": "A frame takes shape", "node_ids": ["frame", "frame-material"], "claim_ids": ["frame-spec", "frame-typical"] }
+    {
+      "id": "frame",
+      "title": "A frame takes shape",
+      "node_ids": [
+        "frame",
+        "frame-material"
+      ],
+      "claim_ids": [
+        "frame-spec",
+        "frame-typical"
+      ]
+    }
   ],
   "gaps": [
-    { "id": "frame-factory", "title": "Frame factory not named", "description": "No source in this example names the factory that made the frame.", "node_ids": ["frame"] }
-  ]
+    {
+      "id": "frame-factory",
+      "title": "Frame factory not named",
+      "description": "No source in this example names the factory that made the frame.",
+      "node_ids": [
+        "frame"
+      ]
+    }
+  ],
+  "revised_at": "2026-10-10T04:00:00Z"
 }
 ```
 
 Top-level keys: `schema_version`, `id`, `title`, `subtitle`, `researched_at`, `product_scope`, `hero_node_ids`, `illustration`, `sources`, `snapshots`, `nodes`, `claims`, `edges`, `places`, `processes`, `routes`, `chapters`, `gaps`. Every key is required. Arrays may be empty.
+
+Schema 2.1 adds four required top-level keys, `number`, `category`, `summary` and `revised_at`, and one optional key, `journey`. A 2.0 bundle has none of them. Their rules are in [Added in version 2.1](#added-in-version-21).
 
 ### Other records
 
@@ -125,7 +225,8 @@ Top-level keys: `schema_version`, `id`, `title`, `subtitle`, `researched_at`, `p
 | `snapshots[]` | `id`, `source_id`, `original_url`, `capture_method`, `retrieved_at`, `content`, `sha256`. |
 | `citations[]` (inside a claim) | `source_id`, `snapshot_id`, `locator`, `quote`. |
 | `claims[]` | `id`, `subject_id`, `predicate`, `value`, `statement`, `status`, `scope`, `tier`, `citations`, `premise_claim_ids`, `conflicts_with`. |
-| `nodes[]` | `id`, `label`, `kind`, `category`, `chain_tier`, `claim_ids`, optional `hotspot` (`x`, `y` in percent of the illustration view box). |
+| `nodes[]` | `id`, `label`, `kind`, `category`, `chain_tier`, `claim_ids`, optional `lead_claim_ids` (2.1: up to three claims, in order), optional `hotspot` (`x`, `y` in percent of the illustration view box). |
+| `journey` (2.1, optional) | `explode_title`, `overview_title`: short titles, at most 60 characters, for the two journey steps that have no single part. |
 | `edges[]` | `id`, `source`, `target`, `relationship`, `claim_ids`. |
 | `places[]` | `id`, `label`, `lat`, `lon`, `country`, `precision`, `role`, `claim_ids`, `node_ids`, optional `coordinate_note`. |
 | `processes[]` | `id`, `node_id`, `order`, `title`, `summary`, `place_id` (or null), `claim_ids`. |
@@ -152,6 +253,9 @@ Enumerations:
 - `illustration.asset` is a plain file name beside `bundle.json`. Each part's `group_id` is the `id` of an SVG `<g>` in that file. `explode` is the offset, in view-box units, that the part moves when the bike is exploded. A node may have several parts, for example a front and a rear wheel.
 - `hotspot` is in percent of the illustration view box, from 0 to 100.
 - Labels and titles are navigation. Factual UI copy comes from `claims[].statement`.
+- `number` is the item's catalogue number, a positive integer, unique across the catalogue. It is shown as "Field note 001". `category` names the kind of object, and `summary` is one plain sentence that says what the object is and what the study found. The summary is the page's standfirst and its description, and it asserts nothing the claims do not.
+- `revised_at` is the last change to the study. It is never earlier than `researched_at`.
+- `lead_claim_ids` on a node are the claims an editor chose to say first about it: what the part is according to its listing, then who makes it according to a source, then the most useful sourced fact. Each lead claim is about the node or about a node upstream of it in its supply chain. Context edges (E3) are not walked.
 - `researched_at` and every `retrieved_at` carry a timezone. Each snapshot records its own capture time, which may differ from its source's `retrieved_at`.
 
 ## Evidence tiers
@@ -197,7 +301,7 @@ The gate reports each finding as `{code, path, message, severity}`. An error has
 
 ### Added in version 2.0
 
-- **R1** `schema_version` is `"2.0"`.
+- **R1** `schema_version` is `"2.0"`. From version 2.1 the gate accepts `"2.0"` and `"2.1"`, and no other value.
 - **R2** `tier` is `probable` if and only if `status` is `industry_typical`, if and only if `scope` is `industry_context`. A probable claim has at least one citation, quote-checked like any other.
 - **R3** A probable claim's subject node is not kind `actor` or `facility`. Industry-level statements may not be pinned on a named firm or plant.
 - **R4** Node `kind` is one of the five kinds. `chain_tier`: `product` is 0, `component` is 1, `material` is 3, `facility` is 2 or 3, `actor` is null or 0 to 3.
@@ -210,6 +314,20 @@ The gate reports each finding as `{code, path, message, severity}`. An error has
 - **R11** `place_orphan`: every place lists at least one existing node in `node_ids`. Route and process place references are checked by R7 and R6: every id in `routes[].from_place_id` and `to_place_id`, and every non-null `processes[].place_id`, exists.
 - **R12** `hero_without_part`: if `illustration.parts` is non-empty, every hero node has at least one part.
 - **R13** `probable_place_precision`: a place reached only by probable claims has `precision` `country` or `region`. A place is reached through its own `claim_ids`, and through the processes and routes that name it, together with those records' `claim_ids`. Industry-level statements may not be pinned to a city or site.
+
+### Added in version 2.1
+
+A 2.1 bundle carries `number`, `category`, `summary` and `revised_at`, and may carry `journey` and node `lead_claim_ids`. A 2.0 bundle carries none of them: the gate reports each one as `unknown_field` (R18). The rules below run only on a 2.1 bundle.
+
+- **N1** `item_number`: `number` is a positive integer.
+- **N2** `summary_length`, `summary_sentence`: `summary` is 20 to 160 characters, and is one sentence. It is one line, it ends in a full stop, a question mark or an exclamation mark, and it has no sentence break inside (a closing mark, then whitespace, then more text). A summary with no letter or digit is `text_not_meaningful`.
+- **N3** `category_length`: `category` is 1 to 40 characters with a letter or digit.
+- **N4** `revised_before_researched`: `revised_at` is not earlier than `researched_at`. A `revised_at` that is missing or not ISO-8601 with a timezone is `invalid_timestamp`, and one in the future is `timestamp_in_future`.
+- **N5** `lead_claims_array`, `lead_claims_limit`, `lead_claims_duplicate`, `lead_claim_unknown`, `lead_claim_subject`, `lead_claim_unknown_status`: each node's `lead_claim_ids` is an array of at most three different claim ids, each naming a claim. Each claim's subject is the node, or a node upstream of it through supply edges (every edge except context edges, E3). A lead claim may not have status `unknown`.
+- **N6** `hero_without_lead`: every hero node has at least one lead claim.
+- **N7** `journey_shape`, `journey_title_length`: `journey`, when present, is an object that holds `explode_title` and `overview_title`, and each is 1 to 60 characters with a letter or digit. Any other key in `journey` is `unknown_field` (R18).
+
+The lengths count Unicode code points. The rules are in `packages/validator/src/scv_validator/rules_v4.py`.
 
 ## What the gate proves
 
@@ -251,6 +369,8 @@ Context relationships end in `_context` or `_context_only` (E3). Any other relat
 
 **Spelling and wording (P1).** Prose is American English. The merge refuses British spellings such as *fibre*, *aluminium*, *tyre*, *catalogue*, *colour*, *litre*, *metre*, *tonne* and *licence*. Prose must not describe the research process: no words for capturing, raw text or files, snapshots, hashes, searching, crawling or PDFs, and no first person (*I*, *we*, *our*, *my*). Quoted text is exempt.
 
+**Catalogue fields (P1, N2 to N7 on `meta.json`).** The catalogue fields and the lead claims come from `research/<id>/meta.json`, never from a findings file. The merge refuses a meta file whose keys are not the ones it names, and it checks the same limits as N2, N3, N4, N5, N6 and N7 before it writes anything. The summary, the category and both journey titles are prose, so P1 applies to them.
+
 **Labels (L1, C1).** A place label is `City, Country` or `Region, Country`, using the country name from the merge script's table. A place at country precision carries the bare country name. A coordinate note is one sentence ending in a full stop.
 
 **Gaps (G1).** A gap title is a question of at most 60 characters. Its description is at most 220 characters. A gap lists its hero parts first.
@@ -264,6 +384,8 @@ Context relationships end in `_context` or `_context_only` (E3). Any other relat
 **Chapters (E5).** A product has 6 to 8 study chapters, and each keeps the nodes and claims it lists.
 
 **Orphans.** Every node the merge adds must be upstream of a hero part.
+
+**Scaffolds.** A research folder with no findings is never built into a bundle. `scripts/new_product.py` writes an empty scaffold with an empty summary, and the merge refuses it until its findings exist.
 
 **Verification (V1).** `verification.json` names the sources re-read on the last run. A source that failed the re-read must be present under the same URL, and each of its snapshots must carry an `_unverified` capture method.
 
@@ -297,6 +419,33 @@ The validator's own code is checked by `make lint-py` (ruff), `make typecheck-py
 
 The repository scripts follow the same ruff and mypy rules, and the make targets lint and type check all of `scripts/`, including the illustration generator. Ruff does not find the validator's configuration from outside its folder, so `make lint-py` passes `--config`. The illustration generator is the one file exempt from the line-length and ambiguous-name rules, and its helpers are not annotated; mypy still checks its bodies. Tests for every script are in `packages/validator/tests/`.
 
+## Catalogue
+
+The catalogue is the list of items. Three files describe it.
+
+- **`data/products/index.json`** lists every item: `id`, `title` and `subtitle`, and each of `number`, `category`, `summary`, `researched_at` and `revised_at` that the bundle holds. The merge script writes it. Each row repeats its bundle's values exactly, and `scripts/check_products.py` fails when a row differs.
+- **Catalogue numbers.** `scripts/check_products.py` fails when two bundles share a `number`, or when a `number` is not a positive integer.
+- **`apps/web/public/products/catalog.json`** is written by `scripts/sync_products.py` beside the copied bundles. It is generated, git-ignored and never committed. Each entry holds the index fields, `schema_version`, `counts`, `hero_labels` and `illustration_path`. The entries are ordered by `number`, then by `id`.
+
+The counts are derived from the bundle:
+
+| Count | What it counts |
+| --- | --- |
+| `parts` | The distinct nodes that have an illustration part. A node with two parts, such as a front and a rear wheel, counts once. |
+| `sources` | The sources. |
+| `cited` | The claims with tier `cited`. |
+| `probable` | The claims with tier `probable`. |
+| `open_questions` | The gaps. |
+| `places` | The places. |
+
+`hero_labels` are the labels of the hero nodes, in `hero_node_ids` order. `illustration_path` is the product id, a slash, and the illustration file name.
+
+## Versioning policy
+
+- A bundle's `schema_version` names the contract it follows. The gate, the merge script and the app accept every version they know, which today is 2.0 and 2.1. The merge writes the newest version it knows.
+- A **minor** version (2.1, 2.2 and so on) is additive. It may add an optional field or a rule, with its own finding codes, and it never removes a field or changes what an existing field means. Older bundles keep passing the gate unchanged when they carry none of the new fields. A change to a minor version comes with its rules, their tests, the appendix rows, the TypeScript schema and the fixtures, in one change.
+- A **major** version (3.0 and so on) changes or removes a field, or changes what a rule means. It needs a migration script under `scripts/` that turns each bundle of the old major into the new one, and an architecture decision record in `docs/DECISIONS.md` that says why. The old major is still readable until every bundle has been migrated.
+
 ## Decisions in version 2.0
 
 - **D1** Null URLs. `sources[].url` and `snapshots[].original_url` may be null only for `owner_statement` and `owner_anecdote` sources. When both are present they must match.
@@ -313,6 +462,11 @@ These decide how the study draws the supply chain. The merge script enforces the
 - **E1** Candidate sites. When a source says a company operates plants, but no source says which plant made a part, each plant links to its company with `operates_site` (facility to actor, dated in the claim statement), and the company links to the part with `makes`. Plants then appear upstream of the part as sites the maker operates, with a note that which one made it is not established. A plant is never linked directly to a product or part unless a source says so about this product.
 - **E2** Three kinds of line. A `cited` line is a supply link a source ties to this product or these companies. A `probable` line is industry-level. A possible path is derived in the app only and is never stored in the bundle, so no edge in the bundle may name one.
 - **E3** Context is not supply. An edge whose relationship ends in `_context` or `_context_only` describes context, such as a customs record about the same company but not this bike. It is never drawn and never walked as part of a chain.
+
+## Decisions in version 2.1
+
+- **D7** `research/<id>/meta.json` is the only source of the catalogue fields and of the lead claims. A finding never sets them, so each editorial choice has one file and one reason.
+- **D8** `revised_at` is taken from `meta.json` when it is given, and from the latest snapshot otherwise. It is never earlier than `researched_at`, so the merge output stays a pure function of its inputs.
 
 ## Warnings
 
@@ -336,7 +490,7 @@ Each error has `severity` `error`. Warnings have `severity` `warning` and are ma
 | `required_array` | A top-level collection is missing or not an array. |
 | `required_string` | A required top-level text field is missing, empty or has no letter or digit. |
 | `invalid_timestamp` | A timestamp is not ISO-8601 with a timezone. |
-| `timestamp_in_future` | A `researched_at` or `retrieved_at` is later than the validation time plus one day. |
+| `timestamp_in_future` | A `researched_at`, `revised_at` or `retrieved_at` is later than the validation time plus one day. |
 | `missing_reference` | A reference names an id that does not exist, or is not a string. |
 | `reference_array` | A field that must hold a list of references does not. |
 | `source_title` | A source title is missing, empty or has no letter or digit. |
@@ -390,8 +544,8 @@ Each error has `severity` `error`. Warnings have `severity` `warning` and are ma
 | `unknown_claim_on_line` | An unknown claim supports an edge or a route (R16a). |
 | `edge_claim_subject` | An edge's claim has a subject that is not one of the edge's endpoints. |
 | `place_coordinate` | A place's `lat` or `lon` is not a finite, valid coordinate. |
-| `schema_version_mismatch` | `schema_version` is not `"2.0"` (R1). |
-| `unknown_field` | An entity holds a key the contract does not name (R18). |
+| `schema_version_mismatch` | `schema_version` is not `"2.0"` or `"2.1"` (R1). |
+| `unknown_field` | An entity holds a key the contract does not name in its schema version (R18). |
 | `claim_tier` | A claim's `tier` is not `cited` or `probable` (R2). |
 | `tier_status_mismatch` | `tier`, `status` and `scope` do not agree on `probable` (R2). |
 | `cited_claim_industry_only` | Every citation of a claim is an industry or statistics source, so the claim must be tier `probable` (R14). |
@@ -429,3 +583,17 @@ Each error has `severity` `error`. Warnings have `severity` `warning` and are ma
 | `hero_without_part` | A hero node has no illustration part, although parts are listed (R12). |
 | `probable_place_precision` | A place reached only by probable claims has a precision other than `country` or `region` (R13). |
 | `snapshot_unverified_capture` | Warning. A snapshot's `capture_method` ends in `_unverified`: its source could not be re-read to confirm the quote. Not an error; fails only under `--strict`. |
+| `item_number` | `number` is missing or not a positive integer (N1). |
+| `summary_length` | `summary` is missing or not 20 to 160 characters (N2). |
+| `summary_sentence` | `summary` is not exactly one sentence (N2). |
+| `category_length` | `category` is missing, empty or longer than 40 characters (N3). |
+| `revised_before_researched` | `revised_at` is earlier than `researched_at` (N4). |
+| `lead_claims_array` | A node's `lead_claim_ids` is not an array of claim ids (N5). |
+| `lead_claims_limit` | A node has more than three lead claims (N5). |
+| `lead_claims_duplicate` | A node's lead claims repeat a claim (N5). |
+| `lead_claim_unknown` | A lead claim names no claim in the bundle (N5). |
+| `lead_claim_subject` | A lead claim is about a node that is neither the node nor upstream of it (N5). |
+| `lead_claim_unknown_status` | A lead claim has status `unknown` (N5). |
+| `hero_without_lead` | A hero node has no lead claim (N6). |
+| `journey_shape` | `journey` is not an object with `explode_title` and `overview_title` (N7). |
+| `journey_title_length` | A journey title is empty, not text, or longer than 60 characters (N7). |

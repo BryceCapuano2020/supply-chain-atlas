@@ -1,126 +1,264 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState, type JSX } from 'react';
 
 import { isRecordMode } from './app/hash';
-import { ProductPage } from './app/ProductPage';
-import styles from './app/Status.module.css';
-import { BundleLoadError, loadBundle, loadIndex } from './contract/load';
+import { CONTROLS_ID, ProductPage } from './app/ProductPage';
+import { CatalogPage, fieldNote, revisedOf, summaryOf } from './catalog';
+import { loadCatalog, loadBundle } from './contract/load';
+import { describeLoadError } from './shell/loadErrors';
+import { replaceLocation, takePendingFocus, useLocationHref } from './shell/navigation';
+import { NotFound } from './shell/NotFound';
+import { usePageHead } from './shell/pageHead';
+import { catalogHref, legacyTarget, resolveRoute, type Route } from './shell/route';
+import { scrollToSection } from './shell/sections';
+import { SiteFrame, type ItemChrome, type SkipLink } from './shell/SiteFrame';
+import { StatusPanel } from './shell/StatusPanel';
 
+import type { CatalogEntry } from './contract/schema';
 import type { Bundle } from './contract/types';
 
-type ViewState =
+const BASE_URL = import.meta.env.BASE_URL;
+/** The static skeleton the build writes into #root (scripts/site-pages.js). */
+const PREBOOT_ID = 'preboot';
+
+type CatalogState =
   | { status: 'loading' }
-  | { status: 'empty' }
   | { status: 'error'; error: unknown }
-  | { status: 'ready'; bundle: Bundle };
+  | { status: 'ready'; entries: CatalogEntry[] };
 
-/** The public text for a failed load. The technical detail goes to the console, never to the page. */
-function describeError(error: unknown): { title: string; detail: string } {
-  if (error instanceof BundleLoadError) {
-    const copy: Record<BundleLoadError['kind'], { title: string; detail: string }> = {
-      network: {
-        title: 'The product data could not be reached.',
-        detail: 'Check the connection, then reload the page.',
-      },
-      not_found: {
-        title: 'The product data was not found.',
-        detail: 'The address may be wrong, or the data has moved.',
-      },
-      invalid: {
-        title: 'The product data did not pass validation.',
-        detail: 'The data needs a fix before it can be shown.',
-      },
-      server: {
-        title: 'The product data is temporarily unavailable.',
-        detail: 'Try again in a few minutes.',
-      },
-    };
-    return copy[error.kind];
-  }
-  return {
-    title: 'Something went wrong while loading the product.',
-    detail: 'Reload the page to try again.',
-  };
-}
+type BundleState =
+  { status: 'loading' } | { status: 'error'; error: unknown } | { status: 'ready'; bundle: Bundle };
 
-function requestedProductId(): string | null {
-  return new URLSearchParams(window.location.search).get('product');
-}
-
-export default function App() {
-  const [view, setView] = useState<ViewState>({ status: 'loading' });
-
+/** The catalog, loaded once. Every page needs it: the front page lists it, and an item is checked against it. */
+function useCatalog(): CatalogState {
+  const [state, setState] = useState<CatalogState>({ status: 'loading' });
   useEffect(() => {
     const controller = new AbortController();
-    const { signal } = controller;
-
-    async function load() {
-      try {
-        const index = await loadIndex(import.meta.env.BASE_URL, signal);
-        const id = requestedProductId() ?? index[0]?.id;
-        if (id === undefined) {
-          setView({ status: 'empty' });
-          return;
-        }
-        const bundle = await loadBundle(import.meta.env.BASE_URL, id, signal);
-        setView({ status: 'ready', bundle });
-      } catch (error) {
-        if (signal.aborted) {
+    loadCatalog(BASE_URL, controller.signal)
+      .then((entries) => {
+        setState({ status: 'ready', entries });
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) {
           return;
         }
         console.error(error);
-        setView({ status: 'error', error });
-      }
-    }
-
-    void load();
+        setState({ status: 'error', error });
+      });
     return () => {
       controller.abort();
     };
   }, []);
+  return state;
+}
 
-  if (view.status === 'ready') {
-    return (
+/** The bundle of one item. A result for an earlier id is dropped, so the page never shows the wrong study. */
+function useBundle(id: string | null): BundleState {
+  const [result, setResult] = useState<{ id: string; state: BundleState } | null>(null);
+  useEffect(() => {
+    if (id === null) {
+      return;
+    }
+    const controller = new AbortController();
+    loadBundle(BASE_URL, id, controller.signal)
+      .then((bundle) => {
+        setResult({ id, state: { status: 'ready', bundle } });
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) {
+          return;
+        }
+        console.error(error);
+        setResult({ id, state: { status: 'error', error } });
+      });
+    return () => {
+      controller.abort();
+    };
+  }, [id]);
+  if (id === null || result?.id !== id) {
+    return { status: 'loading' };
+  }
+  return result.state;
+}
+
+function chromeFor(entry: CatalogEntry): ItemChrome {
+  return {
+    id: entry.id,
+    fieldNote: fieldNote(entry),
+    title: entry.title,
+    researchedAt: entry.researched_at,
+    revisedAt: revisedOf(entry),
+  };
+}
+
+/** " · Field note 001" for a numbered entry, nothing for one without a number. */
+function titleNote(entry: CatalogEntry): string {
+  const note = fieldNote(entry);
+  return note === null ? '' : ` · ${note}`;
+}
+
+const HOME_TITLE = 'Supply Chain Atlas: a catalog of object studies';
+const HOME_DESCRIPTION =
+  'Object studies that trace where the parts of everyday things come from, with the evidence for each line.';
+
+export default function App(): JSX.Element {
+  const href = useLocationHref();
+  const url = useMemo(() => new URL(href), [href]);
+  const route: Route = resolveRoute(url.pathname, url.search, BASE_URL);
+  const catalog = useCatalog();
+
+  const entry =
+    catalog.status === 'ready' && (route.kind === 'item' || route.kind === 'legacy')
+      ? catalog.entries.find((candidate) => candidate.id === route.id)
+      : undefined;
+  const bundle = useBundle(entry?.id ?? null);
+
+  // A `?product=` address moves to the item's own address. The page on show is already that item.
+  useEffect(() => {
+    if (route.kind === 'legacy') {
+      replaceLocation(legacyTarget(BASE_URL, route.id, url.search, url.hash));
+    }
+  }, [route, url.search, url.hash]);
+
+  const record = (route.kind === 'item' || route.kind === 'legacy') && isRecordMode(url.search);
+  const itemLoading = entry !== undefined && bundle.status === 'loading';
+  const settled = catalog.status !== 'loading' && !itemLoading;
+  // A page the build wrote has its skeleton on screen while its data loads, so the app draws nothing
+  // until it has content, and then the skeleton goes in the same commit. A page without one (the dev server,
+  // the not-found page) shows the loading panel.
+  const [prebooted] = useState(() => document.getElementById(PREBOOT_ID) !== null);
+  const waiting = !settled;
+  useLayoutEffect(() => {
+    if (!waiting) {
+      document.getElementById(PREBOOT_ID)?.remove();
+    }
+  }, [waiting]);
+
+  // After a move between pages, the new page takes focus once it has content, and a #method link
+  // opens the method section. A plain load of the page does neither.
+  useEffect(() => {
+    if (!settled) {
+      return;
+    }
+    const pending = takePendingFocus();
+    if (url.hash === '#method' && entry !== undefined) {
+      scrollToSection('method');
+    } else if (pending) {
+      document.getElementById('main')?.focus({ preventScroll: true });
+    }
+  }, [settled, href, entry, url.hash]);
+
+  const head = headFor(route, entry, catalog.status === 'loading');
+  usePageHead(head.title, head.description, head.path);
+
+  const isNotFound =
+    catalog.status === 'ready' &&
+    (route.kind === 'notFound' ||
+      ((route.kind === 'item' || route.kind === 'legacy') && entry === undefined));
+  // The page has its content: the catalog, a not-found page, or a loaded study.
+  const ready =
+    catalog.status === 'ready' &&
+    (route.kind === 'catalog' ||
+      route.kind === 'notFound' ||
+      entry === undefined ||
+      bundle.status === 'ready');
+
+  let content: JSX.Element;
+  if (catalog.status === 'loading') {
+    content = (
+      <main id="main" tabIndex={-1}>
+        <StatusPanel label="Loading" title="Opening the atlas" />
+      </main>
+    );
+  } else if (catalog.status === 'error') {
+    const message = describeLoadError(catalog.error, 'the catalog');
+    content = (
+      <main id="main" tabIndex={-1}>
+        <StatusPanel
+          tone="error"
+          label="Could not load"
+          title={message.title}
+          detail={message.detail}
+        />
+      </main>
+    );
+  } else if (route.kind === 'catalog') {
+    content = <CatalogPage entries={catalog.entries} base={BASE_URL} />;
+  } else if (entry === undefined || route.kind === 'notFound') {
+    content = <NotFound base={BASE_URL} />;
+  } else if (bundle.status === 'loading') {
+    content = (
+      <main id="main" tabIndex={-1}>
+        <StatusPanel label="Loading" title={`Opening ${entry.title}`} />
+      </main>
+    );
+  } else if (bundle.status === 'error') {
+    const message = describeLoadError(bundle.error, 'the study');
+    content = (
+      <main id="main" tabIndex={-1}>
+        <StatusPanel
+          tone="error"
+          label="Could not load"
+          title={message.title}
+          detail={message.detail}
+        />
+      </main>
+    );
+  } else {
+    content = (
       <ProductPage
-        bundle={view.bundle}
-        baseUrl={import.meta.env.BASE_URL}
-        record={isRecordMode(window.location.search)}
+        key={bundle.bundle.id}
+        bundle={bundle.bundle}
+        baseUrl={BASE_URL}
+        record={record}
       />
     );
   }
 
+  if (waiting && prebooted) {
+    return <></>;
+  }
+
+  const skip: SkipLink | undefined =
+    entry === undefined
+      ? undefined
+      : { href: `#${CONTROLS_ID}`, label: 'Skip to the journey controls' };
   return (
-    <>
-      <header className={styles['topbar']}>
-        <span className={styles['wordmark']}>Supply Chain Atlas</span>
-      </header>
-      <main className={styles['page']}>
-        {view.status === 'loading' && (
-          <section className={styles['status']} role="status" aria-live="polite">
-            <p className={styles['label']}>Loading</p>
-            <p className={styles['title']}>Opening the atlas</p>
-          </section>
-        )}
-
-        {view.status === 'empty' && (
-          <section className={styles['status']}>
-            <p className={styles['label']}>No products</p>
-            <p className={styles['title']}>No products have been published yet.</p>
-          </section>
-        )}
-
-        {view.status === 'error' && <ErrorState error={view.error} />}
-      </main>
-    </>
+    <SiteFrame
+      base={BASE_URL}
+      skip={skip}
+      item={entry === undefined ? undefined : chromeFor(entry)}
+      bare={record}
+      method={!isNotFound}
+      footer={ready}
+    >
+      {content}
+    </SiteFrame>
   );
 }
 
-function ErrorState({ error }: { error: unknown }) {
-  const { title, detail } = describeError(error);
-  return (
-    <section className={`${styles['status']} ${styles['statusError']}`} role="alert">
-      <p className={styles['label']}>Could not load</p>
-      <p className={styles['title']}>{title}</p>
-      <p className={styles['detail']}>{detail}</p>
-    </section>
-  );
+/** The title, description and canonical path of the page on show. The item values match the pre-generated page. */
+function headFor(
+  route: Route,
+  entry: CatalogEntry | undefined,
+  catalogLoading: boolean,
+): { title: string; description: string; path: string } {
+  const home = catalogHref(BASE_URL);
+  if (
+    route.kind === 'catalog' ||
+    (route.kind !== 'notFound' && entry === undefined && catalogLoading)
+  ) {
+    return { title: HOME_TITLE, description: HOME_DESCRIPTION, path: home };
+  }
+  if (route.kind === 'notFound' || entry === undefined) {
+    return {
+      title: 'Not found · Supply Chain Atlas',
+      description: 'This page is not in the atlas.',
+      path: home,
+    };
+  }
+  return {
+    title: `${entry.title}${titleNote(entry)} · Supply Chain Atlas`,
+    description: summaryOf(entry),
+    path: `${home}items/${encodeURIComponent(entry.id)}/`,
+  };
 }

@@ -1,4 +1,4 @@
-"""Integrity gate for Supply Chain Atlas product bundles (schema 2.0)."""
+"""Integrity gate for Supply Chain Atlas product bundles (schemas 2.0 and 2.1)."""
 
 from scv_validator.jsonio import strict_json_loads
 from scv_validator.report import Finding, Report

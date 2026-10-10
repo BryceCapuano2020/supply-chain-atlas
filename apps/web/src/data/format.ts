@@ -44,3 +44,11 @@ export function padNumber(value: number): string {
 export function shortHash(sha256: string): string {
   return `${sha256.slice(0, 12)}…`;
 }
+
+/** The catalogue's label for an item number: "Field note 001". Numbers are positive integers. */
+export function catalogNumberLabel(number: number): string {
+  if (!Number.isInteger(number) || number < 1) {
+    throw new RangeError(`Catalog numbers are positive integers, got ${number}`);
+  }
+  return `Field note ${String(number).padStart(3, '0')}`;
+}

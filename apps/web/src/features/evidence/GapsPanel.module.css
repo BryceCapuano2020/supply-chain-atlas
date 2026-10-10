@@ -1,22 +1,108 @@
+/* The open questions panel follows the page's section pattern: a rule, the kicker, the serif title. */
 .panel {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-6);
   min-width: 0;
-  padding-top: var(--space-4);
+  margin-top: var(--space-8);
+  padding-top: var(--space-6);
   border-top: var(--rule);
+}
+
+.head {
+  display: grid;
+  gap: var(--space-1);
 }
 
 .title {
   font-family: var(--font-serif);
-  font-size: 1.5rem;
+  font-size: clamp(1.875rem, 1.5rem + 1vw, 2.5rem);
   font-weight: 500;
-  line-height: 1.2;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  color: var(--color-muted);
+}
+
+/* Whole product: the parts' disclosures in two columns, so the list reads down both. */
+.groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.group {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  border-top: var(--rule);
+}
+
+.groupButton {
+  appearance: none;
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 36px;
+  padding: var(--space-2) 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-family: var(--font-serif);
+  font-size: 1.125rem;
+  text-align: left;
+  color: var(--color-ink);
+}
+
+.groupButton::after {
+  content: '+';
+  flex: none;
+  width: 1em;
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  text-align: center;
+  color: var(--color-accent-text);
+}
+
+.groupButton[aria-expanded='true']::after {
+  content: '\2212';
+}
+
+.groupButton:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.groupName {
+  overflow-wrap: anywhere;
+}
+
+.groupCount {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  color: color-mix(in srgb, var(--color-muted) 80%, var(--color-ink));
+}
+
+/* The disclosure's own state: an open group's name stays in ink, and its questions follow below. */
+.groupButton[aria-expanded='true'] .groupName {
+  color: var(--color-ink);
 }
 
 .list {
   display: grid;
   gap: var(--space-4);
-  margin: 0;
+  margin: 0 0 var(--space-3);
   padding: 0;
   list-style: none;
 }
@@ -31,80 +117,29 @@
 
 .itemTitle {
   font-family: var(--font-serif);
-  font-size: 1.125rem;
+  font-size: 1.0625rem;
   font-weight: 500;
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
 
 .description {
-  font-size: 15px;
-  line-height: 1.55;
+  font-size: 14px;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
-.empty {
-  font-family: var(--font-serif);
-  font-size: 1.0625rem;
-}
-
-.groups {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: var(--rule);
-}
-
-.group {
-  border-bottom: var(--rule);
-}
-
-.groupButton {
-  display: flex;
-  width: 100%;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-2) 0;
-  border: 0;
-  background: transparent;
-  color: var(--color-ink);
-  font-family: var(--font-serif);
-  font-size: 1.0625rem;
-  text-align: left;
-  cursor: pointer;
-}
-
-.groupButton::after {
-  content: '+';
-  margin-left: auto;
-  font-family: var(--font-mono);
-  color: var(--color-muted);
-}
-
-.groupButton[aria-expanded='true']::after {
-  content: '−';
-}
-
-.groupName {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.groupCount {
+.parts {
   font-family: var(--font-mono);
   font-size: var(--label-size);
   letter-spacing: var(--label-tracking);
-  color: var(--color-muted);
-}
-
-.group .list {
-  padding: 0 0 var(--space-3);
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--color-muted) 80%, var(--color-ink));
 }
 
 .showAll {
   justify-self: start;
+  min-height: 24px;
   padding: var(--space-1) 0;
   border: 0;
   background: none;
@@ -117,4 +152,15 @@
   text-decoration: underline;
   text-decoration-color: var(--color-accent);
   text-underline-offset: 4px;
+}
+
+.showAll:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 899px) {
+  .groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

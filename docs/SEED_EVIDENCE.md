@@ -18,6 +18,12 @@ Canonical bundle: `data/products/xlab-rs7/bundle.json`. Illustration: `data/prod
 | Routes | 0 |
 | Gaps | 23 |
 | Chapters | 8 |
+| Catalog number | 1 ("Field note 001") |
+| Hero parts | 4: frame, rear derailleur, wheelset, tires |
+| Lead claims | 15: three for each of the five nodes named in the next section |
+| Illustrated parts | 16 distinct nodes, 20 parts in the illustration |
+
+The bundle is schema 2.1. Its counts for the catalogue (`catalog.json`) are the table above: parts 16, sources 45, cited 78, probable 32, open questions 23, places 19.
 
 Claims by tier and what they cite:
 
@@ -31,10 +37,38 @@ Sources by kind: manufacturer 15, manufacturer catalog 1, retailer 4, government
 ## How the bundle is built
 
 - **Base.** `research/xlab-rs7/base.json` is the pre-merge seed. `research/xlab-rs7/findings/base-patches.json` changes it: 88 declarative operations (`set_snapshot`, `set_citation`, `set_fields`, `remove_record`, `set_top`), each with a reason. Nothing in the base file is edited by hand.
+- **Catalogue fields.** `research/xlab-rs7/meta.json` holds the catalog number, the category, the summary, the revision time, the journey titles and each node's lead claims. The subtitle is set in `research/xlab-rs7/base.json`. Nothing in the findings sets these fields.
 - **Findings.** `frame`, `groupset`, `wheelset` and `tires` under `research/xlab-rs7/findings/`, plus `illustration.json` for parts and hotspots. `research/xlab-rs7/chapters.json` lists the findings files in merge order and holds the eight study chapters.
 - **Verification.** Before a findings snapshot is accepted, its `sha256` must match its content, and its `content` must be an exact substring of its raw capture under `research/xlab-rs7/raw/` when that folder is present. Every citation `quote` must be an exact substring of its snapshot. A failure drops the record and everything that depends on it. The final run dropped no snapshot or claim for verification; the only removals are the base patches listed in the merge log. `research/xlab-rs7/verification.json` records the re-read of each source, and rule V1 requires every snapshot of a source that failed the re-read to be marked `_unverified`.
-- **Gate.** `python3 -I scripts/merge_findings.py` checks rules R14 to R19, the chain rules E1 to E6, gap rule G1, wording rule P1 (American spelling and plain wording), place rules L1 and C1, status rule H1, conflict rule K1, line rule I2 and rule V1, and writes the bundle only if all pass. Rule E6 refuses a supply link (or route) whose every claim cites only snapshots marked `_unverified`; a context link may. Every new node must reach a hero part through a supply or context edge (the orphan rule). `uv run --project packages/validator python -m scv_validator data/products/xlab-rs7/bundle.json` then checks the contract. The validator also reports the unverified snapshots as warnings.
+- **Gate.** The schema 2.1 rules N1 to N7 (the catalogue fields, at most three lead claims per node, each about the node or its supply chain, and a lead on every hero part) run on the bundle and on `meta.json`. `python3 -I scripts/merge_findings.py` checks rules R14 to R19, the chain rules E1 to E6, gap rule G1, wording rule P1 (American spelling and plain wording), place rules L1 and C1, status rule H1, conflict rule K1, line rule I2 and rule V1, and writes the bundle only if all pass. Rule E6 refuses a supply link (or route) whose every claim cites only snapshots marked `_unverified`; a context link may. Every new node must reach a hero part through a supply or context edge (the orphan rule). `uv run --project packages/validator python -m scv_validator data/products/xlab-rs7/bundle.json` then checks the contract. The validator also reports the unverified snapshots as warnings.
 - **Reproducible.** The output is a function of the base, the patches, the findings, the chapters, the verification record and the illustration. `make data-check` rebuilds it in memory and fails if the committed bundle or index differs. The check runs in CI without the raw captures, and it gives the same result with them.
+
+## Catalogue entry
+
+The page's standfirst is the summary. It is one sentence, and every clause of it is supported by a claim:
+
+> A carbon road bike sold in San Francisco, traced part by part: seven possible plants for one derailleur, and no source names the frame's factory.
+
+- "Carbon road bike": the frame's listing names carbon fiber (`sb-frame`), and the category is "Road bicycle".
+- "Sold in San Francisco": the owner says it was bought at Sports Basement Presidio (`owner-purchase`), and the store lists its address there (`store-address`).
+- "Seven possible plants for one derailleur": the seven Shimano plants in the chain are candidate sites, which no source ties to this derailleur (`grp-fac-*`, linked to the maker by `operates_site`).
+- "No source names the frame's factory": the frame-factory gap says so (`frm-gap-frame-factory`), and no claim names a frame factory.
+
+The journey titles are "Sixteen parts, four traced in depth" (16 illustrated nodes, 4 hero parts) and "What the sources add up to".
+
+The subtitle is "Mechanical build, sold by Sports Basement in San Francisco". The owner's statement says "mechanical build", and the store is in San Francisco. A stronger phrase, such as "mechanical shifting", needs a cited claim first, so none is used.
+
+The lead claims are the first things the page says about each node. Each list is ordered: what the listing says the part is, then who makes it according to a source, then the most useful sourced fact.
+
+| Node | Lead claims, in order | Why |
+| --- | --- | --- |
+| Owner's RS7 (`bike`) | `owner-purchase`, `sb-frame`, `store-address` | The owner's own account of what was bought and where, then the listing's XDS frame, then the store address behind "sold in San Francisco". |
+| Frame | `sb-frame`, `frm-xds-process-merged`, `frm-toray-fibre-brand` | What the listing says the frame is, then XDS's statement that it controls frame manufacture (it covers XDS frames in general and says so), then the fiber grades the two listings name, neither with its plant. |
+| Rear derailleur | `sb-rear_derailleur`, `grp-c-rd-manufacturer`, `grp-c-bm-sakai-products` | The listing's model, then the manufacturer name a retailer gives (its own text says a legal address is not a factory), then the 2016 reportage on Sakai, which names XT, XTR, Ultegra and Dura Ace and not the 105. |
+| Wheelset | `sb-wheelset`, `whl-c-branta-roof`, `catalog-wheel` | The listing's wheelset, then X-LAB's statement that Branta builds wheelsets with no factory named, then the 2026 catalog's C50, which conflicts with the listing's C45. |
+| Tires | `sb-tires`, `tyr-claim-catalog-tires`, `xlab-tires` | The listing's model, which names no maker. Then the 2026 catalog's Branta R332, the only maker-side naming (as a brand, not as a supplier). Then the US specification's R301, which conflicts with both. No source names the tire maker, so no lead claim does. |
+
+No lead claim is `unknown`, and none is about a node outside its chain. The Johor "largest factory" and the Pekan Nanas claims are background, so they are not leads.
 
 ## Chain model
 

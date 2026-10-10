@@ -1,6 +1,6 @@
 """Schema 2.0 rules R1 to R13.
 
-R1  schema_version is "2.0"                       schema_version_mismatch
+R1  schema_version is "2.0" or "2.1"              schema_version_mismatch
 R2  tier, status and scope agree; claim tier      claim_tier, tier_status_mismatch
 R3  probable claim not pinned on actor/facility   probable_claim_on_firm
 R4  node kind and chain_tier                      node_kind, bad_chain_tier
@@ -35,7 +35,7 @@ from scv_validator.context import Context
 from scv_validator.vocab import (
     NODE_KINDS,
     PROBABLE_PRECISIONS,
-    SCHEMA_VERSION,
+    SCHEMA_VERSIONS,
     TIERS,
     TRANSPORT_MODES,
 )
@@ -59,11 +59,11 @@ CHAIN_TIER_HINTS: dict[str, str] = {
 
 
 def check_schema_version(ctx: Context) -> None:
-    if ctx.bundle.get("schema_version") != SCHEMA_VERSION:
+    if not is_member(ctx.bundle.get("schema_version"), SCHEMA_VERSIONS):
         ctx.findings.add(
             "schema_version_mismatch",
             "$.schema_version",
-            f'schema_version must be "{SCHEMA_VERSION}".',
+            'schema_version must be "2.0" or "2.1".',
         )
 
 

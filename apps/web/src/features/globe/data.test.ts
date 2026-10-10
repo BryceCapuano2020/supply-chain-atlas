@@ -4,7 +4,7 @@ import { testBikeBundle } from '../../test/fixtures/bundle';
 import { must } from '../../test/helpers';
 
 import { buildGlobeData, type GlobeOptions } from './data';
-import { MAX_ALTITUDE, MIN_ALTITUDE } from './framing';
+import { MAX_ZOOM, MIN_ZOOM } from './framing';
 
 import type { Bundle } from '../../contract/types';
 
@@ -398,13 +398,13 @@ describe('buildGlobeData: focus', () => {
     expect(focus).toBeNull();
   });
 
-  it('gives the focus an altitude that frames the active places', () => {
+  it('gives the focus a zoom that frames the active places, within the zoom range', () => {
     const { focus } = buildGlobeData(testBikeBundle, {
       ...NONE,
       activePlaceIds: ['pl-assembly', 'pl-plant'],
     });
-    expect(focus?.altitude).toBeGreaterThanOrEqual(MIN_ALTITUDE);
-    expect(focus?.altitude).toBeLessThanOrEqual(MAX_ALTITUDE);
+    expect(focus?.zoom).toBeGreaterThanOrEqual(MIN_ZOOM);
+    expect(focus?.zoom).toBeLessThanOrEqual(MAX_ZOOM);
   });
 
   it('is null when the bundle has no places', () => {

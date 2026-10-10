@@ -1,15 +1,28 @@
-.chapter {
+/* The part dossier: 60 per cent for the chain, 40 per cent for the questions and the disputes. */
+.dossier {
   display: grid;
-  gap: var(--space-6);
-  padding-top: var(--space-12);
-  border-top: var(--rule);
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-8) var(--space-12);
+  align-items: start;
 }
 
-.head {
+.main,
+.side {
   display: grid;
-  gap: var(--space-2);
-  justify-items: start;
-  max-width: 52rem;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.side {
+  padding-left: var(--space-6);
+  border-left: var(--rule);
+}
+
+.block {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-width: 0;
 }
 
 .kicker {
@@ -20,100 +33,108 @@
   color: color-mix(in srgb, var(--color-muted) 80%, var(--color-ink));
 }
 
-.title {
-  font-family: var(--font-serif);
-  font-size: clamp(2.25rem, 1.6rem + 2.4vw, 3.5rem);
-  font-weight: 500;
-  line-height: 1.05;
-}
-
-.headline {
-  display: grid;
+.subhead {
+  display: flex;
+  align-items: baseline;
   gap: var(--space-2);
-  justify-items: start;
   font-family: var(--font-serif);
-  font-size: 1.25rem;
-  line-height: 1.4;
+  font-size: 1.375rem;
+  font-weight: 500;
+  line-height: 1.2;
 }
 
-.allEvidence {
-  padding: var(--space-1) 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
+.count {
   font-family: var(--font-mono);
   font-size: var(--label-size);
   letter-spacing: var(--label-tracking);
-  text-transform: uppercase;
-  color: var(--color-ink);
-  text-decoration: underline;
-  text-decoration-color: var(--color-accent);
-  text-underline-offset: 4px;
+  color: color-mix(in srgb, var(--color-muted) 80%, var(--color-ink));
 }
 
-.allEvidence:disabled {
-  color: var(--color-muted);
-  text-decoration: none;
-  cursor: default;
+.muted {
+  font-size: 14px;
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--color-muted) 80%, var(--color-ink));
 }
 
-/* Three columns of similar weight: makers, materials, open questions. */
-.columns {
+/* The lead statements: a numbered list of serif sentences, each with its tier and its evidence. */
+.leads {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: lead;
+}
+
+.lead {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
   border-top: var(--rule);
+  counter-increment: lead;
+  position: relative;
+  padding-left: var(--space-8);
 }
 
-.column {
+.lead::before {
+  content: counter(lead, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  color: var(--color-accent-text);
+}
+
+.leadText {
+  font-family: var(--font-serif);
+  font-size: 1.1875rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.leadMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+/* The chain: makers and materials at the top of each branch, the sites and inputs indented beneath. */
+.chain,
+.siteList,
+.inputList {
   display: grid;
-  align-content: start;
-  gap: var(--space-3);
-  min-width: 0;
-  padding: var(--space-4) var(--space-6) var(--space-6) 0;
-}
-
-.column + .column {
-  padding-left: var(--space-6);
-  border-left: var(--rule);
-}
-
-.rows {
-  display: grid;
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.makerGroup {
+.chainItem {
   display: grid;
-  border-bottom: var(--rule);
-}
-
-.makerGroup:last-child {
-  border-bottom: 0;
-}
-
-.row,
-.siteRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-2) 0;
-  min-width: 0;
-}
-
-.row + .row {
+  gap: 0;
   border-top: var(--rule);
 }
 
-.rowBody {
+.line {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 6px 0;
+  min-width: 0;
+}
+
+.lineBody {
   display: grid;
   gap: 2px;
   min-width: 0;
 }
 
-.rowName {
+.lineName {
   font-family: var(--font-serif);
   font-size: 1.0625rem;
   line-height: 1.3;
@@ -133,7 +154,25 @@
   color: var(--color-muted);
 }
 
-.sites {
+.where {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+
+.lineMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--space-3);
+  margin-top: 2px;
+}
+
+.sites,
+.inputList {
   display: grid;
   gap: var(--space-1);
   margin: 0 0 var(--space-2) var(--space-4);
@@ -147,73 +186,137 @@
   color: var(--color-muted);
 }
 
-.siteRows {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.siteRow {
-  padding: var(--space-1) 0;
-}
-
-.siteRow + .siteRow {
+.siteItem,
+.inputItem {
   border-top: var(--rule);
 }
 
-.evidence {
-  flex: none;
+.siteItem:first-child,
+.inputItem:first-child {
+  border-top: 0;
+}
+
+.questions {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+.questionList {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  width: 100%;
+}
+
+.question {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-2) 0;
+  border-top: var(--rule);
+}
+
+.questionTitle {
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.questionText {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.disclosure {
+  appearance: none;
+  min-height: 24px;
   padding: var(--space-1) 0;
   border: 0;
   background: none;
   cursor: pointer;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--label-size);
   letter-spacing: var(--label-tracking);
   text-transform: uppercase;
   color: var(--color-ink);
   text-decoration: underline;
   text-decoration-color: var(--color-accent);
-  text-underline-offset: 3px;
+  text-underline-offset: 4px;
 }
 
-.empty {
-  font-family: var(--font-serif);
-  font-size: 1rem;
-  color: var(--color-muted);
+.disclosure:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
-@media (max-width: 899px) {
-  .columns {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .column {
-    padding: var(--space-4) 0;
-  }
-
-  .column + .column {
-    padding-left: 0;
-    border-left: 0;
-    border-top: var(--rule);
-  }
+/* The disputes of one part: each source's value, in a small definition list. */
+.disputes {
+  display: grid;
+  gap: var(--space-4);
 }
 
-.where {
+.dispute {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.disputeStatus {
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
   text-transform: uppercase;
-  color: var(--color-muted);
+  color: var(--color-ink);
 }
 
-.conflicts {
-  padding-top: var(--space-8);
+.disputeList {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+
+.disputeCell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
   border-top: var(--rule);
 }
 
-/* The overview: the four hero parts side by side, each a column with its own rule. */
+.disputeSource {
+  display: grid;
+  gap: 2px;
+  font-size: 14px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.disputeDocument {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.disputeValue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.process {
+  padding-top: var(--space-6);
+  border-top: var(--rule);
+}
+
+/* The overview: the traced parts side by side, each a column with its facts. */
 .overview {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -223,15 +326,15 @@
   border-top: var(--rule);
 }
 
-.overviewRow {
+.overviewItem {
   display: grid;
   align-content: start;
   gap: var(--space-3);
   min-width: 0;
-  padding: var(--space-4) var(--space-4) var(--space-6) 0;
+  padding: var(--space-4) var(--space-4) var(--space-4) 0;
 }
 
-.overviewRow + .overviewRow {
+.overviewItem + .overviewItem {
   padding-left: var(--space-4);
   border-left: var(--rule);
 }
@@ -254,6 +357,14 @@
   gap: 2px;
 }
 
+.overviewFacts dt {
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--color-muted) 80%, var(--color-ink));
+}
+
 .overviewFacts dd {
   margin: 0;
   font-family: var(--font-serif);
@@ -264,7 +375,30 @@
 .overviewActions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2) var(--space-3);
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+}
+
+.open {
+  appearance: none;
+  min-height: 24px;
+  padding: var(--space-1) 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-underline-offset: 4px;
+}
+
+.open:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 @media (max-width: 1099px) {
@@ -272,21 +406,73 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .overviewRow:nth-child(odd) {
+  .overviewItem:nth-child(odd) {
     padding-left: 0;
     border-left: 0;
+  }
+
+  .overviewItem:nth-child(n + 3) {
+    border-top: var(--rule);
+  }
+
+  .overviewItem:nth-child(even) {
+    padding-left: var(--space-4);
+    border-left: var(--rule);
+  }
+}
+
+/* The side column in a band: when the main column is much taller, the questions and the disputes sit
+   beneath it, full width, side by side. Chapter.tsx sets data-band; the band is for the desktop columns. */
+@media (min-width: 900px) {
+  .dossier[data-band='true'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dossier[data-band='true'] .side {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-12);
+    padding-left: 0;
+    border-left: 0;
+    padding-top: var(--space-6);
+    border-top: var(--rule);
+  }
+}
+
+@media (max-width: 899px) {
+  .dossier {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side {
+    padding-left: 0;
+    border-left: 0;
+    padding-top: var(--space-6);
+    border-top: var(--rule);
   }
 }
 
 @media (max-width: 599px) {
+  .lead {
+    padding: var(--space-2) 0;
+    padding-left: var(--space-6);
+  }
+
+  .leadText {
+    font-size: 1.0625rem;
+  }
+
   .overview {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .overviewRow,
-  .overviewRow + .overviewRow {
+  .overviewItem,
+  .overviewItem + .overviewItem {
     padding-left: 0;
     border-left: 0;
     border-top: var(--rule);
+  }
+
+  .disputeCell {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

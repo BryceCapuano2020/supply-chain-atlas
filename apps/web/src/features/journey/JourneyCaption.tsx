@@ -13,12 +13,14 @@ interface JourneyCaptionProps {
   /** Zero-based position of the step. */
   index: number;
   total: number;
-  /** Counts for the at-a-glance row. Omit to leave the row out. */
+  /** Counts for the evidence line. Omit to leave the line out. */
   glance?: StepGlance | undefined;
   /** Title of the step after this one, named when this step has no statements to show. */
   nextTitle?: string | undefined;
-  /** The journey controls, shown in the right-hand column above the at-a-glance row. */
+  /** The journey transport: previous, play or pause, next. */
   controls?: ReactNode;
+  /** The stepper, drawn across the full width of the band under the text and the controls. */
+  stepper?: ReactNode;
   onOpenEvidence: (claimIds: string[]) => void;
 }
 
@@ -42,46 +44,32 @@ function statusNote(line: CaptionLine): string | null {
   return STATUS_LABEL[line.status];
 }
 
-const GLANCE_LABELS: readonly {
-  key: keyof Pick<StepGlance, 'makers' | 'sites' | 'materials' | 'openQuestions'>;
-  label: string;
-}[] = [
-  { key: 'makers', label: 'Makers' },
-  { key: 'sites', label: 'Candidate sites' },
-  { key: 'materials', label: 'Materials' },
-  { key: 'openQuestions', label: 'Open questions' },
-];
-
-/** One compact row: four number and label pairs, then one line of the step's statement mix. */
-function AtAGlance({ glance }: { glance: StepGlance }): JSX.Element {
-  const statements = glance.cited + glance.probable;
+/** One caption line: its tag in words, then the complete statement. */
+function Line({ line, large = false }: { line: CaptionLine; large?: boolean }): JSX.Element {
+  const tag = tagFor(line);
+  const status = statusNote(line);
   return (
-    <section className={styles['glance']} aria-label="At a glance">
-      <p className={styles['kicker']}>At a glance</p>
-      <dl className={styles['figures']}>
-        {GLANCE_LABELS.map((item) => (
-          <div key={item.key} className={styles['figure']}>
-            <dt className={styles['figureLabel']}>{item.label}</dt>
-            <dd className={styles['figureValue']}>{glance[item.key]}</dd>
-          </div>
-        ))}
-      </dl>
-      {statements > 0 && (
-        <p className={styles['mix']}>
-          {glance.cited} cited {glance.cited === 1 ? 'statement' : 'statements'}
-          <span aria-hidden="true"> · </span>
-          {glance.probable} probable {glance.probable === 1 ? 'statement' : 'statements'}
-        </p>
+    <p className={large ? styles['lead'] : styles['line']}>
+      {tag !== null && (
+        <span
+          className={line.tier === 'probable' ? styles['probableTag'] : styles['tag']}
+          data-tier={line.site ? 'site' : line.tier}
+        >
+          {tag}
+        </span>
       )}
-    </section>
+      {status !== null && <span className={styles['status']}>{status} </span>}
+      {line.text}
+    </p>
   );
 }
 
 /**
- * The caption band under the stage. Fixed height, so nothing moves between steps: the step's
- * counter, title and at most two complete statements on the left, with the evidence button; the
- * journey controls and the at-a-glance row on the right. On the intro, the product name is the
- * eyebrow and the standfirst is the large line, so the hook is said once and set large.
+ * The caption band under the figures, at a fixed height. The first row is the stepper, across the full
+ * width. Beneath it, the text of the step on the left: the counter and the beat, the part's name, the lead
+ * statement set at 20 px (at most two lines), and one line of the statement that follows it. On the
+ * right: the transport, the evidence button, and one line of the step's evidence mix. The intro sets its
+ * standfirst large instead of a part name.
  */
 export function JourneyCaption({
   step,
@@ -90,72 +78,67 @@ export function JourneyCaption({
   glance,
   nextTitle,
   controls,
+  stepper,
   onOpenEvidence,
 }: JourneyCaptionProps) {
   const noteId = useId();
   const hasClaims = step.claimIds.length > 0;
   const isIntro = step.kind === 'intro';
   const hook = step.lines[0]?.text ?? step.title;
+  // The band shows two statements: the lead, and one line beneath it. The rest are in the evidence.
+  const [lead, second] = isIntro ? [] : step.lines;
 
   return (
     <section className={styles['band']} aria-label="Current step">
-      <div className={styles['text']}>
-        <div className={styles['metaRow']}>
+      {stepper !== undefined && <div className={styles['stepperSlot']}>{stepper}</div>}
+
+      <div className={styles['body']}>
+        <div className={styles['text']}>
           <p className={styles['meta']}>
             <span className={styles['counter']}>
               {pad(index + 1)} / {pad(total)}
             </span>
             <span className={styles['eyebrow']}>{isIntro ? step.title : step.eyebrow}</span>
           </p>
-          <button
-            type="button"
-            className={styles['evidence']}
-            disabled={!hasClaims}
-            aria-describedby={hasClaims ? undefined : noteId}
-            onClick={() => {
-              onOpenEvidence(step.claimIds);
-            }}
-          >
-            See the evidence
-          </button>
+          {isIntro ? (
+            <p className={styles['hook']}>{hook}</p>
+          ) : (
+            <>
+              <p className={styles['title']}>{step.title}</p>
+              {lead !== undefined && <Line line={lead} large />}
+              {second !== undefined && <Line line={second} />}
+            </>
+          )}
+          {hasClaims ? null : (
+            <p id={noteId} className={styles['note']}>
+              {nextTitle !== undefined ? `Next: ${nextTitle}` : 'No statements on this step.'}
+            </p>
+          )}
         </div>
-        {isIntro ? (
-          <p className={styles['hook']}>{hook}</p>
-        ) : (
-          <p className={styles['title']}>{step.title}</p>
-        )}
-        {!isIntro && (
-          <div className={styles['lines']}>
-            {step.lines.map((line, position) => {
-              const tag = tagFor(line);
-              const status = statusNote(line);
-              return (
-                <p key={position} className={line.site ? styles['siteLine'] : styles['line']}>
-                  {tag !== null && (
-                    <span
-                      className={line.tier === 'probable' ? styles['probableTag'] : styles['tag']}
-                      data-tier={line.site ? 'site' : line.tier}
-                    >
-                      {tag}
-                    </span>
-                  )}
-                  {line.text}
-                  {status !== null && <span className={styles['status']}> {status}</span>}
-                </p>
-              );
-            })}
-          </div>
-        )}
-        {hasClaims ? null : (
-          <p id={noteId} className={styles['note']}>
-            {nextTitle !== undefined ? `Next: ${nextTitle}` : 'No statements on this step.'}
-          </p>
-        )}
-      </div>
 
-      <div className={styles['side']}>
-        {controls}
-        {glance === undefined ? null : <AtAGlance glance={glance} />}
+        <div className={styles['side']}>
+          {controls}
+          <div className={styles['actions']}>
+            <button
+              type="button"
+              className={styles['evidence']}
+              disabled={!hasClaims}
+              aria-describedby={hasClaims ? undefined : noteId}
+              onClick={() => {
+                onOpenEvidence(step.claimIds);
+              }}
+            >
+              See the evidence
+            </button>
+          </div>
+          {glance !== undefined && (
+            <p className={styles['mix']}>
+              {glance.cited} cited <span aria-hidden="true">·</span> {glance.probable} probable{' '}
+              <span aria-hidden="true">·</span> {glance.openQuestions} open{' '}
+              {glance.openQuestions === 1 ? 'question' : 'questions'}
+            </p>
+          )}
+        </div>
       </div>
     </section>
   );

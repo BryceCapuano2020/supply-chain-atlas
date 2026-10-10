@@ -1,10 +1,18 @@
 {
-  "schema_version": "2.0",
+  "schema_version": "2.1",
   "id": "test-bike",
   "title": "Test Bike",
   "subtitle": "A fictional bicycle used only as a test fixture",
+  "number": 99,
+  "category": "Fictional test object",
+  "summary": "A fictional bicycle used only as a test fixture, with one frame and one wheelset.",
   "researched_at": "2026-01-20T09:00:00Z",
+  "revised_at": "2026-01-21T09:00:00Z",
   "product_scope": "Test Bike, model year 2026 (fictional)",
+  "journey": {
+    "explode_title": "Two parts, one test plant",
+    "overview_title": "The test sources"
+  },
   "hero_node_ids": ["frame", "wheelset"],
   "illustration": {
     "asset": "illustration.svg",
@@ -81,7 +89,8 @@
       "kind": "product",
       "category": "finished_product",
       "chain_tier": 0,
-      "claim_ids": ["c-bike-assembled"]
+      "claim_ids": ["c-bike-assembled"],
+      "lead_claim_ids": ["c-bike-assembled"]
     },
     {
       "id": "frame",
@@ -93,7 +102,8 @@
       "hotspot": {
         "x": 40,
         "y": 55
-      }
+      },
+      "lead_claim_ids": ["c-frame-spec"]
     },
     {
       "id": "wheelset",
@@ -105,7 +115,8 @@
       "hotspot": {
         "x": 70,
         "y": 72
-      }
+      },
+      "lead_claim_ids": ["c-wheel-industry"]
     },
     {
       "id": "frame_plant",

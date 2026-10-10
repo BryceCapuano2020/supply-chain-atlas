@@ -1,0 +1,85 @@
+name: Revalidate
+
+# Weekly, and on manual dispatch: re-runs the integrity gate with --strict on every bundle and on the web test
+# fixtures, and checks every source link in the bundles with lychee. Nothing on main changes when it runs.
+#
+# Unlike links.yml, this run fails when a link is broken, so the failure shows in the Actions tab. It opens no
+# issue and it is not a required check. What a failure means:
+#
+# - The gate, with --strict, reports a warning as a failure. The warning in use today is
+#   snapshot_unverified_capture: a source whose quotes could not be re-read when it was last captured. Its
+#   claims must say so in their statements. The fix is to re-read the source and record the result in
+#   research/<id>/verification.json (docs/CONTRIBUTING.md, Adding a claim), then merge and push. The gate and
+#   its rules are not weakened to make this pass.
+# - The gate, without a warning, reports an error. Something in a bundle has drifted from the contract. Run
+#   `make validate-data` locally to see the finding and its path.
+# - The link check fails. A source URL no longer answers, or it refused the checker. Open the source by hand. A
+#   moved page gets a new URL and a new capture (research/README.md). A page that has gone is not dropped
+#   silently: record the failed re-read in research/<id>/verification.json, as research/README.md describes.
+#
+# The gate step runs the same Makefile target as CI, with one flag added.
+
+on:
+  schedule:
+    - cron: "41 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  revalidate:
+    name: revalidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: "0.9.28"
+          python-version: "3.14"
+          enable-cache: true
+          cache-dependency-glob: packages/validator/uv.lock
+      - run: make install-py
+      - name: Gate every bundle and fixture with --strict
+        run: make validate-data VALIDATOR_FLAGS=--strict
+      - name: Collect source URLs from the bundles
+        run: |
+          python3 - <<'PY'
+          import glob
+          import json
+
+          urls = set()
+          for path in glob.glob("data/products/*/bundle.json"):
+              with open(path, encoding="utf-8") as handle:
+                  bundle = json.load(handle)
+              for source in bundle.get("sources", []):
+                  urls.add(source.get("url"))
+              for snapshot in bundle.get("snapshots", []):
+                  urls.add(snapshot.get("original_url"))
+          links = sorted(url for url in urls if isinstance(url, str) and url.startswith(("http://", "https://")))
+          with open("links.txt", "w", encoding="utf-8") as handle:
+              handle.write("\n".join(links) + "\n")
+          print(f"collected {len(links)} source URLs")
+          PY
+      - run: mkdir -p lychee-report
+      - name: Check the links (fails the run on a broken link)
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: --no-progress --verbose --timeout 30 --max-retries 2 links.txt
+          fail: true
+          failIfEmpty: true
+          format: json
+          output: lychee-report/lychee.json
+          checkbox: false
+          jobSummary: false
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: revalidate-report
+          path: lychee-report/
+          if-no-files-found: ignore
+          retention-days: 30

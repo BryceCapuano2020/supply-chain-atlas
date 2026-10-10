@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { testBikeBundle } from '../test/fixtures/bundle';
 
-import { formatDay, formatKm, formatUtc, padNumber, shortHash } from './format';
+import { catalogNumberLabel, formatDay, formatKm, formatUtc, padNumber, shortHash } from './format';
 
 describe('formatDay', () => {
   it('formats a date or a timestamp as a UTC day', () => {
@@ -48,5 +48,17 @@ describe('small formatters', () => {
   it('pads numbers to two digits', () => {
     expect(padNumber(1)).toBe('01');
     expect(padNumber(12)).toBe('12');
+  });
+});
+
+describe('catalogNumberLabel', () => {
+  it('labels an item number as a field note, padded to three digits', () => {
+    expect(catalogNumberLabel(1)).toBe('Field note 001');
+    expect(catalogNumberLabel(42)).toBe('Field note 042');
+    expect(catalogNumberLabel(1000)).toBe('Field note 1000');
+  });
+
+  it.each([0, -1, 1.5, Number.NaN])('refuses %s, which is not a catalog number', (value) => {
+    expect(() => catalogNumberLabel(value)).toThrow(RangeError);
   });
 });

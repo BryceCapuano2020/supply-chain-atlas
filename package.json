@@ -16,6 +16,8 @@
     "typecheck": "npm run typecheck -w apps/web",
     "test": "npm run test -w apps/web",
     "e2e": "npm run e2e -w apps/web",
+    "visual": "npm run visual -w apps/web",
+    "visual:update": "npm run visual:update -w apps/web",
     "format": "prettier --write apps/web",
     "format:check": "prettier --check apps/web"
   },

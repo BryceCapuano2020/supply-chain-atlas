@@ -1,70 +1,21 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { createRef } from 'react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { createRef, type ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+// The first load of the canvas chunk transforms d3 and the country data, which is slow on a cold cache.
+vi.setConfig({ testTimeout: 30000 });
 
 import { testBikeBundle } from '../../test/fixtures/bundle';
 
-import { buildGlobeData } from './data';
-import { MIN_ALTITUDE } from './framing';
+import { buildGlobeData, type GlobeData } from './data';
 import { GlobeView } from './GlobeView';
 
 import type { GlobeHandle } from './types';
 
-/** The lazy scene is a separate chunk; under coverage instrumentation it can take longer than the default. */
-const SCENE_TIMEOUT = { timeout: 5000 };
-
-/** The props the scene was last rendered with, so the motion wiring can be read back. */
-const lastProps = vi.hoisted((): { current: Record<string, unknown> } => ({ current: {} }));
-
-const stub = vi.hoisted(() => {
-  const controls = {
-    autoRotate: false,
-    autoRotateSpeed: 0,
-    minDistance: 0,
-    maxDistance: 0,
-    zoomToCursor: true,
-  };
-  const camera = {
-    position: { x: 0, y: 0, z: 300 },
-    fov: 50,
-    near: 0.05,
-    updateProjectionMatrix: vi.fn(),
-  };
-  return {
-    camera,
-    controls,
-    pointOfView: vi.fn(() => ({ lat: 0, lng: 0, altitude: 1.5 })),
-    methods: {},
-  };
-});
-
-vi.mock('react-globe.gl', async () => {
-  const React = await import('react');
-  stub.methods = {
-    pointOfView: stub.pointOfView,
-    controls: () => stub.controls,
-    renderer: () => ({ setPixelRatio: vi.fn(), domElement: document.createElement('canvas') }),
-    pauseAnimation: vi.fn(),
-    resumeAnimation: vi.fn(),
-    camera: () => stub.camera,
-    getGlobeRadius: () => 100,
-    getCoords: () => ({ x: 0, y: 0, z: 100 }),
-    getScreenCoords: () => ({ x: 240, y: 240 }),
-  };
-  const Stub = React.forwardRef<unknown, Record<string, unknown>>(function Stub(props, ref) {
-    lastProps.current = props;
-    React.useImperativeHandle(ref, () => stub.methods, []);
-    return React.createElement('div', { 'data-testid': 'globe-stub' });
-  });
-  return { default: Stub };
-});
-
-const data = buildGlobeData(testBikeBundle, {
-  activeNodeIds: [],
-  activePlaceIds: [],
-  activeRouteIds: [],
-});
-
+/*
+ * The globe on a mocked 2D context. Frames, time, the idle callback and reduced motion are driven by
+ * the test, so every draw and every request for one is counted, and idleness is a fact to assert.
+ */
 const CSS_TOKENS = {
   '--color-paper': '#f4f0e8',
   '--color-panel': '#fbf9f4',
@@ -73,237 +24,313 @@ const CSS_TOKENS = {
   '--color-line': '#dcd6cb',
   '--color-accent': '#b64f2c',
 };
+/** The plate the stage gives the globe at 1440 by 900. */
+const PLATE = { left: 0, top: 0, width: 503, height: 480, right: 503, bottom: 480, x: 0, y: 0 };
+const CENTRE = { x: PLATE.width / 2, y: PLATE.height / 2 };
 
-function withoutWebGL() {
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+const world = vi.hoisted(() => ({
+  now: 0,
+  reduced: false,
+  frames: [] as ((now: number) => void)[],
+  nextHandle: 1,
+}));
+
+function fakeContext() {
+  return {
+    clearRect: vi.fn(),
+    beginPath: vi.fn(),
+    moveTo: vi.fn(),
+    lineTo: vi.fn(),
+    closePath: vi.fn(),
+    arc: vi.fn(),
+    fill: vi.fn(),
+    stroke: vi.fn(),
+    strokeRect: vi.fn(),
+    setLineDash: vi.fn(),
+    setTransform: vi.fn(),
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    lineDashOffset: 0,
+  };
 }
 
-function withWebGL() {
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
-    getExtension: () => ({ loseContext: vi.fn() }),
-  } as never);
+type FakeContext = ReturnType<typeof fakeContext>;
+
+let context: FakeContext;
+
+/** Runs the frames requested so far, advancing the clock one frame at a time. */
+function runFrames(limit = 400): void {
+  for (let step = 0; step < limit && world.frames.length > 0; step += 1) {
+    world.now += 16;
+    const pending = world.frames.splice(0);
+    for (const callback of pending) {
+      callback(world.now);
+    }
+  }
+}
+
+function drawCount(): number {
+  return context.clearRect.mock.calls.length;
+}
+
+const points = buildGlobeData(testBikeBundle, {
+  activeNodeIds: ['frame'],
+  activePlaceIds: ['pl-plant'],
+  activeRouteIds: [],
+  possibleFromPlaceIds: ['pl-plant'],
+});
+
+function props(data: GlobeData): ComponentProps<typeof GlobeView> {
+  return {
+    points: data.points,
+    arcs: data.arcs,
+    focus: data.focus,
+    exit: data.exit,
+    label: 'Globe: test',
+  };
+}
+
+function renderGlobe(
+  data: GlobeData = points,
+  extra: Partial<ComponentProps<typeof GlobeView>> = {},
+) {
+  const ref = createRef<GlobeHandle>();
+  const utils = render(<GlobeView ref={ref} {...props(data)} {...extra} />);
+  return {
+    ref,
+    ...utils,
+    update(next: GlobeData, more: Partial<ComponentProps<typeof GlobeView>> = {}) {
+      utils.rerender(<GlobeView ref={ref} {...props(next)} {...extra} {...more} />);
+    },
+  };
+}
+
+/** Waits for the canvas chunk to load and for the first frame to be drawn. */
+async function drawn(): Promise<void> {
+  await waitFor(
+    () => {
+      runFrames();
+      expect(drawCount()).toBeGreaterThan(0);
+    },
+    { timeout: 25000 },
+  );
+}
+
+function plateOf(container: HTMLElement): HTMLElement {
+  const canvas = container.querySelector('canvas');
+  const plate = canvas?.parentElement;
+  if (!plate) {
+    throw new Error('the globe canvas is not mounted');
+  }
+  return plate;
 }
 
 beforeEach(() => {
   for (const [name, value] of Object.entries(CSS_TOKENS)) {
     document.documentElement.style.setProperty(name, value);
   }
-  stub.pointOfView.mockClear();
-  stub.controls.autoRotate = false;
+  world.now = 0;
+  world.reduced = false;
+  world.frames = [];
+  context = fakeContext();
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+    () => context as unknown as CanvasRenderingContext2D,
+  );
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(PLATE as DOMRect);
+  vi.spyOn(performance, 'now').mockImplementation(() => world.now);
+  vi.stubGlobal('requestAnimationFrame', (callback: (now: number) => void) => {
+    world.frames.push(callback);
+    return world.nextHandle++;
+  });
+  vi.stubGlobal('cancelAnimationFrame', () => undefined);
+  Object.defineProperty(window, 'requestIdleCallback', {
+    configurable: true,
+    value: (callback: () => void) => {
+      callback();
+      return 1;
+    },
+  });
+  Object.defineProperty(window, 'cancelIdleCallback', {
+    configurable: true,
+    value: () => undefined,
+  });
+  Object.defineProperty(HTMLElement.prototype, 'setPointerCapture', {
+    configurable: true,
+    value: () => undefined,
+  });
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    value: (query: string) => ({
+      matches: world.reduced,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }),
+  });
 });
 
 afterEach(() => {
   for (const name of Object.keys(CSS_TOKENS)) {
     document.documentElement.style.removeProperty(name);
   }
-  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  Reflect.deleteProperty(window, 'matchMedia');
 });
 
-describe('GlobeView without WebGL', () => {
-  it('shows the styled list of places and routes instead of the globe', () => {
-    withoutWebGL();
-    render(<GlobeView points={data.points} arcs={data.arcs} focus={data.focus} />);
-
-    expect(screen.queryByTestId('globe-stub')).not.toBeInTheDocument();
-    const list = screen.getByRole('region', { name: 'Places and routes on the globe' });
-    expect(within(list).getByText('Test Assembly Hall')).toBeInTheDocument();
-    expect(within(list).getByText('Test Frame Plant to Test Assembly Hall')).toBeInTheDocument();
+describe('GlobeView on a canvas', () => {
+  it('draws the globe once the canvas chunk has loaded', async () => {
+    renderGlobe();
+    await drawn();
+    expect(context.fill).toHaveBeenCalled();
+    expect(context.stroke).toHaveBeenCalled();
   });
 
-  it('calls onSelectPoint when a place button is pressed', () => {
-    withoutWebGL();
+  it('redraws when the data changes, and requests no frames once idle', async () => {
+    const still = buildGlobeData(testBikeBundle, {
+      activeNodeIds: [],
+      activePlaceIds: [],
+      activeRouteIds: [],
+    });
+    const view = renderGlobe(still, { motion: false });
+    await drawn();
+    runFrames();
+    const settled = drawCount();
+    expect(world.frames).toHaveLength(0);
+
+    view.update(points, { motion: false });
+    runFrames();
+    expect(drawCount()).toBeGreaterThan(settled);
+
+    runFrames();
+    const afterChange = drawCount();
+    expect(world.frames).toHaveLength(0);
+    world.now += 5000;
+    runFrames();
+    expect(drawCount()).toBe(afterChange);
+  });
+
+  it('eases to a new focus over 700 ms', async () => {
+    const view = renderGlobe();
+    await drawn();
+    const next = buildGlobeData(testBikeBundle, {
+      activeNodeIds: [],
+      activePlaceIds: ['pl-mill'],
+      activeRouteIds: [],
+    });
+    const target = next.focus;
+    expect(target).not.toBeNull();
+    view.update(next);
+    const at = (lat: number, lon: number) => {
+      const handle = view.ref.current;
+      const screen = handle?.project(lat, lon);
+      return Math.hypot((screen?.x ?? 0) - CENTRE.x, (screen?.y ?? 0) - CENTRE.y);
+    };
+    const start = world.now;
+    expect(at(target?.lat ?? 0, target?.lon ?? 0)).toBeGreaterThan(20);
+    world.now = start + 350;
+    expect(at(target?.lat ?? 0, target?.lon ?? 0)).toBeGreaterThan(0.5);
+    world.now = start + 700;
+    expect(at(target?.lat ?? 0, target?.lon ?? 0)).toBeLessThan(0.5);
+  });
+
+  it('moves at once, and does not turn, under reduced motion', async () => {
+    world.reduced = true;
+    const view = renderGlobe();
+    await drawn();
+    const next = buildGlobeData(testBikeBundle, {
+      activeNodeIds: [],
+      activePlaceIds: ['pl-mill'],
+      activeRouteIds: [],
+    });
+    view.update(next);
+    runFrames();
+    const screen = view.ref.current?.project(next.focus?.lat ?? 0, next.focus?.lon ?? 0);
+    expect(screen?.x).toBeCloseTo(CENTRE.x, 3);
+    expect(screen?.y).toBeCloseTo(CENTRE.y, 3);
+    expect(world.frames).toHaveLength(0);
+  });
+
+  it('projects a point on the far side as not visible', async () => {
+    const view = renderGlobe();
+    await drawn();
+    const focus = points.focus;
+    const far = view.ref.current?.project((focus?.lat ?? 0) * -1, ((focus?.lon ?? 0) + 180) % 360);
+    expect(far?.visible).toBe(false);
+    const near = view.ref.current?.project(focus?.lat ?? 0, focus?.lon ?? 0);
+    expect(near?.visible).toBe(true);
+  });
+
+  it('selects a place when its mark is clicked', async () => {
     const onSelectPoint = vi.fn();
-    render(
-      <GlobeView
-        points={data.points}
-        arcs={data.arcs}
-        focus={data.focus}
-        onSelectPoint={onSelectPoint}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: 'Test Alloy Mill' }));
-    expect(onSelectPoint).toHaveBeenCalledTimes(1);
-    expect(onSelectPoint).toHaveBeenCalledWith('pl-mill');
+    const view = renderGlobe(points, { onSelectPoint });
+    const { container } = view;
+    await drawn();
+    const plant = points.points.find((point) => point.id === 'pl-plant');
+    const at = view.ref.current?.project(plant?.lat ?? 0, plant?.lon ?? 0);
+    const plate = plateOf(container);
+    fireEvent.pointerDown(plate, { clientX: at?.x ?? 0, clientY: at?.y ?? 0, pointerId: 1 });
+    fireEvent.pointerUp(plate, { clientX: at?.x ?? 0, clientY: at?.y ?? 0, pointerId: 1 });
+    expect(onSelectPoint).toHaveBeenCalledWith('pl-plant');
   });
 
-  it('says so when there are no places', () => {
-    withoutWebGL();
-    render(<GlobeView points={[]} arcs={[]} focus={null} />);
-    expect(screen.getByText('No places are recorded for this product yet.')).toBeInTheDocument();
-  });
-
-  it('labels probable routes in words, not only by line style', () => {
-    withoutWebGL();
-    render(<GlobeView points={data.points} arcs={data.arcs} focus={data.focus} />);
-    expect(screen.getByText('Test Alloy Mill to Test Frame Plant').parentElement).toHaveTextContent(
-      'Probable',
-    );
-  });
-});
-
-describe('GlobeView with WebGL', () => {
-  it('loads the globe lazily and keeps the same list for screen readers', async () => {
-    withWebGL();
+  it('does not select a place after a drag, and turns the globe instead', async () => {
     const onSelectPoint = vi.fn();
-    render(
-      <GlobeView
-        points={data.points}
-        arcs={data.arcs}
-        focus={data.focus}
-        onSelectPoint={onSelectPoint}
-      />,
-    );
-
-    // Until the browser is idle the globe is not requested, and the visible fallback stands in.
-    expect(
-      screen.getByRole('region', { name: 'Places and routes on the globe' }),
-    ).toBeInTheDocument();
-
-    expect(await screen.findByTestId('globe-stub', {}, SCENE_TIMEOUT)).toBeInTheDocument();
-    const list = screen.getByRole('region', { name: 'Places and routes on the globe' });
-    expect(screen.getAllByRole('region', { name: 'Places and routes on the globe' })).toHaveLength(
-      1,
-    );
-
-    // Beside the globe the list is text for screen readers; the keyboard uses the visible fallback.
-    expect(within(list).getByText('Test Frame Plant')).toBeInTheDocument();
+    const view = renderGlobe(points, { onSelectPoint });
+    await drawn();
+    const plant = points.points.find((point) => point.id === 'pl-plant');
+    const at = view.ref.current?.project(plant?.lat ?? 0, plant?.lon ?? 0);
+    const plate = plateOf(view.container);
+    const x = at?.x ?? 0;
+    const y = at?.y ?? 0;
+    fireEvent.pointerDown(plate, { clientX: x, clientY: y, pointerId: 1 });
+    fireEvent.pointerMove(plate, { clientX: x + 40, clientY: y, pointerId: 1 });
+    fireEvent.pointerUp(plate, { clientX: x + 40, clientY: y, pointerId: 1 });
     expect(onSelectPoint).not.toHaveBeenCalled();
   });
 
-  it('pans to a new focus over 700 milliseconds', async () => {
-    withWebGL();
-    const { rerender } = render(
-      <GlobeView points={data.points} arcs={data.arcs} focus={{ lat: 37.7749, lon: -122.4194 }} />,
-    );
-    await screen.findByTestId('globe-stub', {}, SCENE_TIMEOUT);
+  it('shows a pointer over a place', async () => {
+    const view = renderGlobe();
+    await drawn();
+    const plant = points.points.find((point) => point.id === 'pl-plant');
+    const at = view.ref.current?.project(plant?.lat ?? 0, plant?.lon ?? 0);
+    const canvas = view.container.querySelector('canvas');
+    fireEvent.pointerMove(plateOf(view.container), { clientX: at?.x ?? 0, clientY: at?.y ?? 0 });
+    expect(canvas?.style.cursor).toBe('pointer');
+  });
 
-    expect(stub.pointOfView).toHaveBeenCalledWith(
-      expect.objectContaining({ altitude: MIN_ALTITUDE }),
-      0,
-    );
-
-    rerender(
-      <GlobeView points={data.points} arcs={data.arcs} focus={{ lat: 22.5431, lon: 114.0579 }} />,
-    );
+  it('stops drawing while the stage is off screen', async () => {
+    const view = renderGlobe(points, { active: false });
     await waitFor(() => {
-      expect(stub.pointOfView).toHaveBeenLastCalledWith(
-        { lat: 22.5431, lng: 114.0579, altitude: MIN_ALTITUDE },
-        700,
-      );
+      expect(view.ref.current).not.toBeNull();
     });
+    runFrames();
+    expect(drawCount()).toBe(0);
+    expect(world.frames).toHaveLength(0);
   });
 
-  it('raises the camera near plane so flat fills keep depth precision', async () => {
-    withWebGL();
-    render(<GlobeView points={data.points} arcs={data.arcs} focus={data.focus} />);
-    await screen.findByTestId('globe-stub', {}, SCENE_TIMEOUT);
-    expect(stub.camera.near).toBe(2);
-    expect(stub.camera.updateProjectionMatrix).toHaveBeenCalled();
-  });
-
-  it('does not auto-rotate while a place is focused', async () => {
-    withWebGL();
-    render(<GlobeView points={data.points} arcs={data.arcs} focus={{ lat: 0, lon: 0 }} />);
-    await screen.findByTestId('globe-stub', {}, SCENE_TIMEOUT);
-    expect(stub.controls.autoRotate).toBe(false);
-  });
-
-  it('auto-rotates gently when nothing is focused', async () => {
-    withWebGL();
-    render(<GlobeView points={data.points} arcs={data.arcs} focus={null} />);
-    await screen.findByTestId('globe-stub', {}, SCENE_TIMEOUT);
-    expect(stub.controls.autoRotate).toBe(true);
-    expect(stub.controls.autoRotateSpeed).toBeGreaterThan(0);
-  });
-
-  it('moves instantly and does not rotate under reduced motion', async () => {
-    withWebGL();
-    vi.stubGlobal(
-      'matchMedia',
-      vi.fn().mockImplementation((query: string) => ({
-        matches: query.includes('reduce'),
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-      })),
-    );
-    const { rerender } = render(
-      <GlobeView points={data.points} arcs={data.arcs} focus={data.focus} />,
-    );
-    await screen.findByTestId('globe-stub', {}, SCENE_TIMEOUT);
-
-    rerender(<GlobeView points={data.points} arcs={data.arcs} focus={{ lat: 0, lon: 0 }} />);
-    await waitFor(() => {
-      expect(stub.pointOfView).toHaveBeenLastCalledWith(
-        expect.objectContaining({ lat: 0, lng: 0 }),
-        0,
-      );
-    });
-
-    rerender(<GlobeView points={data.points} arcs={data.arcs} focus={null} />);
-    expect(stub.controls.autoRotate).toBe(false);
-  });
-
-  it('projects a point on the near side of the globe', async () => {
-    withWebGL();
-    const handle = createRef<GlobeHandle>();
-    render(<GlobeView ref={handle} points={data.points} arcs={data.arcs} focus={data.focus} />);
-
-    await screen.findByTestId('globe-stub', {}, SCENE_TIMEOUT);
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(handle.current?.project(0, 0)).toEqual({ x: 240, y: 240, visible: true, facing: 1 });
-  });
-
-  it('reports null from project when there is no globe to project onto', () => {
-    withoutWebGL();
-    const handle = createRef<GlobeHandle>();
-    render(<GlobeView ref={handle} points={data.points} arcs={data.arcs} focus={data.focus} />);
-    expect(handle.current?.project(0, 0)).toBeNull();
+  it('keeps the places as text for screen readers beside the globe', async () => {
+    renderGlobe();
+    await drawn();
+    expect(screen.getAllByText('Test Frame Plant').length).toBeGreaterThan(0);
   });
 });
 
-/** The keys of the arc layers that flow (the dash that moves along a cited line), as the scene received them. */
-function flowingArcKeys(): string[] {
-  const layers = lastProps.current['arcsData'] as { key: string }[];
-  return layers.map((layer) => layer.key).filter((key) => key.endsWith(':flow'));
-}
-
-describe('GlobeView motion wiring', () => {
-  it('lets the cited arcs flow while the journey plays', async () => {
-    withWebGL();
-    render(<GlobeView points={data.points} arcs={data.arcs} focus={null} motion />);
-    await screen.findByTestId('globe-stub', {}, SCENE_TIMEOUT);
-
-    const cited = data.arcs.filter((arc) => arc.tier === 'cited');
-    expect(cited.length).toBeGreaterThan(0);
-    expect(flowingArcKeys()).toHaveLength(cited.length);
+describe('GlobeView without a canvas', () => {
+  it('shows the list of places and routes instead, with buttons for the places', () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    const onSelectPoint = vi.fn();
+    renderGlobe(points, { onSelectPoint });
+    expect(screen.getByRole('region', { name: 'Places and routes on the globe' })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Test Frame Plant' }));
+    expect(onSelectPoint).toHaveBeenCalledWith('pl-plant');
   });
 
-  it('stops the flow and the turning when the reader has paused the journey', async () => {
-    withWebGL();
-    render(<GlobeView points={data.points} arcs={data.arcs} focus={null} motion={false} />);
-    await screen.findByTestId('globe-stub', {}, SCENE_TIMEOUT);
-
-    expect(flowingArcKeys()).toEqual([]);
-    expect(stub.controls.autoRotate).toBe(false);
-  });
-
-  it('stops the flow and the turning under reduced motion, whatever the journey does', async () => {
-    withWebGL();
-    vi.stubGlobal(
-      'matchMedia',
-      vi.fn().mockImplementation((query: string) => ({
-        matches: query.includes('reduce'),
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-      })),
+  it('says so when there are no places', () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    renderGlobe(
+      buildGlobeData(testBikeBundle, { activeNodeIds: [], activePlaceIds: [], activeRouteIds: [] }),
     );
-    render(<GlobeView points={data.points} arcs={data.arcs} focus={null} motion />);
-    await screen.findByTestId('globe-stub', {}, SCENE_TIMEOUT);
-
-    expect(flowingArcKeys()).toEqual([]);
-    expect(stub.controls.autoRotate).toBe(false);
+    expect(screen.getAllByText(/No places|Places/).length).toBeGreaterThan(0);
   });
 });

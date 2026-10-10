@@ -1,0 +1,553 @@
+import { DEG, formatKm, greatCircleInterpolate } from '../../data';
+
+import { type Atlas } from './atlas';
+import { CameraAnimator, type CameraView, wrapLon } from './camera';
+import { clusterPlaces } from './clusters';
+import { fitExitTag, leavingPoint } from './exit';
+import { MIN_ZOOM } from './framing';
+import { hitTest } from './hit';
+import {
+  clusterCaption,
+  countryOf,
+  groupLabels,
+  labelPriority,
+  layoutLabels,
+  precisionRank,
+  type GroupedLabel,
+  type LabelCandidate,
+  type PointLabel,
+  type Rect,
+} from './labels';
+import { LabelDom } from './overlay';
+import { INSET_SIZE_PX, markKind, markRadius, paintGlobe, paintInset } from './paint';
+import { type Palette } from './palette';
+import { type PlateSize, screenPoint, sphereRadiusPx } from './projection';
+
+import type { GlobeArc, GlobeExit, GlobeFocus, GlobePoint } from './data';
+import type { GlobeProjection } from './types';
+
+/** How long a move to a new focus takes, in ms. Reduced motion moves at once. */
+export const TRANSITION_MS = 700;
+/** The slow turn of the whole globe, in degrees per second, when nothing is focused. */
+export const AUTO_ROTATE_DEG_PER_S = 2;
+/** One travelling highlight along the cited lines, in ms. */
+export const FLOW_PERIOD_MS = 3600;
+/** The view the whole globe starts on: Asia, with the north-south span of the supply chains in view. */
+export const DEFAULT_VIEW: CameraView = { lat: 12, lon: 100, zoom: MIN_ZOOM };
+/** From this zoom the close views draw the 50m countries, whose coast does not show facets. */
+export const DETAIL_ZOOM = 2.5;
+/** A pointer that moves less than this has clicked rather than dragged, in px. */
+const DRAG_THRESHOLD_PX = 5;
+/** The drag never turns the view past this latitude. */
+const MAX_DRAG_LAT = 85;
+/** A frame's elapsed time is capped, so a frame after a pause does not turn the globe far. */
+const MAX_STEP_MS = 100;
+
+/** What the renderer is told by its component, each time a prop changes. */
+export interface RendererInput {
+  points: readonly GlobePoint[];
+  arcs: readonly GlobeArc[];
+  focus: GlobeFocus | null;
+  overview: boolean;
+  labelAll: boolean;
+  /** True while the journey plays: the globe turns and the lines flow. */
+  motion: boolean;
+  reduced: boolean;
+  /** False when the stage is off screen or the tab is hidden: no frames are requested. */
+  active: boolean;
+  exit: GlobeExit | null;
+}
+
+export interface RendererOptions {
+  canvas: HTMLCanvasElement;
+  context: CanvasRenderingContext2D;
+  inset: { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D };
+  labels: LabelDom;
+  palette: Palette;
+  atlas: Atlas;
+  /** The 50m countries, loaded the first time a view zooms past DETAIL_ZOOM. */
+  loadDetail: () => Promise<Atlas>;
+  /** Device pixels per CSS px, already capped. */
+  pixelRatio: number;
+  clock: () => number;
+  requestFrame: (callback: (now: number) => void) => number;
+  cancelFrame: (handle: number) => void;
+  onUnlabelled: (count: number) => void;
+}
+
+interface Press {
+  startX: number;
+  startY: number;
+  lastX: number;
+  lastY: number;
+  moved: boolean;
+}
+
+function focusKey(focus: GlobeFocus | null): string {
+  return focus === null ? 'whole' : `${focus.lat},${focus.lon},${focus.zoom ?? MIN_ZOOM}`;
+}
+
+function targetOf(focus: GlobeFocus | null): CameraView {
+  if (focus === null) {
+    return DEFAULT_VIEW;
+  }
+  return { lat: focus.lat, lon: focus.lon, zoom: focus.zoom ?? MIN_ZOOM };
+}
+
+/**
+ * Draws the globe on its canvas and places its labels, one frame at a time. Frames are requested only
+ * while something moves: a turn to a new focus, the slow rotation, the travelling highlight, or a drag.
+ * An idle globe requests none. Time and frames are injected, so the renderer is deterministic under test.
+ */
+export class GlobeRenderer {
+  private readonly animator = new CameraAnimator(DEFAULT_VIEW);
+  private readonly options: RendererOptions;
+  private size: PlateSize | null = null;
+  private input: RendererInput | null = null;
+  private focusKeyValue: string | null = null;
+  private clusters: GlobePoint[][] = [];
+  private clusterSource: readonly GlobePoint[] | null = null;
+  private frameHandle: number | null = null;
+  private lastFrame: number | null = null;
+  private press: Press | null = null;
+  private cursor = '';
+  private unlabelled: number | null = null;
+  private detail: Atlas | null = null;
+  private loadingDetail = false;
+  private disposed = false;
+
+  constructor(options: RendererOptions) {
+    this.options = options;
+  }
+
+  /** The plate changed size: the canvases are resized to the device pixels, and the globe redraws. */
+  setSize(size: PlateSize): void {
+    const { pixelRatio, canvas, inset } = this.options;
+    this.size = size;
+    canvas.width = Math.round(size.width * pixelRatio);
+    canvas.height = Math.round(size.height * pixelRatio);
+    inset.canvas.width = Math.round(INSET_SIZE_PX * pixelRatio);
+    inset.canvas.height = Math.round(INSET_SIZE_PX * pixelRatio);
+    this.request();
+  }
+
+  /** The props changed. A new focus turns the view to it, over TRANSITION_MS unless the reader prefers less motion. */
+  setInput(input: RendererInput): void {
+    const now = this.options.clock();
+    const key = focusKey(input.focus);
+    if (key !== this.focusKeyValue) {
+      const first = this.focusKeyValue === null;
+      this.focusKeyValue = key;
+      this.animator.retarget(
+        targetOf(input.focus),
+        now,
+        first || input.reduced ? 0 : TRANSITION_MS,
+      );
+    }
+    if (this.clusterSource !== input.points) {
+      this.clusterSource = input.points;
+      this.clusters = clusterPlaces(
+        input.points.filter(
+          (point) => !point.purchase && (point.role === 'site' || point.role === 'place'),
+        ),
+      );
+    }
+    this.input = input;
+    if (!input.active) {
+      this.cancel();
+      return;
+    }
+    this.request();
+  }
+
+  /** Where a point lies on the canvas now. Null before the plate has a size. */
+  project(lat: number, lon: number): GlobeProjection | null {
+    if (this.size === null) {
+      return null;
+    }
+    return screenPoint(this.animator.value(this.options.clock()), this.size, lat, lon);
+  }
+
+  /** A pointer went down on the plate. A press that does not move is a click; one that does turns the globe. */
+  pointerDown(x: number, y: number): void {
+    this.press = { startX: x, startY: y, lastX: x, lastY: y, moved: false };
+  }
+
+  /** The pointer moved: a drag turns the globe, and a hovered place shows a pointer cursor. */
+  pointerMove(x: number, y: number): void {
+    const press = this.press;
+    if (press === null) {
+      this.setCursor(this.hitAt(x, y) === null ? '' : 'pointer');
+      return;
+    }
+    if (!press.moved && Math.hypot(x - press.startX, y - press.startY) > DRAG_THRESHOLD_PX) {
+      press.moved = true;
+    }
+    if (press.moved && this.size !== null) {
+      const now = this.options.clock();
+      const view = this.animator.value(now);
+      const radius = sphereRadiusPx(this.size, view.zoom);
+      const degPerPx = 1 / DEG / radius;
+      this.animator.settle({
+        lat: Math.max(
+          -MAX_DRAG_LAT,
+          Math.min(MAX_DRAG_LAT, view.lat + (y - press.lastY) * degPerPx),
+        ),
+        lon: wrapLon(view.lon - (x - press.lastX) * degPerPx),
+        zoom: view.zoom,
+      });
+      this.request();
+    }
+    press.lastX = x;
+    press.lastY = y;
+  }
+
+  /** The pointer was released. Returns the id of the place clicked, or null when the press was a drag. */
+  pointerUp(x: number, y: number): string | null {
+    const press = this.press;
+    this.press = null;
+    if (press === null || press.moved) {
+      return null;
+    }
+    return this.hitAt(x, y);
+  }
+
+  /** The press was cancelled by the browser. */
+  pointerCancel(): void {
+    this.press = null;
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    this.cancel();
+  }
+
+  /** The atlas for a zoom: the 50m once a close view needs it and it has loaded, else the 110m. */
+  private atlasFor(zoom: number): Atlas {
+    if (zoom < DETAIL_ZOOM) {
+      return this.options.atlas;
+    }
+    if (this.detail !== null) {
+      return this.detail;
+    }
+    if (!this.loadingDetail) {
+      this.loadingDetail = true;
+      this.options.loadDetail().then(
+        (detail) => {
+          if (!this.disposed) {
+            this.detail = detail;
+            this.request();
+          }
+        },
+        () => {
+          // The 110m countries stay in place: the close view is drawn less finely, never not at all.
+          this.loadingDetail = false;
+        },
+      );
+    }
+    return this.options.atlas;
+  }
+
+  private hitAt(x: number, y: number): string | null {
+    if (this.size === null || this.input === null) {
+      return null;
+    }
+    const view = this.animator.value(this.options.clock());
+    const size = this.size;
+    return hitTest(
+      this.input.points.map((point) => {
+        const screen = screenPoint(view, size, point.lat, point.lon);
+        return { id: point.id, x: screen.x, y: screen.y, visible: screen.visible };
+      }),
+      x,
+      y,
+    );
+  }
+
+  private setCursor(value: string): void {
+    if (value !== this.cursor) {
+      this.cursor = value;
+      this.options.canvas.style.cursor = value;
+    }
+  }
+
+  private request(): void {
+    if (this.frameHandle !== null || this.size === null || this.input === null) {
+      return;
+    }
+    if (!this.input.active) {
+      return;
+    }
+    this.frameHandle = this.options.requestFrame((now) => {
+      this.frameHandle = null;
+      this.tick(now);
+    });
+  }
+
+  private cancel(): void {
+    if (this.frameHandle !== null) {
+      this.options.cancelFrame(this.frameHandle);
+      this.frameHandle = null;
+    }
+    this.lastFrame = null;
+  }
+
+  private autoRotating(now: number): boolean {
+    const input = this.input;
+    return (
+      input !== null &&
+      input.focus === null &&
+      input.motion &&
+      !input.reduced &&
+      this.press === null &&
+      !this.animator.moving(now)
+    );
+  }
+
+  private flowing(input: RendererInput): boolean {
+    return (
+      input.motion && !input.reduced && input.arcs.some((arc) => arc.tier === 'cited' && arc.active)
+    );
+  }
+
+  private tick(now: number): void {
+    const input = this.input;
+    if (input === null || this.size === null || !input.active) {
+      return;
+    }
+    const step = this.lastFrame === null ? 0 : Math.min(MAX_STEP_MS, now - this.lastFrame);
+    this.lastFrame = now;
+    if (this.autoRotating(now)) {
+      const view = this.animator.value(now);
+      this.animator.settle({
+        ...view,
+        lon: wrapLon(view.lon + (AUTO_ROTATE_DEG_PER_S * step) / 1000),
+      });
+    }
+    this.paint(now);
+    if (this.animator.moving(now) || this.autoRotating(now) || this.flowing(input)) {
+      this.request();
+    }
+  }
+
+  private paint(now: number): void {
+    const input = this.input;
+    const size = this.size;
+    if (input === null || size === null) {
+      return;
+    }
+    const view = this.animator.value(now);
+    const { context, inset, palette, pixelRatio } = this.options;
+    const atlas = this.atlasFor(view.zoom);
+    context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    const focused =
+      input.points.some((point) => point.active) || input.arcs.some((arc) => arc.active);
+    const flow = input.motion && !input.reduced ? (now % FLOW_PERIOD_MS) / FLOW_PERIOD_MS : null;
+    paintGlobe(context, {
+      view,
+      size,
+      palette,
+      atlas,
+      points: input.points,
+      arcs: input.arcs,
+      overview: input.overview,
+      focused,
+      flow,
+    });
+    const zoomed = view.zoom > MIN_ZOOM;
+    inset.canvas.style.display = zoomed ? '' : 'none';
+    if (zoomed) {
+      inset.context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      paintInset(inset.context, { view, size, palette, atlas });
+    }
+    this.paintLabels(view, size, input, focused);
+  }
+
+  /** Every mark on the visible side of the globe, as a circle the labels must keep clear of. */
+  private markCircles(
+    view: CameraView,
+    size: PlateSize,
+    input: RendererInput,
+  ): { cx: number; cy: number; r: number }[] {
+    const circles: { cx: number; cy: number; r: number }[] = [];
+    for (const point of input.points) {
+      const screen = screenPoint(view, size, point.lat, point.lon);
+      if (screen.visible) {
+        circles.push({
+          cx: screen.x,
+          cy: screen.y,
+          r: markRadius(markKind(point, input.overview)),
+        });
+      }
+    }
+    return circles;
+  }
+
+  private paintLabels(
+    view: CameraView,
+    size: PlateSize,
+    input: RendererInput,
+    focused: boolean,
+  ): void {
+    const { labels } = this.options;
+    const limb = { cx: size.width / 2, cy: size.height / 2, r: sphereRadiusPx(size, view.zoom) };
+    const groups =
+      input.overview || !focused
+        ? this.clusterLabels(view, size)
+        : this.placeLabels(view, size, input);
+
+    const candidates: LabelCandidate[] = groups.map((group) => {
+      const box = labels.measure(group.key, {
+        name: group.name,
+        detail: group.detail,
+        active: group.active,
+      });
+      return {
+        id: group.key,
+        x: group.x,
+        y: group.y,
+        width: box.width,
+        height: box.height,
+        priority: group.priority,
+      };
+    });
+    const placed = layoutLabels(
+      candidates,
+      { width: size.width, height: size.height },
+      limb,
+      this.markCircles(view, size, input),
+    );
+
+    const shown = new Set<string>();
+    const leaders = new Set<string>();
+    const avoid: Rect[] = [];
+    let missing = 0;
+    for (const group of groups) {
+      const spot = placed.get(group.key);
+      if (spot === undefined) {
+        if (group.active) {
+          missing += group.members.length;
+        }
+        continue;
+      }
+      labels.place(group.key, spot.left, spot.top);
+      shown.add(group.key);
+      const rect = labels.rectOf(group.key, spot.left, spot.top);
+      if (rect !== null) {
+        avoid.push(rect);
+      }
+      if (spot.leader !== null) {
+        labels.leader(group.key, { x: group.x, y: group.y }, spot.leader);
+        leaders.add(group.key);
+      }
+    }
+    labels.hideExcept(shown, leaders);
+    if (missing !== this.unlabelled) {
+      this.unlabelled = missing;
+      this.options.onUnlabelled(missing);
+    }
+    this.paintExit(view, size, input, limb, avoid);
+  }
+
+  /** The labels of a focus: each active place and the shop, merged where they share a spot. */
+  private placeLabels(view: CameraView, size: PlateSize, input: RendererInput): GroupedLabel[] {
+    const items: PointLabel[] = [];
+    for (const point of input.points) {
+      const screen = screenPoint(view, size, point.lat, point.lon);
+      const wanted = point.active || point.purchase === true || input.labelAll;
+      if (!screen.visible || !wanted) {
+        continue;
+      }
+      const active = point.active || point.purchase === true;
+      items.push({
+        id: point.id,
+        x: screen.x,
+        y: screen.y,
+        name: point.name,
+        km: point.km,
+        detail: point.detail,
+        active,
+        priority: labelPriority({
+          active,
+          cited: point.tier === 'cited',
+          precisionRank: precisionRank(point.precision),
+        }),
+      });
+    }
+    return groupLabels(items);
+  }
+
+  /** One label per cluster of places in view: its country, and how many sites it holds. */
+  private clusterLabels(view: CameraView, size: PlateSize): GroupedLabel[] {
+    const labels: GroupedLabel[] = [];
+    this.clusters.forEach((members, index) => {
+      const screens = members
+        .map((member) => ({ member, screen: screenPoint(view, size, member.lat, member.lon) }))
+        .filter(({ screen }) => screen.visible);
+      if (screens.length === 0) {
+        return;
+      }
+      const x = screens.reduce((sum, item) => sum + item.screen.x, 0) / screens.length;
+      const y = screens.reduce((sum, item) => sum + item.screen.y, 0) / screens.length;
+      labels.push({
+        key: `cluster:${index}`,
+        name: clusterCaption(members.map((member) => countryOf(member.label))),
+        detail: null,
+        x,
+        y,
+        active: false,
+        priority: index,
+        members: members.map((member) => member.id),
+      });
+    });
+    return labels;
+  }
+
+  /** The exit tag: the shortest possible path that leaves the plate, where it leaves. Only while the shop is out of view. */
+  private paintExit(
+    view: CameraView,
+    size: PlateSize,
+    input: RendererInput,
+    limb: { cx: number; cy: number; r: number },
+    avoid: readonly Rect[],
+  ): void {
+    const { labels } = this.options;
+    const exit = input.exit;
+    const shop = input.points.find((point) => point.purchase);
+    if (
+      exit === null ||
+      shop === undefined ||
+      screenPoint(view, size, shop.lat, shop.lon).visible
+    ) {
+      labels.hideExit();
+      return;
+    }
+    for (const path of exit.paths) {
+      const at = (t: number) => greatCircleInterpolate(path.from, exit.to, t);
+      const sample = (t: number) => {
+        const position = at(t);
+        const screen = screenPoint(view, size, position.lat, position.lon);
+        return { x: screen.x, y: screen.y, inside: screen.visible };
+      };
+      const leaving = leavingPoint(sample);
+      if (leaving === null) {
+        continue;
+      }
+      const box = labels.measureExit(`To ${exit.name} · ${formatKm(path.km)}`);
+      const fit = fitExitTag(
+        (t) => {
+          const screen = sample(t);
+          return { x: screen.x, y: screen.y };
+        },
+        leaving.t,
+        box,
+        { width: size.width, height: size.height, limb, avoid },
+      );
+      if (fit !== null) {
+        labels.placeExit(fit.left, fit.top);
+        return;
+      }
+    }
+    labels.hideExit();
+  }
+}

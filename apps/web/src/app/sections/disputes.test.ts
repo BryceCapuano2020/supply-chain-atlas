@@ -1,0 +1,315 @@
+import { describe, expect, it } from 'vitest';
+
+import { testBikeBundle } from '../../test/fixtures/bundle';
+import { makeBundle, makeClaim, must } from '../../test/helpers';
+
+import {
+  cellsForColumn,
+  conflictComponents,
+  countWord,
+  disputeMatrix,
+  disputesForPart,
+  MAX_DISPUTE_COLUMNS,
+  statusSentence,
+} from './disputes';
+
+import type { Bundle, Source } from '../../contract/types';
+
+function source(id: string, publisher: string, title: string): Source {
+  return {
+    id,
+    title,
+    publisher,
+    url: `https://example.test/${id}`,
+    kind: 'retailer',
+    retrieved_at: '2026-01-15T09:00:00Z',
+  };
+}
+
+const SHOP = source('src-shop', 'Test Shop (listing page)', 'Shop listing');
+const CATALOG = source('src-catalog', 'Test Catalogue Co.', 'Spring catalogue');
+const REVIEW = source('src-review', 'Test Review', 'Frame review');
+
+/** A claim about the frame, citing one source. */
+function frameClaim(id: string, sourceId: string, value: string, conflicts: string[] = []) {
+  return makeClaim({
+    id,
+    subject_id: 'frame',
+    predicate: 'material',
+    value,
+    conflicts_with: conflicts,
+    citations: [
+      {
+        source_id: sourceId,
+        snapshot_id: `snap-${sourceId}`,
+        locator: 'specification',
+        quote: 'quoted text',
+      },
+    ],
+  });
+}
+
+/** The fixture bundle with the given sources and claims, and the snapshots their citations name. */
+function disputed(sources: Source[], claims: ReturnType<typeof frameClaim>[]): Bundle {
+  return makeBundle({
+    sources: [...testBikeBundle.sources, ...sources],
+    snapshots: sources.map((item) => ({
+      id: `snap-${item.id}`,
+      source_id: item.id,
+      original_url: item.url,
+      capture_method: 'fixture',
+      retrieved_at: item.retrieved_at,
+      content: 'quoted text',
+      sha256: 'a'.repeat(64),
+    })),
+    claims: [...testBikeBundle.claims, ...claims],
+  });
+}
+
+describe('conflictComponents', () => {
+  it('returns nothing when no claim conflicts with another', () => {
+    expect(conflictComponents(testBikeBundle)).toEqual([]);
+  });
+
+  it('joins a mirrored pair into one group', () => {
+    const bundle = disputed(
+      [SHOP, CATALOG],
+      [
+        frameClaim('a', 'src-shop', 'Alloy', ['b']),
+        frameClaim('b', 'src-catalog', 'Carbon', ['a']),
+      ],
+    );
+    expect(conflictComponents(bundle)).toEqual([['a', 'b']]);
+  });
+
+  it('joins a chain of conflicts into one group, whatever the order of the links', () => {
+    const bundle = disputed(
+      [SHOP, CATALOG, REVIEW],
+      [
+        frameClaim('a', 'src-shop', 'Alloy', ['b']),
+        frameClaim('b', 'src-catalog', 'Carbon', ['c']),
+        frameClaim('c', 'src-review', 'Steel'),
+      ],
+    );
+    expect(conflictComponents(bundle)).toEqual([['a', 'b', 'c']]);
+  });
+
+  it('keeps separate disputes apart, and ignores self links and unknown ids', () => {
+    const bundle = disputed(
+      [SHOP, CATALOG],
+      [
+        frameClaim('a', 'src-shop', 'Alloy', ['a', 'missing']),
+        frameClaim('b', 'src-catalog', 'Carbon'),
+        frameClaim('c', 'src-catalog', 'Steel', ['b']),
+        frameClaim('d', 'src-shop', 'Titanium', ['e']),
+        frameClaim('e', 'src-catalog', 'Bamboo', ['d']),
+      ],
+    );
+    expect(conflictComponents(bundle)).toEqual([
+      ['b', 'c'],
+      ['d', 'e'],
+    ]);
+  });
+});
+
+describe('statusSentence', () => {
+  it('states the listings and the values in words, capitalised', () => {
+    expect(statusSentence(3, 2)).toBe('Three listings, two values');
+    expect(statusSentence(2, 2)).toBe('Two listings, two values');
+    expect(statusSentence(2, 1)).toBe('Two listings, one value');
+    expect(statusSentence(1, 1)).toBe('One listing, one value');
+  });
+
+  it('keeps digits beyond twelve', () => {
+    expect(countWord(13)).toBe('13');
+    expect(statusSentence(13, 2)).toBe('13 listings, two values');
+  });
+});
+
+describe('disputeMatrix', () => {
+  it('has no rows or columns when nothing conflicts', () => {
+    expect(disputeMatrix(testBikeBundle)).toEqual({ columns: [], rows: [] });
+  });
+
+  it('makes one row for a mirrored pair, with each source as a column', () => {
+    const bundle = disputed(
+      [SHOP, CATALOG],
+      [
+        frameClaim('a', 'src-shop', 'Toray T-700', ['b']),
+        frameClaim('b', 'src-catalog', 'Toray T800', ['a']),
+      ],
+    );
+    const matrix = disputeMatrix(bundle);
+    expect(matrix.rows).toHaveLength(1);
+    const [row] = matrix.rows;
+    expect(row?.label).toBe('Frame');
+    expect(row?.predicate).toBe('material');
+    expect(row?.listings).toBe(2);
+    expect(row?.values).toBe(2);
+    expect(row?.status).toBe('Two listings, two values');
+    expect(row?.overflow).toEqual([]);
+    expect(matrix.columns.map((column) => column.publisher)).toEqual([
+      'Test Shop',
+      'Test Catalogue Co.',
+    ]);
+    expect(matrix.columns[0]?.document).toBe('Shop listing');
+  });
+
+  it('collapses a chain of conflicts into one row with every statement in it', () => {
+    const bundle = disputed(
+      [SHOP, CATALOG, REVIEW],
+      [
+        frameClaim('a', 'src-shop', 'Alloy', ['b']),
+        frameClaim('b', 'src-catalog', 'Carbon', ['c']),
+        frameClaim('c', 'src-review', 'Steel'),
+      ],
+    );
+    const matrix = disputeMatrix(bundle);
+    expect(matrix.rows).toHaveLength(1);
+    expect(matrix.rows[0]?.cells.map((cell) => cell.claim.id)).toEqual(['a', 'b', 'c']);
+    expect(matrix.rows[0]?.status).toBe('Three listings, three values');
+  });
+
+  it('counts values without case or outer spaces', () => {
+    const bundle = disputed(
+      [SHOP, CATALOG],
+      [
+        frameClaim('a', 'src-shop', 'Toray T-700', ['b']),
+        frameClaim('b', 'src-catalog', '  toray t-700 ', ['a']),
+      ],
+    );
+    expect(disputeMatrix(bundle).rows[0]?.status).toBe('Two listings, one value');
+  });
+
+  it('shows a source that is silent about a part as an empty column for that row', () => {
+    const bundle = disputed(
+      [SHOP, CATALOG, REVIEW],
+      [
+        frameClaim('a', 'src-shop', 'Alloy', ['b']),
+        frameClaim('b', 'src-catalog', 'Carbon'),
+        makeClaim({
+          id: 'wheel',
+          subject_id: 'wheelset',
+          predicate: 'rim',
+          value: 'Alloy rim',
+          conflicts_with: ['wheel-b'],
+          citations: [
+            {
+              source_id: 'src-review',
+              snapshot_id: 'snap-src-review',
+              locator: 'x',
+              quote: 'quoted',
+            },
+          ],
+        }),
+        makeClaim({
+          id: 'wheel-b',
+          subject_id: 'wheelset',
+          predicate: 'rim',
+          value: 'Carbon rim',
+          conflicts_with: ['wheel'],
+          citations: [
+            { source_id: 'src-shop', snapshot_id: 'snap-src-shop', locator: 'x', quote: 'quoted' },
+          ],
+        }),
+      ],
+    );
+    const matrix = disputeMatrix(bundle);
+    const frame = matrix.rows.find((row) => row.subjectId === 'frame');
+    expect(frame).toBeDefined();
+    const review = matrix.columns.find((column) => column.sourceId === 'src-review');
+    expect(review).toBeDefined();
+    const frameRow = must(frame, 'the frame row');
+    expect(cellsForColumn(frameRow, 'src-review')).toEqual([]);
+    expect(cellsForColumn(frameRow, 'src-shop')).toHaveLength(1);
+  });
+
+  it('orders the rows by the widest dispute first', () => {
+    const bundle = disputed(
+      [SHOP, CATALOG, REVIEW],
+      [
+        makeClaim({
+          id: 'w1',
+          subject_id: 'wheelset',
+          predicate: 'rim',
+          value: 'A',
+          conflicts_with: ['w2'],
+          citations: [
+            { source_id: 'src-shop', snapshot_id: 'snap-src-shop', locator: 'x', quote: 'quoted' },
+          ],
+        }),
+        makeClaim({
+          id: 'w2',
+          subject_id: 'wheelset',
+          predicate: 'rim',
+          value: 'B',
+          conflicts_with: ['w1', 'w3'],
+          citations: [
+            {
+              source_id: 'src-catalog',
+              snapshot_id: 'snap-src-catalog',
+              locator: 'x',
+              quote: 'quoted',
+            },
+          ],
+        }),
+        makeClaim({
+          id: 'w3',
+          subject_id: 'wheelset',
+          predicate: 'rim',
+          value: 'C',
+          conflicts_with: ['w2'],
+          citations: [
+            {
+              source_id: 'src-review',
+              snapshot_id: 'snap-src-review',
+              locator: 'x',
+              quote: 'quoted',
+            },
+          ],
+        }),
+        frameClaim('a', 'src-shop', 'Alloy', ['b']),
+        frameClaim('b', 'src-catalog', 'Carbon'),
+      ],
+    );
+    const matrix = disputeMatrix(bundle);
+    expect(matrix.rows.map((row) => row.subjectId)).toEqual(['wheelset', 'frame']);
+    expect(matrix.rows[0]?.listings).toBe(3);
+  });
+
+  it('shows at most five source columns and keeps the rest in the row overflow', () => {
+    const extra = Array.from({ length: MAX_DISPUTE_COLUMNS + 1 }, (_, position) =>
+      source(`src-extra-${position}`, `Extra publisher ${position}`, `Extra ${position}`),
+    );
+    const claims = [
+      ...extra
+        .slice(0, MAX_DISPUTE_COLUMNS)
+        .map((item, position) =>
+          frameClaim(`x${position}`, item.id, `value ${position}`, ['x-last']),
+        ),
+      frameClaim('x-last', extra[MAX_DISPUTE_COLUMNS]?.id ?? 'src-extra-5', 'value last', [
+        'x0',
+        'x1',
+        'x2',
+        'x3',
+        'x4',
+      ]),
+    ];
+    const matrix = disputeMatrix(disputed(extra, claims));
+    expect(matrix.columns).toHaveLength(MAX_DISPUTE_COLUMNS);
+    expect(matrix.rows[0]?.overflow.map((cell) => cell.claim.id)).toEqual(['x-last']);
+  });
+
+  it('finds the disputes of one part', () => {
+    const bundle = disputed(
+      [SHOP, CATALOG],
+      [
+        frameClaim('a', 'src-shop', 'Alloy', ['b']),
+        frameClaim('b', 'src-catalog', 'Carbon', ['a']),
+      ],
+    );
+    const matrix = disputeMatrix(bundle);
+    expect(disputesForPart(matrix, 'frame')).toHaveLength(1);
+    expect(disputesForPart(matrix, 'wheelset')).toEqual([]);
+  });
+});

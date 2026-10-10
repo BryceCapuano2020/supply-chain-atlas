@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { buildJourney } from './features/journey';
 import { testBikeBundle } from './test/fixtures/bundle';
+import { testBikeEntry, testKettleEntry } from './test/fixtures/catalog';
+import { testKettleBundle } from './test/fixtures/kettle';
 
 const STEP_TOTAL = buildJourney(testBikeBundle).length;
 const lastCounter = `01 / ${String(STEP_TOTAL).padStart(2, '0')}`;
@@ -68,22 +70,34 @@ function jsonResponse(body: unknown): Response {
   });
 }
 
-const indexEntry = {
-  id: testBikeBundle.id,
-  title: testBikeBundle.title,
-  subtitle: testBikeBundle.subtitle,
-};
+const illustrationSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"></svg>';
 
-function stubBundleFetch(): void {
+/** The catalog and the two fictional items. A test can replace any response with `respond`. */
+function stubBundleFetch(respond: (url: string) => Response | null = () => null): void {
   vi.stubGlobal(
     'fetch',
     vi.fn((input: RequestInfo | URL) => {
       const url = requestUrl(input);
-      if (url.endsWith('/products/index.json')) {
-        return Promise.resolve(jsonResponse([indexEntry]));
+      const custom = respond(url);
+      if (custom !== null) {
+        return Promise.resolve(custom);
+      }
+      if (url.endsWith('/products/catalog.json')) {
+        return Promise.resolve(jsonResponse([testBikeEntry, testKettleEntry]));
       }
       if (url.endsWith(`/products/${testBikeBundle.id}/bundle.json`)) {
         return Promise.resolve(jsonResponse(testBikeBundle));
+      }
+      if (url.endsWith('/products/test-kettle/bundle.json')) {
+        return Promise.resolve(jsonResponse(testKettleBundle));
+      }
+      if (url.endsWith('.svg')) {
+        return Promise.resolve(
+          new Response(illustrationSvg, {
+            status: 200,
+            headers: { 'Content-Type': 'image/svg+xml' },
+          }),
+        );
       }
       return Promise.resolve(new Response('missing', { status: 404 }));
     }),
@@ -125,11 +139,15 @@ function expectIntentionalError(message: string) {
   };
 }
 
-async function mountLoaded() {
+/** Mounts the app at `url`, and waits for the item's heading. */
+async function mountLoaded(url: string = ITEM_URL) {
+  window.history.replaceState(null, '', url);
   render(<App />);
   await screen.findByRole('heading', { level: 1, name: testBikeBundle.title });
   return screen.getByRole('region', { name: 'The stage' });
 }
+
+const ITEM_URL = '/items/test-bike/';
 
 /** The caption's step title. It is a paragraph, not a heading, so the page keeps one h1. */
 function captionTitle(stage: HTMLElement): string {
@@ -148,6 +166,7 @@ describe('App', () => {
   });
 
   it('shows the wordmark while loading, then the masthead facts from the bundle', async () => {
+    window.history.replaceState(null, '', ITEM_URL);
     render(<App />);
     expect(screen.getByRole('banner')).toHaveTextContent('Supply Chain Atlas');
     expect(screen.getByRole('status')).toHaveTextContent('Opening the atlas');
@@ -207,8 +226,7 @@ describe('App', () => {
   });
 
   it('opens the evidence drawer from the caption and closes it with Escape', async () => {
-    window.history.replaceState(null, '', '/#step=part-frame');
-    const stage = await mountLoaded();
+    const stage = await mountLoaded(`${ITEM_URL}#step=part-frame`);
     fireEvent.click(within(stage).getByRole('button', { name: 'See the evidence' }));
 
     const dialog = await screen.findByRole('dialog');
@@ -219,8 +237,7 @@ describe('App', () => {
   });
 
   it('restores the step named in the URL hash, paused', async () => {
-    window.history.replaceState(null, '', '/#step=part-wheelset');
-    const stage = await mountLoaded();
+    const stage = await mountLoaded(`${ITEM_URL}#step=part-wheelset`);
 
     expect(captionTitle(stage)).toBe('Wheelset');
     expect(within(stage).getByRole('button', { name: 'Play the journey' })).toBeInTheDocument();
@@ -233,14 +250,12 @@ describe('App', () => {
   });
 
   it('ignores an unknown step in the hash and starts at the first step', async () => {
-    window.history.replaceState(null, '', '/#step=nope');
-    const stage = await mountLoaded();
+    const stage = await mountLoaded(`${ITEM_URL}#step=nope`);
     expect(within(stage).getByText(lastCounter)).toBeInTheDocument();
   });
 
   it('record mode hides the top bar and footer and keeps playing', async () => {
-    window.history.replaceState(null, '', '/?record=1');
-    const stage = await mountLoaded();
+    const stage = await mountLoaded(`${ITEM_URL}?record=1`);
 
     const banners = screen.queryAllByRole('banner').map((node) => node.outerHTML.slice(0, 120));
     expect(banners).toEqual([]);
@@ -248,7 +263,7 @@ describe('App', () => {
     expect(within(stage).getByRole('button', { name: 'Pause' })).toBeInTheDocument();
   });
 
-  it('shows the error state when the product index is missing', async () => {
+  it('shows the error state when the catalog is missing, with no address or validator text', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(() => Promise.resolve(new Response('missing', { status: 404 }))),
@@ -258,12 +273,10 @@ describe('App', () => {
 
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const alert = await screen.findByRole('alert');
-    expect(within(alert).getByText('The product data was not found.')).toBeInTheDocument();
+    expect(within(alert).getByText('The catalog was not found.')).toBeInTheDocument();
     // The public page shows no URL or validator text; the detail goes to the console (C16).
-    expect(alert).not.toHaveTextContent(/products\/index\.json/);
-    expect(log.mock.calls.some((call) => String(call[0]).includes('products/index.json'))).toBe(
-      true,
-    );
+    expect(alert).not.toHaveTextContent(/catalog\.json/);
+    expect(log.mock.calls.some((call) => String(call[0]).includes('catalog.json'))).toBe(true);
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
   });
 
@@ -271,6 +284,7 @@ describe('App', () => {
     stubs.globeThrows = true;
     const intentional = expectIntentionalError('WebGL is unavailable in this test');
     try {
+      window.history.replaceState(null, '', ITEM_URL);
       render(<App />);
       expect(
         await screen.findByRole('heading', { level: 1, name: testBikeBundle.title }),
@@ -279,6 +293,87 @@ describe('App', () => {
       intentional.assertRaised();
     } finally {
       intentional.dispose();
+    }
+  });
+
+  it('shows the catalog at the site root, with both entries in number order and no item chrome', async () => {
+    render(<App />);
+
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Supply Chain Atlas' });
+    expect(heading).toBeInTheDocument();
+    const links = screen.getAllByRole('link', { name: /^Test (Bike|Kettle)$/ });
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/items/test-kettle/',
+      '/items/test-bike/',
+    ]);
+    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).not.toBeInTheDocument();
+    expect(document.title).toBe('Supply Chain Atlas: a catalog of object studies');
+  });
+
+  it('moves an old ?product= address to the item address, keeping the hash', async () => {
+    window.history.replaceState(null, '', '/?product=test-bike#step=intro');
+    render(<App />);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: testBikeBundle.title }),
+    ).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/items/test-bike/');
+    expect(window.location.search).toBe('');
+    expect(window.location.hash).toBe('#step=intro');
+  });
+
+  it('shows the not-found page, with a way back, for an item that is not in the catalog', async () => {
+    window.history.replaceState(null, '', '/items/no-such-item/');
+    render(<App />);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'This page is not in the atlas.' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to the catalog' })).toHaveAttribute('href', '/');
+    expect(document.title).toBe('Not found · Supply Chain Atlas');
+  });
+
+  it('shows a page-level alert when the study itself cannot be loaded', async () => {
+    stubBundleFetch((url) =>
+      url.endsWith('/products/test-bike/bundle.json')
+        ? new Response('missing', { status: 404 })
+        : null,
+    );
+    window.history.replaceState(null, '', ITEM_URL);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    render(<App />);
+
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByText('The study was not found.')).toBeInTheDocument();
+    expect(screen.getByRole('banner')).toHaveTextContent('Field note 099');
+  });
+
+  it('moves between the catalog and an item without a reload, and back again', async () => {
+    window.history.replaceState(null, '', '/');
+    render(<App />);
+    fireEvent.click(await screen.findByRole('link', { name: 'Test Kettle' }));
+
+    expect(window.location.pathname).toBe('/items/test-kettle/');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Test Kettle' }),
+    ).toBeInTheDocument();
+    expect(document.title).toBe('Test Kettle · Field note 098 · Supply Chain Atlas');
+
+    window.history.replaceState(null, '', '/');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Supply Chain Atlas' }),
+    ).toBeInTheDocument();
+  });
+
+  it('opens the method section of an item that is linked with #method', async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    try {
+      await mountLoaded(`${ITEM_URL}#method`);
+      expect(scroll).toHaveBeenCalled();
+    } finally {
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
     }
   });
 });

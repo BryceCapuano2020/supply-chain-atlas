@@ -1,52 +1,62 @@
-import { fovForDisc } from './framing';
-import { focalLengthPx, silhouetteRadiusPx } from './geo';
+import { geoOrthographic, type GeoProjection } from 'd3-geo';
 
+import { DEG } from '../../data';
+
+import { DISC_SHARE } from './framing';
+
+import type { CameraView } from './camera';
 import type { GlobeProjection } from './types';
-import type { GlobeMethods } from 'react-globe.gl';
-import type { PerspectiveCamera } from 'three';
 
-export interface StageSize {
+export interface PlateSize {
   width: number;
   height: number;
 }
 
-/** Where a point of the globe lands on screen, in px of the globe container, and whether it faces the viewer. */
-export function projectToScreen(globe: GlobeMethods, lat: number, lon: number): GlobeProjection {
-  const center = globe.getCoords(lat, lon, 0);
-  const camera = globe.camera().position;
-  const radius = globe.getGlobeRadius();
-  const dot = camera.x * center.x + camera.y * center.y + camera.z * center.z;
-  const visible = dot > radius * radius;
-  const facing = dot / (Math.hypot(camera.x, camera.y, camera.z) * Math.max(radius, 1e-9));
-  const screen = globe.getScreenCoords(lat, lon, 0);
-  return { x: screen.x, y: screen.y, visible, facing: Math.max(-1, Math.min(1, facing)) };
-}
-
-export interface Lens {
-  /** Camera height above the surface, in globe radii. */
-  altitude: number;
-  /** Silhouette radius of the sphere in px, or null when the camera is inside it. */
-  radius: number | null;
+/** Radius of the sphere in px at `zoom`. The sphere fills DISC_SHARE of the shorter side at zoom 1. */
+export function sphereRadiusPx(size: PlateSize, zoom: number): number {
+  return (Math.min(size.width, size.height) / 2) * DISC_SHARE * zoom;
 }
 
 /**
- * Sets the lens so the sphere keeps its size on screen whatever the camera distance, then reads the
- * sphere's silhouette. The fit changes the lens, not the sphere (framing.ts).
+ * Where a point lands under the orthographic projection of the view, in px of the plate. `visible`
+ * is true on the near side and inside the plate. The formula is the one d3-geo uses, written out, so
+ * labels, marks and the hit test read the same positions the paths are drawn at.
  */
-export function fitLens(globe: GlobeMethods, size: StageSize): Lens {
-  const camera = globe.camera() as PerspectiveCamera;
-  const radiusUnits = globe.getGlobeRadius();
-  const distance = camera.position.length();
-  const altitude = Math.max(0, distance / radiusUnits - 1);
-  const fov = fovForDisc(size.width, size.height, altitude);
-  if (Math.abs(camera.fov - fov) > 0.005) {
-    camera.fov = fov;
-    camera.updateProjectionMatrix();
-  }
-  const radius = silhouetteRadiusPx(radiusUnits, distance, focalLengthPx(size.height, camera.fov));
-  return { altitude, radius };
+export function screenPoint(
+  view: CameraView,
+  size: PlateSize,
+  lat: number,
+  lon: number,
+): GlobeProjection {
+  const radius = sphereRadiusPx(size, view.zoom);
+  const phi0 = view.lat * DEG;
+  const phi = lat * DEG;
+  const dLambda = (lon - view.lon) * DEG;
+  const cosAngle =
+    Math.sin(phi0) * Math.sin(phi) + Math.cos(phi0) * Math.cos(phi) * Math.cos(dLambda);
+  const x = size.width / 2 + radius * Math.cos(phi) * Math.sin(dLambda);
+  const y =
+    size.height / 2 -
+    radius * (Math.cos(phi0) * Math.sin(phi) - Math.sin(phi0) * Math.cos(phi) * Math.cos(dLambda));
+  const facing = Math.max(-1, Math.min(1, cosAngle));
+  const inside = x >= 0 && x <= size.width && y >= 0 && y <= size.height;
+  return { x, y, facing, visible: facing > 0 && inside };
 }
 
-export function clampedPixelRatio(maximum: number): number {
-  return Math.min(maximum, window.devicePixelRatio || 1);
+/**
+ * The d3 orthographic projection of the view, for drawing paths. Its clip angle is the limb, so a
+ * path that runs to the far side ends cleanly at the limb. The clip extent is the plate, so a sphere
+ * larger than the plate costs no time drawing what cannot be seen.
+ */
+export function pathProjection(view: CameraView, size: PlateSize): GeoProjection {
+  return geoOrthographic()
+    .rotate([-view.lon, -view.lat, 0])
+    .scale(sphereRadiusPx(size, view.zoom))
+    .translate([size.width / 2, size.height / 2])
+    .clipAngle(90)
+    .clipExtent([
+      [0, 0],
+      [size.width, size.height],
+    ])
+    .precision(0.25);
 }

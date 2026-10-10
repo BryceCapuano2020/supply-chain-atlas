@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, type JSX } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, type JSX } from 'react';
 import { createPortal } from 'react-dom';
 
 import {
@@ -48,6 +48,20 @@ export function EvidenceDrawer({
     () => partitionByTier(resolve(unique(claimIds ?? []), indexBundle(bundle).claims)),
     [claimIds, bundle],
   );
+  const listed = useMemo(
+    () => new Set([...groups.cited, ...groups.probable].map((claim) => claim.id)),
+    [groups],
+  );
+
+  /** Scrolls the drawer to a listed statement and moves focus to it, so a reader hears where it is. */
+  const jumpTo = useCallback((claimId: string) => {
+    const dialog = dialogRef.current;
+    const target = Array.from(dialog?.querySelectorAll<HTMLElement>('[data-claim-id]') ?? []).find(
+      (element) => element.dataset['claimId'] === claimId,
+    );
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    target?.focus({ preventScroll: true });
+  }, []);
 
   useEffect(() => {
     closeRef.current = onClose;
@@ -167,8 +181,20 @@ export function EvidenceDrawer({
             <p className={styles['empty']}>No source establishes this yet.</p>
           ) : (
             <>
-              <ClaimGroup bundle={bundle} tier="cited" claims={groups.cited} />
-              <ClaimGroup bundle={bundle} tier="probable" claims={groups.probable} />
+              <ClaimGroup
+                bundle={bundle}
+                tier="cited"
+                claims={groups.cited}
+                listed={listed}
+                onJump={jumpTo}
+              />
+              <ClaimGroup
+                bundle={bundle}
+                tier="probable"
+                claims={groups.probable}
+                listed={listed}
+                onJump={jumpTo}
+              />
             </>
           )}
         </div>
@@ -182,9 +208,11 @@ interface ClaimGroupProps {
   bundle: Bundle;
   tier: Tier;
   claims: readonly Claim[];
+  listed: ReadonlySet<string>;
+  onJump: (claimId: string) => void;
 }
 
-function ClaimGroup({ bundle, tier, claims }: ClaimGroupProps): JSX.Element {
+function ClaimGroup({ bundle, tier, claims, listed, onJump }: ClaimGroupProps): JSX.Element {
   const headingId = useId();
   const unverified = unverifiedCitationCount(claims, indexBundle(bundle).snapshots);
   return (
@@ -199,7 +227,9 @@ function ClaimGroup({ bundle, tier, claims }: ClaimGroupProps): JSX.Element {
       {claims.length === 0 ? (
         <p className={shared['muted']}>None in this selection.</p>
       ) : (
-        claims.map((claim) => <ClaimCard key={claim.id} bundle={bundle} claim={claim} />)
+        claims.map((claim) => (
+          <ClaimCard key={claim.id} bundle={bundle} claim={claim} listed={listed} onJump={onJump} />
+        ))
       )}
     </section>
   );

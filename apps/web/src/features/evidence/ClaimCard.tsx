@@ -24,16 +24,25 @@ import type { Bundle, Citation, Claim, Snapshot, Source } from '../../contract/t
 interface ClaimCardProps {
   bundle: Bundle;
   claim: Claim;
+  /** The claims this drawer lists. A conflicting claim among them can be reached from this card. */
+  listed?: ReadonlySet<string> | undefined;
+  /** Scrolls the drawer to a listed claim. Only called for a claim in `listed`. */
+  onJump?: ((claimId: string) => void) | undefined;
 }
 
-export function ClaimCard({ bundle, claim }: ClaimCardProps): JSX.Element {
+export function ClaimCard({ bundle, claim, listed, onJump }: ClaimCardProps): JSX.Element {
   const index = indexBundle(bundle);
   const statementId = useId();
   const conflicts = resolve(unique(claim.conflicts_with), index.claims);
   const premises = resolve(unique(claim.premise_claim_ids), index.claims);
 
   return (
-    <article className={styles['card']} aria-labelledby={statementId}>
+    <article
+      className={styles['card']}
+      aria-labelledby={statementId}
+      data-claim-id={claim.id}
+      tabIndex={-1}
+    >
       <header className={styles['header']}>
         <TierBadge tier={claim.tier} />
         <dl className={styles['facts']}>
@@ -68,8 +77,24 @@ export function ClaimCard({ bundle, claim }: ClaimCardProps): JSX.Element {
         </ol>
       )}
 
-      {conflicts.length > 0 && <RelatedClaims heading="Conflicts with" claims={conflicts} />}
-      {premises.length > 0 && <RelatedClaims heading="Based on" claims={premises} />}
+      {conflicts.length > 0 && (
+        <RelatedClaims
+          heading="Another source says"
+          claims={conflicts}
+          index={index}
+          listed={listed}
+          onJump={onJump}
+        />
+      )}
+      {premises.length > 0 && (
+        <RelatedClaims
+          heading="Based on"
+          claims={premises}
+          index={index}
+          listed={listed}
+          onJump={onJump}
+        />
+      )}
     </article>
   );
 }
@@ -84,7 +109,7 @@ interface CitationItemProps {
 function CitationItem({ citation, position, total, index }: CitationItemProps): JSX.Element {
   const source = index.sources.get(citation.source_id);
   const snapshot = index.snapshots.get(citation.snapshot_id);
-  const retrieved = snapshot?.retrieved_at ?? source?.retrieved_at;
+  const captured = snapshot?.retrieved_at ?? source?.retrieved_at;
   const unverified = isUnverifiedSnapshot(snapshot);
 
   return (
@@ -102,34 +127,34 @@ function CitationItem({ citation, position, total, index }: CitationItemProps): 
 
       <dl className={styles['meta']}>
         <div>
-          <dt className={shared['kicker']}>Locator</dt>
-          <dd>{citation.locator}</dd>
-        </div>
-        <div>
           <dt className={shared['kicker']}>Source</dt>
           <dd>
             <SourceName source={source} sourceId={citation.source_id} />
           </dd>
         </div>
-        {retrieved !== undefined && (
+        <div>
+          <dt className={shared['kicker']}>Where in the source</dt>
+          <dd>{citation.locator}</dd>
+        </div>
+        {captured !== undefined && (
           <div>
-            <dt className={shared['kicker']}>Retrieved</dt>
+            <dt className={shared['kicker']}>Captured</dt>
             <dd>
-              <time dateTime={retrieved}>{formatUtc(retrieved)}</time>
+              <time dateTime={captured}>{formatUtc(captured)}</time>
             </dd>
           </div>
         )}
         <div>
-          <dt className={shared['kicker']}>Snapshot</dt>
+          <dt className={shared['kicker']}>Fingerprint</dt>
           <dd>
-            <SnapshotName snapshot={snapshot} snapshotId={citation.snapshot_id} />
+            <Fingerprint snapshot={snapshot} snapshotId={citation.snapshot_id} />
           </dd>
         </div>
       </dl>
 
       {snapshot !== undefined && (
         <details className={styles['excerpt']}>
-          <summary className={shared['kicker']}>Snapshot excerpt</summary>
+          <summary className={styles['excerptSummary']}>Show the captured passage</summary>
           <p className={styles['excerptText']}>
             {highlightQuote(snapshot.content, citation.quote)}
           </p>
@@ -171,7 +196,11 @@ function SourceName({
   );
 }
 
-function SnapshotName({
+/**
+ * The fingerprint of the captured page: its first twelve hash characters, with the full hash copied
+ * on request. The snapshot's internal id is kept in the title, out of the reader's way.
+ */
+function Fingerprint({
   snapshot,
   snapshotId,
 }: {
@@ -183,10 +212,12 @@ function SnapshotName({
   }
   return (
     <span className={styles['snapshot']}>
-      <span>{snapshot.id}</span>
-      <span className={styles['hash']}>
-        sha256 <code title={snapshot.sha256}>{shortHash(snapshot.sha256)}</code>
-      </span>
+      <code
+        className={styles['hash']}
+        title={`Full fingerprint ${snapshot.sha256}. Snapshot ${snapshot.id}`}
+      >
+        {shortHash(snapshot.sha256)}
+      </code>
       <CopyButton value={snapshot.sha256} />
     </span>
   );
@@ -237,24 +268,54 @@ function highlightQuote(content: string, quote: string): ReactNode {
   );
 }
 
+/**
+ * Other statements this one is tied to. A statement in the same list is reached by its own button;
+ * one outside the list is named, without a link.
+ */
 function RelatedClaims({
   heading,
   claims,
+  index,
+  listed,
+  onJump,
 }: {
   heading: string;
   claims: readonly Claim[];
+  index: BundleIndex;
+  listed: ReadonlySet<string> | undefined;
+  onJump: ((claimId: string) => void) | undefined;
 }): JSX.Element {
   // A plain group, not a region: each card would otherwise add two landmarks of the same name.
   return (
     <div className={styles['related']}>
       <p className={shared['kicker']}>{heading}</p>
       <ul className={styles['relatedList']}>
-        {claims.map((claim) => (
-          <li key={claim.id} className={styles['relatedItem']}>
-            <TierBadge tier={claim.tier} />
-            <span>{claim.statement}</span>
-          </li>
-        ))}
+        {claims.map((claim) => {
+          const sourceId = claim.citations[0]?.source_id;
+          const publisher =
+            sourceId === undefined ? undefined : index.sources.get(sourceId)?.publisher;
+          const reachable = onJump !== undefined && listed?.has(claim.id) === true;
+          return (
+            <li key={claim.id} className={styles['relatedItem']}>
+              <TierBadge tier={claim.tier} />
+              <span className={styles['relatedText']}>
+                <span>{claim.statement}</span>
+                {publisher !== undefined && <span className={shared['muted']}>{publisher}</span>}
+              </span>
+              {reachable && (
+                <button
+                  type="button"
+                  className={shared['textButton']}
+                  onClick={() => {
+                    onJump(claim.id);
+                  }}
+                >
+                  Show it in this list
+                </button>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

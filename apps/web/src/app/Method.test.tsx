@@ -7,6 +7,30 @@ import { makeBundle } from '../test/helpers';
 import { Method } from './Method';
 
 describe('Method', () => {
+  it('explains the four marks in one sentence each, in the words of the legend', () => {
+    render(<Method bundle={testBikeBundle} bundleUrl="/bundle.json" />);
+    expect(screen.getByText('Cited:')).toBeInTheDocument();
+    expect(screen.getByText(/a source says this about this product\./)).toBeInTheDocument();
+    expect(screen.getByText('Probable:')).toBeInTheDocument();
+    expect(screen.getByText('Company site:')).toBeInTheDocument();
+    expect(screen.getByText('Possible path:')).toBeInTheDocument();
+    expect(
+      screen.getByText(/not a recorded shipment; drawn to show distance\./),
+    ).toBeInTheDocument();
+  });
+
+  it('has the one heading, the facts table and the data download', () => {
+    render(<Method bundle={testBikeBundle} bundleUrl="/bundle.json" />);
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'How to read this study' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('table', { name: 'About this study' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Download the data (JSON)' })).toHaveAttribute(
+      'href',
+      '/bundle.json',
+    );
+  });
+
   it('says nothing about re-verification when every capture was verified', () => {
     render(<Method bundle={testBikeBundle} bundleUrl="/bundle.json" />);
     expect(screen.queryByText(/could not be re-verified/)).not.toBeInTheDocument();

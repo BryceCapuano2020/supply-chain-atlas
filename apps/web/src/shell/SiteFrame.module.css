@@ -1,0 +1,206 @@
+/* The site chrome: the skip link, the top bar and the footer, shared by every page. */
+
+.skip {
+  position: absolute;
+  left: var(--gutter);
+  top: 8px;
+  z-index: 10;
+  padding: 8px 12px;
+  background: var(--color-panel);
+  border: var(--rule);
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-ink);
+  transform: translateY(-200%);
+}
+
+.skip:focus {
+  transform: none;
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-6);
+  min-height: 40px;
+  padding-block: var(--space-2);
+  padding-inline: max(var(--gutter), calc((100% - var(--page-measure)) / 2 + var(--gutter)));
+  border-bottom: var(--rule);
+  background: var(--color-panel);
+}
+
+.wordmark {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.wordmark:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-underline-offset: 4px;
+}
+
+.crumbs {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+}
+
+.crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-muted);
+  min-width: 0;
+}
+
+.crumbs li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.crumbs li + li::before {
+  content: '/';
+  padding: 0 var(--space-2);
+  color: var(--color-accent-text);
+}
+
+.crumbs a {
+  color: var(--color-muted);
+  text-decoration: none;
+}
+
+.crumbs a:hover {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-underline-offset: 4px;
+}
+
+.crumbs [aria-current='page'] {
+  color: var(--color-ink);
+}
+
+/* At least 24 px tall, so the link's hit area meets the target size. */
+.method {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-underline-offset: 4px;
+  white-space: nowrap;
+}
+
+.footer {
+  border-top: var(--rule);
+  background: var(--color-panel);
+  padding-block: var(--space-8);
+  padding-inline: max(var(--gutter), calc((100% - var(--page-measure)) / 2 + var(--gutter)));
+}
+
+.footerInner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-8) var(--space-12);
+}
+
+.footerLead {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 34rem;
+}
+
+.colophon {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+
+.dates {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.dates div {
+  display: grid;
+  gap: 2px;
+}
+
+.dates dt {
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.dates dd {
+  margin: 0;
+  font-size: 15px;
+}
+
+.footerLinks {
+  margin-left: auto;
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+}
+
+.footerLinks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-underline-offset: 4px;
+}
+
+@media (max-width: 599px) {
+  .header {
+    gap: var(--space-2) var(--space-4);
+    padding-block: var(--space-2);
+    padding-inline: var(--gutter);
+  }
+
+  .crumbs {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .method {
+    font-size: 10px;
+  }
+}

@@ -1,14 +1,26 @@
 .section {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-4);
   min-width: 0;
+}
+
+.head {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.heading {
+  font-family: var(--font-serif);
+  font-size: 1.375rem;
+  font-weight: 500;
+  line-height: 1.2;
 }
 
 /* A numbered sequence: each step starts on a rule, so the rules read as one thin line across. */
 .steps {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0 var(--space-6);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -17,9 +29,9 @@
 .step {
   display: grid;
   align-content: start;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
-  padding: var(--space-3) var(--space-4) var(--space-3) 0;
+  padding: var(--space-3) 0 var(--space-4);
   border-top: var(--rule);
 }
 
@@ -46,13 +58,32 @@
   overflow-wrap: anywhere;
 }
 
-.place {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px var(--space-2);
+/* The place and the describer, as a small definition list under the step. */
+.meta {
+  display: grid;
+  gap: 2px;
+  margin: var(--space-1) 0 0;
+}
+
+.meta > div {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: var(--space-2);
   font-size: 13px;
   line-height: 1.4;
+}
+
+.meta dt {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  line-height: 1.8;
+  color: color-mix(in srgb, var(--color-muted) 80%, var(--color-ink));
+}
+
+.meta dd {
+  margin: 0;
   overflow-wrap: anywhere;
 }
 
@@ -64,4 +95,36 @@
   gap: var(--space-1) var(--space-3);
   margin-top: auto;
   padding-top: var(--space-1);
+}
+
+.evidence {
+  appearance: none;
+  min-height: 24px;
+  padding: var(--space-1) 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-underline-offset: 3px;
+}
+
+.evidence:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 599px) {
+  .step {
+    padding: var(--space-2) 0 var(--space-3);
+  }
+
+  .summary {
+    font-size: 13px;
+  }
 }

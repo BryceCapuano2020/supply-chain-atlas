@@ -1,0 +1,60 @@
+name: Correction to a study
+description: A statement in a study is wrong, or it says more than its source does.
+title: "Correction: "
+labels: ["correction"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A correction is checked against the source itself. Name the study and the statement, say what the source
+        actually says, and link to the source. A maintainer re-reads it before anything changes.
+  - type: input
+    id: study
+    attributes:
+      label: Study
+      description: The item's id, as it appears in its address, for example `xlab-rs7`.
+    validations:
+      required: true
+  - type: textarea
+    id: statement
+    attributes:
+      label: The statement
+      description: Copy the statement exactly as the page shows it. Add its claim id if you know it.
+    validations:
+      required: true
+  - type: textarea
+    id: source-says
+    attributes:
+      label: What the source actually says
+      description: Quote the passage exactly, and give its locator, such as the table, the heading or the paragraph.
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Link to the source
+      description: The address of the page or document, starting with https://.
+      placeholder: https://
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is wrong
+      options:
+        - The statement is false
+        - The statement says more than its quote
+        - The tier or the status is wrong (cited or probable)
+        - The source has moved, changed or can no longer be read
+        - Something else
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send
+      options:
+        - label: I have read the source myself, not only a summary of it.
+          required: true
+        - label: This issue holds no private information, and any quotation is short.
+          required: true

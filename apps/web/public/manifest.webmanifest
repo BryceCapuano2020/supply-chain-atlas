@@ -1,0 +1,19 @@
+{
+  "name": "Supply Chain Atlas",
+  "short_name": "Atlas",
+  "description": "Object studies that trace where the parts of everyday things come from, with the evidence.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "browser",
+  "background_color": "#f4f0e8",
+  "theme_color": "#f4f0e8",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

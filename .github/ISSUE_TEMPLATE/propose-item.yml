@@ -1,0 +1,50 @@
+name: Propose an item
+description: Suggest an everyday object to study, with the sources you already know of.
+title: "Proposal: "
+labels: ["proposal"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A study traces where one object's parts come from, and says what no source could establish. A proposal
+        starts that work; it does not guarantee it. The catalog number is assigned by a maintainer.
+  - type: input
+    id: object
+    attributes:
+      label: The object
+      description: The kind of object, and the model or build a study would follow.
+    validations:
+      required: true
+  - type: input
+    id: region
+    attributes:
+      label: Where it is sold
+      description: The market the study would follow, for example a country or a region.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it is worth a study
+      description: What a reader would learn about where the parts come from.
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources you already know of
+      description: Links to pages that a maker, a retailer or a public body publishes about this object.
+    validations:
+      required: true
+  - type: textarea
+    id: unknowns
+    attributes:
+      label: What may stay unknown
+      description: The questions that the public sources may not be able to answer.
+  - type: checkboxes
+    id: understanding
+    attributes:
+      label: Understanding
+      options:
+        - label: I understand that a study says only what its sources say, and lists what it cannot establish.
+          required: true

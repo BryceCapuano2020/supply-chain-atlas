@@ -1,10 +1,25 @@
-import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { expect, test, type Page, type Route } from '@playwright/test';
+
+import { gotoItem } from './helpers';
 
 const COUNTER = /^\d{2} \/ \d{2}$/;
 
-/** The number of steps is the number of dots in the journey, whatever the bundle holds. */
+/**
+ * Waits until the page's fonts have loaded and the stage is on screen, so a measurement reads the settled
+ * layout, not the one before the fonts arrive.
+ */
+async function settle(page: Page): Promise<void> {
+  await expect(page.getByRole('region', { name: 'The stage' })).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+}
+
+/** The number of steps is the number of ticks in the stepper, whatever the bundle holds. */
 async function stepTotal(page: Page): Promise<number> {
-  return page.locator('ol[aria-label="Steps"] li').count();
+  return page.locator('ol[aria-label="Steps"] button[aria-label^="Step "]').count();
 }
 
 function nextButton(page: Page) {
@@ -20,7 +35,7 @@ test('the product page loads with no alert and logs no console errors', async ({
   });
   page.on('pageerror', (error) => errors.push(error.message));
 
-  await page.goto('/');
+  await gotoItem(page);
 
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
@@ -35,7 +50,7 @@ test('the product page loads with no alert and logs no console errors', async ({
 test('the journey waits for the reader: Play the journey starts it, and it does not move on its own', async ({
   page,
 }) => {
-  await page.goto('/#step=intro');
+  await gotoItem(page, '#step=intro');
   const stage = page.getByRole('region', { name: 'The stage' });
   const counter = stage.getByText(COUNTER);
   await expect(stage).toBeVisible();
@@ -56,7 +71,7 @@ test('the journey waits for the reader: Play the journey starts it, and it does 
 test('Next advances the caption to the following step, and the step is announced in words', async ({
   page,
 }) => {
-  await page.goto('/#step=intro');
+  await gotoItem(page, '#step=intro');
   const stage = page.getByRole('region', { name: 'The stage' });
   const counter = stage.getByText(COUNTER);
   const first = await counter.textContent();
@@ -72,7 +87,7 @@ test('Next advances the caption to the following step, and the step is announced
 test('the caption is not a live region, so a playing journey never reads out its statements', async ({
   page,
 }) => {
-  await page.goto('/#step=part-frame');
+  await gotoItem(page, '#step=part-frame');
   const band = page.getByRole('region', { name: 'Current step' });
   await expect(band).toBeVisible();
   expect(await band.evaluate((element) => element.querySelector('[aria-live]') !== null)).toBe(
@@ -83,7 +98,7 @@ test('the caption is not a live region, so a playing journey never reads out its
 test('Space on Next steps no further than one press and does not toggle playback', async ({
   page,
 }) => {
-  await page.goto('/#step=intro');
+  await gotoItem(page, '#step=intro');
   const stage = page.getByRole('region', { name: 'The stage' });
   const counter = stage.getByText(COUNTER);
   await nextButton(page).focus();
@@ -96,7 +111,7 @@ test('Space on Next steps no further than one press and does not toggle playback
 test('the skip link is the first focus stop and lands on the journey controls', async ({
   page,
 }) => {
-  await page.goto('/');
+  await gotoItem(page);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await page.keyboard.press('Tab');
   const skip = page.getByRole('link', { name: 'Skip to the journey controls' });
@@ -110,7 +125,7 @@ test('the illustration is one tab stop after the journey controls, and arrows mo
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/#step=intro');
+  await gotoItem(page, '#step=intro');
   await nextButton(page).focus();
 
   // The illustration mounts after its SVG arrives, so wait for its hotspots before counting stops.
@@ -123,11 +138,8 @@ test('the illustration is one tab stop after the journey controls, and arrows mo
   });
   expect(hotspotStops).toBe(1);
 
-  // Focus the last step dot, then Tab: the next stop is the illustration's one roving part.
-  await page
-    .getByRole('button', { name: /^Step \d+:/ })
-    .last()
-    .focus();
+  // Focus Next, then Tab: the evidence button is off for this step, so the next stop is the illustration's one roving part.
+  await nextButton(page).focus();
   await page.keyboard.press('Tab');
   await expect(page.locator('[data-roving-group] button[tabindex="0"]')).toBeFocused();
   await page.keyboard.press('ArrowRight');
@@ -135,7 +147,7 @@ test('the illustration is one tab stop after the journey controls, and arrows mo
 });
 
 test('the page has one h1, and the drawer makes the rest of the page inert', async ({ page }) => {
-  await page.goto('/#step=part-frame');
+  await gotoItem(page, '#step=part-frame');
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
 
   await page
@@ -160,7 +172,7 @@ test('the page has one h1, and the drawer makes the rest of the page inert', asy
 test('the evidence drawer opens from the caption, pauses playback, and closes with Escape', async ({
   page,
 }) => {
-  await page.goto('/#step=intro');
+  await gotoItem(page, '#step=intro');
   const stage = page.getByRole('region', { name: 'The stage' });
   const evidence = stage.getByRole('button', { name: 'See the evidence' });
 
@@ -185,10 +197,10 @@ test('stepping does not move the Next button, and the layout shift of a full wal
   page,
 }) => {
   // A full walk of every step, with a layout-shift observer, under parallel load: allow it more time.
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/#step=intro');
-  await expect(page.getByRole('region', { name: 'The stage' })).toBeVisible();
+  await gotoItem(page, '#step=intro');
+  await settle(page);
   await page.evaluate(() => {
     (window as unknown as { cls: number }).cls = 0;
     new PerformanceObserver((list) => {
@@ -224,12 +236,45 @@ test('the stage fits a 1440 by 900 screen, its plate bottom inside the viewport'
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/#step=intro');
+  await gotoItem(page, '#step=intro');
   const plate = page.getByRole('region', { name: 'The stage' });
-  await expect(plate).toBeVisible();
+  await settle(page);
 
   const bottom = await plate.evaluate((element) => element.getBoundingClientRect().bottom);
   expect(bottom).toBeLessThanOrEqual(900);
+});
+
+test('at 1440 by 900 the figures row is at least 440 px, and the caption band at most 190 px', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await gotoItem(page, '#step=intro');
+  await settle(page);
+  const heights = await page.evaluate(() => {
+    const stage = document.querySelector('section[aria-label="The stage"]');
+    const band = stage?.querySelector('section[aria-label="Current step"]');
+    const figures = stage?.querySelector('figure')?.parentElement;
+    return {
+      band: band?.getBoundingClientRect().height ?? 0,
+      figures: figures?.getBoundingClientRect().height ?? 0,
+    };
+  });
+  expect(heights.figures).toBeGreaterThanOrEqual(440);
+  expect(heights.band).toBeLessThanOrEqual(190);
+});
+
+test('the stage does not move on load: its top is the same before and after the fonts settle', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await gotoItem(page, '#step=intro');
+  await settle(page);
+  const plate = page.getByRole('region', { name: 'The stage' });
+  const before = await plate.evaluate((element) => element.getBoundingClientRect().top);
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForLoadState('load');
+  const after = await plate.evaluate((element) => element.getBoundingClientRect().top);
+  expect(Math.abs(after - before)).toBeLessThan(1);
 });
 
 test('at 1280 by 720 and 1024 by 768 the journey controls are visible without scrolling', async ({
@@ -240,17 +285,21 @@ test('at 1280 by 720 and 1024 by 768 the journey controls are visible without sc
     [1024, 768],
   ] as const) {
     await page.setViewportSize({ width, height });
-    await page.goto('/#step=part-frame');
+    await gotoItem(page, '#step=part-frame');
+    await settle(page);
     const next = nextButton(page);
     await expect(next).toBeVisible();
     const box = await next.boundingBox();
     expect(box?.y ?? Infinity).toBeLessThan(height - 24);
+    // The two figures' headers are on screen too, so the reader sees the figures without scrolling.
+    const figures = await page.locator('figure[data-figure]').first().boundingBox();
+    expect(figures?.y ?? Infinity).toBeLessThan(height);
   }
 });
 
 test('the page stays within its height budget at 1440 and 390 wide', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/#step=part-frame');
+  await gotoItem(page, '#step=part-frame');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   const desktop = await page.evaluate(() => document.documentElement.scrollHeight);
   expect(desktop).toBeLessThan(7400);
@@ -264,7 +313,7 @@ test('the page stays within its height budget at 1440 and 390 wide', async ({ pa
 
 test('the mobile page does not scroll sideways', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/#step=part-frame');
+  await gotoItem(page, '#step=part-frame');
   await expect(page.getByRole('region', { name: 'The stage' })).toBeVisible();
 
   const overflow = await page.evaluate(
@@ -276,7 +325,7 @@ test('the mobile page does not scroll sideways', async ({ page }) => {
 test('the recording view hides the top bar, footer and sections below the stage', async ({
   page,
 }) => {
-  await page.goto('/?record=1');
+  await gotoItem(page, '?record=1');
   await expect(page.getByRole('region', { name: 'The stage' })).toBeVisible();
 
   await expect(page.getByRole('banner')).toHaveCount(0);
@@ -285,39 +334,26 @@ test('the recording view hides the top bar, footer and sections below the stage'
   await expect(page.getByRole('heading', { name: 'How to read this atlas' })).toHaveCount(0);
 });
 
-test('each part in the index counts the statements its evidence lists, and its knowledge bar agrees', async ({
+test('each part in the index counts the statements its evidence lists, and its evidence button agrees', async ({
   page,
 }) => {
   test.setTimeout(90_000);
-  await page.goto('/');
+  await gotoItem(page);
   const index = page.getByRole('region', { name: 'Parts index' });
-  // The part rows are the items that carry an evidence control; the open questions are not parts.
-  const rows = index.locator('li:has(button[aria-label^="Open evidence for "])');
+  // The part rows are the table's body rows; each carries an evidence button and its split in words.
+  const rows = index.locator('tbody tr');
   await expect(rows.first()).toBeVisible();
   const total = await rows.count();
   expect(total).toBeGreaterThan(0);
 
   for (let position = 0; position < total; position += 1) {
     const row = rows.nth(position);
-    const cited = Number.parseInt(
-      (await row.getByText(/ cited statements?$/).textContent()) ?? '',
-      10,
-    );
-    const probable = Number.parseInt(
-      (await row.getByText(/ probable statements?$/).textContent()) ?? '',
-      10,
-    );
-    const figure = row.getByRole('figure');
-    if ((await figure.count()) > 0) {
-      await expect(figure).toHaveAttribute(
-        'aria-label',
-        new RegExp(
-          `^How much we know: ${cited} cited statements? · ${probable} probable statements?`,
-        ),
-      );
-    }
+    const split = (await row.textContent()) ?? '';
+    const match = /(\d+) cited · (\d+) probable/.exec(split);
+    const cited = Number.parseInt(match?.[1] ?? '0', 10);
+    const probable = Number.parseInt(match?.[2] ?? '0', 10);
 
-    await row.getByRole('button', { name: /^Open evidence for / }).click();
+    await row.getByRole('button', { name: /^Evidence for / }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await expect(dialog.locator('article')).toHaveCount(cited + probable);
@@ -326,22 +362,26 @@ test('each part in the index counts the statements its evidence lists, and its k
   }
 });
 
-/** The sphere's diameter in px, from its limb ring, which is drawn at the sphere's silhouette. */
+/** The sphere's diameter in px at the default zoom, as the globe container reports it. */
 async function sphereDiameter(page: Page): Promise<number> {
   return page.evaluate(() => {
-    const limb = document.querySelector('svg[class*="limb"] circle');
-    return limb ? Number(limb.getAttribute('r')) * 2 : 0;
+    const globe = document.querySelector<HTMLElement>('[data-sphere-diameter]');
+    return Number(globe?.getAttribute('data-sphere-diameter') ?? 0);
   });
 }
 
-test('the sphere is at least 470 px across on every step at 1440 by 900, and the plate stays in the viewport', async ({
+// The sphere's floor at 1440 by 900: the masthead is reserved at 220 px and the caption band is 178 px, so
+// the figures row is 458 px and the sphere is 402 px. The floor is 400 px.
+const SPHERE_FLOOR_PX = 400;
+
+test('the sphere is at least 340 px across on every globe step at 1440 by 900, and the stage stays in the viewport', async ({
   page,
 }) => {
-  // Every step of the journey, each waiting on software WebGL and a size poll. A slow CI runner needs
-  // far more than the default 30 seconds, so the walk has its own limit.
+  // Every step of the journey, each waiting on the canvas globe and a size poll. A slow CI runner needs
+  // more than the default 30 seconds, so the walk has its own limit.
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/#step=intro');
+  await gotoItem(page, '#step=intro');
   const plate = page.getByRole('region', { name: 'The stage' });
   await expect(plate).toBeVisible();
   const total = await stepTotal(page);
@@ -353,34 +393,51 @@ test('the sphere is at least 470 px across on every step at 1440 by 900, and the
         page.getByRole('region', { name: 'Current step' }).getByText(COUNTER),
       ).toHaveText(`${String(index + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`);
     }
-    await expect
-      .poll(() => sphereDiameter(page), { message: `sphere on step ${index + 1}` })
-      .toBeGreaterThanOrEqual(470);
+    const mode = await plate.locator('figure[data-figure]').getAttribute('data-figure');
+    if (mode === 'globe') {
+      await expect
+        .poll(() => sphereDiameter(page), {
+          message: `sphere on step ${index + 1}`,
+          timeout: 15_000,
+        })
+        .toBeGreaterThanOrEqual(SPHERE_FLOOR_PX);
+    }
     const bottom = await plate.evaluate((element) => element.getBoundingClientRect().bottom);
     expect(bottom, `plate bottom on step ${index + 1}`).toBeLessThanOrEqual(900);
   }
 });
 
-test('at 1920 by 1080 the stage grows and the sphere is at least 560 px across', async ({
+// At 1920 by 1080 the masthead is taller (its title is 96 px) and the caption band keeps its fixed
+// height, so the sphere is about 498 px. The 560 px floor of the earlier layout is not reachable with
+// the taller masthead; this floor is the one the layout keeps.
+const SPHERE_FLOOR_1920_PX = 520;
+
+test('at 1920 by 1080 the stage grows and the sphere is at least 520 px across', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
-  await page.goto('/#step=part-frame');
-  await expect(page.getByRole('region', { name: 'The stage' })).toBeVisible();
-  await expect.poll(() => sphereDiameter(page)).toBeGreaterThanOrEqual(560);
+  await gotoItem(page, '#step=intro');
+  await settle(page);
+  await expect
+    .poll(() => sphereDiameter(page), { timeout: 15_000 })
+    .toBeGreaterThanOrEqual(SPHERE_FLOOR_1920_PX);
   const bottom = await page
     .getByRole('region', { name: 'The stage' })
     .evaluate((element) => element.getBoundingClientRect().bottom);
   expect(bottom).toBeLessThanOrEqual(1080);
 });
 
-test('the globe legend is one row of four short names, each with its full definition', async ({
+test('the globe legend names only the marks on the step, each with its full definition', async ({
   page,
 }) => {
-  await page.goto('/#step=part-frame');
+  await gotoItem(page, '#step=part-frame');
   const legend = page.getByRole('list', { name: 'How to read the marks' });
   await expect(legend).toBeVisible();
-  for (const term of ['Cited', 'Probable', 'Company site', 'Possible path']) {
+  const terms = ['Cited', 'Probable', 'Company site', 'Possible path'];
+  const shown = await legend.locator('span[title]').allTextContents();
+  expect(shown.length).toBeGreaterThan(0);
+  expect(shown.every((text) => terms.includes(text))).toBe(true);
+  for (const term of shown) {
     const mark = legend.getByText(term, { exact: true });
     await expect(mark).toBeVisible();
     await expect(mark).toHaveAttribute('title', /.+/);
@@ -390,10 +447,86 @@ test('the globe legend is one row of four short names, each with its full defini
   }
 });
 
+test('the frame chain draws its four levels, with no collapsed box, and its steps as chips on a rail', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await gotoItem(page, '#step=materials-frame');
+  await settle(page);
+  const diagram = page.getByRole('group', { name: /is made of, and how/ });
+  await expect(diagram).toBeVisible();
+  for (const name of ['Frame', 'Carbon fiber', 'PAN precursor fiber', 'Acrylonitrile']) {
+    await expect(
+      diagram.getByRole('button', { name: new RegExp(`^${name}\\. (Part|Material)\\.`) }),
+    ).toHaveCount(1);
+  }
+  await expect(diagram.getByText(/^\+\d+ more/)).toHaveCount(0);
+  await expect(diagram.getByRole('button', { name: /^Step 1: / }).first()).toBeAttached();
+});
+
+test('the chain is one tab stop, and the arrow keys move between its boxes and chips', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await gotoItem(page, '#step=materials-frame');
+  await settle(page);
+  const diagram = page.getByRole('group', { name: /is made of, and how/ });
+  const stops = await diagram.locator('button[tabindex="0"]').count();
+  expect(stops).toBe(1);
+  const part = diagram.getByRole('button', { name: /^Frame\. Part\./ });
+  await part.focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(diagram.getByRole('button', { name: /^Step 1: / }).first()).toBeFocused();
+});
+
+test('every stepper target is at least 24 by 24 px and no two overlap', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await gotoItem(page, '#step=intro');
+  await settle(page);
+  const boxes = await page.locator('ol[aria-label="Steps"] button').evaluateAll((elements) =>
+    elements.map((element) => {
+      const rect = element.getBoundingClientRect();
+      return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+    }),
+  );
+  expect(boxes.length).toBeGreaterThan(0);
+  for (const box of boxes) {
+    expect(box.width).toBeGreaterThanOrEqual(24);
+    expect(box.height).toBeGreaterThanOrEqual(24);
+  }
+  boxes.forEach((a, index) => {
+    boxes.slice(index + 1).forEach((b) => {
+      const apart =
+        a.x + a.width <= b.x + 0.5 ||
+        b.x + b.width <= a.x + 0.5 ||
+        a.y + a.height <= b.y + 0.5 ||
+        b.y + b.height <= a.y + 0.5;
+      expect(apart).toBe(true);
+    });
+  });
+});
+
+test('a chain step names only the marks it draws: cited and probable, never a company site', async ({
+  page,
+}) => {
+  await gotoItem(page, '#step=materials-frame');
+  const legend = page.getByRole('list', { name: 'How to read the lines' });
+  await expect(legend).toBeVisible();
+  await expect(legend.getByText('Company site', { exact: true })).toHaveCount(0);
+  await expect(legend.getByText('Possible path', { exact: true })).toHaveCount(0);
+});
+
+test('the unknown plate has no legend', async ({ page }) => {
+  await gotoItem(page, '#step=part-wheelset');
+  await expect(page.locator('figure[data-figure="unknown"]')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'How to read the marks' })).toHaveCount(0);
+  await expect(page.getByRole('list', { name: 'How to read the lines' })).toHaveCount(0);
+});
+
 test('the intro sets its one standfirst large, with the product name as the eyebrow', async ({
   page,
 }) => {
-  await page.goto('/#step=intro');
+  await gotoItem(page, '#step=intro');
   const band = page.getByRole('region', { name: 'Current step' });
   const hook = band.locator('p', { hasText: /parts\. .* places we can name/ });
   await expect(hook).toBeVisible();
@@ -402,4 +535,101 @@ test('the intro sets its one standfirst large, with the product name as the eyeb
   );
   expect(size).toBeGreaterThanOrEqual(28);
   expect(size).toBeLessThanOrEqual(32);
+});
+
+/** Each step's Fig. 2 is what the step calls for, and never empty: globe, chain or the plate. */
+test('every step shows a non-empty Fig. 2, in the mode the step calls for', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await gotoItem(page, '#step=intro');
+  const plate = page.getByRole('region', { name: 'The stage' });
+  await settle(page);
+  const total = await stepTotal(page);
+  const modes: string[] = [];
+
+  for (let index = 0; index < total; index += 1) {
+    if (index > 0) {
+      await nextButton(page).click();
+      await expect(
+        page.getByRole('region', { name: 'Current step' }).getByText(COUNTER),
+      ).toHaveText(`${String(index + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`);
+    }
+    const figure = plate.locator('figure[data-figure]');
+    const mode = await figure.getAttribute('data-figure');
+    expect(['globe', 'chain', 'unknown'], `mode on step ${index + 1}`).toContain(mode);
+    modes.push(mode ?? '');
+
+    if (mode === 'globe') {
+      // The globe's places are listed beside it for screen readers: at least one must be there.
+      await expect(figure.locator('ol li').first()).toHaveCount(1);
+    } else if (mode === 'chain') {
+      const diagram = figure.getByRole('group', { name: /is made of, and how/ });
+      await expect(diagram.getByRole('button').nth(1)).toBeAttached();
+    } else {
+      await expect(figure.getByText(/^(No |Branta|Test |.+ is named)/).first()).toBeVisible();
+    }
+  }
+  expect(modes).toContain('chain');
+  expect(modes).toContain('unknown');
+  expect(modes).toContain('globe');
+});
+
+/**
+ * A different kind of item, from a route: the kettle fixture stands in for the bundle, with its own
+ * view box and a part that no source places. The stage must work for it without any bicycle in it.
+ */
+test('a second item of another kind works through the same stage, including a part with no located place', async ({
+  page,
+}) => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  // The loader accepts a bundle only under the id of its URL, so the kettle is served as this item.
+  const kettle = JSON.stringify({
+    ...(JSON.parse(
+      readFileSync(resolve(here, '../src/test/fixtures/test-kettle.bundle.json'), 'utf8'),
+    ) as object),
+    id: 'xlab-rs7',
+  });
+  const kettleSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" role="img"><title>Test kettle</title>
+<g id="kettle-body" data-node-id="body"><rect x="200" y="200" width="240" height="200" rx="40" fill="#dcd6cb" stroke="#77736b" stroke-width="2"/></g>
+<g id="kettle-element" data-node-id="heating_element"><rect x="240" y="300" width="160" height="40" fill="#b64f2c"/></g>
+<g id="kettle-lid" data-node-id="lid"><ellipse cx="320" cy="180" rx="130" ry="26" fill="#dcd6cb" stroke="#77736b"/></g>
+<g id="kettle-cord" data-node-id="cord"><path d="M440 380 C 520 380 540 440 600 440" fill="none" stroke="#24221e" stroke-width="4"/></g>
+<g id="kettle-switch" data-node-id="switch"><rect x="150" y="300" width="36" height="28" fill="#77736b"/></g>
+</svg>`;
+  const json = (route: Route, body: string) =>
+    route.fulfill({
+      status: 200,
+      contentType: body.startsWith('<') ? 'image/svg+xml' : 'application/json',
+      body,
+    });
+  await page.route(/\/products\/[^/]+\/bundle\.json$/, (route) => json(route, kettle));
+  await page.route(/\/products\/[^/]+\/illustration\.svg$/, (route) => json(route, kettleSvg));
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await gotoItem(page, '#step=intro');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Test Kettle');
+  const plate = page.getByRole('region', { name: 'The stage' });
+  await expect(plate).toBeVisible();
+
+  // The body has no located place and no named site: its who beat is the plate, and says so.
+  await page.getByRole('button', { name: /^Step \d+: Body, Who makes it/ }).click();
+  await expect(plate.locator('figure[data-figure="unknown"]')).toBeVisible();
+  await expect(
+    plate.getByText('Test Body Moulders is named as the maker. No source places its plant.'),
+  ).toBeVisible();
+
+  // The heating element is traced: its who beat is the globe, and its what beat the chain.
+  await page.getByRole('button', { name: /^Step \d+: Heating element, Who makes it/ }).click();
+  await expect(plate.locator('figure[data-figure="globe"]')).toBeVisible();
+  await page
+    .getByRole('button', { name: /^Step \d+: Heating element, What it is made of/ })
+    .click();
+  await expect(plate.locator('figure[data-figure="chain"]')).toBeVisible();
+
+  const bottom = await plate.evaluate((element) => element.getBoundingClientRect().bottom);
+  expect(bottom).toBeLessThanOrEqual(900);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
 });

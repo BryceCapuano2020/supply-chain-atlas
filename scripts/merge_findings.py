@@ -1,32 +1,34 @@
 #!/usr/bin/env python3
-"""Merge research findings into each product bundle (schema 2.0).
+"""Merge research findings into each product bundle (schema 2.1, from a schema 2.0 base).
 
-Each product is a folder under research/ holding a base.json. For every product the output is a
-pure function of research/<id>/base.json, findings/base-patches.json, the findings files listed in
-chapters.json, findings/illustration.json, chapters.json, verification.json and
-data/products/<id>/illustration.svg, so re-running reproduces the same bytes. Base patches are
+Each product is a folder under research/ holding a base.json and a meta.json. For every product the
+output is a pure function of research/<id>/base.json, meta.json, findings/base-patches.json, the
+findings files listed in chapters.json, findings/illustration.json, chapters.json,
+verification.json and data/products/<id>/illustration.svg, so re-running reproduces the same bytes.
+meta.json holds the catalog fields (number, category, summary, journey titles, revised_at) and the
+editorial lead claims of each node (N1 to N7 in scv_validator/rules_v4.py). A folder with no
+findings is refused: the merge never builds a bundle from an empty scaffold. Base patches are
 applied first, each with a reason. Source records that share a url are merged into one. Snapshots
 and claims that fail verification are dropped with everything that depends on them. Colliding or
 unresolvable ids stop the run.
 
-Raw verification: when research/<id>/raw is present, every findings snapshot and every patched
-base snapshot must be an exact substring of its raw capture. When it is absent (publisher captures
-are never committed), the run still checks sha256, quotes and URLs, and prints one line saying raw
+Raw verification: when research/<id>/raw is present, every findings snapshot and every patched base
+snapshot must be an exact substring of its raw capture. When it is absent (publisher captures are
+never committed), the run still checks sha256, quotes and URLs, and prints one line saying raw
 verification was skipped. --require-raw makes the absence an error.
 
 The integrity rules R14 to R19, the chain rules E1 to E6, the wording rules G1 and P1, the place
 rules L1 and C1, the status rule H1, the conflict rule K1, the line rule I2, the verification rule
 V1 and the illustration rules are hard assertions on the merged bundle. E6 refuses a supply line
-that rests only on captures marked _unverified. If any fails, every
-violation is printed with the file it came from and nothing is written. Every drop, flip, removal
-and normalisation is printed, followed by a summary of the merged bundle and the per-hero chain.
+that rests only on captures marked _unverified. If any fails, every violation is printed with the
+file it came from and nothing is written. Every drop, flip, removal and normalisation is printed,
+followed by a summary of the merged bundle and the per-hero chain.
 
---check builds in memory, compares the result with the committed bundle and index, prints a
-summary of any difference and exits 1. It writes nothing.
+--check builds in memory, compares the result with the committed bundle and index, prints a summary
+of any difference and exits 1. It writes nothing.
 
 Usage (from the repo root): python3 -I scripts/merge_findings.py [--product ID] [--check]
-                            [--require-raw]
-"""
+[--require-raw]"""
 
 from __future__ import annotations
 
@@ -233,6 +235,55 @@ FIELDS: dict[str, tuple[tuple[str, ...], frozenset[str]]] = {
     "chapters": (("id", "title", "node_ids", "claim_ids"), frozenset()),
 }
 CITATION_FIELDS = ("source_id", "snapshot_id", "locator", "quote")
+# Schema 2.1 (meta.json and the catalog fields). The gate in scv_validator/rules_v4.py holds the
+# same limits; the two are kept equal by tests.
+OUTPUT_SCHEMA = "2.1"
+SUMMARY_MIN, SUMMARY_MAX = 20, 160
+CATEGORY_MAX = 40
+JOURNEY_TITLE_MAX = 60
+LEAD_CLAIMS_MAX = 3
+META_KEYS = frozenset({"number", "category", "summary", "revised_at", "journey", "nodes"})
+META_REQUIRED = ("number", "category", "summary")
+JOURNEY_KEYS = ("explode_title", "overview_title")
+META_NODE_KEYS = frozenset({"lead_claim_ids"})
+# Top-level order of a written bundle. Keys not listed follow in their own order.
+TOP_ORDER = (
+    "schema_version",
+    "id",
+    "title",
+    "subtitle",
+    "number",
+    "category",
+    "summary",
+    "researched_at",
+    "revised_at",
+    "product_scope",
+    "journey",
+    "hero_node_ids",
+    "illustration",
+    "sources",
+    "snapshots",
+    "nodes",
+    "claims",
+    "edges",
+    "places",
+    "processes",
+    "routes",
+    "chapters",
+    "gaps",
+)
+NODE_ORDER = (
+    "id",
+    "label",
+    "kind",
+    "category",
+    "chain_tier",
+    "claim_ids",
+    "lead_claim_ids",
+    "hotspot",
+)
+# The fields the index mirrors from a bundle, when the bundle has them.
+INDEX_FIELDS = ("number", "category", "summary", "researched_at", "revised_at")
 
 
 def fail(message: str) -> NoReturn:
@@ -267,6 +318,7 @@ class Layout:
         self.base_patches = self.findings_dir / "base-patches.json"
         self.illustration = self.findings_dir / "illustration.json"
         self.chapters = self.research / "chapters.json"
+        self.meta = self.research / "meta.json"
         self.verification = self.research / "verification.json"
         self.raw = self.research / "raw"
         self.product_dir = root / "data" / "products" / product
@@ -321,6 +373,69 @@ def load_chapters(layout: Layout) -> tuple[list[str], list[dict[str, Any]]]:
     return names, chapters
 
 
+def load_meta(layout: Layout) -> dict[str, Any]:
+    """research/<id>/meta.json: the shape is checked here (a stop), and the content by enforce_item.
+
+    A product without its meta file cannot be built, because schema 2.1 requires the catalog fields.
+    """
+    where = layout.rel(layout.meta)
+    if not layout.meta.is_file():
+        fail(
+            f"{where} is missing: every product needs number, category and summary "
+            "(see research/README.md)"
+        )
+    doc = load_json(layout.meta)
+    if not isinstance(doc, dict):
+        fail(f"{where} must be a JSON object")
+    extra = sorted(set(doc) - META_KEYS)
+    if extra:
+        fail(f"{where} has keys outside the meta contract: {extra}")
+    missing = [key for key in META_REQUIRED if key not in doc]
+    if missing:
+        fail(f"{where} is missing {missing}")
+    number = doc["number"]
+    if not isinstance(number, int) or isinstance(number, bool) or number < 1:
+        fail(f"{where} number must be a positive integer")
+    for key in ("category", "summary"):
+        if not isinstance(doc[key], str):
+            fail(f"{where} {key} must be a string")
+    if "revised_at" in doc and not isinstance(doc["revised_at"], str):
+        fail(f"{where} revised_at must be an ISO-8601 string with a timezone")
+    if "journey" in doc:
+        journey = doc["journey"]
+        if (
+            not isinstance(journey, dict)
+            or set(journey) != set(JOURNEY_KEYS)
+            or not all(isinstance(journey[key], str) for key in JOURNEY_KEYS)
+        ):
+            fail(f"{where} journey must have exactly explode_title and overview_title")
+    nodes = doc.get("nodes", {})
+    if not isinstance(nodes, dict):
+        fail(f"{where} nodes must be an object keyed by node id")
+    for node_id, entry in nodes.items():
+        leads = entry.get("lead_claim_ids") if isinstance(entry, dict) else None
+        if (
+            not isinstance(entry, dict)
+            or set(entry) != META_NODE_KEYS
+            or not isinstance(leads, list)
+            or not all(isinstance(ref, str) for ref in leads)
+        ):
+            fail(f"{where} nodes.{node_id} must have exactly lead_claim_ids, a list of claim ids")
+    return doc
+
+
+def is_one_sentence(text: str) -> bool:
+    """One line that ends in a closing mark, with no sentence break inside (N2)."""
+    body = text.strip()
+    if not body or body[-1] not in ".!?" or "\n" in text or "\r" in text:
+        return False
+    return re.search(r"[.!?]\s+\S", body) is None
+
+
+def has_letter_or_digit(text: str) -> bool:
+    return re.search(r"[^\W_]", text) is not None
+
+
 class Ledger:
     """Collects every change the merge makes so the run can be audited."""
 
@@ -346,6 +461,13 @@ class Merge:
         self.base = load_json(layout.base)
         if self.base.get("schema_version") != "2.0" or self.base.get("id") != layout.product:
             fail(f"{layout.rel(layout.base)} is not a schema 2.0 bundle with id {layout.product}")
+        if not self.findings_files:
+            fail(
+                f"research/{layout.product} has no findings yet: list the findings files in "
+                f"{layout.rel(layout.chapters)} and add them. A scaffold is never built into "
+                "a bundle (see docs/CONTRIBUTING.md, Adding a product)"
+            )
+        self.meta = load_meta(layout)
         self.items: dict[str, list[dict[str, Any]]] = {
             c: copy.deepcopy(self.base.get(c, [])) for c in COLLECTIONS
         }
@@ -1049,6 +1171,24 @@ class Merge:
         self.ledger.note("ILLUSTRATION", f"{len(parts)} parts, {len(hotspots)} hotspots applied")
         return {"asset": asset, "view_box": view_box, "parts": parts}
 
+    def apply_meta_leads(self) -> None:
+        """Set each node's lead claims from meta.json. A node the bundle lacks is a violation."""
+        origin = self.layout.rel(self.layout.meta)
+        nodes = self.table("nodes")
+        for node_id, entry in self.meta.get("nodes", {}).items():
+            node = nodes.get(node_id)
+            if node is None:
+                self.violations.append(
+                    (origin, f"N5 meta names node {node_id}, which the bundle does not hold")
+                )
+                continue
+            node["lead_claim_ids"] = list(entry["lead_claim_ids"])
+        self.ledger.note(
+            "META",
+            f"number {self.meta['number']}, category {self.meta['category']!r}; lead claims "
+            f"listed for {len(self.meta.get('nodes', {}))} node(s)",
+        )
+
     def latest_snapshot_time(self) -> str:
         latest_text = ""
         latest_value: datetime | None = None
@@ -1395,9 +1535,6 @@ class Merge:
                         )
 
         # R17: quotes need four non-space characters, text needs a letter or digit, URLs are clean.
-        def has_letter_or_digit(text: str) -> bool:
-            return re.search(r"[^\W_]", text) is not None
-
         def url_problem(url: str) -> str | None:
             if re.search(r"\s|[\x00-\x1f\x7f]", url):
                 return "contains whitespace or a control character"
@@ -1675,6 +1812,90 @@ class Merge:
                 )
         return out
 
+    def enforce_item(self, bundle: dict[str, Any]) -> list[tuple[str, str]]:
+        """N1 to N7 and the prose rule P1 for the catalog fields, the lead claims and the journey.
+
+        Every finding is about meta.json, so each one carries that file as its origin.
+        """
+        origin = self.layout.rel(self.layout.meta)
+        out: list[tuple[str, str]] = []
+        summary, category = bundle["summary"], bundle["category"]
+        if not SUMMARY_MIN <= len(summary) <= SUMMARY_MAX:
+            out.append(
+                (
+                    origin,
+                    f"N2 summary is {len(summary)} characters; it must be {SUMMARY_MIN} to "
+                    f"{SUMMARY_MAX}",
+                )
+            )
+        elif not has_letter_or_digit(summary):
+            out.append((origin, "N2 summary has no letter or digit"))
+        elif not is_one_sentence(summary):
+            out.append((origin, "N2 summary must be exactly one sentence"))
+        if not 1 <= len(category) <= CATEGORY_MAX:
+            out.append(
+                (
+                    origin,
+                    f"N3 category is {len(category)} characters; it must be 1 to {CATEGORY_MAX}",
+                )
+            )
+        revised = datetime.fromisoformat(bundle["revised_at"])
+        researched = datetime.fromisoformat(bundle["researched_at"])
+        if revised < researched:
+            out.append((origin, "N4 revised_at is earlier than researched_at"))
+
+        titles = {"summary": summary, "category": category}
+        for key, title in bundle.get("journey", {}).items():
+            titles[f"journey.{key}"] = title
+            if not 1 <= len(title) <= JOURNEY_TITLE_MAX:
+                out.append(
+                    (
+                        origin,
+                        f"N7 journey.{key} is {len(title)} characters; it must be 1 to "
+                        f"{JOURNEY_TITLE_MAX}",
+                    )
+                )
+        for field, text in titles.items():
+            stripped = QUOTED.sub(" ", text)
+            hit = (
+                PROSE_WORDS.search(stripped)
+                or BRITISH_SPELLING.search(stripped)
+                or PROSE_FIRST_PERSON.search(stripped)
+            )
+            if hit:
+                out.append((origin, f"P1 {field}: {hit.group(0)!r} in {text[:90]!r}"))
+
+        claims = {c["id"]: c for c in bundle["claims"]}
+        nodes = {n["id"]: n for n in bundle["nodes"]}
+        for node in bundle["nodes"]:
+            if "lead_claim_ids" not in node:
+                continue
+            refs = node["lead_claim_ids"]
+            if len(refs) > LEAD_CLAIMS_MAX:
+                out.append((origin, f"N5 node {node['id']} has {len(refs)} lead claims; at most 3"))
+            if len(set(refs)) != len(refs):
+                out.append((origin, f"N5 node {node['id']} repeats a lead claim"))
+            reach = set(upstream(node["id"], bundle["edges"])) | {node["id"]}
+            for cid in refs:
+                claim = claims.get(cid)
+                if claim is None:
+                    out.append((origin, f"N5 node {node['id']} leads with unknown claim {cid}"))
+                    continue
+                if claim["subject_id"] not in reach:
+                    out.append(
+                        (
+                            origin,
+                            f"N5 lead claim {cid} is about {claim['subject_id']}, outside "
+                            f"{node['id']} and its supply chain",
+                        )
+                    )
+                if claim["status"] == "unknown":
+                    out.append((origin, f"N5 lead claim {cid} has status unknown"))
+        for hero in bundle["hero_node_ids"]:
+            if not nodes[hero].get("lead_claim_ids"):
+                out.append((origin, f"N6 hero node {hero} has no lead claim"))
+        return out
+
     def assemble(self) -> tuple[dict[str, Any], list[tuple[str, str]]]:
         self.apply_base_patches()
         self.load_findings()
@@ -1696,6 +1917,7 @@ class Merge:
         self.prune()
         self.check_references()
         self.check_verification()
+        self.apply_meta_leads()
 
         for node in self.items["nodes"]:
             node["claim_ids"] = list(dict.fromkeys(node["claim_ids"]))
@@ -1706,24 +1928,33 @@ class Merge:
                 "illustration",
                 "researched_at",
                 "product_scope",
+                "schema_version",
             ):
                 continue
             bundle[key] = value
+        bundle["schema_version"] = OUTPUT_SCHEMA
+        bundle["number"] = self.meta["number"]
+        bundle["category"] = self.meta["category"]
+        bundle["summary"] = self.meta["summary"]
         bundle["researched_at"] = self.latest_snapshot_time()
+        bundle["revised_at"] = self.meta.get("revised_at", bundle["researched_at"])
         bundle["product_scope"] = self.base["product_scope"]
+        if "journey" in self.meta:
+            bundle["journey"] = {key: self.meta["journey"][key] for key in JOURNEY_KEYS}
         bundle["illustration"] = illustration
         for coll in COLLECTIONS:
             bundle[coll] = [self.ordered(coll, r) for r in self.items[coll]]
         ordered_bundle = {key: bundle[key] for key in self.ordered_top_keys(bundle)}
         self.verify_final(ordered_bundle)
-        return ordered_bundle, self.enforce(ordered_bundle)
+        return ordered_bundle, self.enforce(ordered_bundle) + self.enforce_item(ordered_bundle)
 
     def ordered_top_keys(self, bundle: dict[str, Any]) -> list[str]:
-        base_order = list(self.base.keys())
-        return [k for k in base_order if k in bundle] + [k for k in bundle if k not in base_order]
+        return [k for k in TOP_ORDER if k in bundle] + [k for k in bundle if k not in TOP_ORDER]
 
     def ordered(self, coll: str, record: dict[str, Any]) -> dict[str, Any]:
         fields, _ = FIELDS[coll]
+        if coll == "nodes":
+            fields = NODE_ORDER
         out = {f: record[f] for f in fields if f in record}
         if coll == "claims":
             out["citations"] = [{f: cit[f] for f in CITATION_FIELDS} for cit in record["citations"]]
@@ -1847,20 +2078,29 @@ def json_text(bundle: dict[str, Any]) -> str:
     return json.dumps(bundle, ensure_ascii=False, indent=2) + "\n"
 
 
+def index_entry(bundle: dict[str, Any]) -> dict[str, Any]:
+    """One index row: id, title and subtitle, then each INDEX_FIELDS field the bundle holds."""
+    entry: dict[str, Any] = {
+        "id": bundle["id"],
+        "title": bundle["title"],
+        "subtitle": bundle["subtitle"],
+    }
+    for field in INDEX_FIELDS:
+        if field in bundle:
+            entry[field] = bundle[field]
+    return entry
+
+
 def index_text(root: Path, built: dict[str, dict[str, Any]]) -> str:
     """index.json lists every bundle on disk. Bundles built in this run replace the disk copies."""
-    entries: dict[str, dict[str, str]] = {}
+    entries: dict[str, dict[str, Any]] = {}
     for path in sorted((root / "data" / "products").glob("*/bundle.json")):
         if path.parent.name in built:
             continue
         doc = load_json(path)
-        entries[doc["id"]] = {"id": doc["id"], "title": doc["title"], "subtitle": doc["subtitle"]}
+        entries[doc["id"]] = index_entry(doc)
     for bundle in built.values():
-        entries[bundle["id"]] = {
-            "id": bundle["id"],
-            "title": bundle["title"],
-            "subtitle": bundle["subtitle"],
-        }
+        entries[bundle["id"]] = index_entry(bundle)
     ordered = [entries[key] for key in sorted(entries)]
     return json.dumps(ordered, ensure_ascii=False, indent=2) + "\n"
 

@@ -1,22 +1,29 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-test('loads the real product without the error state', async ({ page }) => {
-  await page.goto('/');
+import { firstItemId, gotoItem } from './helpers';
 
+test('the catalog lists the real item, and the item page loads without the error state', async ({
+  page,
+}) => {
+  await page.goto('./');
   await expect(page.getByRole('banner').getByText('Supply Chain Atlas')).toBeVisible();
 
+  const id = await firstItemId(page);
   const entries = await page.evaluate(async () => {
-    const response = await fetch(new URL('products/index.json', document.baseURI));
+    const response = await fetch(new URL('products/catalog.json', document.baseURI));
     if (!response.ok) {
-      throw new Error(`products/index.json returned ${response.status}`);
+      throw new Error(`products/catalog.json returned ${response.status}`);
     }
-    return (await response.json()) as { title: string }[];
+    return (await response.json()) as { id: string; title: string }[];
   });
-  const [first] = entries;
-  if (!first) {
-    throw new Error('products/index.json lists no products');
+  const first = entries.find((entry) => entry.id === id);
+  if (first === undefined) {
+    throw new Error('the first item is not in products/catalog.json');
   }
+  await expect(page.getByRole('link', { name: first.title, exact: true })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
 
+  await gotoItem(page);
   await expect(page.getByRole('heading', { level: 1, name: first.title })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
@@ -24,9 +31,107 @@ test('loads the real product without the error state', async ({ page }) => {
 test('a link to a step that does not exist opens the first step, paused, with no error', async ({
   page,
 }) => {
-  await page.goto('/#step=no-such-step');
+  await gotoItem(page, '#step=no-such-step');
   const counter = page.getByRole('region', { name: 'Current step' }).getByText(/^\d{2} \/ \d{2}$/);
   await expect(counter).toHaveText(/^01 \//);
   await expect(page.getByRole('button', { name: 'Play the journey' })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
+
+/** The HTML escaping the build applies to a title or a summary, so the raw HTML can be searched for it. */
+function escapeHtml(text: string): string {
+  return text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+interface FirstEntry {
+  id: string;
+  title: string;
+  summary?: string;
+  subtitle: string;
+}
+
+async function firstEntry(page: Page): Promise<FirstEntry> {
+  const id = await firstItemId(page);
+  const response = await page.request.get('products/catalog.json');
+  const entries = (await response.json()) as FirstEntry[];
+  const entry = entries.find((candidate) => candidate.id === id);
+  if (entry === undefined) {
+    throw new Error(`the first item ${id} is not in products/catalog.json`);
+  }
+  return entry;
+}
+
+/** The part of the HTML from #root to the end of the body: the markup the build wrote before any script ran. */
+function rootOf(html: string): string {
+  const start = html.indexOf('<div id="root">');
+  const end = html.indexOf('</body>');
+  return start < 0 || end < start ? '' : html.slice(start, end);
+}
+
+test.describe('the pages carry their text before the script runs', () => {
+  test('the raw HTML of the home page and of an item holds its title and summary', async ({
+    page,
+  }) => {
+    const entry = await firstEntry(page);
+    const summary = entry.summary ?? entry.subtitle;
+
+    // The request does not run JavaScript, so anything found here is in the file the host serves.
+    const home = rootOf(await (await page.request.get('./')).text());
+    expect(home).toContain('Supply Chain Atlas');
+    expect(home).toContain(escapeHtml(entry.title));
+
+    const item = rootOf(await (await page.request.get(`items/${entry.id}/`)).text());
+    expect(item).toContain(escapeHtml(entry.title));
+    expect(item).toContain(escapeHtml(summary));
+    expect(item).toContain(escapeHtml(entry.subtitle));
+  });
+
+  const cases: [string, (page: Page) => Promise<string>][] = [
+    ['the home page', () => Promise.resolve('./')],
+    ['an item', gotoPath],
+  ];
+  const sizes = [
+    { width: 1440, height: 900 },
+    { width: 390, height: 844 },
+  ];
+  for (const [name, addressOf] of cases) {
+    for (const size of sizes) {
+      test(`${name} at ${size.width} by ${size.height} does not move on load`, async ({ page }) => {
+        await page.setViewportSize(size);
+        const address = await addressOf(page);
+        await page.addInitScript(() => {
+          const shifts = { total: 0 };
+          Object.assign(window, { __layoutShift: shifts });
+          new PerformanceObserver((list) => {
+            for (const entry of list.getEntries() as (PerformanceEntry & {
+              hadRecentInput: boolean;
+              value: number;
+            })[]) {
+              if (!entry.hadRecentInput) {
+                shifts.total += entry.value;
+              }
+            }
+          }).observe({ type: 'layout-shift', buffered: true });
+        });
+        await page.goto(address);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        await expect(page.locator('#preboot')).toHaveCount(0);
+        await page.waitForLoadState('networkidle');
+        const shift = await page.evaluate(
+          () => (window as unknown as { __layoutShift: { total: number } }).__layoutShift.total,
+        );
+        expect(shift, `layout shift on ${address}`).toBeLessThan(0.02);
+      });
+    }
+  }
+});
+
+/** The address of the first item's page, under the base path. */
+async function gotoPath(page: Page): Promise<string> {
+  return `items/${await firstItemId(page)}/`;
+}

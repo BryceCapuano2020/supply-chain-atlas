@@ -63,8 +63,8 @@ export interface GlobeArc {
 export interface GlobeFocus {
   lat: number;
   lon: number;
-  /** Camera distance above the surface in globe radii. Defaults to the scene's focus altitude. */
-  altitude?: number;
+  /** How far the sphere is zoomed: 1 is the whole globe, and framing.ts caps the closest zoom. Defaults to 1. */
+  zoom?: number;
 }
 
 /**
@@ -188,7 +188,7 @@ function viewsFor(
         view = withPlace;
       }
     }
-    return [{ lat: view.lat, lon: view.lon, altitude: view.altitude }];
+    return [{ lat: view.lat, lon: view.lon, zoom: view.zoom }];
   });
 }
 

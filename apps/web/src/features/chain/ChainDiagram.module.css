@@ -1,0 +1,225 @@
+/*
+ * The chain is an engraved family tree. Rows are set off by hairlines, each labelled in mono at the top
+ * left. Boxes are rule boxes with a serif name and a mono tier line; cited boxes and their drops are
+ * solid accent, probable ones dashed ink, so a tier reads from the line as well as from its word. The
+ * steps are chips on a rail, numbered, joined by thin arrows. Every box and chip is a button.
+ */
+.host {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  padding: 8px;
+  overflow: auto;
+}
+
+.canvas {
+  position: relative;
+  min-width: 0;
+}
+
+.lines {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-6);
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.rule {
+  stroke: var(--color-line);
+  stroke-width: 1;
+}
+
+.trunk {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 1;
+}
+
+.dropCited {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+}
+
+.dropProbable {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+}
+
+.dropMore {
+  fill: none;
+  stroke: var(--color-muted);
+  stroke-width: 1;
+  stroke-dasharray: 1 3;
+}
+
+.arrow {
+  fill: none;
+  stroke: var(--color-muted);
+  stroke-width: 1;
+}
+
+.rowLabel {
+  position: absolute;
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  line-height: 13px;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-muted);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.rowLabelLine {
+  display: block;
+}
+
+.box {
+  position: absolute;
+  display: block;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 6px 9px 6px;
+  overflow: visible;
+  text-align: left;
+  background: var(--color-panel);
+  border: 1px solid var(--color-ink);
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.box:hover {
+  background: var(--color-accent-light);
+}
+
+.partBox {
+  border-width: 1.5px;
+}
+
+.citedBox {
+  border: 1.5px solid var(--color-accent);
+}
+
+.probableBox {
+  border: 1px dashed var(--color-ink);
+}
+
+.moreBox {
+  background: var(--color-paper);
+  border: 1px dotted var(--color-muted);
+  color: var(--color-muted);
+}
+
+.tier {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  line-height: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+.name {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  line-height: 18px;
+  color: var(--color-ink);
+}
+
+.nameLine {
+  display: block;
+  white-space: nowrap;
+}
+
+.note {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  line-height: 13px;
+  letter-spacing: 0.02em;
+  color: var(--color-muted);
+}
+
+.chip {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 6px;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  line-height: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--color-ink);
+  background: var(--color-panel);
+  border: 1px solid var(--color-ink);
+  cursor: pointer;
+}
+
+.chipCited {
+  border-style: solid;
+}
+
+.chipProbable {
+  border-style: dashed;
+  color: var(--color-muted);
+}
+
+.chip:hover {
+  background: var(--color-accent-light);
+}
+
+.railNote {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  line-height: 13px;
+  letter-spacing: 0.02em;
+  color: var(--color-muted);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.box:focus-visible,
+.chip:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}

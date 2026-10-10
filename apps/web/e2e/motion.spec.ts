@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { gotoItem } from './helpers';
+
 /** Resolves once the page has painted `count` animation frames. Condition-based, not a timed sleep. */
 function waitForFrames(page: Page, count: number): Promise<void> {
   return page.evaluate(
@@ -24,7 +26,7 @@ test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
   test('the journey does not start itself', async ({ page }) => {
-    await page.goto('/#step=intro');
+    await gotoItem(page, '#step=intro');
     const counter = page
       .getByRole('region', { name: 'Current step' })
       .getByText(/^\d{2} \/ \d{2}$/);
@@ -38,7 +40,7 @@ test.describe('reduced motion', () => {
   test('the globe does not turn: the same frame after ten animation frames', async ({ page }) => {
     // Software WebGL paints a few frames a second, so this test has its own limit.
     test.setTimeout(60_000);
-    await page.goto('/#step=intro');
+    await gotoItem(page, '#step=intro');
     const globe = page.locator('canvas').first();
     await expect(globe).toBeVisible();
     // Ten real animation frames, not a fixed time: a globe that turns would have moved by then.

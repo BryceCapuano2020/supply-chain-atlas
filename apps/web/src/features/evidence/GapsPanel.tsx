@@ -19,12 +19,13 @@ function plural(count: number): string {
   return `${count} open ${count === 1 ? 'question' : 'questions'}`;
 }
 
+/** One open question: its title, what is not known, and the parts it concerns when the list spans them. */
 function GapItem({ gap, parts }: { gap: Gap; parts?: string | undefined }): JSX.Element {
   return (
     <li className={styles['item']}>
       <h4 className={styles['itemTitle']}>{gap.title}</h4>
       <p className={styles['description']}>{gap.description}</p>
-      {parts !== undefined && <p className={shared['kicker']}>Parts: {parts}</p>}
+      {parts !== undefined && <p className={styles['parts']}>Parts: {parts}</p>}
     </li>
   );
 }
@@ -73,7 +74,10 @@ function GroupDisclosure({
   );
 }
 
-/** The open questions. Scoped to a part, a short list with "Show all". Whole product, grouped by part. */
+/**
+ * The open questions. Scoped to a part, a short list with "Show all". Whole product, one disclosure
+ * per part, laid out in two columns so the page stays short.
+ */
 function GapsPanelView({ bundle, nodeId, headingLevel = 2 }: GapsPanelProps): JSX.Element {
   const Heading = headingLevel === 3 ? 'h3' : 'h2';
   const headingId = useId();
@@ -93,10 +97,12 @@ function GapsPanelView({ bundle, nodeId, headingLevel = 2 }: GapsPanelProps): JS
 
   return (
     <section className={styles['panel']} aria-labelledby={headingId}>
-      <Heading id={headingId} className={styles['title']}>
-        Open questions: {scopeLabel}
-      </Heading>
-      <p className={shared['kicker']}>{plural(gaps.length)}</p>
+      <div className={styles['head']}>
+        <p className={shared['kicker']}>{plural(gaps.length)}</p>
+        <Heading id={headingId} className={styles['title']}>
+          Open questions: {scopeLabel}
+        </Heading>
+      </div>
 
       {gaps.length === 0 ? (
         <p className={styles['empty']}>

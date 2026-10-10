@@ -1,267 +1,162 @@
-import { formatKm } from '../../data';
+import type { Rect } from './labels';
 
-import { horizonCrossing, visibleCapDeg } from './geo';
-import { labelPriority, layoutLabels, type LabelCandidate } from './labels';
-import { projectToScreen, type Lens, type StageSize } from './projection';
+const SVG_NS = 'http://www.w3.org/2000/svg';
 
-import type { GlobeExit, GlobePoint } from './data';
-import type { GlobeMethods } from 'react-globe.gl';
-
-const EXIT_GAP_PX = 8;
-const PRECISION_RANK: Readonly<Record<string, number>> = {
-  site: 0,
-  city: 1,
-  region: 2,
-  country: 3,
-};
-const UNRANKED = 4;
-
-export interface OverlayElements {
-  /** The container of the place marks and labels. */
-  overlay: HTMLElement;
-  /** The leader ticks from displaced labels to their dots. */
-  leaders: SVGSVGElement;
-  /** The silhouette of the sphere. */
-  limb: SVGCircleElement;
-  /** The tag where a possible path leaves the disc. */
-  exit: HTMLElement;
+export interface LabelDomClasses {
+  label: string;
+  labelActive: string;
+  name: string;
+  detail: string;
+  leader: string;
+  exit: string;
 }
 
-export interface OverlayFrame {
-  globe: GlobeMethods;
-  size: StageSize;
-  lens: Lens;
-  points: readonly GlobePoint[];
-  labelAll: boolean;
-  exit: GlobeExit | null;
+/** A label as the DOM shows it: the name, and a second line when there is one. */
+export interface LabelText {
+  name: string;
+  detail: string | null;
+  active: boolean;
 }
 
-export interface Overlay {
-  /** Writes one frame. Reads come first; each value is written only when it differs. */
-  draw(frame: OverlayFrame): void;
-}
-
-function clamp(value: number, low: number, high: number): number {
-  return Math.max(low, Math.min(high, value));
+interface LabelEntry {
+  element: HTMLSpanElement;
+  text: LabelText | null;
+  width: number;
+  height: number;
+  placed: string;
 }
 
 /**
- * The DOM overlay of the globe: the limb ring, every place mark, its label and leader, and the exit
- * tag. Positions come from the globe's own projection. The labels are placed by layoutLabels, and
- * the number of active places left without a label is reported whenever it changes.
+ * The text layer of the globe: one absolutely positioned element per label, the leader ticks, and
+ * the exit tag. Text is real DOM, so it stays crisp at any density and can be selected. Positions are
+ * written as transforms, and only when they change, so a frame that moves nothing writes nothing.
  */
-export function createOverlay(
-  elements: OverlayElements,
-  report: (unlabelled: number) => void,
-): Overlay {
-  const { overlay, leaders, limb, exit: tagElement } = elements;
-  const written = new Map<string, string>();
-  const sizes = new Map<string, { caption: string; width: number; height: number }>();
-  const exitSize = { width: 0, height: 0, text: '' };
-  let lastRadius: number | null | undefined;
-  let unlabelled: number | null = null;
+export class LabelDom {
+  private readonly labels = new Map<string, LabelEntry>();
+  private readonly leaders = new Map<string, SVGLineElement>();
+  private exitText = '';
+  private exitPlaced = '';
 
-  // Writes a style value, or the limb attribute, only when it differs from the last one written.
-  const write = (
-    element: HTMLElement | SVGElement,
-    key: string,
-    property: 'display' | 'transform',
-    value: string,
-  ) => {
-    const cacheKey = `${key}\u0000${property}`;
-    if (written.get(cacheKey) === value) {
-      return;
-    }
-    written.set(cacheKey, value);
-    element.style[property] = value;
-  };
+  constructor(
+    private readonly host: HTMLElement,
+    private readonly leaderHost: SVGSVGElement,
+    private readonly exitTag: HTMLElement,
+    private readonly classes: LabelDomClasses,
+  ) {}
 
-  return {
-    draw({ globe, size, lens, points, labelAll, exit }) {
-      const { radius, altitude } = lens;
-      const projected = points.map((point) => ({
-        point,
-        screen: projectToScreen(globe, point.lat, point.lon),
-      }));
-      const labels = new Map<string, HTMLElement>();
-      overlay.querySelectorAll<HTMLElement>('[data-label]').forEach((element) => {
-        const key = element.dataset['label'];
-        if (key) {
-          labels.set(key, element);
-        }
-      });
-
-      if (radius !== lastRadius) {
-        lastRadius = radius;
-        if (radius === null) {
-          limb.setAttribute('r', '0');
-        } else {
-          limb.setAttribute('cx', String(size.width / 2));
-          limb.setAttribute('cy', String(size.height / 2));
-          limb.setAttribute('r', String(radius));
-        }
-      }
-
-      // Labels must be shown to be measured. Sizes are measured once per caption and then kept.
-      const candidates: LabelCandidate[] = [];
-      const mustLabel = new Set<string>();
-      for (const { point, screen } of projected) {
-        const element = labels.get(point.id);
-        if (!element || !screen.visible) {
-          continue;
-        }
-        if (!(point.active || point.purchase || labelAll)) {
-          continue;
-        }
-        if (point.active || point.purchase) {
-          mustLabel.add(point.id);
-        }
-        let known = sizes.get(point.id);
-        if (known?.caption !== point.caption) {
-          write(element, `label:${point.id}`, 'display', '');
-          known = {
-            caption: point.caption,
-            width: element.offsetWidth,
-            height: element.offsetHeight,
-          };
-          sizes.set(point.id, known);
-        }
-        candidates.push({
-          id: point.id,
-          x: screen.x,
-          y: screen.y,
-          width: known.width,
-          height: known.height,
-          priority: labelPriority({
-            active: point.active || point.purchase === true,
-            cited: point.tier === 'cited',
-            precisionRank: PRECISION_RANK[point.precision] ?? UNRANKED,
-          }),
-        });
-      }
-      const placed = layoutLabels(
-        candidates,
-        { width: size.width, height: size.height },
-        radius === null ? null : { cx: size.width / 2, cy: size.height / 2, r: radius },
-      );
-      // Active places with no clear spot within reach are counted, so the globe can say so.
-      const missing = [...mustLabel].filter((id) => !placed.has(id)).length;
-      if (missing !== unlabelled) {
-        unlabelled = missing;
-        report(missing);
-      }
-
-      for (const { point, screen } of projected) {
-        const marker = overlay.querySelector<HTMLElement>(`[data-marker="${point.id}"]`);
-        if (marker) {
-          write(marker, `marker:${point.id}`, 'display', screen.visible ? '' : 'none');
-          write(
-            marker,
-            `marker:${point.id}`,
-            'transform',
-            `translate(${screen.x.toFixed(1)}px, ${screen.y.toFixed(1)}px)`,
-          );
-        }
-        const element = labels.get(point.id);
-        if (!element) {
-          continue;
-        }
-        const spot = placed.get(point.id);
-        if (!spot) {
-          write(element, `label:${point.id}`, 'display', 'none');
-          continue;
-        }
-        write(element, `label:${point.id}`, 'display', '');
-        write(
-          element,
-          `label:${point.id}`,
-          'transform',
-          `translate(${spot.left.toFixed(1)}px, ${spot.top.toFixed(1)}px)`,
-        );
-      }
-
-      for (const { point, screen } of projected) {
-        const line = leaders.querySelector<SVGLineElement>(`[data-leader="${point.id}"]`);
-        if (!line) {
-          continue;
-        }
-        const spot = placed.get(point.id);
-        const show = spot?.leader && screen.visible;
-        write(line, `leader:${point.id}`, 'display', show ? '' : 'none');
-        if (show && spot.leader) {
-          line.setAttribute('x1', screen.x.toFixed(1));
-          line.setAttribute('y1', screen.y.toFixed(1));
-          line.setAttribute('x2', spot.leader.x.toFixed(1));
-          line.setAttribute('y2', spot.leader.y.toFixed(1));
-        }
-      }
-
-      drawExit({ globe, size, altitude, points, exit });
-    },
-  };
-
-  /** The exit tag: where the nearest possible path leaves the disc, while the purchase is out of view. */
-  function drawExit({
-    globe,
-    size,
-    altitude,
-    points,
-    exit,
-  }: {
-    globe: GlobeMethods;
-    size: StageSize;
-    altitude: number;
-    points: readonly GlobePoint[];
-    exit: GlobeExit | null;
-  }): void {
-    const purchase = points.find((point) => point.purchase);
-    const hidden =
-      exit !== null &&
-      purchase !== undefined &&
-      !projectToScreen(globe, purchase.lat, purchase.lon).visible;
-    const view = globe.pointOfView();
-    const cap = visibleCapDeg(altitude);
-    // The first path, shortest first, that starts in view: its own leaving point is the tag's.
-    let crossing: { point: { lat: number; lon: number }; km: number } | null = null;
-    if (exit !== null && hidden) {
-      for (const path of exit.paths) {
-        const point = horizonCrossing(path.from, exit.to, { lat: view.lat, lon: view.lng }, cap);
-        if (point !== null) {
-          crossing = { point, km: path.km };
-          break;
-        }
+  /** Writes the text of a label when it changed, shows it, and returns its measured box. */
+  measure(key: string, text: LabelText): { width: number; height: number } {
+    const entry = this.entryFor(key);
+    if (!sameText(entry.text, text)) {
+      entry.text = text;
+      entry.element.className = [this.classes.label, text.active ? this.classes.labelActive : '']
+        .filter(Boolean)
+        .join(' ');
+      const name = document.createElement('span');
+      name.className = this.classes.name;
+      name.textContent = text.name;
+      entry.element.replaceChildren(name);
+      if (text.detail !== null) {
+        const detail = document.createElement('span');
+        detail.className = this.classes.detail;
+        detail.textContent = text.detail;
+        entry.element.append(detail);
       }
     }
-    if (exit === null || crossing === null) {
-      write(tagElement, 'exit', 'display', 'none');
-      return;
-    }
-    const text = `to ${exit.name}, ${formatKm(crossing.km)}`;
-    if (exitSize.text !== text) {
-      exitSize.text = text;
-      tagElement.textContent = text;
-      tagElement.style.display = '';
-      exitSize.width = tagElement.offsetWidth;
-      exitSize.height = tagElement.offsetHeight;
-    }
-    const exitPoint = projectToScreen(globe, crossing.point.lat, crossing.point.lon);
-    const dx = exitPoint.x - size.width / 2;
-    const dy = exitPoint.y - size.height / 2;
-    const length = Math.hypot(dx, dy) || 1;
-    const ux = dx / length;
-    const uy = dy / length;
-    // The tag stays inside the box: it moves inward rather than being clipped at the edge.
-    const left = clamp(
-      exitPoint.x + ux * EXIT_GAP_PX - (ux < 0 ? exitSize.width : 0),
-      4,
-      size.width - exitSize.width - 4,
-    );
-    const top = clamp(
-      exitPoint.y + uy * EXIT_GAP_PX - exitSize.height / 2,
-      4,
-      size.height - exitSize.height - 4,
-    );
-    write(tagElement, 'exit', 'display', '');
-    write(tagElement, 'exit', 'transform', `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px)`);
+    entry.element.style.display = '';
+    entry.width = entry.element.offsetWidth;
+    entry.height = entry.element.offsetHeight;
+    return { width: entry.width, height: entry.height };
   }
+
+  /** Moves a measured label to a top-left corner in px, and shows it. */
+  place(key: string, left: number, top: number): void {
+    const entry = this.entryFor(key);
+    const transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px)`;
+    if (entry.placed !== transform) {
+      entry.placed = transform;
+      entry.element.style.transform = transform;
+    }
+    entry.element.style.display = '';
+  }
+
+  /** The leader tick from a displaced label's dot to the nearest point of the label. */
+  leader(key: string, from: { x: number; y: number }, to: { x: number; y: number }): void {
+    let line = this.leaders.get(key);
+    if (line === undefined) {
+      line = document.createElementNS(SVG_NS, 'line');
+      line.setAttribute('class', this.classes.leader);
+      this.leaderHost.append(line);
+      this.leaders.set(key, line);
+    }
+    line.setAttribute('x1', from.x.toFixed(1));
+    line.setAttribute('y1', from.y.toFixed(1));
+    line.setAttribute('x2', to.x.toFixed(1));
+    line.setAttribute('y2', to.y.toFixed(1));
+    line.style.display = '';
+  }
+
+  /** Hides every label and every leader that is not in the given sets. */
+  hideExcept(shown: ReadonlySet<string>, leaders: ReadonlySet<string>): void {
+    for (const [key, entry] of this.labels) {
+      if (!shown.has(key)) {
+        entry.element.style.display = 'none';
+      }
+    }
+    for (const [key, line] of this.leaders) {
+      if (!leaders.has(key)) {
+        line.style.display = 'none';
+      }
+    }
+  }
+
+  /** The exit tag's text, measured. Shown, so it has a size. */
+  measureExit(text: string): { width: number; height: number } {
+    if (this.exitText !== text) {
+      this.exitText = text;
+      this.exitTag.textContent = text;
+    }
+    this.exitTag.style.display = '';
+    return { width: this.exitTag.offsetWidth, height: this.exitTag.offsetHeight };
+  }
+
+  placeExit(left: number, top: number): void {
+    const transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px)`;
+    if (this.exitPlaced !== transform) {
+      this.exitPlaced = transform;
+      this.exitTag.style.transform = transform;
+    }
+    this.exitTag.style.display = '';
+  }
+
+  hideExit(): void {
+    this.exitTag.style.display = 'none';
+  }
+
+  /** The rectangle a placed label covers, for the exit tag to keep clear of. */
+  rectOf(key: string, left: number, top: number): Rect | null {
+    const entry = this.labels.get(key);
+    if (entry === undefined) {
+      return null;
+    }
+    return { left, top, right: left + entry.width, bottom: top + entry.height };
+  }
+
+  private entryFor(key: string): LabelEntry {
+    const existing = this.labels.get(key);
+    if (existing !== undefined) {
+      return existing;
+    }
+    const element = document.createElement('span');
+    element.setAttribute('aria-hidden', 'true');
+    element.style.display = 'none';
+    this.host.append(element);
+    const entry: LabelEntry = { element, text: null, width: 0, height: 0, placed: '' };
+    this.labels.set(key, entry);
+    return entry;
+  }
+}
+
+function sameText(a: LabelText | null, b: LabelText): boolean {
+  return a !== null && a.name === b.name && a.detail === b.detail && a.active === b.active;
 }

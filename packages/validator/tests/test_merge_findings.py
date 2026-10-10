@@ -281,6 +281,17 @@ def findings_document() -> dict[str, Any]:
     }
 
 
+def meta_document() -> dict[str, Any]:
+    """A valid meta.json: the catalog fields, and a lead claim for the one hero node."""
+    return {
+        "number": 7,
+        "category": "Demo category",
+        "summary": "A synthetic bike used only to test the merge, in one plain sentence.",
+        "journey": {"explode_title": "One part, one claim", "overview_title": "The sources"},
+        "nodes": {"frame": {"lead_claim_ids": ["c-frame"]}},
+    }
+
+
 def chapter_list(count: int = 6) -> list[dict[str, Any]]:
     return [
         {
@@ -302,6 +313,7 @@ def build_repo(root: Path) -> Path:
     (raw / "maker.txt").write_text(MAKER_TEXT, encoding="utf-8")
     (raw / "news.txt").write_text(NEWS_TEXT, encoding="utf-8")
     write_json(research / "base.json", base_document())
+    write_json(research / "meta.json", meta_document())
     write_json(research / "findings" / "base-patches.json", {"patches": []})
     write_json(research / "findings" / "frame.json", findings_document())
     write_json(
@@ -360,11 +372,22 @@ def rel(root: Path, *parts: str) -> Path:
 def test_merge_writes_a_bundle_that_passes_its_own_checks(repo: Path) -> None:
     assert run(repo) == 0
     bundle = bundle_of(repo)
-    assert bundle["schema_version"] == "2.0"
+    assert bundle["schema_version"] == "2.1"
     assert {n["id"] for n in bundle["nodes"]} == {"bike", "frame", "maker", "alloy"}
     assert [c["id"] for c in bundle["chapters"]] == [f"chapter-{n}" for n in range(1, 7)]
     index = read_json(repo / "data" / "products" / "index.json")
-    assert index == [{"id": PRODUCT, "title": "Synthetic bike", "subtitle": "A test fixture"}]
+    assert index == [
+        {
+            "id": PRODUCT,
+            "title": "Synthetic bike",
+            "subtitle": "A test fixture",
+            "number": 7,
+            "category": "Demo category",
+            "summary": "A synthetic bike used only to test the merge, in one plain sentence.",
+            "researched_at": "2026-10-10T02:00:00Z",
+            "revised_at": "2026-10-10T02:00:00Z",
+        }
+    ]
 
 
 def test_check_is_clean_after_a_merge_and_writes_nothing(repo: Path) -> None:

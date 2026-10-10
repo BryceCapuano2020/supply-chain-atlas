@@ -1,0 +1,93 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+
+import { testBikeBundle } from '../../test/fixtures/bundle';
+import { testKettleBundle } from '../../test/fixtures/kettle';
+
+import { ChainDiagram } from './ChainDiagram';
+
+describe('ChainDiagram', () => {
+  it('draws the part and its materials as buttons, each named with its kind and tier in words', () => {
+    render(
+      <ChainDiagram bundle={testKettleBundle} nodeId="heating_element" onOpenEvidence={vi.fn()} />,
+    );
+    expect(screen.getByRole('button', { name: /^Heating element\. Part\./ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Nichrome\. Material\./ })).toBeInTheDocument();
+  });
+
+  it('opens the evidence of a plate when it is pressed, with its claims and its label', async () => {
+    const onOpen = vi.fn();
+    render(<ChainDiagram bundle={testBikeBundle} nodeId="frame" onOpenEvidence={onOpen} />);
+    await userEvent.setup().click(screen.getByRole('button', { name: /^Frame\. Part\./ }));
+    expect(onOpen).toHaveBeenCalledWith(
+      expect.arrayContaining(
+        testBikeBundle.nodes.find((node) => node.id === 'frame')?.claim_ids ?? [],
+      ),
+      'Frame',
+    );
+  });
+
+  it('opens the evidence from the keyboard as well', async () => {
+    const onOpen = vi.fn();
+    render(<ChainDiagram bundle={testBikeBundle} nodeId="frame" onOpenEvidence={onOpen} />);
+    screen.getByRole('button', { name: /^Frame\. Part\./ }).focus();
+    await userEvent.setup().keyboard('{Enter}');
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('names the tier of a material in words, in its accessible name', () => {
+    render(
+      <ChainDiagram bundle={testKettleBundle} nodeId="heating_element" onOpenEvidence={vi.fn()} />,
+    );
+    expect(
+      screen.getByRole('button', { name: /^Nichrome\. Material\. (Cited|Probable)\./ }),
+    ).toBeInTheDocument();
+  });
+
+  it('draws each manufacturing step as a chip on the rail, named in full, and names the part with its steps', () => {
+    render(<ChainDiagram bundle={testBikeBundle} nodeId="frame" onOpenEvidence={vi.fn()} />);
+    const plate = screen.getByRole('button', { name: /^Frame\. Part\./ });
+    expect(plate).toHaveAttribute('aria-label', expect.stringContaining('Steps: 1 '));
+    const chips = screen.getAllByRole('button', { name: /^Step \d+:/ });
+    expect(chips.length).toBeGreaterThan(0);
+    expect(plate).toHaveAttribute('tabindex', '0');
+    expect(chips[0]).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('is one tab stop: the arrow keys move between its boxes and chips', async () => {
+    const user = userEvent.setup();
+    render(<ChainDiagram bundle={testBikeBundle} nodeId="frame" onOpenEvidence={vi.fn()} />);
+    const group = screen.getByRole('group', { name: /is made of, and how/ });
+    const plate = screen.getByRole('button', { name: /^Frame\. Part\./ });
+    plate.focus();
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('button', { name: /^Step 1: / })).toHaveFocus();
+    const stops = within(group)
+      .getAllByRole('button')
+      .filter((button) => button.tabIndex === 0);
+    expect(stops).toHaveLength(1);
+  });
+
+  it('names the whole diagram for a screen reader, with a button for each plate', () => {
+    render(
+      <ChainDiagram bundle={testKettleBundle} nodeId="heating_element" onOpenEvidence={vi.fn()} />,
+    );
+    const group = screen.getByRole('group', { name: 'What Heating element is made of, and how' });
+    expect(within(group).getAllByRole('button').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('draws no maker or company site as a plate of its own', () => {
+    render(
+      <ChainDiagram bundle={testKettleBundle} nodeId="heating_element" onOpenEvidence={vi.fn()} />,
+    );
+    expect(
+      screen.queryByRole('button', { name: /Test Element Works|company site/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('says no chain is recorded for a node the bundle does not hold', () => {
+    render(<ChainDiagram bundle={testBikeBundle} nodeId="nope" onOpenEvidence={vi.fn()} />);
+    expect(screen.getByText('No chain is recorded for this part.')).toBeInTheDocument();
+  });
+});

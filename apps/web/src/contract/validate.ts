@@ -3,9 +3,10 @@ import type { Bundle, Claim, Edge, Place, Snapshot, Source, Tier } from './types
 /**
  * Checks that need more than one entity, which the zod schema cannot express. Returns one
  * message per problem, prefixed with the path, or an empty list. It ports the integrity gate's
- * uniqueness, reference, tier, and self-link rules. The Python gate (packages/validator) stays the
- * authority: it also checks evidence semantics (R14 to R16), node-claim subjects (R15a), supply
- * graph cycles (R19b) and snapshot hashes, none of which are repeated here.
+ * uniqueness, reference, tier, and self-link rules, and the schema 2.1 lead-claim, hero-lead and
+ * revision rules (N4 to N6). The Python gate (packages/validator) stays the authority: it also
+ * checks evidence semantics (R14 to R16), node-claim subjects (R15a), supply graph cycles (R19b)
+ * and snapshot hashes, none of which are repeated here.
  */
 export function validateBundle(bundle: Bundle): string[] {
   const problems: string[] = [];
@@ -115,10 +116,97 @@ export function validateBundle(bundle: Bundle): string[] {
     checkRefs(report, `gaps.${i}.node_ids`, gap.node_ids, hasNode, 'node', false);
   });
 
+  checkLeadClaims(bundle, { nodes, claims, report });
+  checkRevision(bundle, report);
+
   return problems;
 }
 
 type Report = (path: string, message: string) => void;
+
+interface LeadContext {
+  nodes: Map<string, Bundle['nodes'][number]>;
+  claims: Map<string, Claim>;
+  report: Report;
+}
+
+/**
+ * Schema 2.1 (N5, N6): each lead claim resolves, is about its node or an upstream node, and is not
+ * unknown; each hero node has at least one lead claim. Context edges are not supply and are skipped.
+ */
+function checkLeadClaims(bundle: Bundle, ctx: LeadContext): void {
+  if (bundle.schema_version !== '2.1') {
+    return;
+  }
+  const parents = supplyParents(bundle);
+  bundle.nodes.forEach((node, i) => {
+    const leads = node.lead_claim_ids;
+    if (leads === undefined) {
+      return;
+    }
+    const reach = upstreamOf(node.id, parents);
+    reach.add(node.id);
+    leads.forEach((claimId, j) => {
+      const path = `nodes.${i}.lead_claim_ids.${j}`;
+      const claim = ctx.claims.get(claimId);
+      if (!claim) {
+        ctx.report(path, `unknown claim "${claimId}"`);
+        return;
+      }
+      if (!reach.has(claim.subject_id)) {
+        ctx.report(path, 'a lead claim must be about its node or a node in its supply chain');
+      }
+      if (claim.status === 'unknown') {
+        ctx.report(path, 'a lead claim may not have status unknown');
+      }
+    });
+  });
+  bundle.hero_node_ids.forEach((nodeId, j) => {
+    const node = ctx.nodes.get(nodeId);
+    if (node && (node.lead_claim_ids ?? []).length === 0) {
+      ctx.report(`hero_node_ids.${j}`, `hero node "${nodeId}" needs at least one lead claim`);
+    }
+  });
+}
+
+/** Each node's direct upstream nodes, through every supply edge (context edges are skipped). */
+function supplyParents(bundle: Bundle): Map<string, string[]> {
+  const parents = new Map<string, string[]>();
+  for (const edge of bundle.edges) {
+    if (edge.relationship.endsWith('_context') || edge.relationship.endsWith('_context_only')) {
+      continue;
+    }
+    parents.set(edge.target, [...(parents.get(edge.target) ?? []), edge.source]);
+  }
+  return parents;
+}
+
+/** Every node upstream of `nodeId`, cycle-safe. The start node is not included. */
+function upstreamOf(nodeId: string, parents: ReadonlyMap<string, readonly string[]>): Set<string> {
+  const found = new Set<string>();
+  const queue = [nodeId];
+  for (const current of queue) {
+    for (const parent of parents.get(current) ?? []) {
+      if (parent !== nodeId && !found.has(parent)) {
+        found.add(parent);
+        queue.push(parent);
+      }
+    }
+  }
+  return found;
+}
+
+/** N4: revised_at is not earlier than researched_at. Both are ISO timestamps with an offset. */
+function checkRevision(bundle: Bundle, report: Report): void {
+  if (bundle.revised_at === undefined) {
+    return;
+  }
+  const revised = Date.parse(bundle.revised_at);
+  const researched = Date.parse(bundle.researched_at);
+  if (!Number.isNaN(revised) && !Number.isNaN(researched) && revised < researched) {
+    report('revised_at', 'may not be earlier than researched_at');
+  }
+}
 
 const OWNER_KINDS = new Set<Source['kind']>(['owner_statement', 'owner_anecdote']);
 const FIRM_KINDS = new Set<string>(['actor', 'facility']);

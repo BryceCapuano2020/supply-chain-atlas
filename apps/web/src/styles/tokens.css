@@ -1,5 +1,5 @@
 /*
- * Design tokens. Colours are checked for contrast in src/styles/tokens.test.ts; change a
+ * Design tokens. Colours are checked for contrast in src/styles/tokens.node.test.ts; change a
  * value there too if its ratio moves.
  */
 :root {

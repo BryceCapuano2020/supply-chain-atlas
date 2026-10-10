@@ -12,8 +12,9 @@ name: CI
 #
 # CI runs the Makefile targets, so CI and `make ci` run the same commands. Two places differ, and each is
 # stated in docs/CONTRIBUTING.md: actionlint, which the `lint` job runs through the pinned raven-actions
-# action (`make lint-actions` runs the same actionlint version, locally); and the `e2e` job, which runs
-# `make e2e-run` on the `dist` that the `build` job uploaded instead of building again.
+# action (`make lint-actions` runs the same actionlint version, locally); and the `e2e` and `lighthouse`
+# jobs, which run `make e2e-run` and `make lighthouse` on the `dist` that the `build` job uploaded instead
+# of building again.
 
 on:
   pull_request:
@@ -22,6 +23,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      update_snapshots:
+        description: "Visual job: write new baselines instead of comparing. The images are uploaded as the visual-snapshots artifact, for review and commit."
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -210,6 +216,95 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  lighthouse:
+    # Audits the catalog and the first item on the dist that the build job uploaded, against the budgets in
+    # apps/web/lighthouserc.json. The reports are uploaded whether or not the assertions pass.
+    name: lighthouse
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Download the build that passed the gate
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-dist
+          path: apps/web/dist
+      - run: make lighthouse
+      - name: Upload the Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse-report
+          path: lighthouse-report
+          if-no-files-found: ignore
+          retention-days: 14
+
+  visual:
+    # Screenshots of the catalog, an item and its sections, compared with the Linux baselines in
+    # apps/web/e2e/visual.spec.ts-snapshots/. The job runs in the same Playwright image the project's
+    # Playwright version names, so the pixels are the same on every run. The image tag below must match
+    # the installed Playwright version: the first step checks it.
+    #
+    # NOT YET REQUIRED. This job is not in `needs` of `ci-ok`, and it must not be until the Linux
+    # baselines exist and are committed. Until then the first run is a manual dispatch with
+    # update_snapshots set to true: it writes the baselines and uploads them as the visual-snapshots
+    # artifact. A person reviews the images and commits them. Only then add `visual` to `needs` of
+    # `ci-ok` and remove the continue-on-error below.
+    name: visual
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-jammy
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: make install-web
+      - name: Check the image matches the installed Playwright
+        run: |
+          installed=$(npm exec --workspace apps/web -- playwright --version | awk '{print $2}')
+          if [ "$installed" != "1.64.0" ]; then
+            echo "::error::The image is Playwright 1.64.0 but $installed is installed. Update the image tag above."
+            exit 1
+          fi
+      - name: Run the visual suite
+        if: ${{ !inputs.update_snapshots }}
+        run: make visual
+      - name: Write the baselines
+        if: ${{ inputs.update_snapshots }}
+        run: make visual-update
+      - name: Upload the baselines
+        if: ${{ always() && inputs.update_snapshots }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-snapshots
+          path: apps/web/e2e/visual.spec.ts-snapshots
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Upload the visual report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-report
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+          if-no-files-found: ignore
+          retention-days: 14
+
   dependency-review:
     name: dependency-review
     if: github.event_name == 'pull_request'
@@ -228,7 +323,7 @@ jobs:
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [lint, typecheck, test-web, test-validator, data, build, e2e, dependency-review]
+    needs: [lint, typecheck, test-web, test-validator, data, build, e2e, lighthouse, dependency-review]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}

@@ -7,6 +7,13 @@ const base = process.env.SCV_BASE ?? '/';
 export default defineConfig({
   base: base.endsWith('/') ? base : `${base}/`,
   plugins: [react()],
+  build: {
+    // The one chunk over Vite's default 500 kB is the lazy 50m countries atlas (countries-50m-*.js,
+    // about 740 KiB raw, 225 KiB gzip). The globe loads it only when a view zooms in, and `make size`
+    // counts it in the total budget. The limit sits above it, so the build is quiet about that chunk
+    // and still warns about any other chunk over 800 kB.
+    chunkSizeWarningLimit: 800,
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],

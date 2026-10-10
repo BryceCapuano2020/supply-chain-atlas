@@ -1,0 +1,190 @@
+/* The bibliography: a two-column grid of kinds on a wide screen, each kind a short list of entries. */
+.groups {
+  columns: 2;
+  column-gap: var(--space-12);
+  min-width: 0;
+}
+
+/* Kinds flow down two columns, so a short kind sits beside a long one rather than leaving a gap. */
+.group {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+  break-inside: avoid;
+  margin-bottom: var(--space-4);
+}
+
+.groupHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: var(--rule);
+}
+
+.groupTitle {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.groupCount {
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  color: color-mix(in srgb, var(--color-muted) 80%, var(--color-ink));
+}
+
+.list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entry {
+  display: grid;
+  gap: 2px;
+  padding: 6px 0;
+  border-bottom: var(--rule);
+  min-width: 0;
+}
+
+.titleRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.title a {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.title a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.title a:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--space-3);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--color-muted);
+}
+
+.meta > span {
+  overflow-wrap: anywhere;
+}
+
+/* A quote that could not be re-read: a boxed mono tag in words, never colour alone. */
+.tag {
+  padding: 0 6px;
+  border: var(--rule);
+  border-color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  line-height: 1.7;
+  color: var(--color-ink);
+}
+
+.cited {
+  appearance: none;
+  flex: none;
+  min-height: 24px;
+  padding: var(--space-1) 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-underline-offset: 4px;
+}
+
+.cited:disabled {
+  color: var(--color-muted);
+  text-decoration: none;
+  cursor: default;
+}
+
+.cited:focus-visible,
+.disclosure:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.disclosure {
+  justify-self: start;
+  appearance: none;
+  min-height: 24px;
+  padding: var(--space-1) 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-underline-offset: 4px;
+}
+
+@media (max-width: 899px) {
+  .groups {
+    columns: 1;
+  }
+}
+
+@media (max-width: 599px) {
+  .entry {
+    padding: 4px 0;
+  }
+
+  .title {
+    font-size: 1rem;
+  }
+
+  .meta {
+    gap: 0 var(--space-2);
+    font-size: 12px;
+  }
+
+  .group {
+    margin-bottom: var(--space-3);
+  }
+}

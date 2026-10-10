@@ -2,14 +2,17 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
+  type ReactNode,
   type RefObject,
   type JSX,
 } from 'react';
 
-import { LEGEND_ITEMS, type LegendItem } from '../data';
+import { LEGEND_ITEMS, type LegendItem, type LegendKind } from '../data';
+import { buildChainModel, ChainDiagram, chainTiers } from '../features/chain';
 import { LegendSwatch } from '../features/evidence';
 import { buildGlobeData, GlobeView, type GlobeData, type GlobeHandle } from '../features/globe';
 import { ExplodedIllustration, type IllustrationHandle } from '../features/illustration';
@@ -17,6 +20,8 @@ import {
   glanceFor,
   JourneyCaption,
   JourneyControls,
+  unknownPlateFor,
+  type FigureMode,
   type JourneyAction,
   type JourneyState,
   type JourneyStep,
@@ -26,6 +31,7 @@ import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
 import { Connectors, type ConnectorTarget } from './Connectors';
 import { SectionBoundary } from './SectionBoundary';
 import styles from './Stage.module.css';
+import { StageUnknown } from './StageUnknown';
 import { stageView, type StageView } from './stageView';
 import { tourReducer, tourRuns, TOUR_DWELL_MS, type TourAction, type TourState } from './tour';
 import { useActivity } from './useActivity';
@@ -56,6 +62,15 @@ interface StageProps {
 }
 
 const START_TOUR: TourState = { index: 0, requested: false };
+/** The cross-fade between two figures, in ms. */
+const FADE_MS = 300;
+
+/** The figure's header: its name changes with what the plate shows. */
+const FIGURE_TITLE: Record<FigureMode, string> = {
+  globe: 'Where it comes from',
+  chain: 'What it is made of',
+  unknown: 'What no source says',
+};
 
 export function buildStageGlobe(bundle: Bundle, view: StageView): GlobeData {
   return buildGlobeData(bundle, {
@@ -69,23 +84,59 @@ export function buildStageGlobe(bundle: Bundle, view: StageView): GlobeData {
 }
 
 /**
- * The places the chapter's leaders join to the highlighted part. Context places are records about
- * the company and are never connected to a part (E3). A candidate site is dotted, a probable place
- * dashed, and a cited place solid.
+ * The places the leaders join to the highlighted part. Context places are records about the company
+ * and are never connected to a part (E3). Industry totals are country rings and never get a leader.
+ * A candidate site is dotted, a probable place dashed, and a cited place solid. Places at one spot
+ * share one leader, so a merged mark is joined once.
  */
 function connectTargets(globe: GlobeData, view: StageView): ConnectorTarget[] {
   if (view.focusNodeId === null) {
     return [];
   }
   const wanted = new Set(view.placeIds);
-  return globe.points
-    .filter((point) => wanted.has(point.id) && point.role !== 'context' && !point.purchase)
-    .map((point) => ({
-      id: point.id,
-      lat: point.lat,
-      lon: point.lon,
-      kind: point.site === true ? 'site' : point.tier,
-    }));
+  const spots = new Map<string, ConnectorTarget>();
+  for (const point of globe.points) {
+    if (
+      !wanted.has(point.id) ||
+      point.role === 'context' ||
+      point.role === 'industry' ||
+      point.purchase
+    ) {
+      continue;
+    }
+    const key = `${point.lat},${point.lon}`;
+    if (!spots.has(key)) {
+      spots.set(key, {
+        id: point.id,
+        lat: point.lat,
+        lon: point.lon,
+        kind: point.site === true ? 'site' : point.tier,
+      });
+    }
+  }
+  return [...spots.values()];
+}
+
+/**
+ * The marks a globe step actually draws: a cited or probable line or lit place, a candidate-site ring,
+ * or the possible path. The legend names only these, so a mark is never explained without being shown.
+ */
+function globeMarks(globe: GlobeData, possiblePath: boolean): Set<LegendKind> {
+  const kinds = new Set<LegendKind>();
+  for (const arc of globe.arcs) {
+    kinds.add(arc.tier);
+  }
+  for (const point of globe.points) {
+    if (point.site === true) {
+      kinds.add('site');
+    } else if (point.active || point.purchase === true) {
+      kinds.add(point.tier);
+    }
+  }
+  if (possiblePath) {
+    kinds.add('possible');
+  }
+  return kinds;
 }
 
 /** The keys the stage's own controls answer. Arrow keys step; Space and Enter are native. */
@@ -100,7 +151,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
  * One mark and its short name. The full meaning is the name's title and its accessible description,
  * so the legend stays one quiet row while every definition is still there.
  */
-function GlobeLegendItem({ item }: { item: LegendItem }): JSX.Element {
+function LegendEntry({ item }: { item: LegendItem }): JSX.Element {
   const id = useId();
   return (
     <li className={styles['legendItem']}>
@@ -115,11 +166,11 @@ function GlobeLegendItem({ item }: { item: LegendItem }): JSX.Element {
   );
 }
 
-function GlobeLegend(): JSX.Element {
+function Legend({ items, label }: { items: readonly LegendItem[]; label: string }): JSX.Element {
   return (
-    <ul className={styles['legend']} aria-label="How to read the marks">
-      {LEGEND_ITEMS.map((item) => (
-        <GlobeLegendItem key={item.kind} item={item} />
+    <ul className={styles['legend']} aria-label={label}>
+      {items.map((item) => (
+        <LegendEntry key={item.kind} item={item} />
       ))}
     </ul>
   );
@@ -182,11 +233,56 @@ function TourIndicator({
 }
 
 /**
- * The stage: the caption band with its controls first, then Fig. 1, the exploded object, and
- * Fig. 2, the globe, as two plates, with the legend under the globe. The controls come first in
- * the tab order, so the illustration's one tab stop follows them. Connectors join the highlighted
- * part to the places on the globe, inside the figures only. The band has a fixed height, so the
- * figures never move.
+ * Holds the figure's previous content for FADE_MS when the figure changes, so the new one fades in
+ * over it and the old one fades out. The globe is not held: it owns a canvas and a handle, and two
+ * could not share them. Under reduced motion the change is at once.
+ */
+function CrossFade({ id, children }: { id: string; children: ReactNode }): JSX.Element {
+  const reduced = usePrefersReducedMotion();
+  const last = useRef<{ id: string; node: ReactNode } | null>(null);
+  const timer = useRef(0);
+  const [held, setHeld] = useState<{ id: string; node: ReactNode } | null>(null);
+
+  useLayoutEffect(() => {
+    const prior = last.current;
+    last.current = { id, node: children };
+    if (prior !== null && prior.id !== id && !reduced && !prior.id.startsWith('globe')) {
+      window.clearTimeout(timer.current);
+      setHeld(prior);
+      timer.current = window.setTimeout(() => {
+        setHeld(null);
+      }, FADE_MS);
+    }
+  }, [id, children, reduced]);
+
+  useEffect(
+    () => () => {
+      window.clearTimeout(timer.current);
+    },
+    [],
+  );
+
+  return (
+    <div className={styles['stack']}>
+      {held !== null && (
+        <div key={`out-${held.id}`} className={styles['layerOut']} aria-hidden="true">
+          {held.node}
+        </div>
+      )}
+      <div key={id} className={styles['layerIn']}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The stage: the caption band with its controls first, then Fig. 1, the exploded object, and Fig. 2,
+ * the figure of the step, as two plates. Fig. 2 shows the globe of located places, the chain diagram
+ * of what a part is made of and how, or the plate that says nothing can be located. Connectors join
+ * the highlighted part to the places on the globe, inside the figures only, and only in globe mode.
+ * The band and the figures have heights that CSS sets from the viewport, so nothing moves between steps
+ * and nothing is measured before the first paint.
  */
 export function Stage({
   bundle,
@@ -210,6 +306,9 @@ export function Stage({
   const figuresRef = useRef<HTMLDivElement>(null);
   const globeBoxRef = useRef<HTMLDivElement>(null);
   const live = useActivity(figuresRef);
+  const reduced = usePrefersReducedMotion();
+  const mode = step.figure;
+  const globeMode = mode === 'globe';
   const connectorSources = useMemo<ConnectorSources>(
     () => ({
       stage: figuresRef,
@@ -219,7 +318,6 @@ export function Stage({
     }),
     [illustrationRef, globeRef],
   );
-  const reduced = usePrefersReducedMotion();
   const exploded = step.kind !== 'intro';
   const index = steps.indexOf(step);
   const count = globe.tour.length;
@@ -292,11 +390,33 @@ export function Stage({
       : count > 1
         ? `Globe: ${globe.points.length} located places in ${count} clusters, touring`
         : `Globe: all ${globe.points.length} located places, turning`;
+  const plate = useMemo(
+    () => (mode === 'globe' ? null : unknownPlateFor(bundle, step)),
+    [bundle, step, mode],
+  );
+  const chainModel = useMemo(
+    () => (mode === 'chain' && step.nodeId !== null ? buildChainModel(bundle, step.nodeId) : null),
+    [bundle, mode, step.nodeId],
+  );
+  // The legend names only the marks this figure draws. The unknown plate draws none, so it has none.
+  const legendItems = useMemo<readonly LegendItem[]>(() => {
+    if (mode === 'globe') {
+      const possible =
+        leaderView.possibleFromPlaceIds.length > 0 && globe.points.some((p) => p.purchase === true);
+      const kinds = globeMarks(globe, possible);
+      return LEGEND_ITEMS.filter((item) => kinds.has(item.kind));
+    }
+    if (chainModel !== null) {
+      const kinds = new Set<LegendKind>(chainTiers(chainModel));
+      return LEGEND_ITEMS.filter((item) => kinds.has(item.kind));
+    }
+    return [];
+  }, [chainModel, globe, leaderView.possibleFromPlaceIds, mode]);
 
   // Arrow keys step from anywhere in the stage. Attached natively, as the stage is a region.
   useEffect(() => {
-    const plate = plateRef.current;
-    if (plate === null) {
+    const element = plateRef.current;
+    if (element === null) {
       return;
     }
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
@@ -315,11 +435,75 @@ export function Stage({
         dispatch({ type: 'next' });
       }
     };
-    plate.addEventListener('keydown', onKeyDown);
+    element.addEventListener('keydown', onKeyDown);
     return () => {
-      plate.removeEventListener('keydown', onKeyDown);
+      element.removeEventListener('keydown', onKeyDown);
     };
   }, [dispatch]);
+
+  const figureBody = (() => {
+    if (mode === 'globe') {
+      return (
+        <>
+          <SectionBoundary name="Globe" fallback={globeFallback()}>
+            <GlobeView
+              ref={globeRef}
+              points={globe.points}
+              arcs={globe.arcs}
+              focus={focus}
+              exit={globe.exit}
+              overview={step.kind === 'overview'}
+              labelAll={labelAll}
+              motion={motion}
+              active={live}
+              label={globeLabel}
+              className={styles['globe']}
+              onSelectPoint={onSelectPlace}
+              onUnlabelled={setUnlabelled}
+            />
+          </SectionBoundary>
+          {unlabelled > 0 && (
+            <p className={styles['unlabelled']} role="note">
+              +{unlabelled} unlabelled; see the list below
+            </p>
+          )}
+          {count > 1 && (
+            <TourIndicator
+              index={cluster}
+              count={count}
+              manual={manual}
+              onNext={() => {
+                moveTour({ type: manual ? 'advance' : 'request' });
+              }}
+              onPrevious={() => {
+                moveTour({ type: 'retreat' });
+              }}
+            />
+          )}
+        </>
+      );
+    }
+    if (mode === 'chain' && step.nodeId !== null) {
+      return (
+        <ChainDiagram
+          bundle={bundle}
+          nodeId={step.nodeId}
+          onOpenEvidence={onOpenEvidence}
+          className={styles['chain']}
+        />
+      );
+    }
+    return plate === null ? null : (
+      <StageUnknown
+        kicker={plate.kicker}
+        statement={plate.statement}
+        note={plate.note}
+        questions={plate.questions}
+      />
+    );
+  })();
+
+  const figureKey = mode === 'globe' ? 'globe' : `${mode}:${step.id}`;
 
   return (
     <section className={styles['plate']} aria-label="The stage" ref={plateRef}>
@@ -336,9 +520,18 @@ export function Stage({
           controls={
             <JourneyControls
               id={controlsId}
+              part="transport"
               steps={steps}
               state={state}
               dispatch={journeyDispatch}
+            />
+          }
+          stepper={
+            <JourneyControls
+              steps={steps}
+              state={state}
+              dispatch={journeyDispatch}
+              part="stepper"
             />
           }
         />
@@ -372,57 +565,32 @@ export function Stage({
           </div>
         </figure>
 
-        <figure className={styles['globeFig']}>
+        <figure className={styles['globeFig']} data-figure={mode}>
           <div className={styles['figHead']}>
             <span className={styles['figNumber']}>Fig. 2</span>
-            <span className={styles['figTitle']}>Where it comes from</span>
+            <span className={styles['figTitle']}>{FIGURE_TITLE[mode]}</span>
           </div>
-          <div ref={globeBoxRef} className={styles['globeBox']}>
-            <SectionBoundary name="Globe" fallback={globeFallback()}>
-              <GlobeView
-                ref={globeRef}
-                points={globe.points}
-                arcs={globe.arcs}
-                focus={focus}
-                exit={globe.exit}
-                labelAll={labelAll}
-                motion={motion}
-                active={live}
-                label={globeLabel}
-                className={styles['globe']}
-                onSelectPoint={onSelectPlace}
-                onUnlabelled={setUnlabelled}
-              />
-            </SectionBoundary>
-            {unlabelled > 0 && (
-              <p className={styles['unlabelled']} role="note">
-                +{unlabelled} unlabelled; see the list below
-              </p>
-            )}
-            {count > 1 && (
-              <TourIndicator
-                index={cluster}
-                count={count}
-                manual={manual}
-                onNext={() => {
-                  moveTour({ type: manual ? 'advance' : 'request' });
-                }}
-                onPrevious={() => {
-                  moveTour({ type: 'retreat' });
-                }}
+          <div ref={globeBoxRef} className={styles['globeBox']} data-mode={mode}>
+            <CrossFade id={figureKey}>{figureBody}</CrossFade>
+          </div>
+          {/* The footer keeps its height in every mode, so the figure never changes size between steps. */}
+          <div className={styles['legendSlot']}>
+            {legendItems.length > 0 && (
+              <Legend
+                items={legendItems}
+                label={globeMode ? 'How to read the marks' : 'How to read the lines'}
               />
             )}
           </div>
-          <GlobeLegend />
         </figure>
 
         <Connectors
           key={step.id}
           sources={connectorSources}
-          originNodeId={leaderView.focusNodeId}
+          originNodeId={globeMode ? leaderView.focusNodeId : null}
           targets={targets}
           siteCount={siteCount}
-          active={live}
+          active={live && globeMode}
         />
       </div>
     </section>

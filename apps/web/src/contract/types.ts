@@ -25,6 +25,8 @@ export type SourceKind =
   | 'trade_statistics'
   | 'government_data';
 export type TransportMode = 'sea' | 'air' | 'road' | 'rail' | 'unknown';
+/** Schema 2.0 is still read. Schema 2.1 adds the catalog fields (see Bundle). */
+export type SchemaVersion = '2.0' | '2.1';
 
 /** `url` is null only for owner statements that have no public URL. */
 export interface Source {
@@ -70,6 +72,8 @@ export interface BundleNode {
   category: string;
   chain_tier: 0 | 1 | 2 | 3 | null;
   claim_ids: string[];
+  /** Schema 2.1: up to three claims, in order, that say the first things about this node. */
+  lead_claim_ids?: string[] | undefined;
   hotspot?: { x: number; y: number } | undefined;
 }
 export interface Edge {
@@ -131,13 +135,32 @@ export interface Gap {
   description: string;
   node_ids: string[];
 }
+/** The journey's two titles for the steps that have no single part (schema 2.1). */
+export interface JourneyTitles {
+  explode_title: string;
+  overview_title: string;
+}
+
+/**
+ * One product bundle. The four catalog fields and `journey` are required by schema 2.1 (number,
+ * category, summary and revised_at) or absent in 2.0; the zod schema and the gate enforce which.
+ */
 export interface Bundle {
-  schema_version: '2.0';
+  schema_version: SchemaVersion;
   id: string;
   title: string;
   subtitle: string;
+  /** Schema 2.1: the catalog number, a positive integer. Shown as "Field note 001". */
+  number?: number | undefined;
+  /** Schema 2.1: the kind of object, for example "Electric kettle". */
+  category?: string | undefined;
+  /** Schema 2.1: one plain sentence of 20 to 160 characters: the page's standfirst. */
+  summary?: string | undefined;
   researched_at: string;
+  /** Schema 2.1: the last change to the study, at or after researched_at. */
+  revised_at?: string | undefined;
   product_scope: string;
+  journey?: JourneyTitles | undefined;
   hero_node_ids: string[];
   illustration: Illustration;
   sources: Source[];

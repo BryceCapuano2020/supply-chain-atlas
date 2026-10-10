@@ -1,0 +1,47 @@
+{
+  "number": 1,
+  "category": "Road bicycle",
+  "summary": "A carbon road bike sold in San Francisco, traced part by part: seven possible plants for one derailleur, and no source names the frame's factory.",
+  "revised_at": "2026-10-10T17:07:43Z",
+  "journey": {
+    "explode_title": "Sixteen parts, four traced in depth",
+    "overview_title": "What the sources add up to"
+  },
+  "nodes": {
+    "bike": {
+      "lead_claim_ids": [
+        "owner-purchase",
+        "sb-frame",
+        "store-address"
+      ]
+    },
+    "frame": {
+      "lead_claim_ids": [
+        "sb-frame",
+        "frm-xds-process-merged",
+        "frm-toray-fibre-brand"
+      ]
+    },
+    "rear_derailleur": {
+      "lead_claim_ids": [
+        "sb-rear_derailleur",
+        "grp-c-rd-manufacturer",
+        "grp-c-bm-sakai-products"
+      ]
+    },
+    "wheelset": {
+      "lead_claim_ids": [
+        "sb-wheelset",
+        "whl-c-branta-roof",
+        "catalog-wheel"
+      ]
+    },
+    "tires": {
+      "lead_claim_ids": [
+        "sb-tires",
+        "tyr-claim-catalog-tires",
+        "xlab-tires"
+      ]
+    }
+  }
+}

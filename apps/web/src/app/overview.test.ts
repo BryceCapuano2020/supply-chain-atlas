@@ -21,7 +21,7 @@ describe('overviewRows', () => {
         openQuestions: row.openQuestions,
       })),
     ).toEqual([
-      { id: 'frame', makers: [], sites: 0, materials: 1, openQuestions: 0 },
+      { id: 'frame', makers: [], sites: 0, materials: 0, openQuestions: 0 },
       { id: 'wheelset', makers: [], sites: 0, materials: 0, openQuestions: 1 },
     ]);
   });

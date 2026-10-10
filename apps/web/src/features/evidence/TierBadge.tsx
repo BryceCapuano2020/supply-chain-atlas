@@ -31,13 +31,3 @@ export function SiteBadge(): JSX.Element {
     </span>
   );
 }
-
-/** A context place: a record about the company, not a place where this part was made. */
-export function ContextBadge(): JSX.Element {
-  return (
-    <span className={styles['badge']} data-tier="context">
-      <span className={styles['key']} data-tier="context" aria-hidden="true" />
-      Context
-    </span>
-  );
-}

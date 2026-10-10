@@ -3,96 +3,56 @@ import { describe, expect, it } from 'vitest';
 import { greatCircleAngle } from '../../data';
 
 import {
-  altitudeForFill,
-  BASE_FOV_DEG,
   clampCentreLat,
-  discFraction,
   DISC_SHARE,
   FILL_TARGET,
-  fovForDisc,
+  fillFor,
   frameView,
-  MAX_ALTITUDE,
-  MIN_ALTITUDE,
+  FRAME_MARGIN_DEG,
+  MAX_CENTRE_LAT,
+  MAX_ZOOM,
+  MIN_ZOOM,
+  zoomForCap,
 } from './framing';
-import { visibleCapDeg } from './geo';
 
-const DEG = Math.PI / 180;
-
-/** The diameter in px of the sphere in a box `height` px tall, seen from `altitude`, with `fov` degrees. */
-function diameterPx(height: number, fovDeg: number, altitude: number): number {
-  const distance = 1 + altitude;
-  return height / (Math.tan((fovDeg * DEG) / 2) * Math.sqrt(distance * distance - 1));
-}
-
-describe('discFraction', () => {
-  it('is zero at the centre of the view', () => {
-    expect(discFraction(0, MIN_ALTITUDE)).toBe(0);
+describe('zoomForCap', () => {
+  it('fills the target share of the half shorter side for a mid-sized cluster', () => {
+    const zoom = zoomForCap(30);
+    expect(zoom).toBeGreaterThan(MIN_ZOOM);
+    expect(zoom).toBeLessThan(MAX_ZOOM);
+    expect(fillFor(30, zoom)).toBeCloseTo(FILL_TARGET, 6);
   });
 
-  it('is one at the limb', () => {
-    const limb = visibleCapDeg(MIN_ALTITUDE);
-    expect(discFraction(limb - 1e-4, MIN_ALTITUDE)).toBeCloseTo(1, 2);
+  it('keeps the whole sphere for a cluster that already fills the plate', () => {
+    expect(zoomForCap(80)).toBe(MIN_ZOOM);
+    expect(zoomForCap(90)).toBe(MIN_ZOOM);
+    expect(zoomForCap(150)).toBe(MIN_ZOOM);
   });
 
-  it('grows with the angle from the centre, and is infinite past the horizon', () => {
-    const near = discFraction(10, MIN_ALTITUDE);
-    const far = discFraction(40, MIN_ALTITUDE);
-    expect(far).toBeGreaterThan(near);
-    expect(discFraction(visibleCapDeg(MIN_ALTITUDE) + 1, MIN_ALTITUDE)).toBe(
-      Number.POSITIVE_INFINITY,
-    );
+  it('zooms in to the most for a single point or a tight pair, and never past it', () => {
+    expect(zoomForCap(0)).toBe(MAX_ZOOM);
+    expect(zoomForCap(0.2)).toBe(MAX_ZOOM);
   });
 
-  it('falls as the camera pulls back, so a farther camera packs the places nearer the centre', () => {
-    expect(discFraction(30, 3)).toBeLessThan(discFraction(30, MIN_ALTITUDE));
+  it('zooms in as the cluster tightens', () => {
+    expect(zoomForCap(40)).toBeLessThan(zoomForCap(20));
+    expect(zoomForCap(20)).toBeLessThan(zoomForCap(10));
   });
 });
 
-describe('altitudeForFill', () => {
-  it('keeps the closest zoom for a single place, so it never fills the disc', () => {
-    expect(altitudeForFill(0)).toBe(MIN_ALTITUDE);
-    expect(altitudeForFill(8)).toBe(MIN_ALTITUDE);
-  });
-
-  it('brings a mid-sized cap to the target share of the disc', () => {
-    const altitude = altitudeForFill(38);
-    expect(altitude).toBeGreaterThan(MIN_ALTITUDE);
-    expect(discFraction(38, altitude)).toBeCloseTo(FILL_TARGET, 3);
-  });
-
-  it('stays at the farthest zoom for a cap too wide to reach the target', () => {
-    expect(altitudeForFill(60)).toBe(MAX_ALTITUDE);
-  });
-});
-
-describe('fovForDisc', () => {
-  it('keeps the sphere at the disc share of the shorter side, whatever the altitude', () => {
-    for (const altitude of [MIN_ALTITUDE, 2.5, 5]) {
-      const fov = fovForDisc(592, 480, altitude);
-      expect(diameterPx(480, fov, altitude)).toBeCloseTo(DISC_SHARE * 480, 3);
-    }
-  });
-
-  it('uses the shorter side, so a tall box is limited by its width', () => {
-    const fov = fovForDisc(300, 600, MIN_ALTITUDE);
-    expect(diameterPx(600, fov, MIN_ALTITUDE)).toBeCloseTo(DISC_SHARE * 300, 3);
-  });
-
-  it('is the globe default at the closest zoom in a square box', () => {
-    expect(fovForDisc(480, 480, MIN_ALTITUDE)).toBeCloseTo(BASE_FOV_DEG, 0);
-  });
-
-  it('gives a sphere of at least 470 px in the 1440 by 900 stage (a 480 px globe box)', () => {
-    const fov = fovForDisc(592, 480, MIN_ALTITUDE);
-    expect(diameterPx(480, fov, MIN_ALTITUDE)).toBeGreaterThanOrEqual(470);
+describe('fillFor', () => {
+  it('is the rim of the sphere at the whole-globe zoom, and infinite on the far side', () => {
+    expect(fillFor(90, MIN_ZOOM)).toBe(Number.POSITIVE_INFINITY);
+    expect(fillFor(0, MIN_ZOOM)).toBe(0);
+    expect(fillFor(90 - 1e-9, MIN_ZOOM)).toBeCloseTo(DISC_SHARE, 6);
   });
 });
 
 describe('clampCentreLat', () => {
-  it('never centres a view above 60 degrees north or south', () => {
-    expect(clampCentreLat(85)).toBe(60);
-    expect(clampCentreLat(-88)).toBe(-60);
-    expect(clampCentreLat(10)).toBe(10);
+  it('never centres a view above the band a reader can take in at a glance', () => {
+    expect(clampCentreLat(80)).toBe(MAX_CENTRE_LAT);
+    expect(clampCentreLat(-80)).toBe(-MAX_CENTRE_LAT);
+    expect(clampCentreLat(12)).toBe(12);
   });
 });
 
@@ -101,79 +61,42 @@ describe('frameView', () => {
     expect(frameView([])).toBeNull();
   });
 
-  it('centres a single place on itself, with nothing to spread', () => {
+  it('centres a single place on itself, zoomed in to the most', () => {
     const view = frameView([{ lat: 22.5, lon: 114 }]);
-    expect(view?.lat).toBeCloseTo(22.5, 6);
-    expect(view?.lon).toBeCloseTo(114, 6);
-    expect(view?.capDeg).toBeCloseTo(0, 6);
-    expect(view?.fill).toBeCloseTo(0, 6);
+    expect(view?.lat).toBeCloseTo(22.5, 9);
+    expect(view?.lon).toBeCloseTo(114, 9);
+    expect(view?.zoom).toBe(MAX_ZOOM);
+    expect(view?.capDeg).toBeCloseTo(0, 9);
   });
 
-  it('keeps every framed place inside the cap around the centre', () => {
-    const places = [
-      { lat: 39.3, lon: 117.4 },
-      { lat: 1.35, lon: 103.8 },
-      { lat: 34.6, lon: 135.5 },
+  it('frames the farthest place with the margin inside the target fill', () => {
+    const points = [
+      { lat: 35, lon: 120 },
+      { lat: 10, lon: 105 },
+      { lat: 25, lon: 130 },
     ];
-    const view = frameView(places);
+    const view = frameView(points);
     expect(view).not.toBeNull();
-    for (const place of places) {
-      expect(
-        greatCircleAngle({ lat: view?.lat ?? 0, lon: view?.lon ?? 0 }, place),
-      ).toBeLessThanOrEqual((view?.capDeg ?? 0) + 1e-6);
-    }
+    const centre = { lat: view?.lat ?? 0, lon: view?.lon ?? 0 };
+    const farthest = Math.max(...points.map((point) => greatCircleAngle(centre, point)));
+    expect(view?.capDeg).toBeCloseTo(farthest, 6);
+    expect(view?.zoom).toBeCloseTo(zoomForCap(farthest + FRAME_MARGIN_DEG), 6);
+    expect(view?.fill ?? 1).toBeLessThanOrEqual(FILL_TARGET);
   });
 
-  it('centres a polar cluster no higher than 60 degrees', () => {
+  it('keeps a polar cluster centred no higher than the band', () => {
     const view = frameView([
-      { lat: 84, lon: 10 },
-      { lat: 80, lon: 100 },
+      { lat: 85, lon: 0 },
+      { lat: 80, lon: 90 },
     ]);
-    expect(Math.abs(view?.lat ?? 90)).toBeLessThanOrEqual(60);
-  });
-
-  it('frames a mid-sized cluster with its farthest place near the target share of the disc', () => {
-    const view = frameView([
-      { lat: 13.7, lon: 121 },
-      { lat: 1.35, lon: 103.8 },
-      { lat: 22.5, lon: 114 },
-    ]);
-    expect(view).not.toBeNull();
-    expect(view?.fill ?? 1).toBeLessThanOrEqual(FILL_TARGET + 0.02);
-  });
-});
-
-describe('frameView edge cases', () => {
-  it('frames a single point at the closest zoom, with no spread around it', () => {
-    expect(frameView([{ lat: 0, lon: 0 }])).toMatchObject({
-      lat: 0,
-      lon: 0,
-      capDeg: 0,
-      altitude: MIN_ALTITUDE,
-    });
-  });
-
-  it('gives up on antipodal points: the cap is the whole globe, so the view sits at the farthest zoom', () => {
-    const view = frameView([
-      { lat: 0, lon: 0 },
-      { lat: 0, lon: 180 },
-    ]);
-    expect(view?.capDeg).toBeCloseTo(180, 5);
-    expect(view?.altitude).toBe(MAX_ALTITUDE);
-  });
-
-  it('keeps a polar place inside the centre band, with the pole at the edge of the cap', () => {
-    const view = frameView([{ lat: 90, lon: 0 }]);
-    expect(view?.lat).toBe(60);
-    expect(view?.capDeg).toBeCloseTo(30, 5);
+    expect(Math.abs(view?.lat ?? 0)).toBeLessThanOrEqual(MAX_CENTRE_LAT);
   });
 
   it('centres across the antimeridian rather than averaging the longitudes', () => {
     const view = frameView([
-      { lat: 0, lon: 179 },
-      { lat: 0, lon: -179 },
+      { lat: 5, lon: 179 },
+      { lat: 5, lon: -179 },
     ]);
-    expect(Math.abs(view?.lon ?? 0)).toBeGreaterThan(179);
-    expect(view?.capDeg).toBeLessThan(2);
+    expect(Math.abs(view?.lon ?? 0)).toBeCloseTo(180, 0);
   });
 });

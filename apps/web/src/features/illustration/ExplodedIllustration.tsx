@@ -13,11 +13,18 @@ import {
 
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 
+import { cameraFrame, CAMERA_MS, tweenAt, type Box, type CameraTween } from './camera';
 import styles from './ExplodedIllustration.module.css';
-import { blendFrames, fitFrameToAspect } from './frame';
-import { emphasisFor } from './layout';
-import { easeInOutCubic, clockProgress, partTransform, staggerOffsets } from './motion';
-import { buildPlacements, labelTransform } from './placements';
+import { blendFrames, fitFrameToAspect, type Frame } from './frame';
+import { emphasisFor, nudgeLabels } from './layout';
+import {
+  clockProgress,
+  easeInOutCubic,
+  explodeTravel,
+  partTransform,
+  staggerOffsets,
+} from './motion';
+import { buildPlacements } from './placements';
 import { nextRovingId } from './roving';
 import { useExplodeClock } from './useExplodeClock';
 import { useSvgMount } from './useSvgMount';
@@ -49,6 +56,47 @@ export interface ExplodedIllustrationProps {
 
 function cx(...names: (string | false | null | undefined)[]): string {
   return names.filter(Boolean).join(' ');
+}
+
+/** Gap between two labels that share a side of the plate, in px. */
+const LABEL_GAP_PX = 20;
+/** Space between a label and the edge of the plate, in px. */
+const LABEL_EDGE_PX = 4;
+/** How far a label sits above its hotspot, in px. */
+const LABEL_LIFT_PX = 12;
+
+/** The horizontal shift of a label, from where its hotspot sits across the plate. */
+function labelShift(xPercent: number): string {
+  return xPercent < 16 ? '0' : xPercent > 84 ? '-100%' : '-50%';
+}
+
+/**
+ * The boxes of a node's part groups in illustration units, with the explode travel added when the
+ * object is exploded. Read from the mounted SVG, so they are the drawn positions.
+ */
+function boxesByNode(
+  parts: readonly IllustrationPart[],
+  mounted: ReadonlyMap<string, { element: Element }>,
+  exploded: boolean,
+): Map<string, Box[]> {
+  const byNode = new Map<string, Box[]>();
+  for (const part of parts) {
+    const graphic = mounted.get(part.group_id)?.element as Partial<SVGGraphicsElement> | undefined;
+    if (!graphic || typeof graphic.getBBox !== 'function') {
+      continue;
+    }
+    const box = graphic.getBBox();
+    const travel = exploded ? explodeTravel(part) : { dx: 0, dy: 0 };
+    const boxes = byNode.get(part.node_id) ?? [];
+    boxes.push({
+      left: box.x + travel.dx,
+      top: box.y + travel.dy,
+      right: box.x + box.width + travel.dx,
+      bottom: box.y + box.height + travel.dy,
+    });
+    byNode.set(part.node_id, boxes);
+  }
+  return byNode;
 }
 
 /** The part of the plate's shape that the crop follows: its aspect ratio, or null before it is measured. */
@@ -126,19 +174,57 @@ export const ExplodedIllustration = forwardRef<IllustrationHandle, ExplodedIllus
       return grouped;
     }, [mountedParts]);
 
-    // Paints one frame of the explode: the crop, every part's transform, and every hotspot and label.
+    // The camera's move, from where it is to its target. Null until the first target is set.
+    const camera = useRef<CameraTween | null>(null);
+    const labelledRef = useRef<Set<string>>(new Set());
+
+    /**
+     * The labels that are shown are set in columns, one per side of the plate, so no two overlap. Each
+     * sits above its hotspot, and a label that would collide with the one above it is pushed down the
+     * column (nudgeLabels). The labels are written in px from the plate's top.
+     */
+    const placeLabels = useCallback((placements: ReturnType<typeof buildPlacements>) => {
+      const height = stageRef.current?.clientHeight ?? 0;
+      const slots: { id: string; side: 'left' | 'right'; y: number }[] = [];
+      for (const placement of placements) {
+        if (!labelledRef.current.has(placement.nodeId)) {
+          continue;
+        }
+        const label = labelRefs.current.get(placement.nodeId);
+        const boxHeight = label?.offsetHeight ?? 18;
+        const y = (placement.current.y / 100) * height - LABEL_LIFT_PX - boxHeight;
+        slots.push({ id: placement.nodeId, side: placement.current.x < 50 ? 'left' : 'right', y });
+      }
+      const tops = nudgeLabels(slots, {
+        gap: LABEL_GAP_PX,
+        min: LABEL_EDGE_PX,
+        max: Math.max(LABEL_EDGE_PX, height - LABEL_EDGE_PX - 18),
+      });
+      for (const placement of placements) {
+        const label = labelRefs.current.get(placement.nodeId);
+        if (!label || !labelledRef.current.has(placement.nodeId)) {
+          continue;
+        }
+        label.style.left = `${placement.current.x}%`;
+        label.style.top = `${tops.get(placement.nodeId) ?? 0}px`;
+        label.style.transform = `translate(${labelShift(placement.current.x)}, 0)`;
+      }
+    }, []);
+
+    // Paints one frame: the crop, every part's transform, every hotspot, and the labels, kept apart.
     const paint = useCallback(
       (clock: number) => {
         const host = hostRef.current;
         if (ready === null || host === null) {
           return;
         }
-        // The crop eases from the assembled object to the exploded one as the parts travel, so the
-        // drawing fills the plate in both states.
-        const frame = fitFrameToAspect(
-          blendFrames(ready.assembled, ready.exploded, easeInOutCubic(clock)),
-          plateAspect,
-        );
+        // The crop follows the camera: the whole object's frame, or a close frame on the active part.
+        // Before the first target is set, the crop follows the explode clock.
+        const crop: Frame =
+          camera.current === null
+            ? blendFrames(ready.assembled, ready.exploded, easeInOutCubic(clock))
+            : tweenAt(camera.current, performance.now(), easeInOutCubic);
+        const frame = fitFrameToAspect(crop, plateAspect);
         host
           .querySelector('svg')
           ?.setAttribute('viewBox', `${frame.x} ${frame.y} ${frame.width} ${frame.height}`);
@@ -156,7 +242,7 @@ export const ExplodedIllustration = forwardRef<IllustrationHandle, ExplodedIllus
             mounted.base ? `${translate} ${mounted.base}` : translate,
           );
         }
-        for (const placement of buildPlacements(
+        const placements = buildPlacements(
           nodes,
           partsByNode,
           ready.parts,
@@ -164,24 +250,79 @@ export const ExplodedIllustration = forwardRef<IllustrationHandle, ExplodedIllus
           clock,
           illustration.view_box,
           frame,
-        )) {
+        );
+        for (const placement of placements) {
           const hotspot = hotspotRefs.current.get(placement.nodeId);
           if (hotspot) {
             hotspot.style.left = `${placement.current.x}%`;
             hotspot.style.top = `${placement.current.y}%`;
           }
-          const label = labelRefs.current.get(placement.nodeId);
-          if (label) {
-            label.style.left = `${placement.current.x}%`;
-            label.style.top = `${placement.current.y}%`;
-            label.style.transform = labelTransform(placement.current);
-          }
         }
+        placeLabels(placements);
       },
-      [ready, plateAspect, mountedParts, partsByNode, offsets, nodes, illustration.view_box],
+      [
+        ready,
+        plateAspect,
+        mountedParts,
+        partsByNode,
+        offsets,
+        nodes,
+        illustration.view_box,
+        placeLabels,
+      ],
     );
 
     const repaint = useExplodeClock(target, reduced, paint);
+    const cameraLoop = useRef(0);
+
+    // The camera's target: the whole object at this explode state, or a close frame on the active part.
+    // A change of target starts a move from wherever the camera is now, so a move never jumps.
+    useLayoutEffect(() => {
+      if (ready === null) {
+        return;
+      }
+      const full = exploded ? ready.exploded : ready.assembled;
+      const all = boxesByNode(illustration.parts, ready.parts, exploded);
+      const focus = activeNodeId === null ? [] : (all.get(activeNodeId) ?? []);
+      const target = cameraFrame({
+        full,
+        focus,
+        aspect: plateAspect ?? full.width / full.height,
+      });
+      const now = performance.now();
+      const current = camera.current;
+      const from = current === null ? target : tweenAt(current, now, easeInOutCubic);
+      const same =
+        current !== null &&
+        current.to.x === target.x &&
+        current.to.y === target.y &&
+        current.to.width === target.width &&
+        current.to.height === target.height;
+      if (same) {
+        return;
+      }
+      const duration = reduced || current === null ? 0 : CAMERA_MS;
+      const tween: CameraTween = { from, to: target, start: now, duration };
+      camera.current = tween;
+      window.cancelAnimationFrame(cameraLoop.current);
+      repaint();
+      if (duration > 0) {
+        const tick = () => {
+          repaint();
+          if (performance.now() < tween.start + tween.duration) {
+            cameraLoop.current = window.requestAnimationFrame(tick);
+          }
+        };
+        cameraLoop.current = window.requestAnimationFrame(tick);
+      }
+    }, [ready, exploded, activeNodeId, plateAspect, reduced, illustration.parts, repaint]);
+
+    useLayoutEffect(
+      () => () => {
+        window.cancelAnimationFrame(cameraLoop.current);
+      },
+      [],
+    );
 
     // React may have mounted hotspots and labels since the last frame: position them now.
     useLayoutEffect(() => {
@@ -252,6 +393,11 @@ export const ExplodedIllustration = forwardRef<IllustrationHandle, ExplodedIllus
         ? item.nodeId === activeNodeId || item.nodeId === hoveredId
         : item.nodeId === hoveredId || (exploded && item.hero),
     );
+    const labelledKey = labelled.map((item) => item.nodeId).join('|');
+    useLayoutEffect(() => {
+      labelledRef.current = new Set(labelledKey === '' ? [] : labelledKey.split('|'));
+      repaint();
+    }, [labelledKey, repaint]);
 
     const emphasisState = { heroNodeIds, exploded, activeNodeId };
     const rovingOrder = structure.map((item) => item.nodeId);

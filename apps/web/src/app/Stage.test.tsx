@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { buildJourney, type JourneyState } from '../features/journey';
 import { testBikeBundle } from '../test/fixtures/bundle';
+import { testKettleBundle } from '../test/fixtures/kettle';
 
 import { Stage, buildStageGlobe } from './Stage';
 import { stageView } from './stageView';
@@ -199,5 +200,54 @@ describe('Stage integration', () => {
     expect(
       screen.getByRole('figure', { name: /Globe: where Frame may come from/ }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('Stage: Fig. 2 adapts to the step', () => {
+  it('shows the globe for a part with located sources, and no chain or plate', () => {
+    const { container } = renderStage({}, 'part-frame');
+    expect(screen.getByTestId('globe-stub')).toBeInTheDocument();
+    expect(container.querySelector('figure[data-figure="globe"]')).toBeInTheDocument();
+  });
+
+  it('shows the chain diagram for a materials beat, under its own heading, with no globe', () => {
+    const { container } = renderStage({}, 'materials-frame');
+    expect(screen.queryByTestId('globe-stub')).not.toBeInTheDocument();
+    expect(screen.getByText('What it is made of')).toBeInTheDocument();
+    expect(
+      screen.getByRole('group', { name: /What Frame is made of, and how/ }),
+    ).toBeInTheDocument();
+    expect(container.querySelector('figure[data-figure="chain"]')).toBeInTheDocument();
+  });
+
+  it('shows the unknown plate for a part no source places, and lists its questions', () => {
+    const { container } = renderStage({}, 'part-wheelset');
+    expect(screen.queryByTestId('globe-stub')).not.toBeInTheDocument();
+    expect(screen.getByText('What no source says')).toBeInTheDocument();
+    expect(
+      screen.getByText("Nothing is drawn. No source gives a location for this part's maker."),
+    ).toBeInTheDocument();
+    expect(container.querySelector('figure[data-figure="unknown"]')).toBeInTheDocument();
+  });
+
+  it('draws no leader on a chain or a plate, whatever the globe holds', () => {
+    const steps = buildJourney(testBikeBundle);
+    const wheel = steps.find((step) => step.id === 'part-wheelset');
+    if (wheel === undefined) {
+      throw new Error('no wheelset step');
+    }
+    const view = stageView(testBikeBundle, wheel, null);
+    renderStage({ globe: buildStageGlobe(testBikeBundle, view) }, 'materials-frame');
+    expect(leaders(document.body).every((leader) => !leader.shown)).toBe(true);
+  });
+
+  it('gives a kettle part with no located place a plate, and the traced part a globe', () => {
+    const bundle = testKettleBundle;
+    const steps = buildJourney(bundle);
+    const body = steps.find((step) => step.id === 'part-body');
+    expect(body?.figure).toBe('unknown');
+    const heating = steps.find((step) => step.id === 'part-heating_element');
+    expect(heating?.figure).toBe('globe');
+    expect(bundle.illustration.view_box).toEqual([640, 480]);
   });
 });

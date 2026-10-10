@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { gotoItem } from './helpers';
+
 const COUNTER = /^\d{2} \/ \d{2}$/;
 
 /** Presses Tab, or Shift+Tab, until the focused element's text is `label`. Keys only, no focus calls. */
@@ -22,10 +24,12 @@ async function tabTo(
 test('a keyboard-only reader can skip to the journey, step, play, open evidence, close it and come back', async ({
   page,
 }) => {
-  await page.goto('/#step=part-frame');
+  await gotoItem(page, '#step=part-frame');
   const counter = page.getByRole('region', { name: 'Current step' }).getByText(COUNTER);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  const total = String(await page.locator('ol[aria-label="Steps"] li').count()).padStart(2, '0');
+  const total = String(
+    await page.locator('ol[aria-label="Steps"] button[aria-label^="Step "]').count(),
+  ).padStart(2, '0');
 
   // The skip link is the first stop, and it lands on the controls.
   await page.keyboard.press('Tab');
@@ -50,7 +54,7 @@ test('a keyboard-only reader can skip to the journey, step, play, open evidence,
   await expect(page.getByRole('button', { name: 'Play the journey' })).toBeFocused();
 
   // Open the evidence from the caption, then close it with Escape.
-  await tabTo(page, 'See the evidence', { backwards: true });
+  await tabTo(page, 'See the evidence');
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();

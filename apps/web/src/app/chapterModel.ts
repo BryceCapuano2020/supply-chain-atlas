@@ -1,51 +1,62 @@
 import {
-  candidateSites,
-  conflictPairs,
-  headlineClaim,
+  chainTree,
+  gapsForNode,
+  indexBundle,
   kmFromPurchase,
+  leadClaims,
   lineTier,
-  makerSites,
   placeRoles,
   primaryPlaceByNode,
+  processesForNode,
   purchasePlace,
-  SITE_RELATIONSHIP,
-  supplyChainFor,
-  supplyEdges,
   unique,
-  type ConflictPair,
+  type ChainTree,
 } from '../data';
 
-import type { Bundle, BundleNode, Claim, Place, Tier } from '../contract/types';
+import type { Bundle, BundleNode, Claim, Gap, Place, ProcessStep, Tier } from '../contract/types';
 
-export interface ChapterRow {
+/** One row of the dossier: a maker, a company site, or a material, with where it is. */
+export interface DossierRow {
   node: BundleNode;
   tier: Tier;
   claimIds: string[];
   /** ISO country code of the place the row is in, when the bundle places it. */
   country?: string | undefined;
-  /** The place the row is drawn at, and its straight-line distance from the shop in km. */
+  /** The place the row is drawn at. */
   place?: Place | undefined;
-  km?: number | null | undefined;
-  /** A context row is a record about the company, not a place where this part was made. */
-  context?: boolean | undefined;
+  /** Straight-line kilometres from the shop, or null when the place or the shop is not located. */
+  km: number | null;
+  /** A context place is a record about the company, not where this part was made (E3). */
+  context: boolean;
 }
 
-/** A maker, with the candidate sites it operates. No source says which site made this part (E1). */
-export interface ChapterMaker extends ChapterRow {
-  sites: ChapterRow[];
+/** A maker upstream of the part, with the company sites it operates (E1). */
+export interface DossierMaker extends DossierRow {
+  sites: DossierRow[];
 }
 
-export interface ChapterModel {
+/** A material that goes into the part, with the materials that go into it in turn. */
+export interface DossierMaterial extends DossierRow {
+  inputs: DossierRow[];
+}
+
+/** Everything the dossier for one part shows, read from its supply chain (chainTree). */
+export interface DossierModel {
   node: BundleNode;
-  headline: Claim | undefined;
+  hero: boolean;
+  /** The statements that say the first things about the part, in the editor's order. */
+  leads: Claim[];
+  makers: DossierMaker[];
+  /** Company sites in the chain with no maker above them. Empty in most bundles. */
+  sites: DossierRow[];
+  materials: DossierMaterial[];
+  openQuestions: Gap[];
+  processes: ProcessStep[];
+  /** Every claim behind the dossier: the part's, its chain's and its manufacturing steps'. */
   claimIds: string[];
-  makers: ChapterMaker[];
-  materials: ChapterRow[];
-  /** Conflicts between statements about this part or its chain. */
-  conflicts: ConflictPair[];
 }
 
-/** One hero part in the overview: its maker, sites, materials and open questions. */
+/** One hero part in the overview: its makers, sites, materials and open questions. */
 export interface OverviewRow {
   node: BundleNode;
   makers: string[];
@@ -55,122 +66,119 @@ export interface OverviewRow {
   claimIds: string[];
 }
 
-/** Claims on a maker, plus the claims of the supply edges that join it to the part. */
-function makerEvidence(bundle: Bundle, maker: BundleNode, partId: string): string[] {
-  const joining = supplyEdges(bundle).filter(
-    (edge) =>
-      (edge.source === maker.id && edge.target === partId) ||
-      (edge.target === maker.id && edge.source === partId),
-  );
-  return unique([...maker.claim_ids, ...joining.flatMap((edge) => edge.claim_ids)]);
-}
-
-/** Claims on a site, plus the claims of the `operates_site` edges that name it. */
-function siteEvidence(bundle: Bundle, site: BundleNode): string[] {
-  const siteEdges = bundle.edges.filter(
-    (edge) =>
-      edge.relationship === SITE_RELATIONSHIP &&
-      (edge.source === site.id || edge.target === site.id),
-  );
-  return unique([...site.claim_ids, ...siteEdges.flatMap((edge) => edge.claim_ids)]);
-}
-
-/** The country of the first place that names a node, if the bundle places it. */
-function countryOf(bundle: Bundle, nodeId: string): string | undefined {
-  return bundle.places.find((place) => place.node_ids.includes(nodeId))?.country;
+/** Every node in a chain tree below the root, depth first, each once. */
+export function flattenChain(tree: ChainTree): ChainTree[] {
+  const seen = new Set<string>();
+  const walk = (current: ChainTree): ChainTree[] =>
+    current.children.flatMap((child) => {
+      if (seen.has(child.node.id)) {
+        return [];
+      }
+      seen.add(child.node.id);
+      return [child, ...walk(child)];
+    });
+  return walk(tree);
 }
 
 /**
- * Everything the chapter for one part shows: its headline claim, the makers upstream with the
- * candidate sites each one operates, the materials, and the conflicts between sources about the
- * part. Null when the node is not in the bundle.
+ * The dossier for one part, built from its supply chain. Makers come first, each with the company
+ * sites it operates (kind `site` under it). Materials come next, each with its own inputs beneath it.
+ * Null when the node is not in the bundle.
  */
-export function buildChapter(
+export function buildDossier(
   bundle: Bundle,
   nodeId: string,
   claims: ReadonlyMap<string, Claim>,
-): ChapterModel | null {
-  const node = bundle.nodes.find((candidate) => candidate.id === nodeId);
-  if (node === undefined) {
+): DossierModel | null {
+  const tree = chainTree(bundle, nodeId);
+  if (tree === null) {
     return null;
   }
-  const primary = primaryPlaceByNode(bundle);
+  const place = primaryPlaceByNode(bundle);
   const roles = placeRoles(bundle);
   const purchase = purchasePlace(bundle);
-  const rowFor = (row: BundleNode, tier: Tier, claimIds: string[]): ChapterRow => {
-    const place = primary.get(row.id);
+
+  const rowFor = (child: ChainTree): DossierRow => {
+    const claimIds = unique([...child.node.claim_ids, ...(child.viaEdge?.claim_ids ?? [])]);
+    const located = place.get(child.node.id);
     return {
-      node: row,
-      tier,
+      node: child.node,
+      tier: lineTier(claimIds, claims),
       claimIds,
-      country: countryOf(bundle, row.id),
-      place,
-      km: place === undefined ? null : kmFromPurchase(purchase, place),
-      context: place !== undefined && roles.get(place.id) === 'context',
+      country: bundle.places.find((candidate) => candidate.node_ids.includes(child.node.id))
+        ?.country,
+      place: located,
+      km: located === undefined ? null : kmFromPurchase(purchase, located),
+      context: located !== undefined && roles.get(located.id) === 'context',
     };
   };
 
-  const chain = supplyChainFor(bundle, nodeId);
-  const exclude = new Set([nodeId, ...chain.makers.map((maker) => maker.id)]);
-  const makers = chain.makers.map((maker) => {
-    const claimIds = makerEvidence(bundle, maker, nodeId);
-    const sites = candidateSites(bundle, [maker.id], exclude).map((site) => {
-      const siteClaimIds = siteEvidence(bundle, site);
-      return rowFor(site, lineTier(siteClaimIds, claims), siteClaimIds);
-    });
-    return { ...rowFor(maker, lineTier(claimIds, claims), claimIds), sites };
-  });
-  const materials = chain.materials.map((material) =>
-    rowFor(material, lineTier(material.claim_ids, claims), material.claim_ids),
-  );
+  const makers: DossierMaker[] = tree.children
+    .filter((child) => child.kind === 'maker')
+    .map((child) => ({
+      ...rowFor(child),
+      sites: child.children.filter((site) => site.kind === 'site').map(rowFor),
+    }));
+  const sites = tree.children.filter((child) => child.kind === 'site').map(rowFor);
+  const materials: DossierMaterial[] = tree.children
+    .filter((child) => child.kind === 'material')
+    .map((child) => ({
+      ...rowFor(child),
+      inputs: child.children.filter((input) => input.kind === 'material').map(rowFor),
+    }));
+
+  const processes = processesForNode(bundle, nodeId);
   const claimIds = unique([
-    ...node.claim_ids,
+    ...(indexBundle(bundle).nodes.get(nodeId)?.claim_ids ?? []),
     ...makers.flatMap((row) => [...row.claimIds, ...row.sites.flatMap((site) => site.claimIds)]),
-    ...materials.flatMap((row) => row.claimIds),
+    ...sites.flatMap((row) => row.claimIds),
+    ...materials.flatMap((row) => [
+      ...row.claimIds,
+      ...row.inputs.flatMap((input) => input.claimIds),
+    ]),
+    ...processes.flatMap((step) => step.claim_ids),
   ]);
-  const chainIds = new Set([
-    nodeId,
-    ...makers.flatMap((row) => [row.node.id, ...row.sites.map((site) => site.node.id)]),
-    ...materials.map((row) => row.node.id),
-  ]);
+
   return {
-    node,
-    headline: headlineClaim(node, claims),
-    claimIds,
+    node: tree.node,
+    hero: bundle.hero_node_ids.includes(nodeId),
+    leads: leadClaims(bundle, nodeId),
     makers,
+    sites,
     materials,
-    conflicts: conflictPairs(bundle, chainIds),
+    openQuestions: gapsForNode(bundle, nodeId),
+    processes,
+    claimIds,
   };
 }
 
-/** The hero parts, each with the maker names, site, material and open-question counts. */
+/** The hero parts, each with the makers, sites, materials and open questions, from the same chains. */
 export function overviewRows(bundle: Bundle): OverviewRow[] {
-  const claims = new Map(bundle.claims.map((claim) => [claim.id, claim]));
+  const index = indexBundle(bundle);
   return bundle.hero_node_ids.flatMap((id) => {
-    const node = bundle.nodes.find((candidate) => candidate.id === id);
-    if (node === undefined) {
+    const node = index.nodes.get(id);
+    const tree = chainTree(bundle, id);
+    if (node === undefined || tree === null) {
       return [];
     }
-    const chain = supplyChainFor(bundle, id);
-    const sites = makerSites(bundle, id).reduce((total, entry) => total + entry.sites.length, 0);
-    const scope = new Set([
-      id,
-      ...chain.makers.map((m) => m.id),
-      ...chain.materials.map((m) => m.id),
-    ]);
+    const chain = flattenChain(tree);
+    const makers = tree.children.filter((child) => child.kind === 'maker');
+    const sites = chain.filter((member) => member.kind === 'site');
+    const materials = chain.filter((member) => member.kind === 'material');
     return [
       {
         node,
-        makers: chain.makers.filter((maker) => maker.kind === 'actor').map((maker) => maker.label),
-        sites,
-        materials: chain.materials.length,
-        openQuestions: bundle.gaps.filter((gap) =>
-          gap.node_ids.some((gapNode) => scope.has(gapNode)),
-        ).length,
+        makers: makers.map((maker) => maker.node.label),
+        sites: sites.length,
+        materials: materials.length,
+        openQuestions: gapsForNode(bundle, id).length,
         claimIds: unique([
           ...node.claim_ids,
-          ...chain.materials.flatMap((m) => m.claim_ids),
-        ]).filter((claimId) => claims.has(claimId)),
+          ...chain.flatMap((member) => [
+            ...member.node.claim_ids,
+            ...(member.viaEdge?.claim_ids ?? []),
+          ]),
+        ]).filter((claimId) => index.claims.has(claimId)),
       },
     ];
   });

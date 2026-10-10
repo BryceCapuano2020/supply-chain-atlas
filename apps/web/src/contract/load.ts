@@ -1,4 +1,12 @@
-import { ID_PATTERN, parseBundle, parseIndex, BundleParseError, type IndexEntry } from './schema';
+import {
+  ID_PATTERN,
+  parseBundle,
+  parseCatalog,
+  parseIndex,
+  BundleParseError,
+  type CatalogEntry,
+  type IndexEntry,
+} from './schema';
 import { validateBundle } from './validate';
 
 import type { Bundle } from './types';
@@ -93,6 +101,20 @@ export async function loadIndex(baseUrl: string, signal?: AbortSignal): Promise<
   const json = await fetchJson(url, signal);
   try {
     return parseIndex(json);
+  } catch (error) {
+    throw invalidFrom(url, error);
+  }
+}
+
+/**
+ * Loads products/catalog.json, the catalogue's list of items with their derived counts. It is generated
+ * by scripts/sync_products.py beside the bundles, so it is checked here for shape and unique numbers.
+ */
+export async function loadCatalog(baseUrl: string, signal?: AbortSignal): Promise<CatalogEntry[]> {
+  const url = productUrl(baseUrl, 'catalog.json');
+  const json = await fetchJson(url, signal);
+  try {
+    return parseCatalog(json);
   } catch (error) {
     throw invalidFrom(url, error);
   }

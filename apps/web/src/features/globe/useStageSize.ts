@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 
-import type { StageSize } from './projection';
+import type { PlateSize } from './projection';
 
 /**
  * The measured size of the element, in whole px, following its resizes. Zero-sized measurements
  * are ignored. The ref mirrors the state for the frame loop, which reads it without re-rendering.
  */
 export function useStageSize(ref: RefObject<HTMLElement | null>): {
-  size: StageSize | null;
-  sizeRef: RefObject<StageSize | null>;
+  size: PlateSize | null;
+  sizeRef: RefObject<PlateSize | null>;
 } {
-  const [size, setSize] = useState<StageSize | null>(null);
-  const sizeRef = useRef<StageSize | null>(null);
+  const [size, setSize] = useState<PlateSize | null>(null);
+  const sizeRef = useRef<PlateSize | null>(null);
 
   useEffect(() => {
     const element = ref.current;

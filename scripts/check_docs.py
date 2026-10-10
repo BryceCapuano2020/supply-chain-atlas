@@ -1,23 +1,32 @@
 #!/usr/bin/env python3
-"""Check that README.md and docs/*.md name only paths and make targets that exist.
+"""Check that README.md and docs/*.md name only things that exist.
 
-Stdlib only. Checked: backticked repository paths (a token with a slash, a known file extension or
-a leading dot), markdown link targets, and the `make <target>` commands in code spans and fenced
-command lines. A path passes when it exists, when it is relative to the document that names it, or
-when git ignores it, which covers generated output such as dist/ that a fresh clone does not have.
-A bare file name must exist somewhere in the repository. Not checked: URLs, globs, placeholders
-(<id>, OWNER/REPO), absolute routes, and every line of a fenced block preceded by the line
+Stdlib only. Checked in README.md and every docs/*.md:
+
+- backticked repository paths (a token with a slash, a known file extension or a leading dot),
+  markdown link targets, and the `make <target>` commands in code spans and fenced command lines.
+  A path passes when it exists, when it is relative to the document that names it, or when git
+  ignores it, which covers generated output such as dist/ that a fresh clone does not have. A bare
+  file name must exist somewhere in the repository.
+- every environment variable with the SCV_ or E2E_ prefix in a code span or a fenced line must be
+  read somewhere in the code or the workflows (CODE_ROOTS), so a document cannot describe a switch
+  that nothing reads.
+- every `npm run <name>` names a script in the package.json it runs in: the workspace named by `-w`
+  or `--workspace` on the same command, or else the root package.json.
+
+Not checked: URLs, globs, placeholders (<id>, OWNER/REPO), absolute routes, environment variables
+outside code spans and fenced lines, and every line of a fenced block preceded by the line
 `<!-- docs-check: ignore -->`.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
 import sys
 from collections.abc import Iterable, Iterator
-from dataclasses import dataclass, field
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -45,30 +54,55 @@ KNOWN_SUFFIXES = frozenset(
         ".csv",
     }
 )
-SKIPPED_DIRS = frozenset({".git", "node_modules", "__pycache__", ".venv"})
+SKIPPED_DIRS = frozenset(
+    {".git", "node_modules", "__pycache__", ".venv", ".mypy_cache", ".ruff_cache", ".pytest_cache"}
+)
+# Generated output that a fresh checkout does not have. Its contents are not code the docs can cite.
+GENERATED_DIRS = frozenset(
+    {
+        "apps/web/dist",
+        "apps/web/public/products",
+        "apps/web/playwright-report",
+        "apps/web/test-results",
+    }
+)
+# Where an environment variable is read. Documents are not among them, so a document cannot vouch
+# for its own claim.
+CODE_ROOTS = ("apps/web", "scripts", "packages/validator", ".github", ".githooks", "Makefile")
+BINARY_SUFFIXES = frozenset(
+    {".png", ".jpg", ".woff", ".woff2", ".ttf", ".otf", ".zip", ".gz", ".pdf"}
+)
 SPAN_RE = re.compile(r"`([^`\n]+)`")
 LINK_RE = re.compile(r"\[[^\]\n]*\]\(([^)\s]+)\)")
 TARGET_RE = re.compile(r"^[a-z][a-z0-9-]*$")
 PATH_RE = re.compile(r"^[A-Za-z0-9._][A-Za-z0-9._+@-]*(?:/[A-Za-z0-9._+@-]+)*/?$")
 MAKE_LINE_RE = re.compile(r"^\s*(?:\$\s+)?make(?:\s+(.*))?$")
 MAKE_SPAN_RE = re.compile(r"^make(?:\s+(.*))?$")
+ENV_NAME_RE = re.compile(r"(?<![A-Za-z0-9_])((?:SCV|E2E)_[A-Z0-9_]*[A-Z0-9])(?![A-Za-z0-9_])")
+NPM_RUN_RE = re.compile(r"\bnpm run ([A-Za-z0-9][A-Za-z0-9:_.-]*)")
+WORKSPACE_RE = re.compile(r"(?:^|\s)(?:-w|--workspace)(?:=|\s+)([A-Za-z0-9_./@-]+)")
 NON_PATH_CHARS = frozenset("*?{}<>[]|=:$\\'\"~")
 
 
-@dataclass
 class Report:
-    problems: list[str] = field(default_factory=list)
-    paths: int = 0
-    targets: int = 0
+    """What one run found and how much it checked. Plain attributes, so no dataclass is needed."""
+
+    def __init__(self) -> None:
+        self.problems: list[str] = []
+        self.paths = 0
+        self.targets = 0
+        self.variables = 0
+        self.scripts = 0
 
 
 def makefile_targets(makefile: Path) -> frozenset[str]:
+    text = makefile.read_text(encoding="utf-8")
     targets: set[str] = set()
-    for line in makefile.read_text(encoding="utf-8").splitlines():
+    for line in text.splitlines():
         match = re.match(r"^([A-Za-z][A-Za-z0-9_.-]*)\s*:(?!=)", line)
         if match:
             targets.add(match.group(1))
-    phony = re.search(r"^\.PHONY:(.*(?:\\\n.*)*)", makefile.read_text(encoding="utf-8"), re.M)
+    phony = re.search(r"^\.PHONY:(.*(?:\\\n.*)*)", text, re.M)
     if phony:
         targets.update(phony.group(1).replace("\\", " ").split())
     return frozenset(targets)
@@ -80,6 +114,34 @@ def repository_names(root: Path) -> frozenset[str]:
         dirs[:] = [name for name in dirs if name not in SKIPPED_DIRS]
         names.update(dirs)
         names.update(files)
+    return frozenset(names)
+
+
+def code_files(root: Path) -> Iterator[Path]:
+    """Every file under CODE_ROOTS that the code or the workflows read, minus generated output."""
+    for entry in CODE_ROOTS:
+        base = root / entry
+        if base.is_file():
+            yield base
+        elif base.is_dir():
+            for current, dirs, files in os.walk(base):
+                dirs[:] = sorted(
+                    name
+                    for name in dirs
+                    if name not in SKIPPED_DIRS
+                    and (Path(current) / name).relative_to(root).as_posix() not in GENERATED_DIRS
+                )
+                for name in sorted(files):
+                    path = Path(current) / name
+                    if path.suffix not in BINARY_SUFFIXES:
+                        yield path
+
+
+def code_env_names(root: Path) -> frozenset[str]:
+    """The SCV_ and E2E_ names that appear in the code, the workflows or the Makefile."""
+    names: set[str] = set()
+    for path in code_files(root):
+        names.update(ENV_NAME_RE.findall(path.read_text(encoding="utf-8", errors="replace")))
     return frozenset(names)
 
 
@@ -123,11 +185,18 @@ def path_candidate(token: str) -> str | None:
 
 
 class Checker:
-    def __init__(self, root: Path, targets: frozenset[str]) -> None:
+    def __init__(
+        self,
+        root: Path,
+        targets: frozenset[str],
+        code_env: frozenset[str] | None = None,
+    ) -> None:
         self.root = root
         self.targets = targets
         self.names = repository_names(root)
+        self.code_env = code_env_names(root) if code_env is None else code_env
         self._ignored: dict[str, bool] = {}
+        self._scripts: dict[Path, frozenset[str]] = {}
 
     def _ignored_by_git(self, path: str) -> bool:
         if path not in self._ignored:
@@ -168,6 +237,47 @@ class Checker:
         if not (doc.parent / bare).exists():
             report.problems.append(f"{self.where(doc, line)}: link target not found: {bare}")
 
+    def check_variables(self, text: str, doc: Path, line: int, report: Report) -> None:
+        for name in ENV_NAME_RE.findall(text):
+            report.variables += 1
+            if name not in self.code_env:
+                report.problems.append(
+                    f"{self.where(doc, line)}: environment variable not read by the code or the "
+                    f"workflows: {name}"
+                )
+
+    def package_scripts(self, manifest: Path) -> frozenset[str] | None:
+        """The script names of a package.json, or None when the file is missing."""
+        if manifest not in self._scripts:
+            if not manifest.is_file():
+                return None
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+            scripts = data.get("scripts", {}) if isinstance(data, dict) else {}
+            self._scripts[manifest] = (
+                frozenset(scripts) if isinstance(scripts, dict) else frozenset()
+            )
+        return self._scripts[manifest]
+
+    def check_npm(self, text: str, doc: Path, line: int, report: Report) -> None:
+        runs = list(NPM_RUN_RE.finditer(text))
+        for index, match in enumerate(runs):
+            end = runs[index + 1].start() if index + 1 < len(runs) else len(text)
+            workspace = WORKSPACE_RE.search(text[match.end() : end])
+            folder = workspace.group(1).rstrip("/") if workspace is not None else ""
+            manifest = self.root / folder / "package.json" if folder else self.root / "package.json"
+            report.scripts += 1
+            scripts = self.package_scripts(manifest)
+            where = self.where(doc, line)
+            if scripts is None:
+                report.problems.append(
+                    f"{where}: no package.json at {manifest.relative_to(self.root)}"
+                )
+            elif match.group(1) not in scripts:
+                report.problems.append(
+                    f"{where}: npm script not in {manifest.relative_to(self.root).as_posix()}: "
+                    f"{match.group(1)}"
+                )
+
     def where(self, doc: Path, line: int) -> str:
         return f"{doc.relative_to(self.root)}:{line}"
 
@@ -201,6 +311,8 @@ class Checker:
             self.check_make(make_match.group(1).split(), doc, number, report)
         for word in line.split():
             self.check_path(word.strip("'\",;()`").rstrip(".,;:"), doc, number, report)
+        self.check_variables(line, doc, number, report)
+        self.check_npm(line, doc, number, report)
 
     def scan_prose_line(self, line: str, doc: Path, number: int, report: Report) -> None:
         for match in SPAN_RE.finditer(line):
@@ -211,8 +323,10 @@ class Checker:
                 continue
             for word in span.split():
                 self.check_path(word.rstrip(".,;:"), doc, number, report)
+            self.check_variables(span, doc, number, report)
         for match in LINK_RE.finditer(line):
             self.check_link(match.group(1), doc, number, report)
+        self.check_npm(line, doc, number, report)
 
 
 def documents(root: Path) -> list[Path]:
@@ -234,7 +348,8 @@ def main() -> int:
         return 1
     print(
         f"docs-check: {len(docs)} documents, {report.paths} paths and links, "
-        f"{report.targets} make targets: all exist"
+        f"{report.targets} make targets, {report.variables} environment variables, "
+        f"{report.scripts} npm scripts: all exist"
     )
     return 0
 

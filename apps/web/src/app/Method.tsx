@@ -1,16 +1,19 @@
-import { memo, useId, useMemo, type JSX } from 'react';
+import { memo, useMemo, type JSX } from 'react';
 
 import {
   formatDay,
   indexBundle,
+  LEGEND_ITEMS,
   SOURCE_KIND_LABEL,
   sourceKindCounts,
+  tierCounts,
   unverifiedCitationCount,
   unverifiedSentence,
 } from '../data';
-import { TierLegend } from '../features/evidence';
+import { LegendSwatch } from '../features/evidence';
 
 import styles from './Method.module.css';
+import { Section } from './sections/Section';
 
 import type { Bundle } from '../contract/types';
 
@@ -20,66 +23,89 @@ interface MethodProps {
 }
 
 function MethodView({ bundle, bundleUrl }: MethodProps): JSX.Element {
-  const headingId = useId();
   const kinds = useMemo(() => sourceKindCounts(bundle), [bundle]);
+  const counts = useMemo(() => tierCounts(bundle), [bundle]);
   const unverified = useMemo(
     () => unverifiedCitationCount(bundle.claims, indexBundle(bundle).snapshots),
     [bundle],
   );
   return (
-    <section id="method" className={styles['method']} aria-labelledby={headingId}>
-      <div className={styles['intro']}>
-        <p className={styles['kicker']}>Method</p>
-        <h2 id={headingId} tabIndex={-1} className={styles['title']}>
-          How to read this atlas
-        </h2>
-        <p className={styles['lede']}>
-          Every sourced line has a statement behind it, and each statement a quote from a source
-          with its date and a fingerprint of the page it came from. Possible paths are not recorded
-          shipments. They are drawn only to show distance.
-        </p>
-        <div className={styles['scope']}>
-          <p className={styles['kicker']}>Scope</p>
-          <p>{bundle.product_scope}</p>
-        </div>
-      </div>
-
+    <Section
+      id="method"
+      eyebrow="Method"
+      title="How to read this study"
+      lede="Every line in this study rests on a statement. Each statement quotes a source, locates the quote in it, and gives the date the page was captured with a fingerprint of that page."
+    >
       <div className={styles['columns']}>
-        <div className={styles['column']}>
-          <TierLegend />
+        <div className={styles['reading']}>
+          <p className={styles['kicker']}>The four kinds of line</p>
+          <ol className={styles['points']}>
+            {LEGEND_ITEMS.map((item) => (
+              <li key={item.kind} className={styles['point']}>
+                <span className={styles['mark']}>
+                  <LegendSwatch kind={item.kind} />
+                </span>
+                <span>
+                  <strong className={styles['term']}>{item.term}:</strong> {item.meaning}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p className={styles['scope']}>
+            <span className={styles['kicker']}>Scope</span> {bundle.product_scope}
+          </p>
         </div>
 
-        <div className={styles['column']}>
-          <p className={styles['kicker']}>Sources by kind</p>
-          <dl className={styles['kinds']}>
-            {kinds.map((item) => (
-              <div key={item.kind} className={styles['kindRow']}>
-                <dt>{SOURCE_KIND_LABEL[item.kind]}</dt>
-                <dd>{item.count}</dd>
-              </div>
-            ))}
-          </dl>
-          {unverified > 0 && (
-            <p className={styles['verification']}>
-              {unverifiedSentence(unverified)}. Each is marked Not re-verified where it is cited.
-            </p>
-          )}
-          <p className={styles['meta']}>
-            Researched{' '}
-            <time dateTime={bundle.researched_at}>{formatDay(bundle.researched_at)}</time>.
-          </p>
-          <p>
-            <a
-              className={styles['download']}
-              href={bundleUrl}
-              download={`${bundle.id}-bundle.json`}
-            >
-              Data (JSON)
+        <div className={styles['facts']}>
+          <table className={styles['table']}>
+            <caption className={styles['caption']}>About this study</caption>
+            <tbody>
+              <tr>
+                <th scope="row">Researched</th>
+                <td>
+                  <time dateTime={bundle.researched_at}>{formatDay(bundle.researched_at)}</time>
+                </td>
+              </tr>
+              {bundle.revised_at !== undefined && (
+                <tr>
+                  <th scope="row">Revised</th>
+                  <td>
+                    <time dateTime={bundle.revised_at}>{formatDay(bundle.revised_at)}</time>
+                  </td>
+                </tr>
+              )}
+              <tr>
+                <th scope="row">Statements</th>
+                <td>
+                  {counts.cited} cited, {counts.probable} probable
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Sources</th>
+                <td>
+                  <ul className={styles['kinds']} aria-label="Sources by kind">
+                    {kinds.map((item) => (
+                      <li key={item.kind}>
+                        {SOURCE_KIND_LABEL[item.kind]} <span>{item.count}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Quotes not re-verified</th>
+                <td>{unverified === 0 ? 'None' : `${unverifiedSentence(unverified)}.`}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p className={styles['download']}>
+            <a className={styles['link']} href={bundleUrl} download={`${bundle.id}-bundle.json`}>
+              Download the data (JSON)
             </a>
           </p>
         </div>
       </div>
-    </section>
+    </Section>
   );
 }
 

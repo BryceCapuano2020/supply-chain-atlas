@@ -11,6 +11,11 @@ name: Deploy
 #
 # A deploy of a commit that is no longer the tip of main is skipped. The newer commit's run deploys instead.
 #
+# The build is made for the Pages address. SCV_BASE is the base path and SCV_SITE_ORIGIN is the origin, both
+# from configure-pages, so canonical links, the sitemap and the share images name the public address. The
+# share images are rendered in Chromium, which the build installs. The smoke test serves the build under the
+# base path and checks the pages a reader or a crawler reaches.
+#
 # Setup that the repository settings must hold (see docs/CONTRIBUTING.md): Pages source is "GitHub Actions",
 # and the `github-pages` environment allows deployments from the `main` branch only.
 
@@ -62,7 +67,7 @@ jobs:
     needs: tip
     if: needs.tip.outputs.current == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     permissions:
       contents: read
       pages: read
@@ -75,28 +80,61 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - name: Resolve the Pages base path
+      - name: Resolve the Pages base path and origin
         id: pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - run: make install-web
-      - name: Build for the Pages base path
+      - name: Read the Playwright version
+        id: playwright
+        run: |
+          version=$(npm exec --workspace apps/web -- playwright --version | awk '{print $2}')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Restore Playwright browsers
+        id: browser-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Install Chromium for the share images
+        if: steps.browser-cache.outputs.cache-hit != 'true'
+        run: make browsers
+      - name: Install system libraries for the cached Chromium
+        if: steps.browser-cache.outputs.cache-hit == 'true'
+        run: npm exec --workspace apps/web -- playwright install-deps chromium
+      - name: Build for the Pages address
         env:
           # "" for a user site, "/<repo>" for a project site. vite.config.ts adds the trailing slash.
           SCV_BASE: ${{ steps.pages.outputs.base_path }}
+          # The origin only, with no path: postbuild.js joins it with SCV_BASE and each page's path.
+          SCV_SITE_ORIGIN: ${{ steps.pages.outputs.origin }}
+          # Renders the catalog and item share images into share/ (render-share-images.js).
+          SCV_SHARE_IMAGES: '1'
         run: make build size
       - name: Smoke-test the build under the Pages base path
-        # Serves dist the way Pages will, under the base path, and fails the deploy unless the index page,
-        # a hashed script from it and the product index all answer 200.
+        # Serves dist the way Pages will, under the base path. It fails the deploy unless the index page, a hashed
+        # script, the product data, the item page, the sitemap, robots.txt, the not-found page and the share images
+        # answer 200, and unless the first item's canonical link and og:image name the Pages origin and not localhost.
         env:
           SCV_BASE: ${{ steps.pages.outputs.base_path }}
+          SCV_SITE_ORIGIN: ${{ steps.pages.outputs.origin }}
         run: |
           set -eu
           base="${SCV_BASE%/}"
           port=8765
           origin="http://127.0.0.1:$port"
+          dist=apps/web/dist
+          case "$SCV_SITE_ORIGIN" in
+            https://*) ;;
+            *) echo "::error::configure-pages gave no https origin ($SCV_SITE_ORIGIN)"; exit 1 ;;
+          esac
+          # The first item in catalog order is the one whose page and share image are checked.
+          id=$(jq -er '.[0].id' "$dist/products/catalog.json")
+          case "$id" in
+            ''|*[!A-Za-z0-9_-]*) echo "::error::the first catalog id is not a plain id: $id"; exit 1 ;;
+          esac
           stage=$(mktemp -d)
           mkdir -p "$stage$base"
-          cp -R apps/web/dist/. "$stage$base/"
+          cp -R "$dist/." "$stage$base/"
           python3 -m http.server "$port" --bind 127.0.0.1 --directory "$stage" >"$stage/server.log" 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
@@ -105,13 +143,23 @@ jobs:
             sleep 0.2
           done
           # The script is requested at the path index.html names, so a build made with the wrong base fails.
-          script=$(grep -o 'src="[^"]*assets/[^"]*\.js"' apps/web/dist/index.html | head -n 1 | sed 's/^src="//; s/"$//')
+          script=$(grep -o 'src="[^"]*assets/[^"]*\.js"' "$dist/index.html" | head -n 1 | sed 's/^src="//; s/"$//')
           if [ -z "$script" ]; then
-            echo "::error::apps/web/dist/index.html names no script under assets/"
+            echo "::error::$dist/index.html names no script under assets/"
             exit 1
           fi
           fail=0
-          for path in "$base/" "$script" "$base/products/index.json"; do
+          for path in \
+            "$base/" \
+            "$script" \
+            "$base/products/index.json" \
+            "$base/products/catalog.json" \
+            "$base/items/$id/index.html" \
+            "$base/sitemap.xml" \
+            "$base/robots.txt" \
+            "$base/404.html" \
+            "$base/share/catalog.png" \
+            "$base/share/$id.png"; do
             code=$(curl -s -o /dev/null -w '%{http_code}' "$origin$path")
             echo "$code $path"
             if [ "$code" != 200 ]; then
@@ -119,6 +167,25 @@ jobs:
               fail=1
             fi
           done
+          # The item page must name its own address on the Pages origin, not a local one.
+          page="$stage$base/items/$id/index.html"
+          canonical=$(grep -o '<link rel="canonical" href="[^"]*"' "$page" | head -n 1 | sed 's/.*href="//; s/"$//' || true)
+          image=$(grep -o '<meta property="og:image" content="[^"]*"' "$page" | head -n 1 | sed 's/.*content="//; s/"$//' || true)
+          want="$SCV_SITE_ORIGIN$base/items/$id/"
+          want_image="$SCV_SITE_ORIGIN$base/share/$id.png"
+          echo "canonical $canonical"
+          echo "og:image $image"
+          case "$canonical" in
+            "$want"*) ;;
+            *) echo "::error::canonical link is '$canonical', expected it to start with $want"; fail=1 ;;
+          esac
+          case "$image" in
+            "$want_image") ;;
+            *) echo "::error::og:image is '$image', expected $want_image"; fail=1 ;;
+          esac
+          case "$canonical $image" in
+            *localhost*|*127.0.0.1*) echo "::error::the item page names a local address"; fail=1 ;;
+          esac
           exit "$fail"
       - name: Upload the Pages artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

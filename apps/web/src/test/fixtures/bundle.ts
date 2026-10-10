@@ -7,15 +7,20 @@ import type { Bundle } from '../../contract/types';
  * fictional. The quotes are written for this fixture only and are not taken from any source.
  * Shared by unit and component tests. It must pass the zod schema, validateBundle and the Python
  * integrity gate. src/test/fixtures/test-bike.bundle.json is this object as JSON, kept in sync
- * by src/test/fixture-sync.test.ts, so CI can run the gate on that file.
+ * by src/test/fixture-sync.node.test.ts, so CI can run the gate on that file.
  */
 export const testBikeBundle: Bundle = {
-  schema_version: '2.0',
+  schema_version: '2.1',
   id: 'test-bike',
   title: 'Test Bike',
   subtitle: 'A fictional bicycle used only as a test fixture',
+  number: 99,
+  category: 'Fictional test object',
+  summary: 'A fictional bicycle used only as a test fixture, with one frame and one wheelset.',
   researched_at: '2026-01-20T09:00:00Z',
+  revised_at: '2026-01-21T09:00:00Z',
   product_scope: 'Test Bike, model year 2026 (fictional)',
+  journey: { explode_title: 'Two parts, one test plant', overview_title: 'The test sources' },
   hero_node_ids: ['frame', 'wheelset'],
   illustration: {
     asset: 'illustration.svg',
@@ -74,6 +79,7 @@ export const testBikeBundle: Bundle = {
       category: 'finished_product',
       chain_tier: 0,
       claim_ids: ['c-bike-assembled'],
+      lead_claim_ids: ['c-bike-assembled'],
     },
     {
       id: 'frame',
@@ -82,6 +88,7 @@ export const testBikeBundle: Bundle = {
       category: 'frame',
       chain_tier: 1,
       claim_ids: ['c-frame-spec', 'c-frame-ship'],
+      lead_claim_ids: ['c-frame-spec'],
       hotspot: { x: 40, y: 55 },
     },
     {
@@ -91,6 +98,7 @@ export const testBikeBundle: Bundle = {
       category: 'wheels',
       chain_tier: 1,
       claim_ids: ['c-wheel-industry'],
+      lead_claim_ids: ['c-wheel-industry'],
       hotspot: { x: 70, y: 72 },
     },
     {

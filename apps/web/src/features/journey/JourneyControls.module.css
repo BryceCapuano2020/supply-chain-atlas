@@ -1,7 +1,7 @@
 .controls {
   display: grid;
-  gap: 6px;
-  justify-items: start;
+  gap: var(--space-2);
+  min-width: 0;
   outline: none;
 }
 
@@ -49,23 +49,119 @@
   border-color: var(--color-accent-text);
 }
 
-.dots {
+/* The stepper is one full-width row: a rule, then the segments, each a name and its beats. */
+.stepperRow {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/*
+ * One line of segments. Each segment takes room in proportion to its name and its beats (the flex-grow
+ * is set per segment), and never less than its own name, so the full name shows. Names truncate only
+ * when the stepper is marked to, past six parts, or on a screen under 1100 px.
+ */
+.stepper {
   display: flex;
-  flex-wrap: nowrap;
+  align-items: stretch;
   gap: 0;
+  width: 100%;
+  min-width: 0;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* A 24 px hit area per step, so neighbours are never closer than 24 px apart. */
-.dotItem {
+.segment {
+  position: relative;
+  flex-basis: 0;
+  flex-shrink: 1;
+  min-width: max-content;
+  display: flex;
+  align-items: center;
+  padding: 4px 10px 0 0;
+}
+
+/* The rule across the top of each segment: thin and muted, and 3 px accent when it is the step on show. */
+.segment::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 10px;
+  top: 0;
+  height: 1px;
+  background: var(--color-line);
+}
+
+.segment[data-active]::before {
+  height: 3px;
+  background: var(--color-accent);
+}
+
+.segment[data-fixed] {
+  flex-grow: 0 !important;
+  flex-basis: auto;
+}
+
+.segment + .segment {
+  padding-left: 10px;
+}
+
+/* Every target is 24 by 24 px at least, and no two overlap. */
+.segmentName {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px 0 0;
+  margin: 0;
+  text-align: left;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  line-height: 24px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.segment[data-active] .segmentName {
+  color: var(--color-ink);
+}
+
+.segmentName:focus-visible,
+.tick:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+/* Past six parts, or on a narrow screen, a name truncates and its title holds the rest. */
+.stepper[data-truncate] .segment,
+.stepper[data-truncate] .segmentName {
+  min-width: 0;
+}
+
+.stepper[data-truncate] .segmentName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.ticks {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tickItem {
   display: block;
   width: 24px;
   height: 24px;
 }
 
-.dot {
+.tick {
   position: relative;
   display: block;
   width: 24px;
@@ -76,43 +172,61 @@
   cursor: pointer;
 }
 
-.dotMark {
+/* A short rule per beat: thin in the muted colour, thicker and accented when it is the step on show. */
+.tickMark {
   position: absolute;
-  left: 7px;
-  top: 7px;
-  width: 10px;
-  height: 10px;
-  border: 1px solid var(--color-ink);
-  border-radius: 50%;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease;
+  left: 4px;
+  right: 4px;
+  top: 11px;
+  height: 2px;
+  background: var(--color-line);
 }
 
-.dot:hover .dotMark {
-  border-color: var(--color-accent);
+.tick:hover .tickMark {
+  background: var(--color-ink);
 }
 
-.dot[aria-current='step'] .dotMark {
+.segment[data-active] .tickMark {
+  background: var(--color-muted);
+}
+
+.tick[aria-current='step'] .tickMark {
   background: var(--color-accent);
-  border-color: var(--color-accent);
+  height: 4px;
+  top: 10px;
 }
 
-.button:focus-visible,
-.dot:focus-visible,
-.controls:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
+.compact {
+  display: none;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-muted);
 }
 
-@media (max-width: 599px) {
-  .button {
-    min-height: 44px;
+/* Under 1100 px the names truncate: the row is narrower, and the title keeps the full name. */
+@media (max-width: 1099px) {
+  .stepper .segment,
+  .stepper .segmentName {
+    min-width: 0;
+  }
+
+  .stepper .segmentName {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .dotMark {
-    transition: none;
+/* Narrow screens: the stepper gives way to one line of words, with Previous and Next beside it. */
+@media (max-width: 599px) {
+  .stepper {
+    display: none;
+  }
+
+  .compact {
+    display: block;
   }
 }

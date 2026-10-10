@@ -1,90 +1,170 @@
 import { describe, expect, it } from 'vitest';
 
+import { chainTree } from '../data';
 import { testBikeBundle } from '../test/fixtures/bundle';
+import { testKettleBundle } from '../test/fixtures/kettle';
+import { makeBundle } from '../test/helpers';
 
-import { buildChapter } from './chapterModel';
+import { buildDossier, flattenChain, overviewRows } from './chapterModel';
 
-import type { Claim } from '../contract/types';
+import type { Bundle, Claim, Edge } from '../contract/types';
 
-const claims = new Map<string, Claim>(testBikeBundle.claims.map((claim) => [claim.id, claim]));
+function fail(): never {
+  throw new Error('expected a chain tree');
+}
 
-describe('buildChapter', () => {
-  it('describes a part: its headline, makers and materials', () => {
-    const chapter = buildChapter(testBikeBundle, 'frame', claims);
-    expect(chapter?.node.label).toBe('Frame');
-    expect(chapter?.headline?.id).toBe('c-frame-spec');
-    expect(chapter?.makers.map((row) => row.node.id)).toEqual(['frame_plant']);
-    expect(chapter?.makers[0]?.tier).toBe('cited');
-    expect(chapter?.materials.map((row) => row.node.id)).toEqual(['material_aluminium']);
-    expect(chapter?.materials[0]?.tier).toBe('probable');
-    expect(chapter?.makers.flatMap((row) => row.sites)).toEqual([]);
-  });
+function claimMap(bundle: Bundle): Map<string, Claim> {
+  return new Map(bundle.claims.map((claim) => [claim.id, claim]));
+}
 
-  it('includes the claims behind the part, its makers and its materials as evidence', () => {
-    const chapter = buildChapter(testBikeBundle, 'frame', claims);
-    expect(chapter?.claimIds).toEqual(
-      expect.arrayContaining(['c-frame-spec', 'c-frame-plant', 'c-material-industry']),
-    );
-    expect(new Set(chapter?.claimIds).size).toBe(chapter?.claimIds.length);
-  });
+/** The fixture with a maker that operates a site and makes a part, and a material with an input. */
+function withSupplyChain(): Bundle {
+  const bundle = makeBundle();
+  const extraEdges: Edge[] = [
+    {
+      id: 'e-maker-makes',
+      source: 'test_cycle',
+      target: 'frame',
+      relationship: 'makes',
+      claim_ids: ['c-company'],
+    },
+    {
+      id: 'e-maker-site',
+      source: 'frame_plant',
+      target: 'test_cycle',
+      relationship: 'operates_site',
+      claim_ids: ['c-frame-plant'],
+    },
+    {
+      id: 'e-input',
+      source: 'material_input',
+      target: 'material_aluminium',
+      relationship: 'material_for',
+      claim_ids: ['c-material-industry'],
+    },
+    {
+      id: 'e-material',
+      source: 'material_aluminium',
+      target: 'frame',
+      relationship: 'material_for',
+      claim_ids: ['c-material-industry'],
+    },
+  ];
+  return {
+    ...bundle,
+    nodes: [
+      ...bundle.nodes,
+      {
+        id: 'material_input',
+        label: 'Raw alumina',
+        kind: 'material',
+        category: 'material',
+        chain_tier: 3,
+        claim_ids: [],
+      },
+    ],
+    edges: [...bundle.edges, ...extraEdges],
+  };
+}
 
+describe('buildDossier', () => {
   it('returns null for a node that is not in the bundle', () => {
-    expect(buildChapter(testBikeBundle, 'nope', claims)).toBeNull();
+    expect(buildDossier(testBikeBundle, 'nope', claimMap(testBikeBundle))).toBeNull();
   });
 
-  it('lists the candidate sites of an actor maker, and leaves out sites already upstream', () => {
-    const bundle = {
-      ...structuredClone(testBikeBundle),
-      edges: [
-        ...testBikeBundle.edges,
-        {
-          id: 'e-maker-site',
-          source: 'test_cycle',
-          target: 'frame_plant',
-          relationship: 'operates_site',
-          claim_ids: ['c-company'],
-        },
-        {
-          id: 'e-brand-frame',
-          source: 'test_cycle',
-          target: 'frame',
-          relationship: 'made_by',
-          claim_ids: ['c-company'],
-        },
-      ],
-    };
-    const chapter = buildChapter(bundle, 'frame', claims);
-    expect(chapter?.makers.map((row) => row.node.id)).toEqual(['frame_plant', 'test_cycle']);
-    expect(chapter?.makers.flatMap((row) => row.sites)).toEqual([]);
+  it('describes a part with its lead statements, its open questions and its processes', () => {
+    const dossier = buildDossier(testBikeBundle, 'frame', claimMap(testBikeBundle));
+    expect(dossier?.node.label).toBe('Frame');
+    expect(dossier?.hero).toBe(true);
+    expect(dossier?.leads.map((claim) => claim.id)).toEqual(['c-frame-spec']);
+    expect(dossier?.openQuestions).toEqual([]);
+    expect(dossier?.processes.map((step) => step.id)).toEqual(['ps-weld']);
+    expect(dossier?.claimIds).toEqual(expect.arrayContaining(['c-frame-spec', 'c-frame-plant']));
+    expect(new Set(dossier?.claimIds).size).toBe(dossier?.claimIds.length);
+  });
 
-    const withSite = {
-      ...structuredClone(testBikeBundle),
-      nodes: [
-        ...testBikeBundle.nodes,
-        {
-          id: 'site_b',
-          label: 'Test Site B',
-          kind: 'facility' as const,
-          category: 'facility',
-          chain_tier: 2 as const,
-          claim_ids: ['c-company'],
-        },
-      ],
-      edges: [
-        ...bundle.edges,
-        {
-          id: 'e-site-b',
-          source: 'test_cycle',
-          target: 'site_b',
-          relationship: 'operates_site',
-          claim_ids: ['c-company'],
-        },
-      ],
-    };
-    const chapterWithSite = buildChapter(withSite, 'frame', claims);
-    const maker = chapterWithSite?.makers.find((row) => row.node.id === 'test_cycle');
-    expect(maker?.sites.map((row) => row.node.id)).toEqual(['site_b']);
-    expect(maker?.sites[0]?.claimIds).toContain('c-company');
-    expect(chapterWithSite?.makers.flatMap((row) => row.sites).length).toBe(1);
+  it('has no maker and no material for a part with neither, so the page can say so', () => {
+    const dossier = buildDossier(testBikeBundle, 'wheelset', claimMap(testBikeBundle));
+    expect(dossier?.makers).toEqual([]);
+    expect(dossier?.materials).toEqual([]);
+    expect(dossier?.openQuestions.map((gap) => gap.id)).toEqual(['gap-rims']);
+  });
+
+  it('nests the company sites under their maker, and leaves a site with no maker at the top', () => {
+    const bundle = withSupplyChain();
+    const dossier = buildDossier(bundle, 'frame', claimMap(bundle));
+    expect(dossier?.makers.map((maker) => maker.node.id)).toEqual(['test_cycle']);
+    expect(dossier?.makers[0]?.tier).toBe('cited');
+    expect(dossier?.makers[0]?.sites.map((site) => site.node.id)).toEqual(['frame_plant']);
+    expect(dossier?.makers[0]?.sites[0]?.place?.id).toBe('pl-plant');
+    expect(dossier?.sites).toEqual([]);
+  });
+
+  it('nests the inputs of a material under the material, in the chain of the part', () => {
+    const bundle = withSupplyChain();
+    const dossier = buildDossier(bundle, 'frame', claimMap(bundle));
+    expect(dossier?.materials.map((material) => material.node.id)).toEqual(['material_aluminium']);
+    expect(dossier?.materials[0]?.tier).toBe('probable');
+    expect(dossier?.materials[0]?.inputs.map((input) => input.node.id)).toEqual(['material_input']);
+  });
+
+  it('gives a site its country and its distance from the shop, from its located place', () => {
+    const bundle = withSupplyChain();
+    const dossier = buildDossier(bundle, 'frame', claimMap(bundle));
+    const site = dossier?.makers[0]?.sites[0];
+    expect(site?.country).toBe(bundle.places.find((place) => place.id === 'pl-plant')?.country);
+    expect(typeof site?.km).toBe('number');
+  });
+
+  it('reads the kettle fixture: a maker with a site, and a two-level material chain', () => {
+    const claims = claimMap(testKettleBundle);
+    const element = buildDossier(testKettleBundle, 'heating_element', claims);
+    expect(element?.makers.map((maker) => maker.node.label)).toEqual(['Test Element Works']);
+    expect(element?.makers[0]?.sites.map((site) => site.node.id)).toEqual(['element_plant']);
+    expect(element?.materials.map((material) => material.node.id)).toEqual(['nichrome']);
+    expect(element?.materials[0]?.inputs.map((input) => input.node.id)).toEqual(['nickel']);
+
+    const body = buildDossier(testKettleBundle, 'body', claims);
+    expect(body?.makers.map((maker) => maker.node.label)).toEqual(['Test Body Moulders']);
+    expect(body?.materials).toEqual([]);
+  });
+});
+
+describe('flattenChain', () => {
+  it('lists every node of a chain once, depth first, without the root', () => {
+    const bundle = withSupplyChain();
+    const tree = chainTree(bundle, 'frame');
+    expect(tree).not.toBeNull();
+    expect(flattenChain(tree ?? fail()).map((member) => member.node.id)).toEqual([
+      'test_cycle',
+      'frame_plant',
+      'material_aluminium',
+      'material_input',
+    ]);
+  });
+});
+
+describe('overviewRows', () => {
+  it('has one row per hero part, with the counts of its chain', () => {
+    const rows = overviewRows(testBikeBundle);
+    expect(rows.map((row) => row.node.id)).toEqual(['frame', 'wheelset']);
+    expect(rows[0]?.makers).toEqual([]);
+    expect(rows[0]?.materials).toBe(0);
+    expect(rows[1]?.openQuestions).toBe(1);
+  });
+
+  it('counts the makers and the sites of a chain, from the same tree as the dossier', () => {
+    const rows = overviewRows(withSupplyChain());
+    const frame = rows.find((row) => row.node.id === 'frame');
+    expect(frame?.makers).toEqual(['Test Cycle Co.']);
+    expect(frame?.sites).toBe(1);
+    expect(frame?.materials).toBe(2);
+  });
+
+  it('covers the kettle fixture: two hero parts, one with no material chain', () => {
+    const rows = overviewRows(testKettleBundle);
+    expect(rows.map((row) => row.node.label)).toEqual(['Heating element', 'Body']);
+    expect(rows[0]?.materials).toBe(2);
+    expect(rows[1]?.materials).toBe(0);
   });
 });

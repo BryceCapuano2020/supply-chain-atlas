@@ -1,112 +1,202 @@
 # Web app architecture
 
-The web app in `apps/web` is a static Vite, React 18 and TypeScript (strict) site. It reads the product index and one bundle at run time, validates the bundle, and draws it. It has no server, no API and no state outside the browser. The bundle contract is in [CONTRACT.md](CONTRACT.md), and the decisions behind this design are in [DECISIONS.md](DECISIONS.md). Paths in this document are from the repository root.
+The web app in `apps/web` is a static Vite, React 18 and TypeScript (strict) site. It has no server, no API and no state outside the browser. Its pages are real files that the build writes: a catalog front page, one page per item, a not-found page, a sitemap and robots.txt. The browser loads the catalog and one item's bundle at run time, validates them with zod, and draws them. The bundle contract is in [CONTRACT.md](CONTRACT.md), the editorial standard for an item is in [CATALOG.md](CATALOG.md), and the decisions behind this design are in [DECISIONS.md](DECISIONS.md). Paths in this document are from the repository root.
+
+## Routes and pre-generation
+
+GitHub Pages serves files, not routes, so every address the site uses is a file the build writes or a path the app reads from the URL.
+
+| Address | Written by | What it is |
+| --- | --- | --- |
+| `/` | `apps/web/scripts/postbuild.js` rewrites `index.html` | The catalog front page. Its head has the site's own title, description, canonical link, Open Graph and Twitter tags. |
+| `/items/<id>/` | `postbuild.js`, one file per catalog entry | The item's page. Its head has that item's title, description, canonical link, `og:image` and Twitter tags, and a schema.org `Dataset` JSON-LD block. The app renders the study into it. |
+| `/items/<id>/#step=<step id>` | the app, in the hash | A journey step. `#method` opens the method section. |
+| `/?product=<id>` | the app | The old address of an item. It moves to `/items/<id>/`, keeping the query and the hash. |
+| `/404.html` | `postbuild.js` | Served by the host for unknown paths. It is marked `noindex`. |
+| `/sitemap.xml`, `/robots.txt` | `postbuild.js` | The catalog and every item. robots.txt names the sitemap. |
+| `/manifest.webmanifest`, `/favicon.svg` | `apps/web/public/` | The web app manifest and the icon. |
+| `/products/index.json`, `/products/catalog.json` | `scripts/sync_products.py` | The product list, and the catalog entries with their derived counts. |
+| `/products/<id>/bundle.json`, `/products/<id>/illustration.svg` | `scripts/sync_products.py` | One item's data and drawing, copied from `data/products/`. |
+| `/share/catalog.png`, `/share/<id>.png` | `apps/web/scripts/render-share-images.js`, only with `SCV_SHARE_IMAGES=1` | The 1200 by 630 share images. |
+| `?record=1` | the app | The recording view (see below). |
+
+`postbuild.js` runs after `vite build` and reads only what the build made. It takes its base path from `SCV_BASE` and its origin from `SCV_SITE_ORIGIN`. Every canonical link, `og:url`, `og:image` and sitemap entry is `origin + base + path`, so the origin carries no path. When `SCV_SITE_ORIGIN` is unset it writes `http://localhost:4173` and prints a warning, so a local build is never mistaken for a deployed one. The page-head builders in `site-pages.js` are pure functions, and `postbuild.js` only reads and writes files around them. `pageSet` builds every file in memory, so a failure writes nothing, and `postbuild.js` only writes them. `apps/web/src/test/site-pages.node.test.ts` and `share-images.node.test.ts` check the builders: escaped titles and summaries, JSON-LD that parses and cannot end its script element early, canonical links under a sub-path, the sitemap, the not-found page and the skeleton.
+
+**The pre-rendered skeleton.** `withPage` removes the head tags of the template, puts the page's own in before `</head>`, and writes a static skeleton into `#root`: for an item, the top bar with its breadcrumb and the masthead (the eyebrow, the title, the subtitle, the four facts and the standfirst); for the front page, the top bar, the masthead, a reserved band for the key and every entry as a link with its summary. Both are built from the catalog entry, so the text is in the HTML before any script runs, and a crawler or a slow connection gets the title and the summary at once. The skeleton's styles are a `<style id="preboot-style">` in the head, and every selector starts with the class prefix scv-pre, so it never reaches the app's own markup. The skeleton copies the geometry of the app's top bar and masthead, so the text stays where the app draws it.
+
+The app mounts into `#root > #app`, which is transparent to layout (`display: contents`), so the skeleton is not replaced by a render. While the catalog or the study is loading, the app draws nothing into `#app`. When its content is ready, a layout effect removes the skeleton in the same commit, so the reader sees one change, not a flash. A page without a skeleton (the dev server, the not-found page) shows the loading panel as before.
+
+Each item page is a real file, so a link shared on LinkedIn or read by a search engine carries that item's title, description and image without running the app. The app then repeats the same values in the document head when a reader moves inside the site (`apps/web/src/shell/pageHead.ts`).
 
 ## Layers and import rules
 
-Code is in five layers, plus the entry files and the styles. An arrow means "may import from". The folders are under `apps/web/src/`.
+Code is in layers under `apps/web/src/`. An arrow means "may import from". The rules are enforced by lint: `apps/web/eslint.config.js` sets `no-restricted-imports` patterns for each folder, and `npm run lint` fails on a breach.
 
 <!-- docs-check: ignore -->
 ```text
-main.tsx, App.tsx          entry: loads the index and the bundle, mounts the page
-  -> app/                  the page: composes features, owns the URL hash and record mode
-  -> shell/                error boundary and page chrome (imported by main.tsx and app/)
-     app/ and features/ -> data/       pure selectors over a bundle
-     app/ and features/ -> contract/   bundle types, schema, loader
+main.tsx, App.tsx          entry: loads the catalog and one bundle, routes, mounts the page
+  -> catalog/              the front page: the list of items and the method
+  -> shell/                the frame of every page: header, footer, skip link, not-found, status, errors
+  -> app/                  the item page: composes the features, owns the URL hash and record mode
+     catalog/, shell/, app/ -> features/ only through a feature's index.ts
+     catalog/, shell/, app/, features/ -> data/       pure selectors over a bundle
+     catalog/, shell/, app/, features/ -> contract/   bundle types, schema, loader
      data/ -> contract/
 ```
 
-| Layer | What it holds | May import |
+| Folder | What it holds | May import |
 | --- | --- | --- |
-| `apps/web/src/contract/` | Bundle types, the zod schema (`schema.ts`), the loader that fetches and validates (`load.ts`) | nothing in the app |
-| `apps/web/src/data/` | Pure functions over a `Bundle`: indexing, supply chains and tiers, claims, conflicts, places, processes, labels, formatting | `contract/` |
-| `apps/web/src/features/<name>/` | One user-facing unit each: `illustration`, `globe`, `journey`, `evidence`. Its public API is its `index.ts` | `contract/`, `data/`, `hooks/` |
-| `apps/web/src/app/` | The product page: the stage, the chapter captions, the method page, the top bar, the connector layer, hash and record-mode hooks | `contract/`, `data/`, `features/`, `hooks/`, `shell/` |
-| `apps/web/src/shell/` | The error boundary and the page-level CSS that frames every page | nothing in the app |
+| `apps/web/src/contract/` | Bundle and catalog types, the zod schema (`schema.ts`), the validator (`validate.ts`), and the loader that fetches and checks the catalog and a bundle (`load.ts`) | nothing in the app |
+| `apps/web/src/data/` | Pure functions over a `Bundle`: supply chains and tiers, claims, conflicts, gaps, places, processes, distances, the labels and the legend, formatting | `apps/web/src/contract/` |
+| `apps/web/src/features/<name>/` | One user-facing unit each: `illustration` (the exploded drawing), `globe` (the map), `journey` (the sequence and its state), `evidence` (claim cards, the drawer, the ledger, the gaps), `chain` (the chain diagram of a part's materials and steps). Its public API is its `index.ts` | `apps/web/src/contract/`, `apps/web/src/data/`, `apps/web/src/hooks/` |
+| `apps/web/src/catalog/` | The front page: the masthead, how to read an entry, the ruled list of entries, and the method. Each entry's illustration is inlined from `products/` | `apps/web/src/contract/`, `apps/web/src/data/`, `apps/web/src/features/*/index.ts`, `apps/web/src/shell/` |
+| `apps/web/src/shell/` | The error boundary, the frame of every page (`SiteFrame`), the not-found and status panels, the route parser, the head, the section scroll, and the load-error messages | `apps/web/src/contract/`, `apps/web/src/data/`, and the `index.ts` of a feature |
+| `apps/web/src/app/` | The item page: the stage, the chapters and the method, the connectors that join the illustration to the globe, the hash and record-mode hooks | `apps/web/src/contract/`, `apps/web/src/data/`, `apps/web/src/features/`, `apps/web/src/hooks/`, `apps/web/src/shell/` |
+| `apps/web/src/hooks/` | Small shared hooks, such as the reduced-motion preference | nothing in the app |
+| `apps/web/src/styles/` | Design tokens, the fonts and the global stylesheet | nothing |
 
-The import rules are enforced by lint. `apps/web/eslint.config.js` sets two `no-restricted-imports` rules, and `npm run lint` fails on a breach:
+The lint rules, as written in `eslint.config.js`:
 
-- A feature may not import another feature, or anything in `app/`. Shared logic belongs in `apps/web/src/data/`, and the data goes into a feature through its props.
-- `data/` and `contract/` may not import from `features/` or `app/`.
+- A feature may not import another feature, or anything in `apps/web/src/app/`, `apps/web/src/catalog/` or `apps/web/src/shell/`. Shared logic belongs in `apps/web/src/data/`, and data goes into a feature through its props.
+- `apps/web/src/data/` and `apps/web/src/contract/` may not import from `apps/web/src/features/`, `apps/web/src/app/`, `apps/web/src/catalog/` or `apps/web/src/shell/`.
+- `apps/web/src/catalog/` and `apps/web/src/shell/` are peers of `apps/web/src/app/`. They may not import `apps/web/src/app/`, and they import a feature only through its `index.ts`, never a file inside it.
 
-Rules that follow from this table:
-
-- `data/` is pure: no React, no DOM, no fetching. Every rule about a bundle is tested there without rendering.
-- A feature imports other features only through their `index.ts`, and in practice it does not import another feature at all.
-- Nothing in `features/` or `data/` names a product. The product comes from the bundle.
+Two rules that lint does not enforce are tested. `apps/web/src/test/naming.node.test.ts` fails when any non-test source names the product, its parts or its makers, so the app stays product-agnostic. The fixture-sync test keeps the TypeScript test fixtures equal to their JSON copies, which the Python gate also checks.
 
 ## Loading and the entry
 
-1. `main.tsx` imports the self-hosted fonts and the global styles, then renders `App`.
-2. `App` loads `index.json` from the base path, then reads the product id from `?product=<id>`, or takes the first entry in the index.
-3. `apps/web/src/contract/load.ts` fetches `<id>/bundle.json` and parses it with the zod schema. A load failure is shown as one of four plain messages (network, not found, invalid, server). The technical detail goes to the console, never to the page.
-4. The page renders with the bundle as its only input. The same origin serves every request, which `connect-src 'self'` requires.
+1. `main.tsx` imports the self-hosted fonts and the global styles, then renders `App` inside an error boundary.
+2. `App` loads `/products/catalog.json` once, because every page needs it. The front page lists it, and an item is checked against it.
+3. `resolveRoute` (`apps/web/src/shell/route.ts`) reads the path below the base path. The catalog is the root. `items/<id>/` is an item, and an id that fails the id pattern is not found. A `?product=<id>` address is a legacy item, and `App` replaces it with the item's address.
+4. For an item, `App` loads `products/<id>/bundle.json`, parses it with the zod schema in `apps/web/src/contract/`, and renders `apps/web/src/app/ProductPage.tsx`. A load failure shows one of four plain messages (network, not found, invalid, server). The technical detail goes to the console, never to the page. A result for an earlier id is dropped, so the page never shows another study's content.
+5. The same origin serves every request, which `connect-src 'self'` requires.
+6. While the catalog or the study is loading on a page the build wrote, the skeleton stays on screen and the app renders nothing. Once the content is ready, the skeleton is removed in the same commit (`App.tsx`).
 
-## The stage and its moving parts
+## The item page
 
-The stage is the first screen: a 2.5D exploded illustration, a globe, and the journey controls with a caption. Four parts coordinate through their handles and a pure state machine.
+`apps/web/src/app/ProductPage.tsx` composes the study. It is keyed by the bundle's id, so a new study starts from a clean state. The journey is the spine of the page. Its states and its controls are described below, and the features it draws are in the sections after.
 
-**Journey state machine.** `apps/web/src/features/journey/buildJourney.ts` turns a bundle into an ordered list of steps: an intro, an explode step, then for each hero part a `part` step (who makes it and where) and, where there is a tier-3 chain, a `materials` step, then an overview. Each step's text is a claim statement, never invented prose. `reducer.ts` is pure: `next`, `prev`, `goto`, `play`, `pause` and `toggle`. `next` at the last step stops there rather than wrapping. `play` at the last step starts again from the first, which is how record mode loops. `useJourney.ts` runs the timer while playing. The journey starts paused, so nothing moves until a reader presses play.
+**Journey.** `apps/web/src/features/journey/buildJourney.ts` turns a bundle into an ordered list of steps. The intro and the explode step come first. Then, for each hero part, a *traced part* has two beats: "Who makes it, and where", then "What it is made of, and how". The overview comes last. Each step's text is a claim statement, never invented prose, and a hero part with nothing upstream says so from the bundle's gaps. The lead statements come from each node's `lead_claim_ids`, so the journey shows an editor's chosen claims first.
 
-**Keyboard.** Arrow keys are handled in two places. `apps/web/src/app/Stage.tsx` steps the journey with ArrowLeft and ArrowRight from anywhere in the stage, except while focus is on a part of the illustration. `apps/web/src/features/illustration/roving.ts` moves focus between the illustration's parts with the arrow keys, Home and End, and stops at the ends rather than wrapping. `JourneyControls.tsx` handles no arrow keys: Space and Enter are the browser's own button activation, so Space toggles playback only on the play button.
+`reducer.ts` is pure: `next`, `prev`, `goto`, `play`, `pause` and `toggle`. `next` at the last step stops there. `play` at the last step starts again from the first, which is how record mode loops. `useJourney.ts` runs the timer while the journey plays. The journey starts paused, so nothing moves until a reader presses play.
 
-**Illustration handle.** `apps/web/src/features/illustration/ExplodedIllustration.tsx` is a forward ref. Its `IllustrationHandle.partRect(nodeId)` returns the on-screen box of a node's part or parts. The SVG is fetched from the same origin, passed through `sanitizeSvg.ts`, and mounted. Its parts are placed by `placements.ts` and `layout.ts`. The explode animation runs from `useExplodeClock.ts` and respects `prefers-reduced-motion`.
+**Controls and keyboard.** `JourneyControls` has previous, play or pause, and next, and a row of labelled steps, so a reader sees the name of each step and not an anonymous dot. ArrowLeft and ArrowRight step the journey from anywhere in the stage, except while focus is on a part of the illustration. Space and Enter are the browser's own button activation. `apps/web/src/features/illustration/roving.ts` moves focus between the illustration's parts with the arrow keys, and stops at the ends rather than wrapping.
 
-**Globe handle.** `apps/web/src/features/globe/GlobeView.tsx` is a forward ref whose `GlobeHandle.project(lat, lon)` returns screen pixels relative to the globe, or null. The 3D scene (`GlobeScene.tsx`, built on react-globe.gl and three) is loaded with `React.lazy`, so the globe is a separate chunk that the first paint does not wait for. `buildGlobeData(bundle, {activeNodeIds, activePlaceIds, activeRouteIds})` decides the points and arcs. Three kinds of line are drawn, and each is explained in words in the legend:
+**Step in the URL.** `apps/web/src/app/useStepHash.ts` keeps the current step's id in the hash as `#step=<id>`, so a reader can link to a step. An unknown step id is ignored.
 
-- a **cited** line, solid orange, where a source ties two places together for this product or these companies;
-- a **probable** line, dashed ink, which is industry-level;
-- a **possible path**, a faint dotted hairline from each located upstream place to the place of purchase. It is derived in the app only, is never stored, and means "if it came from here, it travelled about this far". It carries no arrowhead and no animation (E2).
+**Caption and evidence.** `JourneyCaption` shows the step's eyebrow, title, statements and the count of its steps. Opening a caption's evidence opens the evidence drawer for that step's claims. The caption is not a live region, so a playing journey does not read every statement out.
 
-A candidate site (E1) is a hollow ring, not a line. When the browser has no WebGL, `supportsWebGL` in `webgl.ts` selects a static fallback. The probe releases its context at once, because browsers cap how many a page may hold.
+**Record mode.** `?record=1` hides the top bar, the footer and the sections below the stage. It starts the journey and loops it, holding each step for five seconds. The normal journey holds each step for six seconds, and it starts paused. It is for capturing a walkthrough. Record mode also keeps the step out of the hash and hides the cursor when it is idle.
 
-**Connectors.** `apps/web/src/app/useConnectorLayer.ts` draws the leader lines that join the highlighted part on the illustration to the highlighted places on the globe. It reads both handles on each animation frame, and it stops when the stage is not visible.
+**Stage, the second figure.** The stage is the first screen. It has the exploded illustration, the globe or its substitute, the journey controls and the caption. The second figure is adaptive. Its plate shows what the current step calls for, in one frame with one header and caption style:
 
-**Evidence drawer.** `apps/web/src/features/evidence/EvidenceDrawer.tsx` is a modal dialog. It traps focus, closes on Escape, and makes the rest of the page inert. Opening it pauses the journey. `ClaimCard`, `Ledger`, `ConflictsPanel`, `GapsPanel` and `ProcessStrip` are the parts the drawer and the method page show.
+- **The globe**, when the step has located places (below).
+- **A chain diagram**, when the step is about what a part is made of and how. The traced part is at the top, its materials beneath it, and each material's own inputs beneath those. The manufacturing steps run beside the level they belong to, as a numbered rail. Every node and link is drawn by its tier, cited as a solid line and probable as a dashed one, and each can be selected for its evidence. The chain diagram is the `chain` feature, beside the journey.
+- **An unknown plate**, when nothing can be located or diagrammed. It is a typographic plate that states the gap in words, such as "No source names who makes this part", and it lists the top open questions. A step never shows an empty globe.
 
-**Step in the URL.** `apps/web/src/app/useStepHash.ts` keeps the current step's id in the URL hash, so a reader can link to a step.
+**Beneath the stage** the page holds the sections a reader reads after the journey. The **parts table** lists every part with its maker, its material and its tier counts. The **disagreements matrix** sets the sources that disagree about one property side by side, using the conflict pairs in the bundle. The **sources bibliography** lists each source once, with its kind, its publisher, its link when it has one, and the day it was captured. The **ledger** is a searchable index of components with a count of each tier. The **open questions** are the gaps. The **method** section explains the marks and counts the sources by kind. Each of these reads only the bundle, through `apps/web/src/data/` selectors and props.
 
-**Record mode.** `?record=1` hides the top bar and footer and the sections below the stage. It starts the journey and loops it, holding each step for five seconds (the normal interval is six seconds, and the normal journey does not start itself). It is for recording a walkthrough.
+## The globe
 
-## Performance decisions
+The globe is a two-dimensional canvas drawing of the sphere in an orthographic projection, made with d3-geo. It has no WebGL and no three.js. A plain canvas draws the sphere, its graticule, its country fills and borders, its lines and its marks, so it runs on any browser with a 2D context.
 
-- **Lazy globe.** The globe and three.js are a lazy chunk. The entry script and its preloads have a gzip budget, and all JavaScript has a second, larger one. Both budgets are set in the Makefile and checked by `make size`, which prints the measured sizes after a build.
-- **Work stops when it cannot be seen.** `apps/web/src/app/useActivity.ts` follows an element with an `IntersectionObserver` and the page visibility, and it stops the render loops and frames while either says the stage is away. The idle-cursor listeners are passive.
-- **Stable layout.** The end-to-end suite walks the whole journey and checks that the layout shift stays under 0.02. It checks that the stage fits 1440 by 900 and 1920 by 1080, that the journey controls are visible without scrolling at 1280 by 720 and 1024 by 768, that the page height stays within budget at 1440 and 390 wide, and that the mobile page does not scroll sideways.
+- **Loading.** `apps/web/src/features/globe/GlobeView.tsx` is a forward ref whose `GlobeHandle.project(lat, lon)` returns screen pixels relative to the plate, or null. Its canvas renderer, `GlobeCanvas`, is a lazy chunk fetched once the browser is idle after the first paint, and at the latest after 1.2 seconds. Until then, and in a browser without a 2D canvas, the list of places stands in for the globe, as text and as buttons a keyboard can use. The list stays beside the globe for screen readers.
+- **Countries.** The 110m country atlas (`atlas.ts`) is in the globe chunk and draws the whole sphere. The 50m atlas is a second lazy chunk, loaded the first time a view zooms past 2.5. It is for the close views, where the coast of the 110m atlas shows facets. It is about 225 KiB gzip, so the globe pays for it only when it is zoomed in.
+- **Projection and camera.** `projection.ts` writes out the orthographic formula that d3-geo uses, so labels, marks and the hit test read the same positions the paths are drawn at. `camera.ts` animates the view between focuses: longitude turns the short way round, zoom grows on a ratio, and an interrupted move turns on from where the camera is. A move takes 700 ms, and reduced motion moves at once. Without a focus the globe turns slowly, at two degrees a second, and only while the journey is playing and motion is allowed.
+- **Zoom.** `framing.ts` keeps a cluster of places in the plate at a comfortable fill, limits the zoom between 1 and 6, and keeps the centre within 60 degrees of the equator. The sphere may extend beyond the plate, and the plate clips it.
+- **Places.** `clusters.ts` groups places that overlap at the current zoom. `labels.ts` picks the labels that fit, by precision and by whether a place is active. `overlay.ts` writes the labels as DOM text over the canvas, not as canvas text. `hit.ts` finds the mark under a pointer.
+- **Lines.** Three kinds of line are drawn, and each is explained in words in the legend:
+  - a **cited** line, solid orange, 2 pixels wide, where a source ties two places together for this product or these companies;
+  - a **probable** line, dashed ink, where the link is typical for the industry and not confirmed for the object;
+  - a **possible path**, a faint dotted hairline from each located upstream place to the place of purchase. It is derived in the app and is never stored. It means "if it came from here, it travelled about this far", and it carries no arrowhead and no animation.
+
+  A company site is a hollow ring, not a line. The purchase place is a diamond. When a path leaves the plate, `exit.ts` names the place that the reader can follow out of view.
+- **Flow.** A cited line carries one travelling highlight, with a period of 3.6 seconds. It is off under reduced motion and when the journey is paused.
+- **Pixels and idle work.** The canvas uses at most two device pixels per CSS pixel. `apps/web/src/app/useActivity.ts` follows the stage with an `IntersectionObserver` and the page visibility, and it stops the frames while the stage is away.
+
+The globe's data comes from `buildGlobeData(bundle, {activeNodeIds, activePlaceIds, activeRouteIds})`. Its arcs are the bundle's routes, plus an arc for each edge whose two ends both have places, at the tier its claims give. Edges whose relationship ends in `_context` or `_context_only` are not supply links, so they are never drawn.
+
+## The exploded illustration
+
+`apps/web/src/features/illustration/ExplodedIllustration.tsx` is a forward ref. Its `IllustrationHandle.partRect(nodeId)` returns the on-screen box of a node's part or parts, which the connectors use. The SVG is fetched from the same origin, passed through `sanitizeSvg.ts`, and mounted with its ids prefixed, so the drawing's ids never meet the page's own. `placements.ts` and `layout.ts` place the parts, `motion.ts` computes the explode offsets for a given progress, and `useExplodeClock.ts` drives the animation. Reduced motion shows the exploded state at once.
+
+`sanitizeSvg.ts` is the one place where a file from outside the app becomes markup. It parses the SVG, removes the elements that can run code, pull in another document, animate an attribute or name the figure (`script`, `foreignObject`, `style`, `iframe`, `object`, `embed`, `link`, `meta`, the animation elements, `title` and `desc`), drops any `href` or `url()` that points outside the file, and removes `xml:base`. The page names the figure from the bundle, so the drawing's own text never becomes its accessible name.
+
+`apps/web/src/app/useConnectorLayer.ts` draws the leader lines that join the highlighted part on the illustration to the highlighted places on the globe. It reads both handles on each animation frame, and it stops when the stage is not visible.
+
+## Evidence and the claim card
+
+`apps/web/src/features/evidence` holds what a reader opens to check a line.
+
+- **`EvidenceDrawer`** is a modal dialog. It traps focus, closes on Escape, and makes the rest of the page inert. Opening it pauses the journey.
+- **`ClaimCard`** shows the statement, the tier as a word and a mark, the status and scope in words, the quote, its locator, the source's link, the snapshot's fingerprint (the first twelve characters of its SHA-256, with a button that copies the full hash) and the time of capture. A source link is shown only when its URL is http or https (`safeHref`), and it opens in a new tab with `rel="noreferrer noopener"`.
+- **`TierBadge`** and **`TierLegend`** give each tier its word, so a probable item is labelled "Probable: typical for the industry, not confirmed for this product." in words, and never by colour or dash alone.
+- **`Ledger`**, **`GapsPanel`**, **`ProcessStrip`** and **`ConflictsPanel`** are the parts the page and the drawer show. Each takes the bundle and the node it is about as props.
+
+## Catalog data and the share images
+
+`scripts/sync_products.py` runs as `predev` and `prebuild`. It copies `apps/web/src/data/products/**` into `apps/web/public/products/`, which is generated and never committed, and it writes `catalog.json` beside the copy. Each catalog entry holds the index fields, the schema version, the derived counts (`parts`, `sources`, `cited`, `probable`, `open_questions`, `places`), the hero part labels and the illustration path. The entries are sorted by catalog number, then by id. The app and `postbuild.js` both read this file, so the front page and the item pages list the same entries.
+
+With `SCV_SHARE_IMAGES=1`, `postbuild.js` calls `render-share-images.js`. It renders one 1200 by 630 image for the catalog and one for each item, in the Chromium that the build installs (`make browsers`). The image is drawn from a small template that uses the self-hosted fonts, which are served to the page by a route rather than fetched from the network. The item's illustration is put through the app's own `sanitizeSvg.ts`, so the image holds only what the page would show. The item's page names its image only when the file exists, so a build without share images still works.
+
+## Performance budgets
+
+`make size` checks the gzipped JavaScript after a build against two budgets, both in the Makefile and in `scripts/check_bundle_size.py`:
+
+| Budget | Measured on 2026-10-10 | Budget |
+| --- | --- | --- |
+| Entry script and its preloads | 105.74 KiB | 122 KiB |
+| All JavaScript, including the lazy chunks | 386.06 KiB | 444 KiB |
+
+The lazy chunks are the canvas renderer (about 56 KiB gzip) and the 50m atlas (about 225 KiB gzip). The total includes both, because a reader who zooms in downloads them. `apps/web/vite.config.ts` sets `chunkSizeWarningLimit` to 800 kB, above the 50m atlas, so the build is quiet about the one large chunk that is meant to be large.
+
+Lighthouse CI measures the page itself, on a simulated mobile device. Its budgets are in `apps/web/lighthouserc.json`: performance at least 0.9, accessibility 1, best practices and SEO at least 0.95, the total transfer under 600 KB, and the largest contentful paint under 3.5 seconds. The paint budget is above the 2.5 second threshold of good: the first text is in the built HTML (the skeleton, see Routes above), but the first paint on the simulated link waits for the render-blocking stylesheet, so the paint stays near 2.5 seconds. CONTRIBUTING.md has the measured scores.
+
+Other performance decisions:
+
+- **Work stops when it cannot be seen.** `apps/web/src/app/useActivity.ts` stops the frames while the stage is off screen or the tab is hidden. The idle-cursor listeners are passive.
+- **Stable layout.** The end-to-end suite checks the layout shift on the journey, that the stage fits 1440 by 900 and 1920 by 1080, that the controls are visible without scrolling at 1280 by 720 and at 1024 by 768, and that the mobile page does not scroll sideways.
 - **Motion.** `apps/web/src/hooks/usePrefersReducedMotion.ts` gives every animation a static alternative.
 
-## Accessibility decisions
+## Accessibility
 
-- One `h1` per page, a skip link as the first focus stop, and the caption is not a live region, so a playing journey does not read out every statement.
-- Every control is keyboard-reachable with a visible focus ring. The illustration is one tab stop, with arrow-key movement between parts.
-- A probable item is labelled in words ("Probable: typical for the industry, not confirmed for this bike"), never by colour or dash alone.
-- Each mark in the legend has its meaning in words, and the globe legend gives each of its four names with a full definition.
-- `apps/web/e2e/accessibility.spec.ts` runs `@axe-core/playwright` against the initial state, a mid-journey part step and the open evidence drawer, with the WCAG 2 A and AA rules, and fails on any violation. The role, focus and text assertions in the other end-to-end specs cover the rest.
+- One `h1` per page, and a skip link as the first focus stop. The journey controls are reached by the skip link on an item.
+- Every control is keyboard reachable with a visible focus ring. The illustration is one tab stop, with arrow-key movement between its parts.
+- A probable item is labelled in words, never by colour or dash alone. Each mark in the legend has its meaning in words.
+- `apps/web/e2e/accessibility.spec.ts` runs `@axe-core/playwright` on the initial state, a mid-journey step and the open drawer, with the WCAG 2 A and AA rules, and fails on any violation. The Lighthouse accessibility score must be 1 in CI.
 
 ## Security and the page
 
-- **Content Security Policy.** `apps/web/index.html` sets a policy meta tag: `default-src 'self'`, `script-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'none'`, and `connect-src 'self'`. `style-src` allows `'unsafe-inline'`, because React sets inline `style` attributes for positioned labels. The meta tag cannot set `frame-ancestors`. [SECURITY.md](SECURITY.md) has the full list.
-- **Fonts are self-hosted.** `apps/web/src/styles/fonts.css` imports `@fontsource` packages for Newsreader, DM Sans and DM Mono, so no font request leaves the origin. Every face uses `font-display: swap`.
-- **Text, not markup.** Bundle strings are rendered as text. The only markup that reaches the page is the illustration, and it passes through the sanitizer first.
-- **Design tokens.** `apps/web/src/styles/tokens.css` holds the colours and type scale. Components take colours from tokens, never as literals.
+The page's own rules are in [SECURITY.md](SECURITY.md). In brief: `apps/web/index.html` sets a Content Security Policy meta tag with `default-src 'self'`, `script-src 'self'`, `connect-src 'self'`, `object-src 'none'`, `base-uri 'self'` and `form-action 'none'`. Bundle strings are rendered as text, and the only markup that reaches the page is the illustration, after the sanitiser. The fonts are self-hosted from `apps/web/src/styles/fonts.css`, which imports the `@fontsource` packages, so no font request leaves the origin.
+
+## Design tokens
+
+`apps/web/src/styles/tokens.css` holds the colours, the type families, the label size and tracking, the spacing and the rule. Components take their colours from the tokens, never as literals. `tokens.node.test.ts` checks the contrast ratios that the comments in that file state.
 
 ## Test strategy
 
 | Level | Tool | Where | What it covers |
 | --- | --- | --- | --- |
-| Unit | Vitest, jsdom | next to the code, `apps/web/src/**/*.test.ts` | `contract/`, `data/` and the pure `journey` logic. The coverage thresholds are in `apps/web/vite.config.ts` (see below) |
-| Component | Vitest, Testing Library | next to each component, `*.test.tsx` | one feature's behaviour with its props, including the keyboard and focus rules |
-| Integration | Vitest | `apps/web/src/App.test.tsx`, `apps/web/src/app/*.test.{ts,tsx}`, `apps/web/src/test/fixture-sync.node.test.ts` | the page with a fixture bundle, the step and record logic, and the check that the test fixture matches the schema |
-| End to end | Playwright | `apps/web/e2e/` against `vite preview` on the built `dist` | the page loads without an alert or a console error, the journey, the drawer, the layout budgets above, record mode, the axe scan, and the focus and role rules above. The sub-path project builds its own copy under a base path |
-| Data gate | pytest and the Python gate | `packages/validator` | every bundle and the web test fixture; the rules in CONTRACT.md |
+| Unit | Vitest | next to the code, `apps/web/src/**/*.test.ts`, and `*.node.test.ts` for the Node-side checks | `apps/web/src/contract/`, `apps/web/src/data/`, the pure logic of `journey`, `globe` and `illustration`, and the scripts' pure builders |
+| Component | Vitest, Testing Library, jsdom | next to each component, `*.test.tsx` | one feature's behaviour with its props, including keyboard and focus |
+| Integration | Vitest | `apps/web/src/App.test.tsx`, `apps/web/src/app/*.test.{ts,tsx}`, `apps/web/src/catalog/*.test.tsx`, `apps/web/src/test/` | the catalog, the item page with a fixture, the step and record logic, the fixtures against the schema |
+| End to end | Playwright | `apps/web/e2e/` against `vite preview` on the built `dist` | the pages load without an alert or a console error, the journey, the drawer, the layout budgets, record mode, axe, and the focus and role rules. The sub-path project builds its own copy under a base path, and the catalog spec runs there too |
+| Data gate | pytest and the Python gate | `packages/validator` | every bundle and both web test fixtures, against the rules in CONTRACT.md |
+| Repository scripts | pytest | `packages/validator/tests/` | the Python scripts in `scripts/`, loaded by path, including `check_docs.py`. The Node build scripts' pure builders (`apps/web/scripts/site-pages.js`, `render-share-images.js`) are unit-tested in `apps/web/src/test/*.node.test.ts`, and the browser part of the share images is checked by the deploy smoke test, which needs the images to answer |
+| Visual | Playwright `toHaveScreenshot` | `apps/web/e2e/visual.spec.ts`, baselines in `apps/web/e2e/visual.spec.ts-snapshots/` | the catalog (desktop and phone), an item at its intro, a globe, chain and unknown step, the dossier, the disagreements, the parts, the sources, the method, the evidence drawer and the not-found page. It runs only with `make visual` (or `npm run visual`), in the pinned Playwright image, with reduced motion and a `maxDiffPixelRatio` of 0.002. The policy for the baselines is in [CONTRIBUTING.md](CONTRIBUTING.md#visual-regression) |
+| Pre-rendered text | Playwright (`smoke.spec.ts`) | `apps/web/e2e/smoke.spec.ts` | the raw HTML of the front page and of an item holds the title and the summary, and the first screen does not move on load (layout shift below 0.02) at 1440 by 900 and at 390 by 844 |
 | Determinism | `make data-check` | `scripts/` | the committed bundle, index and illustration match what the scripts build |
+| Documents | `make lint-docs` | `scripts/check_docs.py` | every path, link, make target, `SCV_`/`E2E_` variable and `npm run` script in the README and `docs/` exists |
+| Pages build | the deploy smoke test | `.github/workflows/deploy.yml` | the build under the Pages base path, with the item page, sitemap, robots, 404 page and share images answering, and the canonical link and `og:image` naming the Pages origin |
+| Performance | Lighthouse CI | `apps/web/lighthouserc.json`, the `lighthouse` job | the catalog and the first item, against the budgets above |
+| Scheduled | `revalidate.yml` | weekly | the gate with `--strict` and a link check, which fails the run on a broken link |
 
-Coverage thresholds, from `apps/web/vite.config.ts`, are global: 85% lines, 90% functions, 85% statements and 80% branches. The contract and the data layer (`apps/web/src/contract/` and `apps/web/src/data/`) must each reach 95% of lines. `make test-web` prints the figures the suite reaches.
+Coverage thresholds, from `apps/web/vite.config.ts`, are global: 85% lines, 90% functions, 85% statements and 80% branches. The contract and the data layer must each reach 95% of lines. `make test-web` prints the figures the suite reaches.
 
-The web test fixture is `apps/web/src/test/fixtures/` (`testBikeBundle`), and it is a small, fully fictional bundle that the gate also checks. Tests use it, not the real product, so a change to the product's data does not move a unit test.
+The web test fixtures are in `apps/web/src/test/fixtures/`. They are two small, fully fictional bundles, `testBikeBundle` and `testKettleBundle`, of two different kinds of object, so no rule that holds for one item only goes unnoticed. The gate checks both (`make validate-data`). Tests use the fixtures, not the product's data, so a change to the product does not move a unit test.
 
-The intentional-throw tests (the globe failure in `App.test.tsx` and the empty-steps check in `useJourney.test.ts`) silence exactly the expected error and assert that it was raised. Any other error still reaches the console.
+The intentional-throw tests silence exactly the expected error and assert that it was raised. Any other error still reaches the console.
 
 ## Build
 
-`predev` and `prebuild` copy `data/products` into `apps/web/public/products` with `scripts/sync_products.py`, so the app always serves what the repository holds. `npm run build` runs `tsc --noEmit` and then `vite build`. The base path comes from `SCV_BASE`, which the Pages workflow sets for a project site. The output is a static `apps/web/dist` folder, which the deploy workflow uploads to GitHub Pages.
+`predev` and `prebuild` run `scripts/sync_products.py`. `npm run build` runs `tsc --noEmit`, then `vite build`, then `postbuild.js`. The base path comes from `SCV_BASE`, which the Pages workflow sets for a project site, and the origin from `SCV_SITE_ORIGIN`, which the same workflow sets from `configure-pages`. The output is the static `apps/web/dist` folder, which the deploy workflow uploads to GitHub Pages. The build is a function of the committed data and these two variables, so a local build with the same variables is the same site.

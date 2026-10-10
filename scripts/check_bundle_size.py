@@ -17,8 +17,10 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DIST = REPO_ROOT / "apps" / "web" / "dist"
-DEFAULT_ENTRY_BUDGET_KB = 130
-DEFAULT_TOTAL_BUDGET_KB = 900
+# About 15 percent above the measured build of 2026-10-10 (105.74 KiB entry, 386.06 KiB total). The
+# total includes the lazy 50m countries chunk, about 225 KiB gzip. See docs/CONTRIBUTING.md.
+DEFAULT_ENTRY_BUDGET_KB = 122
+DEFAULT_TOTAL_BUDGET_KB = 444
 EXIT_OK = 0
 EXIT_OVER_BUDGET = 1
 EXIT_MISSING_BUILD = 2

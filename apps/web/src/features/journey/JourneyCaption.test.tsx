@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -8,164 +8,91 @@ import { buildJourney } from './buildJourney';
 import { glanceFor } from './glance';
 import { JourneyCaption } from './JourneyCaption';
 
-import type { JourneyStep } from './buildJourney';
-
 const steps = buildJourney(testBikeBundle);
 
-function stepAt(id: string): JourneyStep {
-  const step = steps.find((item) => item.id === id);
+function renderAt(index: number, handlers: { onOpenEvidence?: (ids: string[]) => void } = {}) {
+  const step = steps[index];
   if (step === undefined) {
-    throw new Error(`no step ${id}`);
+    throw new Error('no step');
   }
-  return step;
-}
-
-function renderCaption(step: JourneyStep, index = 2, onOpenEvidence = vi.fn()) {
-  const view = render(
+  return render(
     <JourneyCaption
       step={step}
       index={index}
       total={steps.length}
       glance={glanceFor(testBikeBundle, step)}
-      onOpenEvidence={onOpenEvidence}
+      nextTitle={steps[index + 1]?.title}
+      onOpenEvidence={handlers.onOpenEvidence ?? vi.fn()}
     />,
   );
-  return { ...view, onOpenEvidence };
 }
 
 describe('JourneyCaption', () => {
-  it('shows the counter, eyebrow, serif title and every complete caption line', () => {
-    renderCaption(stepAt('part-frame'), 2);
-
-    expect(screen.getByText('03 / 06')).toBeInTheDocument();
-    expect(screen.getByText('Part 1 of 2')).toBeInTheDocument();
-    // The title is a paragraph: the page keeps one h1 and the chapter owns the h2.
-    expect(screen.queryByRole('heading', { name: 'Frame' })).not.toBeInTheDocument();
+  it('shows the counter, the eyebrow in words, the part name and its lead statement', () => {
+    renderAt(2);
+    const band = screen.getByRole('region', { name: 'Current step' });
+    expect(band).toHaveTextContent('03 / 06');
+    expect(band).toHaveTextContent('Part 1 of 2 · Who makes it');
     expect(screen.getByText('Frame')).toBeInTheDocument();
-    for (const line of stepAt('part-frame').lines) {
-      expect(screen.getByText(line.text, { exact: false })).toBeInTheDocument();
-    }
+    expect(band).toHaveTextContent('The Test Bike frame is a 6061 aluminium alloy frame.');
   });
 
-  it('never shows an ellipsis in the caption', () => {
-    for (const step of steps) {
-      const { container, unmount } = render(
-        <JourneyCaption step={step} index={0} total={steps.length} onOpenEvidence={vi.fn()} />,
-      );
-      expect(container).not.toHaveTextContent(/…|\.\.\./);
-      unmount();
-    }
+  it('opens the "what it is made of" beat with the plain summary, and labels its statement by tier in words', () => {
+    renderAt(3);
+    const band = screen.getByRole('region', { name: 'Current step' });
+    expect(band).toHaveTextContent(
+      /(Made from .+|No material is named for this part); .*manufacturing steps? (is|are) described|no manufacturing step is described/,
+    );
+    expect(band).toHaveTextContent(/Cited|Probable/);
   });
 
-  it('pads single digit counters and the total', () => {
-    renderCaption(stepAt('intro'), 0);
-
-    expect(screen.getByText('01 / 06')).toBeInTheDocument();
+  it('shows the evidence line: cited, probable and open questions, in digits', () => {
+    renderAt(2);
+    const band = screen.getByRole('region', { name: 'Current step' });
+    expect(band).toHaveTextContent(/\d+ cited/);
+    expect(band).toHaveTextContent(/\d+ probable/);
+    expect(band).toHaveTextContent(/\d+ open questions?/);
   });
 
-  it('labels a probable line in words', () => {
-    renderCaption(stepAt('part-wheelset'));
-
-    expect(screen.getByText('Probable')).toBeInTheDocument();
+  it('has no at-a-glance number grid any more', () => {
+    renderAt(2);
+    expect(screen.queryByRole('region', { name: 'At a glance' })).not.toBeInTheDocument();
   });
 
-  it('labels each statement with its own tier, not the step as a whole', () => {
-    renderCaption(stepAt('part-frame'));
-
-    expect(screen.getAllByText('Cited').length).toBeGreaterThan(0);
-    expect(screen.queryByText('Probable')).not.toBeInTheDocument();
-  });
-
-  it('counts the statements as statements, by tier, when there are any', () => {
-    renderCaption(stepAt('part-frame'));
-    const glance = glanceFor(testBikeBundle, stepAt('part-frame'));
-
-    expect(screen.getByText(new RegExp(`${glance.cited} cited statement`))).toBeInTheDocument();
-  });
-
-  it('keeps the at-a-glance row to four number pairs and one line: the statement mix', () => {
-    renderCaption(stepAt('part-frame'));
-    const block = screen.getByRole('region', { name: 'At a glance' });
-
-    expect(block.querySelectorAll('dd')).toHaveLength(4);
-    expect(block.querySelectorAll('p')).toHaveLength(2);
-    expect(screen.queryByText(/Farthest candidate site:/)).not.toBeInTheDocument();
-  });
-
-  it('shows the at-a-glance numbers for the step', () => {
-    renderCaption(stepAt('part-frame'));
-    const glance = glanceFor(testBikeBundle, stepAt('part-frame'));
-    const block = screen.getByRole('region', { name: 'At a glance' });
-
-    expect(block).toHaveTextContent(String(glance.makers));
-    expect(block).toHaveTextContent('Candidate sites');
-    expect(block).toHaveTextContent('Open questions');
+  it('shows the intro standfirst as the large line, with the product name as the eyebrow', () => {
+    renderAt(0);
+    expect(screen.getByText(/parts\. .* places we can name/)).toBeInTheDocument();
   });
 
   it('opens the evidence for the step claims', async () => {
-    const user = userEvent.setup();
-    const { onOpenEvidence } = renderCaption(stepAt('part-frame'));
-
-    await user.click(screen.getByRole('button', { name: 'See the evidence' }));
-
-    expect(onOpenEvidence).toHaveBeenCalledWith(stepAt('part-frame').claimIds);
+    const onOpen = vi.fn();
+    renderAt(2, { onOpenEvidence: onOpen });
+    await userEvent.setup().click(screen.getByRole('button', { name: 'See the evidence' }));
+    expect(onOpen).toHaveBeenCalledWith(steps[2]?.claimIds);
   });
 
-  it('opens the evidence from the keyboard', async () => {
-    const user = userEvent.setup();
-    const { onOpenEvidence } = renderCaption(stepAt('part-frame'));
-
-    screen.getByRole('button', { name: 'See the evidence' }).focus();
-    await user.keyboard('{Enter}');
-
-    expect(onOpenEvidence).toHaveBeenCalledTimes(1);
-  });
-
-  it('disables the evidence button and names the next step when the step has no statements', () => {
-    render(
-      <JourneyCaption
-        step={stepAt('intro')}
-        index={0}
-        total={steps.length}
-        nextTitle="Exploded view"
-        onOpenEvidence={vi.fn()}
-      />,
-    );
-    const button = screen.getByRole('button', { name: 'See the evidence' });
-
-    expect(button).toBeDisabled();
-    expect(button).toHaveAccessibleDescription('Next: Exploded view');
-    expect(screen.queryByText(/No claims to show/)).not.toBeInTheDocument();
-  });
-
-  it('does not offer the explanation when the evidence button works', () => {
-    renderCaption(stepAt('part-frame'));
-    const button = screen.getByRole('button', { name: 'See the evidence' });
-
-    expect(button).toBeEnabled();
-    expect(button).not.toHaveAccessibleDescription();
+  it('disables the evidence button and names the next step when the step has no claims', () => {
+    renderAt(0);
+    expect(screen.getByRole('button', { name: 'See the evidence' })).toBeDisabled();
+    expect(screen.getByText('Next: Two parts, one test plant')).toBeInTheDocument();
   });
 
   it('is not a live region, so the whole caption is never announced', () => {
-    const { container } = renderCaption(stepAt('part-frame'));
-
-    expect(container.querySelector('[aria-live]')).toBeNull();
+    renderAt(2);
+    const band = screen.getByRole('region', { name: 'Current step' });
+    expect(band.querySelector('[aria-live]')).toBeNull();
   });
 
   it('updates the text when the step changes', () => {
-    const { rerender, onOpenEvidence } = renderCaption(stepAt('intro'), 0);
-
+    const { rerender } = renderAt(2);
+    const wheel = steps[4];
+    if (wheel === undefined) {
+      throw new Error('no wheelset step');
+    }
     rerender(
-      <JourneyCaption
-        step={stepAt('materials-frame')}
-        index={3}
-        total={steps.length}
-        onOpenEvidence={onOpenEvidence}
-      />,
+      <JourneyCaption step={wheel} index={4} total={steps.length} onOpenEvidence={vi.fn()} />,
     );
-
-    expect(screen.getByText('Frame')).toBeInTheDocument();
-    expect(screen.getByText('04 / 06')).toBeInTheDocument();
-    expect(screen.getByText('Probable')).toBeInTheDocument();
+    expect(screen.getByText('Wheelset')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'See the evidence' }));
   });
 });

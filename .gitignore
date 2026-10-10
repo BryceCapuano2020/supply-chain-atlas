@@ -31,6 +31,9 @@ coverage/
 .vite/
 playwright-report/
 test-results/
+# Lighthouse CI: the reports `make lighthouse` writes, and its local cache.
+lighthouse-report/
+.lighthouseci/
 .ruff_cache/
 .mypy_cache/
 .pytest_cache/

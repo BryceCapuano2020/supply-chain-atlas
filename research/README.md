@@ -1,12 +1,13 @@
 # Research
 
-Each product has one folder here, `research/<product-id>/`. The merge script reads it and writes the product's bundle to `data/products/<product-id>/bundle.json`. This page says what is in a folder, what git keeps, and how to add or re-check a source.
+Each product has one folder here, `research/<product-id>/`. The merge script reads it and writes the product's bundle to `data/products/<product-id>/bundle.json`. A new folder starts from `make new-product`, which writes an empty scaffold and never overwrites: the merge refuses a scaffold until its findings exist. This page says what is in a folder, what git keeps, and how to add or re-check a source.
 
 ## What is in a product folder
 
 | Path | Tracked | What it is |
 | --- | --- | --- |
-| `base.json` | yes | The schema 2.0 starting bundle: the sources, short excerpts, claims, nodes and edges from the first research pass. The merge starts from it and never edits it in place. |
+| `base.json` | yes | The schema 2.0 starting bundle: the sources, short excerpts, claims, nodes and edges from the first research pass. The merge starts from it and never edits it in place. Its `subtitle` and `product_scope` are the item's own wording. |
+| `meta.json` | yes | The catalogue fields the bundle carries under schema 2.1: `number`, `category`, `summary`, `revised_at` (optional), `journey` (optional) and each node's `lead_claim_ids`. Written by hand, with the reasons for each lead claim in the review. The merge reads it and writes the fields into the bundle; no finding sets them. The rules are in [CONTRACT.md](../docs/CONTRACT.md#added-in-version-21). |
 | `findings/<name>.json` | yes | One findings file per hero part or group (`frame`, `groupset`, `wheelset`, `tires`). Each holds sources, snapshots, claims, nodes, edges, places, processes, routes and gaps. |
 | `findings/base-patches.json` | yes | Declarative changes to `base.json`: `set_snapshot`, `set_citation`, `set_fields`, `remove_record` and `set_top`. Each carries a reason. |
 | `findings/illustration.json` | yes | Written by `scripts/illustrations/xlab_rs7.py`. Holds the part groups, explode offsets and hotspots. |
@@ -16,7 +17,7 @@ Each product has one folder here, `research/<product-id>/`. The merge script rea
 | `captures.jsonl` | **no** | One line per capture run, including refused and failed runs. Ignored by git. |
 | `legacy/` | **no** | Files from before contract 2.0. Ignored by git. No script reads them. |
 
-The bundle, its index entry and its illustration are generated. They are tracked under `data/`, not here.
+The bundle, its index entry and its illustration are generated. They are tracked under `data/`, not here. The catalogue's `catalog.json` is generated into `apps/web/public/products/` by `scripts/sync_products.py`, and git ignores it.
 
 ## What is tracked, and why
 

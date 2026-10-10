@@ -1,0 +1,275 @@
+/* The catalog front page. Ruled sections on the paper, serif display, mono labels. No cards. */
+
+.page {
+  max-width: var(--page-measure);
+  margin: 0 auto;
+  padding: 0 var(--gutter) var(--space-12);
+  outline: none;
+}
+
+.masthead {
+  padding: var(--space-12) 0 var(--space-8);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'kicker facts'
+    'title facts'
+    'statement facts';
+  align-items: end;
+  column-gap: var(--space-8);
+  row-gap: var(--space-4);
+}
+
+.masthead > .kicker {
+  grid-area: kicker;
+}
+
+.masthead > .title {
+  grid-area: title;
+}
+
+.masthead > .statement {
+  grid-area: statement;
+}
+
+.facts {
+  grid-area: facts;
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-3) 0 0;
+  border-top: var(--rule);
+  min-width: 13rem;
+}
+
+.facts div {
+  display: grid;
+  gap: 2px;
+}
+
+.facts dt {
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.facts dd {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.75rem;
+  line-height: 1.1;
+}
+
+.kicker {
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-accent-text);
+}
+
+.title {
+  font-family: var(--font-serif);
+  font-size: clamp(3.5rem, 1.5rem + 4.6vw, 6.5rem);
+  font-weight: 500;
+  line-height: 0.9;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+  margin-left: -0.04em;
+}
+
+.statement {
+  max-width: 34ch;
+  font-family: var(--font-serif);
+  font-size: clamp(1.375rem, 1.1rem + 0.9vw, 1.75rem);
+  line-height: 1.3;
+  color: var(--color-ink);
+}
+
+.sectionLabel {
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+/* How to read an entry: the four marks in one ruled band. */
+.key {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr);
+  gap: var(--space-6) var(--space-8);
+  padding: var(--space-6) 0 var(--space-8);
+  border-top: var(--rule);
+  border-bottom: var(--rule);
+}
+
+.keyList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.keyItem {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-3);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.keyTerm {
+  font-weight: 500;
+}
+
+.entries {
+  padding-top: var(--space-8);
+}
+
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-3);
+}
+
+.sectionCount {
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.empty {
+  padding: var(--space-8) 0;
+  border-top: var(--rule);
+  font-family: var(--font-serif);
+  font-size: 1.375rem;
+  color: var(--color-muted);
+}
+
+/* Method: a ruled section, the heading and link on the left, the four rules on the right. */
+.method {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr);
+  gap: var(--space-6) var(--space-8);
+  margin-top: 0;
+  padding-top: var(--space-12);
+  border-top: var(--rule);
+  scroll-margin-top: 72px;
+}
+
+.methodHead {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
+.methodTitle {
+  font-family: var(--font-serif);
+  font-size: clamp(1.75rem, 1.4rem + 1vw, 2.25rem);
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.methodTitle:focus {
+  outline: none;
+}
+
+.methodLink a {
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-underline-offset: 4px;
+}
+
+.methodList {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: method;
+  font-family: var(--font-serif);
+  font-size: 1.1875rem;
+  line-height: 1.5;
+}
+
+.methodList li {
+  position: relative;
+  max-width: 44em;
+  padding-left: var(--space-8);
+  counter-increment: method;
+}
+
+.methodList li::before {
+  content: counter(method, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: 0.35em;
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  color: var(--color-accent-text);
+}
+
+@media (max-width: 1099px) {
+  .key,
+  .method {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .keyList {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 599px) {
+  .page {
+    padding-bottom: var(--space-8);
+  }
+
+  /* On a phone the facts take their own row under the statement. Beside it, the title had 120 px. */
+  .masthead {
+    padding-top: var(--space-8);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'kicker'
+      'title'
+      'statement'
+      'facts';
+  }
+
+  .facts {
+    min-width: 0;
+  }
+
+  .title {
+    font-size: 3.25rem;
+    white-space: normal;
+  }
+
+  .method {
+    margin-top: var(--space-8);
+  }
+}

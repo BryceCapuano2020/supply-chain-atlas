@@ -4,4 +4,4 @@ export { useJourney } from './useJourney';
 export { JourneyControls } from './JourneyControls';
 export { JourneyCaption } from './JourneyCaption';
 export { glanceFor } from './glance';
-export { candidateSentence } from './sentences';
+export { unknownPlateFor, type FigureMode } from './figure';

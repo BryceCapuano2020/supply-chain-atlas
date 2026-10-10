@@ -1,20 +1,34 @@
 import {
-  gapsTouching,
+  chainTree,
   indexBundle,
+  leadClaims,
+  lineTier,
   makerSites,
-  processesForNode,
   resolve,
   supplyChainFor,
   supplyEdges,
   unique,
   type BundleIndex,
+  type ChainTree,
 } from '../../data';
 
-import { introStandfirst, overviewSitesSentence, partSitesSentence } from './sentences';
 import {
-  captionLines,
+  chainHasContent,
+  figureModeFor,
+  hasLocatedSources,
+  openQuestionsFor,
+  type FigureMode,
+} from './figure';
+import {
+  introStandfirst,
+  materialsSentence,
+  overviewLeadSentence,
+  partSitesSentence,
+} from './sentences';
+import {
   CAPTION_BUDGET_CHARS,
   completeSentences,
+  completeStatement,
   type CaptionLine,
 } from './statements';
 
@@ -51,12 +65,17 @@ export interface JourneyStep {
   routeIds: string[];
   /** The tier of the statements the caption shows (not of every claim behind the step). */
   tier: Tier | null;
+  /** What Fig. 2 shows for this step: the globe, the chain diagram, or the unknown plate. */
+  figure: FigureMode;
 }
 
 export const NO_SOURCE_LINE = 'No source in this bundle covers this step.';
 
+/** Statements a caption shows, at most. Each beat leads with its own two. */
 const MAX_STATEMENTS = 2;
-const GAP_EYEBROW = 'What we could not find out';
+const GAP_EYEBROW = 'What no source says';
+const WHO_EYEBROW = 'Who makes it';
+const WHAT_EYEBROW = 'What it is made of';
 
 interface StepHead {
   id: string;
@@ -96,10 +115,6 @@ function select(
   };
 }
 
-function gapTitles(bundle: Bundle, nodeIds: readonly string[]): string[] {
-  return gapsTouching(bundle, new Set(nodeIds)).map((gap) => gap.title);
-}
-
 /** The tier of the statements a caption shows: probable if any is probable, null with none. */
 function tierOfLines(lines: readonly CaptionLine[]): Tier | null {
   const statements = lines.filter((line) => line.tier !== null);
@@ -109,29 +124,15 @@ function tierOfLines(lines: readonly CaptionLine[]): Tier | null {
   return statements.some((line) => line.tier === 'probable') ? 'probable' : 'cited';
 }
 
-/**
- * Caption lines: generated candidate-site sentences first, then up to two complete statements
- * within the budget left over, then open questions when the step has nothing else to show.
- */
-function linesFor(
-  bundle: Bundle,
-  claims: readonly Claim[],
-  nodeIds: readonly string[],
-  sentences: readonly CaptionLine[],
-  explainGaps: boolean,
-): CaptionLine[] {
-  const used = sentences.reduce((total, line) => total + line.text.length, 0);
-  const statements = captionLines(claims, MAX_STATEMENTS, Math.max(0, CAPTION_BUDGET_CHARS - used));
-  const lines: CaptionLine[] = [...sentences, ...statements];
-  if (explainGaps || statements.length === 0) {
-    const gaps = gapTitles(bundle, nodeIds).map((text) => ({ text, tier: null }));
-    lines.push(...gaps.slice(0, Math.max(0, MAX_STATEMENTS + 1 - statements.length)));
-  }
-  return lines.length > 0 ? lines : [{ text: NO_SOURCE_LINE, tier: null }];
+/** The open questions of a beat, as caption lines. They say what is missing when nothing else can. */
+function questionLines(bundle: Bundle, nodeId: string, limit: number): CaptionLine[] {
+  return openQuestionsFor(bundle, nodeId)
+    .slice(0, limit)
+    .map((gap) => ({ text: gap.title, tier: null }));
 }
 
 /** One candidate-site sentence for the makers of a part that operate sites (E1). */
-function siteSentences(bundle: Bundle, nodeId: string): CaptionLine[] {
+function siteLines(bundle: Bundle, nodeId: string): CaptionLine[] {
   const makers = makerSites(bundle, nodeId);
   if (makers.length === 0) {
     return [];
@@ -147,12 +148,39 @@ function siteSentences(bundle: Bundle, nodeId: string): CaptionLine[] {
   ];
 }
 
+/** Complete statements of claims, cited first, within the caption budget left after `used`. */
+function statementLines(claims: readonly Claim[], used: number, max: number): CaptionLine[] {
+  const seen = new Set<string>();
+  const lines: CaptionLine[] = [];
+  let total = used;
+  for (const claim of claims) {
+    const text = completeStatement(claim.statement);
+    if (text === null || seen.has(text) || lines.length >= max) {
+      continue;
+    }
+    if (lines.length > 0 && total + text.length > CAPTION_BUDGET_CHARS) {
+      continue;
+    }
+    seen.add(text);
+    lines.push({ text, tier: claim.tier, status: claim.status });
+    total += text.length;
+  }
+  return lines;
+}
+
+/** The claims of a list of nodes, each node's lead claims first, cited before probable. */
+function leadsOf(bundle: Bundle, nodes: readonly BundleNode[]): Claim[] {
+  return nodes
+    .flatMap((node) => leadClaims(bundle, node.id))
+    .sort((a, b) => Number(a.tier === 'probable') - Number(b.tier === 'probable'));
+}
+
 function buildStep(
   bundle: Bundle,
   index: BundleIndex,
   head: StepHead,
   selection: Selection,
-  options: { explainGaps: boolean; sentences?: readonly CaptionLine[] },
+  lines: CaptionLine[],
 ): JourneyStep {
   const nodeIds = unique(selection.nodes.map((node) => node.id));
   const routeIds = unique(selection.routes.map((route) => route.id));
@@ -172,95 +200,153 @@ function buildStep(
     ]),
     index.claims,
   );
-  const lines = linesFor(bundle, claims, nodeIds, options.sentences ?? [], options.explainGaps);
-
+  const shown = lines.length > 0 ? lines : [{ text: NO_SOURCE_LINE, tier: null }];
   return {
     ...head,
-    body: lines.map((line) => line.text),
-    lines,
+    body: shown.map((line) => line.text),
+    lines: shown,
     claimIds: claims.map((claim) => claim.id),
     nodeIds,
     placeIds: places.map((place) => place.id),
     routeIds,
-    tier: tierOfLines(lines),
+    tier: tierOfLines(shown),
+    figure: figureModeFor(bundle, head),
   };
 }
 
-function partStep(
+/** Cited statements before probable ones, otherwise in the order given. */
+function citedFirst(claims: readonly Claim[]): Claim[] {
+  return [...claims].sort((a, b) => Number(a.tier === 'probable') - Number(b.tier === 'probable'));
+}
+
+/**
+ * The "who makes it, and where" beat: the part's first two lead statements, in the order the editor
+ * chose them. A part with fewer than two gets the generated sentence on its candidate sites (E1). The
+ * globe is shown when a place is located for the part's makers or sites, and the plate otherwise.
+ */
+function whoStep(
   bundle: Bundle,
   index: BundleIndex,
   hero: BundleNode,
-  upstream: readonly BundleNode[],
-  position: number,
-  total: number,
+  eyebrow: string,
+): JourneyStep {
+  const chain = supplyChainFor(bundle, hero.id);
+  const upstream = [...chain.makers, ...chain.sites];
+  const leads = statementLines(leadClaims(bundle, hero.id), 0, MAX_STATEMENTS);
+  const lines = [...leads, ...siteLines(bundle, hero.id)].slice(0, MAX_STATEMENTS);
+  const shown = lines.length > 0 ? lines : questionLines(bundle, hero.id, MAX_STATEMENTS);
+  return buildStep(
+    bundle,
+    index,
+    { id: `part-${hero.id}`, kind: 'part', nodeId: hero.id, eyebrow, title: hero.label },
+    select(bundle, [hero, ...upstream]),
+    shown,
+  );
+}
+
+/**
+ * The "what it is made of, and how" beat. Its first line is a plain summary generated from the chain:
+ * the materials the part is made from, and how many manufacturing steps are described. Its second
+ * line is one claim: a claim about a material linked directly to the part first (cited before
+ * probable), then a manufacturing step's claim. Open questions only when neither is on file.
+ */
+function whatStep(
+  bundle: Bundle,
+  index: BundleIndex,
+  hero: BundleNode,
+  tree: ChainTree | null,
+  eyebrow: string,
+): JourneyStep {
+  const chainIds = new Set<string>(treeIds(tree));
+  const processes = bundle.processes.filter((step) => chainIds.has(step.node_id));
+  const direct = (tree?.children ?? [])
+    .filter((child) => child.kind === 'material')
+    .map((child) => child.node);
+  const probableSteps = processes.filter(
+    (step) => lineTier(step.claim_ids, index.claims) === 'probable',
+  ).length;
+  const summary = materialsSentence({
+    materials: direct.map((node) => node.label),
+    steps: processes.length,
+    probableSteps,
+  });
+  const materialClaims = citedFirst(
+    resolve(
+      unique(
+        direct.flatMap((node) => [
+          ...leadClaims(bundle, node.id).map((claim) => claim.id),
+          ...node.claim_ids,
+        ]),
+      ),
+      index.claims,
+    ),
+  );
+  const processClaims = citedFirst(
+    resolve(unique(processes.flatMap((step) => step.claim_ids)), index.claims),
+  );
+  const claimLines = statementLines([...materialClaims, ...processClaims], summary.length, 1);
+  const lines: CaptionLine[] = [{ text: summary, tier: null }, ...claimLines];
+  return buildStep(
+    bundle,
+    index,
+    { id: `materials-${hero.id}`, kind: 'materials', nodeId: hero.id, eyebrow, title: hero.label },
+    select(bundle, supplyChainFor(bundle, hero.id).materials, {
+      processes,
+      edgeNodeIds: [hero.id],
+    }),
+    lines,
+  );
+}
+
+function treeIds(tree: ChainTree | null): string[] {
+  if (tree === null) {
+    return [];
+  }
+  return [tree.node.id, ...tree.children.flatMap((child) => treeIds(child))];
+}
+
+/** A part with neither beat's content: one unknown beat that says so. */
+function unknownStep(
+  bundle: Bundle,
+  index: BundleIndex,
+  hero: BundleNode,
+  eyebrow: string,
 ): JourneyStep {
   const step = buildStep(
     bundle,
     index,
-    {
-      id: `part-${hero.id}`,
-      kind: 'part',
-      nodeId: hero.id,
-      eyebrow: `Part ${position} of ${total}`,
-      title: hero.label,
-    },
-    select(bundle, [hero, ...upstream]),
-    { explainGaps: upstream.length === 0, sentences: siteSentences(bundle, hero.id) },
+    { id: `part-${hero.id}`, kind: 'part', nodeId: hero.id, eyebrow, title: hero.label },
+    select(bundle, [hero, ...supplyChainFor(bundle, hero.id).makers]),
+    statementLines(leadsOf(bundle, [hero]), 0, MAX_STATEMENTS),
   );
-  if (upstream.length > 0 || step.claimIds.length > 0) {
-    return step;
-  }
-  return { ...step, eyebrow: `${step.eyebrow} · ${GAP_EYEBROW}` };
-}
-
-function materialsStep(
-  bundle: Bundle,
-  index: BundleIndex,
-  hero: BundleNode,
-  materials: readonly BundleNode[],
-): JourneyStep {
-  return buildStep(
-    bundle,
-    index,
-    {
-      id: `materials-${hero.id}`,
-      kind: 'materials',
-      nodeId: hero.id,
-      eyebrow: 'Materials',
-      // The title names the part; the materials are listed in the body and the evidence.
-      title: hero.label,
-    },
-    select(bundle, materials, {
-      processes: processesForNode(bundle, hero.id),
-      edgeNodeIds: [hero.id],
-    }),
-    { explainGaps: false, sentences: siteSentences(bundle, hero.id) },
-  );
+  return { ...step, figure: 'unknown' };
 }
 
 function overviewStep(
   bundle: Bundle,
   index: BundleIndex,
   heroes: readonly BundleNode[],
+  title: string,
 ): JourneyStep {
-  const siteKeys = new Set<string>();
-  const makerIds = new Set<string>();
-  for (const hero of heroes) {
-    for (const { maker, sites } of makerSites(bundle, hero.id)) {
-      makerIds.add(maker.id);
-      for (const site of sites) {
-        siteKeys.add(`${maker.id}:${site.id}`);
-      }
-    }
-  }
-  const summary: CaptionLine[] =
-    siteKeys.size > 0
-      ? [{ text: overviewSitesSentence(siteKeys.size, makerIds.size), tier: null, site: true }]
-      : [];
+  const sites = unique(
+    heroes.flatMap((hero) =>
+      makerSites(bundle, hero.id).flatMap(({ sites: list }) => list.map((site) => site.id)),
+    ),
+  );
+  const lead: CaptionLine[] = [
+    {
+      text: overviewLeadSentence({
+        parts: heroes.length,
+        sites: sites.length,
+        questions: bundle.gaps.length,
+      }),
+      tier: null,
+    },
+  ];
   return buildStep(
     bundle,
     index,
-    { id: 'overview', kind: 'overview', nodeId: null, eyebrow: 'Overview', title: bundle.title },
+    { id: 'overview', kind: 'overview', nodeId: null, eyebrow: 'Overview', title },
     {
       nodes: bundle.nodes,
       edges: supplyEdges(bundle),
@@ -268,15 +354,16 @@ function overviewStep(
       routes: bundle.routes,
       processes: bundle.processes,
     },
-    { explainGaps: false, sentences: summary },
+    lead,
   );
 }
 
 /**
- * The ordered story for a bundle: intro, exploded view, then for each hero component a `part`
- * step (who makes it, candidate sites and where) and, when there is a tier-3 chain, a `materials`
- * step, then an overview. Context-only relationships are not supply links and are left out.
- * Every string shown comes from bundle content, or is generated from its counts.
+ * The ordered story for a bundle: an introduction, the exploded view, then for each hero part two
+ * beats, "Who makes it, and where" (the globe, or the plate when nothing is located) and "What it is
+ * made of, and how" (the chain diagram, or the plate when there is no material or process). A part
+ * with neither beat's content gets one plate beat. Then the overview. Every string shown comes from
+ * bundle content, or is generated from its counts.
  */
 export function buildJourney(bundle: Bundle): JourneyStep[] {
   const index = indexBundle(bundle);
@@ -290,48 +377,43 @@ export function buildJourney(bundle: Bundle): JourneyStep[] {
     openQuestions: bundle.gaps.length,
   });
   const scope = completeSentences(bundle.product_scope, STANDFIRST_CHARS) ?? NO_SOURCE_LINE;
+  const explodeTitle = bundle.journey?.explode_title ?? heroes.map((node) => node.label).join(', ');
+  const overviewTitle = bundle.journey?.overview_title ?? bundle.title;
 
   const steps: JourneyStep[] = [
-    {
-      id: 'intro',
-      kind: 'intro',
-      nodeId: null,
-      eyebrow: 'Introduction',
-      title: bundle.title,
-      body: [introText],
-      lines: [{ text: introText, tier: null }],
-      claimIds: [],
-      nodeIds: [],
-      placeIds: [],
-      routeIds: [],
-      tier: null,
-    },
-    {
-      id: 'explode',
-      kind: 'explode',
-      nodeId: null,
-      eyebrow: 'Exploded view',
-      title: heroes.map((node) => node.label).join(', ') || bundle.title,
-      body: [scope],
-      lines: [{ text: scope, tier: null }],
-      claimIds: [],
-      nodeIds: heroes.map((node) => node.id),
-      placeIds: [],
-      routeIds: [],
-      tier: null,
-    },
+    buildStep(
+      bundle,
+      index,
+      { id: 'intro', kind: 'intro', nodeId: null, eyebrow: 'Introduction', title: bundle.title },
+      { nodes: [], edges: [], places: [], routes: [], processes: [] },
+      [{ text: introText, tier: null }],
+    ),
+    buildStep(
+      bundle,
+      index,
+      {
+        id: 'explode',
+        kind: 'explode',
+        nodeId: null,
+        eyebrow: 'Exploded view',
+        title: explodeTitle || bundle.title,
+      },
+      { nodes: heroes, edges: [], places: [], routes: [], processes: [] },
+      [{ text: scope, tier: null }],
+    ),
   ];
 
   heroes.forEach((hero, position) => {
-    const chain = supplyChainFor(bundle, hero.id);
-    steps.push(
-      partStep(bundle, index, hero, [...chain.makers, ...chain.sites], position + 1, heroes.length),
-    );
-    if (chain.materials.length > 0) {
-      steps.push(materialsStep(bundle, index, hero, chain.materials));
+    const eyebrow = (name: string) => `Part ${position + 1} of ${heroes.length} · ${name}`;
+    const tree = chainTree(bundle, hero.id);
+    if (!hasLocatedSources(bundle, hero.id) && !chainHasContent(bundle, hero.id)) {
+      steps.push(unknownStep(bundle, index, hero, eyebrow(GAP_EYEBROW)));
+      return;
     }
+    steps.push(whoStep(bundle, index, hero, eyebrow(WHO_EYEBROW)));
+    steps.push(whatStep(bundle, index, hero, tree, eyebrow(WHAT_EYEBROW)));
   });
 
-  steps.push(overviewStep(bundle, index, heroes));
+  steps.push(overviewStep(bundle, index, heroes, overviewTitle));
   return steps;
 }

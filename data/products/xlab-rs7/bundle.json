@@ -1,10 +1,18 @@
 {
-  "schema_version": "2.0",
+  "schema_version": "2.1",
   "id": "xlab-rs7",
   "title": "X-LAB RS7",
-  "subtitle": "Mechanical · Sports Basement Presidio",
+  "subtitle": "Mechanical build, sold by Sports Basement in San Francisco",
+  "number": 1,
+  "category": "Road bicycle",
+  "summary": "A carbon road bike sold in San Francisco, traced part by part: seven possible plants for one derailleur, and no source names the frame's factory.",
   "researched_at": "2026-10-10T08:48:36.730551Z",
+  "revised_at": "2026-10-10T17:07:43Z",
   "product_scope": "This study follows the published Sports Basement mechanical RS7 build, cross-checked with X-LAB's US specification and a 2026 Japan-market catalog; the owner's own parts have not been inspected. Probable items are industry-level figures for materials and processes, not confirmed for this bike.",
+  "journey": {
+    "explode_title": "Sixteen parts, four traced in depth",
+    "overview_title": "What the sources add up to"
+  },
   "hero_node_ids": [
     "frame",
     "rear_derailleur",
@@ -1787,6 +1795,11 @@
       "claim_ids": [
         "owner-purchase"
       ],
+      "lead_claim_ids": [
+        "owner-purchase",
+        "sb-frame",
+        "store-address"
+      ],
       "hotspot": {
         "x": 50,
         "y": 53
@@ -1801,6 +1814,11 @@
       "claim_ids": [
         "sb-frame",
         "xlab-frame-grade",
+        "frm-toray-fibre-brand"
+      ],
+      "lead_claim_ids": [
+        "sb-frame",
+        "frm-xds-process-merged",
         "frm-toray-fibre-brand"
       ],
       "hotspot": {
@@ -1863,6 +1881,11 @@
         "grp-c-rd-material-list",
         "grp-c-rd-manufacturer",
         "grp-p-overseas-components"
+      ],
+      "lead_claim_ids": [
+        "sb-rear_derailleur",
+        "grp-c-rd-manufacturer",
+        "grp-c-bm-sakai-products"
       ],
       "hotspot": {
         "x": 31.2,
@@ -2001,6 +2024,11 @@
         "whl-c-step-lacing",
         "whl-c-step-truing"
       ],
+      "lead_claim_ids": [
+        "sb-wheelset",
+        "whl-c-branta-roof",
+        "catalog-wheel"
+      ],
       "hotspot": {
         "x": 74.5,
         "y": 45.0
@@ -2021,6 +2049,11 @@
         "tyr-claim-step-cord",
         "tyr-claim-step-building",
         "tyr-claim-step-curing"
+      ],
+      "lead_claim_ids": [
+        "sb-tires",
+        "tyr-claim-catalog-tires",
+        "xlab-tires"
       ],
       "hotspot": {
         "x": 25.0,

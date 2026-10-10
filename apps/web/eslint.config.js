@@ -9,8 +9,11 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import testingLibrary from 'eslint-plugin-testing-library';
 import tseslint from 'typescript-eslint';
 
-/** The feature folders. Each may import from src/data and src/hooks, never from another feature or app/. */
-const FEATURES = ['globe', 'illustration', 'journey', 'evidence'];
+/**
+ * The feature folders. Each may import from src/data and src/hooks, never from another feature or app/.
+ * src/test/feature-folders.node.test.ts reads this list and fails when a folder under src/features is missing.
+ */
+const FEATURES = ['chain', 'evidence', 'globe', 'illustration', 'journey'];
 const APP_PATHS = ['**/app', '**/app/**', '../app', '../app/**', '../../app', '../../app/**'];
 const FEATURE_PATHS = [
   '**/features',
@@ -20,6 +23,16 @@ const FEATURE_PATHS = [
   '../../features',
   '../../features/**',
 ];
+/** The site chrome and the catalog: peers of app/, so they may not import it, nor a feature's files. */
+const PEER_FOLDERS = ['catalog', 'shell'];
+const PEER_PATHS = PEER_FOLDERS.flatMap((folder) => [
+  `**/${folder}`,
+  `**/${folder}/**`,
+  `../${folder}`,
+  `../${folder}/**`,
+  `../../${folder}`,
+  `../../${folder}/**`,
+]);
 
 const featureBoundaries = FEATURES.map((feature) => ({
   files: [`src/features/${feature}/**/*.{ts,tsx}`],
@@ -41,6 +54,11 @@ const featureBoundaries = FEATURES.map((feature) => ({
             group: APP_PATHS,
             message: 'Features may not import from app/. Pass the data in through props.',
           },
+          {
+            group: PEER_PATHS,
+            message:
+              'Features may not import from catalog/ or shell/. Pass the data in through props.',
+          },
         ],
       },
     ],
@@ -55,8 +73,33 @@ const layerBoundaries = {
       {
         patterns: [
           {
-            group: [...FEATURE_PATHS, ...APP_PATHS],
-            message: 'data and contract may not import from features or app.',
+            group: [...FEATURE_PATHS, ...APP_PATHS, ...PEER_PATHS],
+            message: 'data and contract may not import from features, app, catalog or shell.',
+          },
+        ],
+      },
+    ],
+  },
+};
+
+/**
+ * catalog/ and shell/ may import the data and the contract, and a feature only through its index.ts
+ * (the illustration's sanitiser is the one case that needs it). They may not import app/.
+ */
+const peerBoundaries = {
+  files: ['src/catalog/**/*.{ts,tsx}', 'src/shell/**/*.{ts,tsx}'],
+  rules: {
+    'no-restricted-imports': [
+      'error',
+      {
+        patterns: [
+          {
+            group: APP_PATHS,
+            message: 'catalog and shell are peers of app/. They may not import from it.',
+          },
+          {
+            group: ['**/features/*/**', '../features/*/**', '../../features/*/**'],
+            message: 'Import a feature through its index.ts, never a file inside it.',
           },
         ],
       },
@@ -158,4 +201,5 @@ export default tseslint.config(
   },
   ...featureBoundaries,
   layerBoundaries,
+  peerBoundaries,
 );

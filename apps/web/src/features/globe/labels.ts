@@ -1,3 +1,5 @@
+import { formatKm } from '../../data';
+
 export interface LabelCandidate {
   id: string;
   /** Anchor of the place, in px relative to the globe container. */
@@ -20,6 +22,13 @@ export interface LabelBox {
   height: number;
 }
 
+export interface Rect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
 export interface PlacedLabel {
   left: number;
   top: number;
@@ -34,10 +43,16 @@ export interface PlacedLabel {
 export const DOT_GAP_PX = 7;
 /** A label may sit no further than this from its dot. A label with no free spot here is dropped. */
 export const LABEL_REACH_PX = 40;
+/** Places closer than this on screen share one label, in px. */
+export const MERGE_PX = 14;
 /** Space kept between two labels, in px. */
 const LABEL_PADDING_PX = 3;
 /** Space kept between a label and the frame edge or the limb, in px. */
 const EDGE_MARGIN_PX = 3;
+/** Space kept between a label and any mark on the globe (ring, dot or diamond), in px. */
+export const MARK_CLEARANCE_PX = 1;
+/** A label drawn further than this from its dot gets a leader; nearer ones sit beside it unjoined. */
+export const LEADER_AFTER_PX = 18;
 
 /** Distances from the dot tried in turn, in px. The first ring is beside the dot. */
 const RINGS_PX = [DOT_GAP_PX, 14, 22, 31, LABEL_REACH_PX] as const;
@@ -48,13 +63,6 @@ const RINGS_PX = [DOT_GAP_PX, 14, 22, 31, LABEL_REACH_PX] as const;
 const FIRST_RING_DEG = [0, 180, 270, 90, 315, 225, 135, 45] as const;
 /** A direction within this of an axis centres the label on that axis, so cardinal labels stay level. */
 const AXIS_SNAP = 0.25;
-
-interface Rect {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
 
 function rectFor(left: number, top: number, box: LabelBox): Rect {
   return { left, top, right: left + box.width, bottom: top + box.height };
@@ -92,6 +100,8 @@ interface Spot {
   left: number;
   top: number;
   ring: number;
+  /** How far the label's nearest point is from its dot, in px. */
+  distance: number;
 }
 
 /**
@@ -114,23 +124,32 @@ export function spotsAround(x: number, y: number, box: LabelBox): Spot[] {
         Math.abs(ux) < AXIS_SNAP ? nearX - box.width / 2 : ux > 0 ? nearX : nearX - box.width;
       const top =
         Math.abs(uy) < AXIS_SNAP ? nearY - box.height / 2 : uy > 0 ? nearY : nearY - box.height;
-      spots.push({ left, top, ring });
+      spots.push({ left, top, ring, distance: distance });
     }
   });
   return spots;
 }
 
+/** Whether a rectangle comes within `clearance` px of a circle, the circle's edge included. */
+function rectNearCircle(rect: Rect, circle: LabelCircle, clearance: number): boolean {
+  const nearX = Math.min(rect.right, Math.max(rect.left, circle.cx));
+  const nearY = Math.min(rect.bottom, Math.max(rect.top, circle.cy));
+  return Math.hypot(nearX - circle.cx, nearY - circle.cy) < circle.r + clearance;
+}
+
 /**
  * Places labels next to their dots without overlap. Candidates are taken in priority order. Each
  * label tries the spots around its dot, nearest first, and takes the first one that is clear of
- * the other labels, inside the frame and inside the limb. A label that moved away from its dot
- * gets a leader. A label with no clear spot within LABEL_REACH_PX is left out of the result, so
+ * the other labels, of every mark on the globe (`marks`: rings, dots and diamonds, including its
+ * own), inside the frame and inside the limb. A label drawn further than LEADER_AFTER_PX from its
+ * dot gets a leader. A label with no clear spot within LABEL_REACH_PX is left out of the result, so
  * the caller can count it. Deterministic for a given input.
  */
 export function layoutLabels(
   candidates: readonly LabelCandidate[],
   frame: LabelBox,
   limb: LabelCircle | null,
+  marks: readonly LabelCircle[] = [],
 ): Map<string, PlacedLabel> {
   const ordered = [...candidates].sort((a, b) => a.priority - b.priority || compareIds(a.id, b.id));
   const placed = new Map<string, PlacedLabel>();
@@ -154,11 +173,15 @@ export function layoutLabels(
       if (rects.some((other) => overlaps(rect, other, LABEL_PADDING_PX))) {
         continue;
       }
+      if (marks.some((mark) => rectNearCircle(rect, mark, MARK_CLEARANCE_PX))) {
+        continue;
+      }
       rects.push(rect);
       placed.set(candidate.id, {
         left: spot.left,
         top: spot.top,
-        leader: spot.ring === 0 ? null : nearestPoint(rect, candidate.x, candidate.y),
+        leader:
+          spot.distance > LEADER_AFTER_PX ? nearestPoint(rect, candidate.x, candidate.y) : null,
       });
       break;
     }
@@ -180,4 +203,167 @@ export function labelPriority(input: {
   precisionRank: number;
 }): number {
   return (input.active ? 0 : 1000) + (input.cited ? 0 : 100) + input.precisionRank * 10;
+}
+
+const PRECISION_RANK: Readonly<Record<string, number>> = {
+  site: 0,
+  city: 1,
+  region: 2,
+  country: 3,
+};
+const UNRANKED = 4;
+
+/** How precise a place's bundle precision is: a site ranks first, an unknown precision last. */
+export function precisionRank(precision: string): number {
+  return PRECISION_RANK[precision] ?? UNRANKED;
+}
+
+/**
+ * Groups items that lie within `threshold` px of each other, directly or through a chain of others.
+ * Each group keeps the order its members were given in; groups come out in the order of their first
+ * member. Pure and deterministic.
+ */
+export function mergeCoLocated<T extends { x: number; y: number }>(
+  items: readonly T[],
+  threshold: number = MERGE_PX,
+): T[][] {
+  const parent = items.map((_, index) => index);
+  const root = (index: number): number => {
+    let current = index;
+    while ((parent[current] ?? current) !== current) {
+      const next = parent[current] ?? current;
+      parent[current] = parent[next] ?? next;
+      current = parent[current] ?? next;
+    }
+    return current;
+  };
+  items.forEach((a, i) => {
+    items.forEach((b, j) => {
+      if (j > i && Math.hypot(a.x - b.x, a.y - b.y) < threshold) {
+        const ra = root(i);
+        const rb = root(j);
+        if (ra !== rb) {
+          parent[Math.max(ra, rb)] = Math.min(ra, rb);
+        }
+      }
+    });
+  });
+  const groups = new Map<number, T[]>();
+  items.forEach((item, index) => {
+    const key = root(index);
+    const members = groups.get(key);
+    if (members) {
+      members.push(item);
+    } else {
+      groups.set(key, [item]);
+    }
+  });
+  return [...groups.values()];
+}
+
+/** A place as a label: its name, its straight-line distance from the shop, and its anchor on screen. */
+export interface PointLabel {
+  id: string;
+  x: number;
+  y: number;
+  name: string;
+  /** Straight-line kilometres from the shop, or null when there is no shop. */
+  km: number | null;
+  /** The second line the place prints on its own, when it is not merged. */
+  detail: string | null;
+  active: boolean;
+  priority: number;
+}
+
+/** One label on the globe: a place, or several places that share one spot on screen. */
+export interface GroupedLabel {
+  key: string;
+  name: string;
+  detail: string | null;
+  x: number;
+  y: number;
+  active: boolean;
+  priority: number;
+  members: string[];
+}
+
+/**
+ * One label per spot. Places closer than MERGE_PX share a label: its name is the place that ranks
+ * first, with the count ("Shenzhen · 2 sites"), and its second line is the range of distances.
+ */
+export function groupLabels(items: readonly PointLabel[], threshold = MERGE_PX): GroupedLabel[] {
+  return mergeCoLocated(items, threshold).map((members) => {
+    const ranked = [...members].sort((a, b) => a.priority - b.priority || compareIds(a.id, b.id));
+    const first = ranked[0];
+    if (first === undefined) {
+      throw new Error('a label group has no members');
+    }
+    const x = members.reduce((sum, member) => sum + member.x, 0) / members.length;
+    const y = members.reduce((sum, member) => sum + member.y, 0) / members.length;
+    const base = {
+      x,
+      y,
+      active: members.some((member) => member.active),
+      priority: first.priority,
+      members: ranked.map((member) => member.id),
+    };
+    if (members.length === 1) {
+      return { ...base, key: first.id, name: first.name, detail: first.detail };
+    }
+    const kms = members.map((member) => member.km);
+    const known = kms.every((km): km is number => km !== null);
+    return {
+      ...base,
+      key: base.members.join('+'),
+      name: `${first.name} · ${members.length} sites`,
+      detail: known && base.active ? kmRange(Math.min(...kms), Math.max(...kms)) : null,
+    };
+  });
+}
+
+/** A distance range, in km: "11,080–11,090 km", or one distance when the two are equal. */
+export function kmRange(low: number, high: number): string {
+  if (Math.round(low) === Math.round(high)) {
+    return formatKm(low);
+  }
+  return `${Math.round(low).toLocaleString('en-US')}–${formatKm(high)}`;
+}
+
+/**
+ * The country a place is in, read from its bundle label: "Shenzhen, China" gives "China", and a
+ * label with no comma is its own country.
+ */
+export function countryOf(label: string): string {
+  const head = label.split(' · ')[0] ?? label;
+  const parts = head
+    .split(',')
+    .map((part) => part.trim())
+    .filter((part) => part !== '');
+  return parts[parts.length - 1] ?? label;
+}
+
+/**
+ * The label of a cluster from the country of each of its places. One country reads "China · 7 sites".
+ * Several countries read "10 sites in 3 countries · most in China": the bundle gives no region names,
+ * so the count and the country with the most sites are what can be said.
+ */
+export function clusterCaption(countries: readonly string[]): string {
+  const counts = new Map<string, number>();
+  for (const country of countries) {
+    counts.set(country, (counts.get(country) ?? 0) + 1);
+  }
+  const total = countries.length;
+  const sites = total === 1 ? '1 site' : `${total} sites`;
+  if (counts.size <= 1) {
+    return `${[...counts.keys()][0] ?? ''} · ${sites}`;
+  }
+  let most = '';
+  let mostCount = 0;
+  for (const [country, count] of counts) {
+    if (count > mostCount) {
+      most = country;
+      mostCount = count;
+    }
+  }
+  return `${total} sites in ${counts.size} countries · most in ${most}`;
 }

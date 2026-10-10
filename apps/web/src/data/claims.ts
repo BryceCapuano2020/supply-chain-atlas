@@ -44,3 +44,22 @@ export function chainClaimIds(bundle: Bundle, nodeId: string): string[] {
   }
   return unique(ids);
 }
+
+/**
+ * The claims that say the first things about a node, in the editor's order: its lead claims
+ * (schema 2.1), resolved, with repeats and unknown ids dropped. A node without a resolvable lead
+ * claim falls back to its headline claim, or to nothing when it has no claims.
+ */
+export function leadClaims(bundle: Bundle, nodeId: string): Claim[] {
+  const index = indexBundle(bundle);
+  const node = index.nodes.get(nodeId);
+  if (node === undefined) {
+    return [];
+  }
+  const leads = resolve(unique(node.lead_claim_ids ?? []), index.claims);
+  if (leads.length > 0) {
+    return leads;
+  }
+  const headline = headlineClaim(node, index.claims);
+  return headline === undefined ? [] : [headline];
+}

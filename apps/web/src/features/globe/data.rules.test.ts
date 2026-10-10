@@ -4,7 +4,6 @@ import { greatCircleAngle } from '../../data';
 import { testBikeBundle } from '../../test/fixtures/bundle';
 
 import { buildGlobeData } from './data';
-import { visibleCapDeg } from './geo';
 
 import type { Bundle, Edge, Place } from '../../contract/types';
 
@@ -142,7 +141,8 @@ describe('buildGlobeData honesty rules', () => {
     expect(possible.map((arc) => arc.id)).toContain('possible:pl-mill');
 
     const centre = { lat: focus?.lat ?? 0, lon: focus?.lon ?? 0 };
-    const cap = visibleCapDeg(focus?.altitude ?? 1.5);
+    // An orthographic view shows exactly the near hemisphere, whatever its zoom.
+    const cap = 90;
     for (const arc of possible) {
       expect(greatCircleAngle(centre, arc.from)).toBeLessThan(cap);
       expect(greatCircleAngle(centre, arc.to)).toBeLessThan(cap);

@@ -1,21 +1,19 @@
 import { DEG, greatCircleAngle, sphereCentroid, type GeoPosition } from '../../data';
 
-/** Diameter of the sphere as a share of the shorter side of its box. Keeps the whole sphere in view. */
+/** The sphere's diameter as a share of the shorter side of the plate, at the least zoom. */
 export const DISC_SHARE = 0.985;
-/** Closest the camera comes, in globe radii above the surface: a single place never fills the disc. */
-export const MIN_ALTITUDE = 1.4;
-/** Farthest the camera pulls back. The view stays a near-flat plate, so the globe never looks tiny. */
-export const MAX_ALTITUDE = 7;
-/** Share of the disc radius the framed places should reach. */
+/** The least a view zooms: the whole sphere in view, with a margin. This is the default. */
+export const MIN_ZOOM = 1;
+/** The most a view zooms in. Closer than this the limb or the locator would be lost; a cluster frames at this zoom. */
+export const MAX_ZOOM = 3.5;
+/** Share of the half shorter side that a framed cluster should reach. */
 export const FILL_TARGET = 0.7;
-/** Most a view may reach. A cluster beyond this is split into a tour instead (see clusters.ts). */
+/** A place farther out than this share of the half shorter side is not held in a cluster's view. */
 export const FILL_LIMIT = 0.92;
 /** Extra angle, in degrees, the fit allows past the farthest place, so no dot sits on the edge. */
-const FRAME_MARGIN_DEG = 4;
+export const FRAME_MARGIN_DEG = 4;
 /** A view never centres above this latitude, north or south. */
-const MAX_CENTRE_LAT = 60;
-/** Field of view of the globe camera before it is fitted (globe.gl default). */
-export const BASE_FOV_DEG = 50;
+export const MAX_CENTRE_LAT = 60;
 
 /** Clamps a view centre's latitude to the band a reader can take in at a glance. */
 export function clampCentreLat(lat: number): number {
@@ -23,79 +21,43 @@ export function clampCentreLat(lat: number): number {
 }
 
 /**
- * Fraction of the disc radius at which a point `angleDeg` from the view centre lands, for a camera
- * `altitude` globe radii above the surface. 1 is the limb. Infinity past the horizon, where the
- * point is not visible at all.
+ * The zoom at which a cap of `capDeg` around the view centre reaches FILL_TARGET of the half shorter
+ * side of the plate. The plate's size cancels out, so the zoom depends on the cluster alone. Clamped
+ * to [MIN_ZOOM, MAX_ZOOM]. A cap of 90 degrees or more is the whole visible hemisphere, so it keeps
+ * MIN_ZOOM. A single place (cap 0) takes MAX_ZOOM.
  */
-export function discFraction(angleDeg: number, altitude: number): number {
-  const distance = 1 + Math.max(0, altitude);
-  const t = angleDeg * DEG;
-  const cosT = Math.cos(t);
-  if (cosT * distance <= 1) {
+export function zoomForCap(capDeg: number): number {
+  if (capDeg >= 90) {
+    return MIN_ZOOM;
+  }
+  const zoom = FILL_TARGET / (DISC_SHARE * Math.sin(Math.max(0, capDeg) * DEG));
+  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
+}
+
+/**
+ * Share of the half shorter side at which a point `capDeg` from the view centre lands, at `zoom`.
+ * 1 is the plate's edge. Infinity past the limb, where the point is not visible at all.
+ */
+export function fillFor(capDeg: number, zoom: number): number {
+  if (capDeg >= 90) {
     return Number.POSITIVE_INFINITY;
   }
-  return (Math.sin(t) * Math.sqrt(distance * distance - 1)) / (distance - cosT);
-}
-
-/**
- * The altitude at which a cap of `capDeg` reaches `fill` of the disc radius. The fraction falls as
- * the camera pulls back, so the altitude is found by bisection. Clamped to the zoom range: a cap
- * that is already inside `fill` at the closest zoom keeps that zoom, and a cap too wide for the
- * farthest zoom stays at it.
- */
-export function altitudeForFill(
-  capDeg: number,
-  fill: number = FILL_TARGET,
-  min: number = MIN_ALTITUDE,
-  max: number = MAX_ALTITUDE,
-): number {
-  if (discFraction(capDeg, min) <= fill) {
-    return min;
-  }
-  if (discFraction(capDeg, max) >= fill) {
-    return max;
-  }
-  let low = min;
-  let high = max;
-  for (let step = 0; step < 60; step += 1) {
-    const middle = (low + high) / 2;
-    if (discFraction(capDeg, middle) > fill) {
-      low = middle;
-    } else {
-      high = middle;
-    }
-  }
-  return (low + high) / 2;
-}
-
-/**
- * Vertical field of view, in degrees, that keeps the sphere's diameter at DISC_SHARE of the shorter
- * side of a `width` by `height` box while the camera sits at `altitude`. The fit changes the lens,
- * not the sphere, so the globe is the same size on every step and only its framing moves.
- */
-export function fovForDisc(width: number, height: number, altitude: number): number {
-  const shorter = Math.min(width, height);
-  if (!(shorter > 0)) {
-    return BASE_FOV_DEG;
-  }
-  const distance = 1 + Math.max(0, altitude);
-  const diameter = DISC_SHARE * shorter;
-  return (2 * Math.atan(height / (diameter * Math.sqrt(distance * distance - 1)))) / DEG;
+  return zoom * DISC_SHARE * Math.sin(capDeg * DEG);
 }
 
 export interface FramedView {
   lat: number;
   lon: number;
-  altitude: number;
+  zoom: number;
   /** Angle, in degrees, from the centre to the farthest framed place. */
   capDeg: number;
-  /** Fraction of the disc radius the farthest place sits at. */
+  /** Share of the half shorter side the farthest place sits at, at this zoom (see fillFor). */
   fill: number;
 }
 
 /**
- * The view for a set of places: centred on their centroid (latitude clamped), with the altitude
- * that brings the farthest place to FILL_TARGET of the disc. Null for no places.
+ * The view for a set of places: centred on their centroid (latitude clamped), zoomed so the farthest
+ * place, with FRAME_MARGIN_DEG to spare, reaches FILL_TARGET of the plate. Null for no places.
  */
 export function frameView(points: readonly GeoPosition[]): FramedView | null {
   const centroid = sphereCentroid(points);
@@ -104,11 +66,6 @@ export function frameView(points: readonly GeoPosition[]): FramedView | null {
   }
   const centre = { lat: clampCentreLat(centroid.lat), lon: centroid.lon };
   const capDeg = points.reduce((max, point) => Math.max(max, greatCircleAngle(centre, point)), 0);
-  const altitude = altitudeForFill(capDeg + FRAME_MARGIN_DEG);
-  return {
-    ...centre,
-    altitude,
-    capDeg,
-    fill: discFraction(capDeg, altitude),
-  };
+  const zoom = zoomForCap(capDeg + FRAME_MARGIN_DEG);
+  return { ...centre, zoom, capDeg, fill: fillFor(capDeg, zoom) };
 }

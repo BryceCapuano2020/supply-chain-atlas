@@ -107,6 +107,27 @@ const bareAsset = z.string().refine(isBareFileName, {
   error: 'must be a bare file name with no slash, backslash or leading dot',
 });
 
+// Schema 2.1 limits. The Python gate (scv_validator/rules_v4.py) and scripts/merge_findings.py hold
+// the same numbers. Lengths count code points, which is what Array.from counts.
+export const SUMMARY_MIN_CHARS = 20;
+export const SUMMARY_MAX_CHARS = 160;
+export const CATEGORY_MAX_CHARS = 40;
+export const JOURNEY_TITLE_MAX_CHARS = 60;
+export const LEAD_CLAIMS_MAX = 3;
+
+function codePoints(value: string): number {
+  return Array.from(value).length;
+}
+
+/** One line that ends in a full stop, question mark or exclamation mark, with no break inside. */
+function isOneSentence(value: string): boolean {
+  const body = value.trim();
+  if (body.length === 0 || !/[.!?]$/.test(body) || /[\r\n]/.test(value)) {
+    return false;
+  }
+  return !/[.!?]\s+\S/.test(body);
+}
+
 const tier = z.enum(['cited', 'probable']);
 const nodeKind = z.enum(['product', 'component', 'actor', 'facility', 'material']);
 const claimStatus = z.enum([
@@ -145,6 +166,29 @@ const chainTier = z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3
   error: 'must be 0, 1, 2, 3 or null',
 });
 const ids = z.array(id);
+const positiveInt = z.number().int().min(1);
+const summaryText = text
+  .refine(
+    (value) => codePoints(value) >= SUMMARY_MIN_CHARS && codePoints(value) <= SUMMARY_MAX_CHARS,
+    {
+      error: `must be ${SUMMARY_MIN_CHARS} to ${SUMMARY_MAX_CHARS} characters`,
+    },
+  )
+  .refine(isOneSentence, {
+    error:
+      'must be exactly one sentence: one line, ending in a full stop, question mark or exclamation mark',
+  });
+const categoryText = text.refine((value) => codePoints(value) <= CATEGORY_MAX_CHARS, {
+  error: `must be at most ${CATEGORY_MAX_CHARS} characters`,
+});
+const journeyTitle = text.refine((value) => codePoints(value) <= JOURNEY_TITLE_MAX_CHARS, {
+  error: `must be at most ${JOURNEY_TITLE_MAX_CHARS} characters`,
+});
+const leadClaimIds = ids
+  .max(LEAD_CLAIMS_MAX, { error: `at most ${LEAD_CLAIMS_MAX} lead claims` })
+  .refine((value) => new Set(value).size === value.length, {
+    error: 'lead claims may not repeat',
+  });
 
 const sourceSchema = z
   .object({
@@ -202,6 +246,7 @@ const nodeSchema = z
     category: text,
     chain_tier: chainTier,
     claim_ids: ids,
+    lead_claim_ids: leadClaimIds.optional(),
     hotspot: z.object({ x: percent, y: percent }).strict().optional(),
   })
   .strict();
@@ -289,14 +334,28 @@ const gapSchema = z
   })
   .strict();
 
+const journeySchema = z
+  .object({
+    explode_title: journeyTitle,
+    overview_title: journeyTitle,
+  })
+  .strict();
+
+const V21_FIELDS = ['number', 'category', 'summary', 'revised_at'] as const;
+
 const bundleSchema = z
   .object({
-    schema_version: z.literal('2.0'),
+    schema_version: z.enum(['2.0', '2.1']),
     id,
     title: text,
     subtitle: text,
+    number: positiveInt.optional(),
+    category: categoryText.optional(),
+    summary: summaryText.optional(),
     researched_at: timestamp,
+    revised_at: timestamp.optional(),
     product_scope: text,
+    journey: journeySchema.optional(),
     hero_node_ids: ids,
     illustration: illustrationSchema,
     sources: z.array(sourceSchema),
@@ -310,13 +369,47 @@ const bundleSchema = z
     chapters: z.array(chapterSchema),
     gaps: z.array(gapSchema),
   })
-  .strict();
+  .strict()
+  .superRefine((bundle, context) => {
+    // Schema 2.1 requires the catalog fields; schema 2.0 has none of them and no lead claims.
+    if (bundle.schema_version === '2.1') {
+      for (const field of V21_FIELDS) {
+        if (bundle[field] === undefined) {
+          context.addIssue({ code: 'custom', path: [field], message: 'is required in schema 2.1' });
+        }
+      }
+      return;
+    }
+    for (const field of [...V21_FIELDS, 'journey'] as const) {
+      if (bundle[field] !== undefined) {
+        context.addIssue({
+          code: 'custom',
+          path: [field],
+          message: 'is not part of schema 2.0',
+        });
+      }
+    }
+    bundle.nodes.forEach((node, index) => {
+      if (node.lead_claim_ids !== undefined) {
+        context.addIssue({
+          code: 'custom',
+          path: ['nodes', index, 'lead_claim_ids'],
+          message: 'is not part of schema 2.0',
+        });
+      }
+    });
+  });
 
 const indexEntrySchema = z
   .object({
     id,
     title: text,
     subtitle: text,
+    number: positiveInt.optional(),
+    category: categoryText.optional(),
+    summary: summaryText.optional(),
+    researched_at: timestamp.optional(),
+    revised_at: timestamp.optional(),
   })
   .strict();
 
@@ -335,6 +428,65 @@ const indexSchema = z.array(indexEntrySchema).superRefine((entries, context) => 
 });
 
 export type IndexEntry = z.infer<typeof indexEntrySchema>;
+
+/** One item of catalog.json, written by scripts/sync_products.py. Counts are derived from the bundle. */
+const catalogCountSchema = z.number().int().min(0);
+const catalogEntrySchema = z
+  .object({
+    id,
+    title: text,
+    subtitle: text,
+    schema_version: z.enum(['2.0', '2.1']),
+    number: positiveInt.optional(),
+    category: categoryText.optional(),
+    summary: summaryText.optional(),
+    researched_at: timestamp,
+    revised_at: timestamp.optional(),
+    counts: z
+      .object({
+        parts: catalogCountSchema,
+        sources: catalogCountSchema,
+        cited: catalogCountSchema,
+        probable: catalogCountSchema,
+        open_questions: catalogCountSchema,
+        places: catalogCountSchema,
+      })
+      .strict(),
+    hero_labels: z.array(text),
+    illustration_path: z
+      .string()
+      .regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}\/[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/, {
+        error: 'must be a product id, a slash and a bare file name',
+      }),
+  })
+  .strict();
+
+export type CatalogEntry = z.infer<typeof catalogEntrySchema>;
+
+const catalogSchema = z.array(catalogEntrySchema).superRefine((entries, context) => {
+  const ids = new Set<string>();
+  const numbers = new Set<number>();
+  entries.forEach((entry, index) => {
+    if (ids.has(entry.id)) {
+      context.addIssue({
+        code: 'custom',
+        path: [index, 'id'],
+        message: `duplicate id "${entry.id}"`,
+      });
+    }
+    ids.add(entry.id);
+    if (entry.number !== undefined) {
+      if (numbers.has(entry.number)) {
+        context.addIssue({
+          code: 'custom',
+          path: [index, 'number'],
+          message: `catalog number ${entry.number} is used twice`,
+        });
+      }
+      numbers.add(entry.number);
+    }
+  });
+});
 
 /**
  * Compile-time check that the zod schema and the hand-written `Bundle` type describe the same
@@ -361,6 +513,14 @@ export function parseBundle(input: unknown): Bundle {
 
 export function parseIndex(input: unknown): IndexEntry[] {
   const result = indexSchema.safeParse(input);
+  if (!result.success) {
+    throw new BundleParseError(toIssues(result.error));
+  }
+  return result.data;
+}
+
+export function parseCatalog(input: unknown): CatalogEntry[] {
+  const result = catalogSchema.safeParse(input);
   if (!result.success) {
     throw new BundleParseError(toIssues(result.error));
   }

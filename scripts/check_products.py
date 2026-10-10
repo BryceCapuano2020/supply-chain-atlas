@@ -4,8 +4,12 @@ Each folder under data/products holds a bundle.json whose id matches the folder 
 illustration SVG beside it. Every illustration.parts[].group_id must be the id of an SVG <g> in that
 file, and the SVG viewBox must match illustration.view_box. The SVG may not contain script,
 foreignObject, event-handler attributes or an href that points outside the file. data/products/
-index.json must list each product folder exactly once and nothing else. JSON is read with a loader
-that rejects duplicate keys. Standard library only.
+index.json must list each product folder exactly once and nothing else. Across the catalogue each
+bundle's number is a positive integer used by one item only, and each index entry repeats its
+bundle's mirrored fields (title, subtitle, number, category, summary, researched_at, revised_at)
+exactly. A research folder with no data/products folder yet (a scaffold) is not checked here: the
+catalogue lists only what has been built. JSON is read with a loader that rejects duplicate keys.
+Standard library only.
 
 Usage: python3 scripts/check_products.py [--products DIR]
 """
@@ -24,6 +28,16 @@ DEFAULT_PRODUCTS = ROOT / "data" / "products"
 SVG_NS = "{http://www.w3.org/2000/svg}"
 FORBIDDEN_ELEMENTS = frozenset({"script", "foreignobject"})
 NUMBER_SEPARATORS = re.compile(r"[\s,]+")
+# Index fields that must equal the bundle's own, when the bundle holds them.
+MIRRORED_FIELDS = (
+    "title",
+    "subtitle",
+    "number",
+    "category",
+    "summary",
+    "researched_at",
+    "revised_at",
+)
 
 
 def rel(path: Path) -> str:
@@ -115,21 +129,28 @@ def inspect_svg(svg: Path, view_box: object, errors: list[str]) -> set[str] | No
     return groups
 
 
-def check_folder(folder: Path, errors: list[str]) -> None:
+def check_folder(folder: Path, errors: list[str]) -> dict[str, object] | None:
+    """Checks one product folder and returns its bundle when it is a JSON object, else None."""
     bundle_path = folder / "bundle.json"
     if not bundle_path.is_file():
         errors.append(f"{rel(folder)}: no bundle.json")
-        return
+        return None
     bundle = load_json(bundle_path, errors)
     if not isinstance(bundle, dict):
         if bundle is not None:
             errors.append(f"{rel(bundle_path)}: top level must be a JSON object")
-        return
+        return None
     if bundle.get("id") != folder.name:
         errors.append(
             f"{rel(bundle_path)}: id {bundle.get('id')!r} does not match folder {folder.name!r}"
         )
+    check_illustration(folder, bundle, bundle_path, errors)
+    return bundle
 
+
+def check_illustration(
+    folder: Path, bundle: dict[str, object], bundle_path: Path, errors: list[str]
+) -> None:
     illustration = bundle.get("illustration")
     if not isinstance(illustration, dict):
         errors.append(f"{rel(bundle_path)}: illustration must be an object")
@@ -159,16 +180,17 @@ def check_folder(folder: Path, errors: list[str]) -> None:
             )
 
 
-def check_index(index_path: Path, folders: list[str], errors: list[str]) -> None:
+def check_index(index_path: Path, folders: list[str], errors: list[str]) -> list[object] | None:
+    """Checks the index's shape and its folder list. Returns its entries when they can be read."""
     if not index_path.is_file():
         errors.append(f"{rel(index_path)} is missing")
-        return
+        return None
     index = load_json(index_path, errors)
     if index is None:
-        return
+        return None
     if not isinstance(index, list):
         errors.append(f"{rel(index_path)}: top level must be an array")
-        return
+        return None
 
     listed: list[str] = []
     for position, entry in enumerate(index):
@@ -186,6 +208,49 @@ def check_index(index_path: Path, folders: list[str], errors: list[str]) -> None
         errors.append(f"{rel(index_path)}: does not list product folder {name!r}")
     for name in sorted(set(listed) - set(folders)):
         errors.append(f"{rel(index_path)}: lists {name!r} but no such product folder exists")
+    return list(index)
+
+
+def check_numbers(bundles: dict[str, dict[str, object]], errors: list[str]) -> None:
+    """Each catalog number is a positive integer, and only one item carries it."""
+    owners: dict[int, list[str]] = {}
+    for folder, bundle in sorted(bundles.items()):
+        number = bundle.get("number")
+        if number is None:
+            continue
+        if not isinstance(number, int) or isinstance(number, bool) or number < 1:
+            errors.append(f"{folder}: number must be a positive integer, found {number!r}")
+            continue
+        owners.setdefault(number, []).append(folder)
+    for number, folders in sorted(owners.items()):
+        if len(folders) > 1:
+            errors.append(
+                f"number {number} is used by {', '.join(folders)}; each item needs its own"
+            )
+
+
+def check_mirror(
+    index_path: Path,
+    entries: list[object],
+    bundles: dict[str, dict[str, object]],
+    errors: list[str],
+) -> None:
+    """Each index entry repeats its bundle's mirrored fields exactly, and holds no others."""
+    by_id = {
+        entry["id"]: entry
+        for entry in entries
+        if isinstance(entry, dict) and isinstance(entry.get("id"), str)
+    }
+    for folder, bundle in sorted(bundles.items()):
+        entry = by_id.get(folder)
+        if entry is None:
+            continue
+        for key in MIRRORED_FIELDS:
+            if entry.get(key) != bundle.get(key):
+                errors.append(
+                    f"{rel(index_path)}: {folder}.{key} is {entry.get(key)!r} but its bundle "
+                    f"has {bundle.get(key)!r}; regenerate with scripts/merge_findings.py"
+                )
 
 
 def check(products: Path) -> list[str]:
@@ -199,9 +264,16 @@ def check(products: Path) -> list[str]:
     if not folders:
         errors.append(f"{rel(products)} contains no product folders")
 
+    bundles: dict[str, dict[str, object]] = {}
     for folder in folders:
-        check_folder(products / folder, errors)
-    check_index(products / "index.json", folders, errors)
+        bundle = check_folder(products / folder, errors)
+        if bundle is not None:
+            bundles[folder] = bundle
+    index_path = products / "index.json"
+    entries = check_index(index_path, folders, errors)
+    if entries is not None:
+        check_mirror(index_path, entries, bundles, errors)
+    check_numbers(bundles, errors)
     return errors
 
 

@@ -1,8 +1,11 @@
-"""Contract vocabulary for schema 2.0 bundles."""
+"""Contract vocabulary for schema 2.0 and 2.1 bundles."""
 
 from __future__ import annotations
 
-SCHEMA_VERSION = "2.0"
+# The version this gate writes and the newest it knows. 2.0 is still accepted; 2.1 adds the catalog
+# fields (see rules_v4). A later 2.x is additive: the app accepts every 2.x it knows (CONTRACT.md).
+SCHEMA_VERSION = "2.1"
+SCHEMA_VERSIONS = frozenset({"2.0", "2.1"})
 
 STATUSES = frozenset(
     {
@@ -86,3 +89,13 @@ ORIGIN_TERMS = (
     "country",
 )
 MAX_SNAPSHOT_CHARS = 20_000
+# Schema 2.1 (rules_v4). Lengths count Unicode code points, as the web app does.
+SUMMARY_MIN_CHARS = 20
+SUMMARY_MAX_CHARS = 160
+CATEGORY_MAX_CHARS = 40
+JOURNEY_TITLE_MAX_CHARS = 60
+LEAD_CLAIMS_MAX = 3
+JOURNEY_KEYS = frozenset({"explode_title", "overview_title"})
+# Keys that schema 2.1 adds to a bundle and to a node. A 2.0 bundle may not carry them (R18).
+V21_BUNDLE_KEYS = frozenset({"number", "category", "summary", "revised_at", "journey"})
+V21_NODE_KEYS = frozenset({"lead_claim_ids"})

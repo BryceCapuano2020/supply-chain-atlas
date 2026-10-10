@@ -3,10 +3,12 @@ import { describe, expect, it } from 'vitest';
 import {
   DOT_GAP_PX,
   LABEL_REACH_PX,
+  LEADER_AFTER_PX,
   labelPriority,
   layoutLabels,
   spotsAround,
   type LabelCandidate,
+  type LabelCircle,
 } from './labels';
 
 const frame = { width: 600, height: 600 };
@@ -151,5 +153,92 @@ describe('labelPriority', () => {
     expect(active).toBeLessThan(citedInactive);
     expect(citedInactive).toBeLessThan(probableInactive);
     expect(probableInactive).toBeLessThan(preciseProbable);
+  });
+});
+
+/** The nearest distance from a circle's centre to a label's box, 0 when the centre is inside it. */
+function clearanceOf(circle: LabelCircle, left: number, top: number, box: typeof wide): number {
+  const nearX = Math.min(left + box.width, Math.max(left, circle.cx));
+  const nearY = Math.min(top + box.height, Math.max(top, circle.cy));
+  return Math.hypot(nearX - circle.cx, nearY - circle.cy) - circle.r;
+}
+
+describe('layoutLabels: marks are obstacles', () => {
+  // Seven sites in one cluster, as the Japan, China and Southeast Asia sites sit on the globe, each
+  // with its own ring (r 6) and a dot beside it. Labels are wider than the gaps between the marks.
+  const cluster = [
+    { id: 'tianjin', x: 300, y: 250 },
+    { id: 'shimonoseki', x: 330, y: 262 },
+    { id: 'sakai', x: 352, y: 252 },
+    { id: 'kunshan', x: 318, y: 290 },
+    { id: 'batangas', x: 300, y: 330 },
+    { id: 'johor', x: 262, y: 300 },
+    { id: 'singapore', x: 338, y: 318 },
+  ];
+  const seven = cluster.map((site, index) =>
+    candidate(site.id, site.x, site.y, index, { width: 96, height: 26 }),
+  );
+  const rings = cluster.map((site) => ({ cx: site.x, cy: site.y, r: 6 }));
+
+  it('never lets a label cover a mark, and never lets two labels overlap', () => {
+    const placed = layoutLabels(seven, frame, null, rings);
+    expect(placed.size).toBeGreaterThanOrEqual(5);
+    for (const [id, spot] of placed) {
+      const box = { width: 96, height: 26 };
+      for (const ring of rings) {
+        expect(
+          clearanceOf(ring, spot.left, spot.top, box),
+          `${id} clear of a mark`,
+        ).toBeGreaterThanOrEqual(0);
+      }
+    }
+    const ids = [...placed.keys()];
+    for (let i = 0; i < ids.length; i += 1) {
+      for (let j = i + 1; j < ids.length; j += 1) {
+        const a = placed.get(ids[i] ?? '');
+        const b = placed.get(ids[j] ?? '');
+        const apart =
+          (a?.left ?? 0) + 96 <= (b?.left ?? 0) ||
+          (b?.left ?? 0) + 96 <= (a?.left ?? 0) ||
+          (a?.top ?? 0) + 26 <= (b?.top ?? 0) ||
+          (b?.top ?? 0) + 26 <= (a?.top ?? 0);
+        expect(apart, `${ids[i]} and ${ids[j]} apart`).toBe(true);
+      }
+    }
+  });
+
+  it('keeps a label clear of its own ring as well, so no label sits on the mark it names', () => {
+    const lone = candidate('shimonoseki', 300, 300, 0, { width: 96, height: 26 });
+    const placed = layoutLabels([lone], frame, null, [{ cx: 300, cy: 300, r: 6 }]);
+    const spot = placed.get('shimonoseki');
+    expect(spot).toBeDefined();
+    expect(
+      clearanceOf({ cx: 300, cy: 300, r: 6 }, spot?.left ?? 0, spot?.top ?? 0, {
+        width: 96,
+        height: 26,
+      }),
+    ).toBeGreaterThanOrEqual(0);
+  });
+
+  it('draws a leader only when a label is displaced more than LEADER_AFTER_PX from its dot', () => {
+    expect(LEADER_AFTER_PX).toBe(18);
+    const placed = layoutLabels([candidate('a', 300, 300)], frame, null);
+    expect(placed.get('a')?.leader).toBeNull();
+    // Marks round the dot block its nearer spots, so the label moves out and gets a leader.
+    const around = Array.from({ length: 8 }, (_, index) => {
+      const angle = (index * Math.PI) / 4;
+      return { cx: 300 + Math.cos(angle) * 12, cy: 300 + Math.sin(angle) * 12, r: 5 };
+    });
+    const moved = layoutLabels(
+      [candidate('a', 300, 300, 0, { width: 40, height: 16 })],
+      frame,
+      null,
+      around,
+    ).get('a');
+    expect(moved).toBeDefined();
+    expect(moved?.leader).not.toBeNull();
+    expect(
+      Math.hypot((moved?.leader?.x ?? 0) - 300, (moved?.leader?.y ?? 0) - 300),
+    ).toBeGreaterThan(LEADER_AFTER_PX);
   });
 });

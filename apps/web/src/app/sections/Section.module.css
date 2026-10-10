@@ -1,0 +1,80 @@
+/*
+ * The section pattern. A section starts on a 1 px rule, with a mono eyebrow, a serif title and an
+ * optional lede; its body sits on the page measure. The spacing comes from the tokens only.
+ */
+.section {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+  margin-top: var(--space-8);
+  padding-top: var(--space-6);
+  border-top: var(--rule);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+}
+
+.headText {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: 52rem;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  line-height: 1.4;
+  color: color-mix(in srgb, var(--color-muted) 80%, var(--color-ink));
+}
+
+.title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.875rem, 1.5rem + 1vw, 2.5rem);
+  font-weight: 500;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.title:focus {
+  outline: none;
+}
+
+.lede {
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--color-muted) 80%, var(--color-ink));
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+}
+
+.body {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+/* On a phone the rhythm tightens: the rule and the eyebrow stay, the spaces between them shrink. */
+@media (max-width: 599px) {
+  .section {
+    gap: var(--space-4);
+    margin-top: var(--space-6);
+  }
+
+  .body {
+    gap: var(--space-4);
+  }
+}

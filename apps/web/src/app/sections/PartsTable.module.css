@@ -1,0 +1,383 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3) var(--space-6);
+  padding-bottom: var(--space-3);
+  border-bottom: var(--rule);
+}
+
+.search,
+.sortBar {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.label {
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--color-muted) 80%, var(--color-ink));
+}
+
+.input,
+.select {
+  min-height: 36px;
+  padding: var(--space-1) var(--space-3);
+  border: var(--rule);
+  border-radius: 0;
+  background: var(--color-panel);
+  font: inherit;
+  font-size: 15px;
+  color: var(--color-ink);
+}
+
+.input {
+  width: min(22rem, 100%);
+}
+
+.input:focus-visible,
+.select:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chip {
+  appearance: none;
+  min-height: 36px;
+  padding: var(--space-1) var(--space-3);
+  border: var(--rule);
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-ink);
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+  color: var(--color-panel);
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.count {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--color-muted) 80%, var(--color-ink));
+}
+
+.sortBar {
+  display: none;
+}
+
+.empty {
+  font-size: 15px;
+  color: color-mix(in srgb, var(--color-muted) 80%, var(--color-ink));
+}
+
+.wide {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.caption {
+  padding-bottom: var(--space-2);
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--color-muted) 80%, var(--color-ink));
+}
+
+.table th,
+.table td {
+  padding: 5px var(--space-3) 5px 0;
+  border-bottom: var(--rule);
+  text-align: left;
+  vertical-align: middle;
+  font-weight: 400;
+}
+
+.table thead th {
+  padding-top: var(--space-1);
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--color-muted) 80%, var(--color-ink));
+  border-bottom: var(--rule);
+  border-color: var(--color-ink);
+}
+
+.sortHead {
+  white-space: nowrap;
+}
+
+.sortButton {
+  appearance: none;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-underline-offset: 3px;
+}
+
+.sortButton:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.arrow {
+  display: inline-block;
+  width: 1em;
+  margin-left: 2px;
+  text-decoration: none;
+}
+
+.num {
+  width: 3.25rem;
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  color: color-mix(in srgb, var(--color-muted) 80%, var(--color-ink));
+}
+
+.partCell {
+  min-width: 12rem;
+}
+
+.partButton {
+  appearance: none;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-family: var(--font-serif);
+  font-size: 1.125rem;
+  line-height: 1.25;
+  color: var(--color-ink);
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-underline-offset: 4px;
+}
+
+.partButton[aria-current='true'] {
+  text-decoration-thickness: 2px;
+}
+
+.partButton:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.traced {
+  padding: 0 6px;
+  border-left: 2px solid var(--color-accent);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  line-height: 1.7;
+  text-decoration: none;
+  color: var(--color-accent-text);
+}
+
+.activeRow td,
+.activeRow th {
+  background: var(--color-accent-light);
+}
+
+.muted {
+  color: color-mix(in srgb, var(--color-muted) 80%, var(--color-ink));
+}
+
+/* The evidence split: a 4 px rule of cited (solid ink) and probable (dashed ink) statements on a hairline
+   track. Its length is the row's share of the table's largest count, so the column reads as a bar chart. */
+.split {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 9rem;
+}
+
+.track {
+  position: relative;
+  display: block;
+  height: 4px;
+}
+
+.track::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--color-line);
+}
+
+.bar {
+  position: relative;
+  display: flex;
+  height: 4px;
+  max-width: 100%;
+  min-width: 2px;
+}
+
+.barCited {
+  display: block;
+  height: 100%;
+  background: var(--color-ink);
+}
+
+.barProbable {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, var(--color-ink) 0 4px, transparent 4px 7px);
+}
+
+.splitText {
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--color-ink);
+}
+
+.itemFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.itemFoot > :first-child {
+  flex: 1 1 9rem;
+}
+
+.itemOpen {
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--color-muted) 80%, var(--color-ink));
+}
+
+/* Below 720 px: the same rows as a stacked list, each with its number, part and facts. */
+.list {
+  display: none;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  gap: 6px;
+  padding: var(--space-2) 0;
+  border-top: var(--rule);
+}
+
+.itemHead {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.itemNumber {
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  color: color-mix(in srgb, var(--color-muted) 80%, var(--color-ink));
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px var(--space-3);
+  margin: 0;
+}
+
+.facts > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.facts dt {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--color-muted) 80%, var(--color-ink));
+}
+
+.facts dd {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 719px) {
+  .wide {
+    display: none;
+  }
+
+  .list {
+    display: grid;
+  }
+
+  .sortBar {
+    display: grid;
+  }
+
+  .count {
+    margin-left: 0;
+  }
+
+  .item {
+    gap: 4px;
+    padding: 6px 0;
+  }
+
+  .input {
+    width: 100%;
+  }
+}

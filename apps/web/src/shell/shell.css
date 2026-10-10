@@ -1,5 +1,33 @@
 /* Document-wide rules owned by the shell. Loaded once from main.tsx. */
 
+/* The page's own target for focus after an in-page move (the main element, a heading) is a container, not a
+   control, so it takes focus without a frame. Every control keeps its ring from global.css. */
+[tabindex='-1']:focus {
+  outline: none;
+}
+
+/* The one measure of the site: the top bar, the page and the footer line up on it. */
+:root {
+  --page-measure: 80rem;
+}
+
+/* The footer stays at the foot of the window on short pages, and the page takes the room above it. */
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+#root > main {
+  flex: 1 0 auto;
+  width: 100%;
+}
+
+/* The app's own element is transparent to layout, so its page is a flex child of #root, as it was. */
+#root > #app {
+  display: contents;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

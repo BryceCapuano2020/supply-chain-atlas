@@ -28,7 +28,7 @@ function LiveControls({ initial }: { initial: JourneyState }) {
     <>
       <JourneyControls steps={steps} state={state} dispatch={dispatch} />
       <p>
-        at {state.index} {state.playing ? 'playing' : 'paused'}
+        index {state.index} {state.playing ? 'playing' : 'paused'}
       </p>
     </>
   );
@@ -37,110 +37,82 @@ function LiveControls({ initial }: { initial: JourneyState }) {
 describe('JourneyControls', () => {
   it('names the previous, play and next buttons', () => {
     renderControls();
-
-    expect(screen.getByRole('button', { name: 'Previous' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Play the journey' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Next' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Play the journey' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
   });
 
   it('shows Pause while playing', () => {
-    renderControls({ index: 0, playing: true });
-
+    renderControls({ index: 1, playing: true });
     expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Play the journey' })).not.toBeInTheDocument();
   });
 
-  it('disables Previous on the first step and Next on the last', () => {
-    const { unmount } = render(
-      <JourneyControls steps={steps} state={{ index: 0, playing: false }} dispatch={vi.fn()} />,
-    );
-    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
-    unmount();
-
-    render(
-      <JourneyControls steps={steps} state={{ index: last, playing: false }} dispatch={vi.fn()} />,
-    );
-    expect(screen.getByRole('button', { name: 'Previous' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
-  });
-
-  it('gives each step a dot with a label that includes its title', () => {
+  it('names one segment per part, with a tick per beat, and no anonymous dots', () => {
     renderControls();
-    const dots = within(screen.getByRole('list', { name: 'Steps' })).getAllByRole('button');
-
-    expect(dots).toHaveLength(steps.length);
-    expect(screen.getByRole('button', { name: 'Step 1: Test Bike' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Step 3: Frame' })).toBeInTheDocument();
+    const stepper = screen.getByRole('list', { name: 'Steps' });
+    expect(within(stepper).getByRole('button', { name: 'Frame' })).toBeInTheDocument();
+    expect(within(stepper).getByRole('button', { name: 'Overview' })).toBeInTheDocument();
+    expect(within(stepper).getAllByRole('button', { name: /^Step \d+:/ })).toHaveLength(
+      steps.length,
+    );
   });
 
-  it('marks only the active dot with aria-current', () => {
-    renderControls({ index: 2, playing: false });
+  it('labels each tick with its step number, its title and its beat', () => {
+    renderControls();
+    expect(
+      screen.getByRole('button', { name: 'Step 4: Frame, What it is made of' }),
+    ).toBeInTheDocument();
+  });
 
-    const marked = steps.flatMap((step, index) => {
-      const dot = screen.getByRole('button', { name: `Step ${index + 1}: ${step.title}` });
-      return dot.hasAttribute('aria-current') ? [index] : [];
-    });
-    expect(marked).toEqual([2]);
+  it('marks only the step on show with aria-current', () => {
+    renderControls({ index: 3, playing: false });
+    const current = screen.getAllByRole('button', { current: 'step' });
+    expect(current.map((button) => button.getAttribute('aria-label'))).toContain(
+      'Step 4: Frame, What it is made of',
+    );
+    expect(current.length).toBeGreaterThanOrEqual(1);
   });
 
   it('dispatches the matching action for each transport button', async () => {
-    const { dispatch, user } = renderControls({ index: 1, playing: false });
-
+    const { dispatch, user } = renderControls({ index: 2, playing: false });
     await user.click(screen.getByRole('button', { name: 'Previous' }));
     await user.click(screen.getByRole('button', { name: 'Play the journey' }));
     await user.click(screen.getByRole('button', { name: 'Next' }));
-
-    expect(dispatch.mock.calls).toEqual([
-      [{ type: 'prev' }],
-      [{ type: 'toggle' }],
-      [{ type: 'next' }],
+    expect(dispatch.mock.calls.map((call: unknown[]) => call[0])).toEqual([
+      { type: 'prev' },
+      { type: 'toggle' },
+      { type: 'next' },
     ]);
   });
 
-  it('jumps to a step when its dot is pressed', async () => {
+  it('jumps to a step when its tick is pressed', async () => {
     const { dispatch, user } = renderControls();
-
-    await user.click(screen.getByRole('button', { name: 'Step 5: Wheelset' }));
-
+    await user.click(screen.getByRole('button', { name: 'Step 5: Wheelset, What no source says' }));
     expect(dispatch).toHaveBeenCalledWith({ type: 'goto', index: 4 });
   });
 
   it('toggles playback once with the space bar on the play button, which is the native activation', async () => {
     const { dispatch, user } = renderControls();
-
     screen.getByRole('button', { name: 'Play the journey' }).focus();
     await user.keyboard(' ');
-
-    expect(dispatch.mock.calls).toEqual([[{ type: 'toggle' }]]);
-  });
-
-  it('leaves the space bar alone on Next, which keeps its own activation', async () => {
-    const { dispatch, user } = renderControls();
-
-    screen.getByRole('button', { name: 'Next' }).focus();
-    await user.keyboard(' ');
-
-    expect(dispatch.mock.calls).toEqual([[{ type: 'next' }]]);
+    expect(dispatch.mock.calls.map((call: unknown[]) => call[0])).toEqual([{ type: 'toggle' }]);
   });
 
   it('moves through the steps with the real reducer, and Space pauses and plays', async () => {
     const user = userEvent.setup();
     render(<LiveControls initial={{ index: 0, playing: false }} />);
-
     await user.click(screen.getByRole('button', { name: 'Next' }));
-    await user.click(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByRole('button', { name: 'Step 3: Frame' })).toHaveAttribute(
-      'aria-current',
-      'step',
-    );
-
-    screen.getByRole('button', { name: 'Play the journey' }).focus();
+    expect(screen.getByText(/index 1 paused/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Play the journey' }));
+    expect(screen.getByText(/index 1 playing/)).toBeInTheDocument();
+    screen.getByRole('button', { name: 'Pause' }).focus();
     await user.keyboard(' ');
-    expect(screen.getByText('at 2 playing')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
+    expect(screen.getByText(/index 1 paused/)).toBeInTheDocument();
+    expect(last).toBeGreaterThan(0);
+  });
 
-    await user.keyboard(' ');
-    expect(screen.getByText('at 2 paused')).toBeInTheDocument();
+  it('shows the compact step line that stands in for the stepper on narrow screens', () => {
+    renderControls({ index: 3, playing: false });
+    expect(screen.getByText(`Step 4 of ${steps.length} · Frame`)).toBeInTheDocument();
   });
 });

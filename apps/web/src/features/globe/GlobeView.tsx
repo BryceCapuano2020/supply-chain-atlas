@@ -1,9 +1,7 @@
 import {
-  Component,
   forwardRef,
   lazy,
   Suspense,
-  type ReactNode,
   useEffect,
   useImperativeHandle,
   useRef,
@@ -12,30 +10,31 @@ import {
 
 import styles from './GlobeView.module.css';
 import { whenIdle } from './idle';
-import { supportsWebGL } from './webgl';
 
 import type { GlobeArc, GlobeExit, GlobeFocus, GlobePoint } from './data';
 import type { GlobeHandle } from './types';
 
 /**
- * The globe chunk is large, so it is fetched only once the browser is idle after first paint, and at
- * the latest after this many ms. Until then the static list stands in for it.
+ * The canvas chunk is fetched once the browser is idle after first paint, and at the latest after this
+ * many ms. Until then the list of places stands in for the globe.
  */
 const GLOBE_IDLE_TIMEOUT_MS = 1200;
 
-const GlobeScene = lazy(() => import('./GlobeScene'));
+const GlobeCanvas = lazy(() => import('./GlobeCanvas'));
 
 export interface GlobeViewProps {
   points: GlobePoint[];
   arcs: GlobeArc[];
   focus: GlobeFocus | null;
-  /** Label every near-side place (the overview), not only the active ones. */
+  /** The overview: every place is a quiet dot, and only the cluster names are labelled. */
+  overview?: boolean | undefined;
+  /** Label every place on the near side with its name, not only the active ones. */
   labelAll?: boolean | undefined;
   /** False while the journey is paused by the reader, or under reduced motion: no turning, no flow. */
   motion?: boolean | undefined;
   /** False when the stage is off screen or the tab is hidden. */
   active?: boolean | undefined;
-  /** The tag for a possible path that runs off the limb, when the purchase place is out of view. */
+  /** The tag for a possible path that leaves the plate, when the purchase place is out of view. */
   exit?: GlobeExit | null | undefined;
   /** Accessible name of the figure: what the globe shows for the current step, in words. */
   label?: string | undefined;
@@ -43,6 +42,15 @@ export interface GlobeViewProps {
   /** How many active places are left without a label on screen. */
   onUnlabelled?: ((count: number) => void) | undefined;
   className?: string | undefined;
+}
+
+/** Whether this browser can give a 2D context to a canvas. Without one, the list is the globe. */
+function canvasSupported(): boolean {
+  try {
+    return document.createElement('canvas').getContext('2d') !== null;
+  } catch {
+    return false;
+  }
 }
 
 const TIER_WORD = { cited: 'Cited', probable: 'Probable' } as const;
@@ -66,8 +74,8 @@ function coordinateKey(lat: number, lon: number): string {
 }
 
 /**
- * The places and routes as text. It is the fallback when there is no WebGL, when the context is
- * lost and while the globe loads. Beside the globe it stays for screen readers, as plain text.
+ * The places and routes as text. It is the fallback when the browser has no canvas and while the globe
+ * loads. Beside the globe it stays for screen readers, as plain text.
  */
 function PlaceList({ points, arcs, onSelectPoint, variant }: PlaceListProps) {
   const labels = new Map(points.map((point) => [coordinateKey(point.lat, point.lon), point.label]));
@@ -139,36 +147,17 @@ function PlaceList({ points, arcs, onSelectPoint, variant }: PlaceListProps) {
   );
 }
 
-/** Shows the fallback if the globe chunk fails to load or the globe throws while mounting. */
-class GlobeBoundary extends Component<
-  { fallback: ReactNode; children: ReactNode },
-  { failed: boolean }
-> {
-  override state = { failed: false };
-
-  static getDerivedStateFromError(): { failed: boolean } {
-    return { failed: true };
-  }
-
-  override componentDidCatch(error: unknown): void {
-    console.error('The globe failed to render', error);
-  }
-
-  override render(): ReactNode {
-    return this.state.failed ? this.props.fallback : this.props.children;
-  }
-}
-
 /**
- * The product's places and supply routes on a 3D globe, drawn as a printed plate. Falls back to
- * a styled list where WebGL is unavailable, and when the browser drops the WebGL context; the
- * same list is shown to screen readers beside the globe.
+ * The product's places and supply routes on a globe, drawn as a printed plate on a 2D canvas. Falls
+ * back to a styled list where the browser has no canvas; the same list is read by screen readers
+ * beside the globe, so the globe's content is never only in the picture.
  */
 export const GlobeView = forwardRef<GlobeHandle, GlobeViewProps>(function GlobeView(
   {
     points,
     arcs,
     focus,
+    overview = false,
     labelAll,
     motion = true,
     active = true,
@@ -181,14 +170,14 @@ export const GlobeView = forwardRef<GlobeHandle, GlobeViewProps>(function GlobeV
   ref,
 ) {
   const sceneRef = useRef<GlobeHandle | null>(null);
-  const [webgl] = useState(() => supportsWebGL());
-  const [contextLost, setContextLost] = useState(false);
-  const [sceneWanted, setSceneWanted] = useState(false);
+  const [supported] = useState(canvasSupported);
+  const [canvasWanted, setCanvasWanted] = useState(false);
+  const [canvasReady, setCanvasReady] = useState(false);
 
   useEffect(
     () =>
       whenIdle(() => {
-        setSceneWanted(true);
+        setCanvasWanted(true);
       }, GLOBE_IDLE_TIMEOUT_MS),
     [],
   );
@@ -201,46 +190,43 @@ export const GlobeView = forwardRef<GlobeHandle, GlobeViewProps>(function GlobeV
     [],
   );
 
-  const fallback = (
+  const list = (
     <PlaceList points={points} arcs={arcs} onSelectPoint={onSelectPoint} variant="visible" />
   );
+  const showCanvas = supported && canvasReady;
 
   return (
     <figure
       className={className ? `${styles['plate']} ${className}` : styles['plate']}
       aria-label={label}
     >
-      {webgl ? (
-        <GlobeBoundary fallback={fallback}>
-          <Suspense fallback={fallback}>
-            {contextLost && fallback}
-            {sceneWanted && (
-              <div hidden={contextLost} className={styles['scene']}>
-                <GlobeScene
-                  ref={sceneRef}
-                  points={points}
-                  arcs={arcs}
-                  focus={focus}
-                  labelAll={labelAll === true}
-                  motion={motion}
-                  active={active}
-                  exit={exit}
-                  onUnlabelled={onUnlabelled}
-                  onSelectPoint={onSelectPoint}
-                  onContextLost={() => {
-                    setContextLost(true);
-                  }}
-                  onContextRestored={() => {
-                    setContextLost(false);
-                  }}
-                />
-              </div>
-            )}
-            <PlaceList points={points} arcs={arcs} onSelectPoint={undefined} variant="hidden" />
-          </Suspense>
-        </GlobeBoundary>
+      {supported && canvasWanted && (
+        <Suspense fallback={null}>
+          <div className={styles['scene']}>
+            <GlobeCanvas
+              ref={sceneRef}
+              points={points}
+              arcs={arcs}
+              focus={focus}
+              overview={overview}
+              labelAll={labelAll === true}
+              motion={motion}
+              active={active}
+              exit={exit}
+              onUnlabelled={onUnlabelled}
+              onSelectPoint={onSelectPoint}
+              onReady={() => {
+                setCanvasReady(true);
+              }}
+              className={undefined}
+            />
+          </div>
+        </Suspense>
+      )}
+      {showCanvas ? (
+        <PlaceList points={points} arcs={arcs} onSelectPoint={undefined} variant="hidden" />
       ) : (
-        fallback
+        list
       )}
     </figure>
   );

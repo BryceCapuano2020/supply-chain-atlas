@@ -1,0 +1,32 @@
+.status {
+  max-width: var(--page-measure);
+  margin: 0 auto;
+  padding: var(--space-12) var(--gutter);
+  border-top: var(--rule);
+}
+
+.label {
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.title {
+  margin-top: var(--space-2);
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.detail {
+  margin-top: var(--space-3);
+  color: var(--color-muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.error .label {
+  color: var(--color-accent-text);
+}

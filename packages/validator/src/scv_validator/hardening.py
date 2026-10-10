@@ -11,6 +11,7 @@ from typing import Any
 from scv_validator.common import parse_timestamp
 from scv_validator.context import Context
 from scv_validator.report import Findings
+from scv_validator.vocab import JOURNEY_KEYS, V21_BUNDLE_KEYS, V21_NODE_KEYS
 
 FUTURE_TOLERANCE = timedelta(days=1)
 
@@ -103,6 +104,15 @@ ALLOWED_KEYS: dict[str, frozenset[str]] = {
     "gap": frozenset({"id", "title", "description", "node_ids"}),
 }
 
+# Schema 2.1 adds catalog fields to the bundle, the lead claims to a node and the journey titles.
+# Anything 2.0 does not name is an unknown field in a 2.0 bundle (R18).
+ALLOWED_KEYS_V21: dict[str, frozenset[str]] = {
+    **ALLOWED_KEYS,
+    "bundle": ALLOWED_KEYS["bundle"] | V21_BUNDLE_KEYS,
+    "node": ALLOWED_KEYS["node"] | V21_NODE_KEYS,
+    "journey": JOURNEY_KEYS,
+}
+
 ENTITY_COLLECTIONS: tuple[tuple[str, str], ...] = (
     ("sources", "source"),
     ("snapshots", "snapshot"),
@@ -135,10 +145,15 @@ def check_non_finite(bundle: dict[str, Any], findings: Findings) -> None:
             stack.extend((f"{path}[{i}]", child) for i, child in enumerate(value))
 
 
-def _unknown_keys(findings: Findings, path: str, record: dict[str, Any], kind: str) -> None:
-    allowed = ALLOWED_KEYS[kind]
+def _unknown_keys(
+    findings: Findings,
+    path: str,
+    record: dict[str, Any],
+    kind: str,
+    allowed: dict[str, frozenset[str]],
+) -> None:
     for key in record:
-        if key not in allowed:
+        if key not in allowed[kind]:
             findings.add(
                 "unknown_field",
                 f"{path}.{key}",
@@ -147,35 +162,44 @@ def _unknown_keys(findings: Findings, path: str, record: dict[str, Any], kind: s
 
 
 def check_unknown_fields(ctx: Context) -> None:
-    """R18: every entity holds exactly the keys the contract names."""
+    """R18: every entity holds exactly the keys the contract names, for its schema version."""
     findings = ctx.findings
-    _unknown_keys(findings, "$", ctx.bundle, "bundle")
+    allowed = ALLOWED_KEYS if ctx.bundle.get("schema_version") == "2.0" else ALLOWED_KEYS_V21
+    _unknown_keys(findings, "$", ctx.bundle, "bundle", allowed)
     for name, kind in ENTITY_COLLECTIONS:
         for i, record in ctx.dict_items(name):
             path = f"$.{name}[{i}]"
-            _unknown_keys(findings, path, record, kind)
+            _unknown_keys(findings, path, record, kind, allowed)
             if kind == "node" and isinstance(record.get("hotspot"), dict):
-                _unknown_keys(findings, f"{path}.hotspot", record["hotspot"], "hotspot")
+                _unknown_keys(findings, f"{path}.hotspot", record["hotspot"], "hotspot", allowed)
             if kind == "claim" and isinstance(record.get("citations"), list):
                 for j, citation in enumerate(record["citations"]):
                     if isinstance(citation, dict):
-                        _unknown_keys(findings, f"{path}.citations[{j}]", citation, "citation")
+                        _unknown_keys(
+                            findings, f"{path}.citations[{j}]", citation, "citation", allowed
+                        )
     illustration = ctx.bundle.get("illustration")
     if isinstance(illustration, dict):
-        _unknown_keys(findings, "$.illustration", illustration, "illustration")
+        _unknown_keys(findings, "$.illustration", illustration, "illustration", allowed)
         parts = illustration.get("parts")
         for j, part in enumerate(parts if isinstance(parts, list) else []):
             if isinstance(part, dict):
                 path = f"$.illustration.parts[{j}]"
-                _unknown_keys(findings, path, part, "part")
+                _unknown_keys(findings, path, part, "part", allowed)
                 if isinstance(part.get("explode"), dict):
-                    _unknown_keys(findings, f"{path}.explode", part["explode"], "explode")
+                    _unknown_keys(findings, f"{path}.explode", part["explode"], "explode", allowed)
+    journey = ctx.bundle.get("journey")
+    if isinstance(journey, dict) and "journey" in allowed["bundle"]:
+        _unknown_keys(findings, "$.journey", journey, "journey", allowed)
 
 
 def check_future_timestamps(ctx: Context) -> None:
     """Every researched_at and retrieved_at is no later than the validation moment plus a day."""
     limit = ctx.now + FUTURE_TOLERANCE
-    checks: list[tuple[str, object]] = [("$.researched_at", ctx.bundle.get("researched_at"))]
+    checks: list[tuple[str, object]] = [
+        ("$.researched_at", ctx.bundle.get("researched_at")),
+        ("$.revised_at", ctx.bundle.get("revised_at")),
+    ]
     for i, source in ctx.dict_items("sources"):
         checks.append((f"$.sources[{i}].retrieved_at", source.get("retrieved_at")))
     for i, snapshot in ctx.dict_items("snapshots"):

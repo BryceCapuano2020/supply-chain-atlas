@@ -1,14 +1,16 @@
 /*
- * The stage is one plate: the two figures on top, the caption band under them. The figures row
- * takes what the viewport leaves after the top bar, the masthead and the band, so the controls stay
- * on screen at 1280 x 720 and 1024 x 768, and the globe grows at 1920 x 1080. At 1440 x 900 the
- * figures row is 536 px: a 36 px header, a 480 px globe and a 20 px legend row.
+ * The stage is one plate: the two figures on top, the caption band under them. Its height is set by CSS
+ * alone, from the viewport and the reserved heights of the top bar and the masthead, so the figures are
+ * the same size before the first paint and nothing moves when the page settles. The figures take what
+ * the viewport leaves; the band is a fixed 180 px at desktop widths. Below 900 px the stage flows.
  */
 .plate {
-  --band-height: 190px;
-  --figures-height: clamp(330px, calc(100svh - 364px), 820px);
+  --band-height: 178px;
+  --stage-top: calc(var(--topbar-height, 41px) + var(--masthead-height, 220px));
+  --figures-height: clamp(300px, calc(100svh - var(--stage-top) - var(--band-height) - 3px), 820px);
   position: relative;
   display: grid;
+  box-sizing: border-box;
   grid-template-areas:
     'figures'
     'band';
@@ -18,15 +20,18 @@
 }
 
 .bandSlot {
+  display: grid;
   grid-area: band;
   min-width: 0;
+  min-height: 0;
+  border-top: var(--rule);
 }
 
 .figures {
   position: relative;
   grid-area: figures;
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(480px, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   min-height: 0;
 }
 
@@ -51,9 +56,10 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  height: 36px;
+  height: 30px;
   padding: 0 var(--space-4);
   border-bottom: var(--rule);
+  min-width: 0;
 }
 
 .figNumber {
@@ -62,12 +68,17 @@
   letter-spacing: var(--label-tracking);
   text-transform: uppercase;
   color: var(--color-muted);
+  white-space: nowrap;
 }
 
 .figTitle {
   font-family: var(--font-serif);
   font-size: 1.0625rem;
   line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .figFocus {
@@ -78,6 +89,10 @@
   text-transform: uppercase;
   color: var(--color-accent-text);
   text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .illustrationBody {
@@ -91,7 +106,7 @@
   background: var(--color-paper);
 }
 
-/* The globe's box fills the figure's middle row; the sphere inside it is sized by the globe. */
+/* The figure's body: the figures of the step are stacked in one box, and the outgoing one fades. */
 .globeBox {
   position: relative;
   min-width: 0;
@@ -99,7 +114,30 @@
   overflow: hidden;
 }
 
-.globeBox > figure {
+.stack {
+  position: absolute;
+  inset: 0;
+}
+
+.layerIn,
+.layerOut {
+  position: absolute;
+  inset: 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+.layerIn {
+  animation: figure-in 300ms ease-out both;
+}
+
+.layerOut {
+  pointer-events: none;
+  animation: figure-out 300ms ease-in both;
+}
+
+/* The globe's figure and its scene fill the layer; the scene is centred and sized by the globe. */
+.layerIn > figure {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -107,13 +145,17 @@
   margin: 0;
 }
 
-/* The globe's slot fills the box: the scene inside it is centred and sized to the box's shorter side. */
-.globeBox > figure > div {
+.layerIn > figure > div {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   aspect-ratio: auto;
+}
+
+.chain {
+  position: absolute;
+  inset: 0;
 }
 
 .fallback {
@@ -195,13 +237,17 @@
   outline-offset: 2px;
 }
 
-/* The legend: one quiet row under the globe, with the four short names. */
+/* The footer under a figure: one row, the same height in every mode, holding the legend when there is one. */
+.legendSlot {
+  min-height: 20px;
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 2px var(--space-4);
-  height: 20px;
+  min-height: 20px;
   margin: 0;
   padding: 0 var(--space-4);
   list-style: none;
@@ -222,6 +268,17 @@
   cursor: help;
 }
 
+.footNote {
+  margin: 0;
+  padding: 0 var(--space-4);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-muted);
+  line-height: 20px;
+}
+
 .srOnly {
   position: absolute;
   width: 1px;
@@ -235,18 +292,28 @@
   border: 0;
 }
 
-/* Between 900 and 1099 px the band wraps to two rows, so its row takes the height it needs. */
-@media (min-width: 900px) and (max-width: 1099px) {
-  .plate {
-    --figures-height: clamp(300px, calc(100svh - 420px), 820px);
-    grid-template-rows: var(--figures-height) auto;
+@keyframes figure-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes figure-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
   }
 }
 
 /* Below 900 px the two figures stack, the globe as a square, and the band follows them. */
 @media (max-width: 899px) {
   .plate {
-    --band-height: auto;
+    --stage-top: 0px;
     grid-template-areas:
       'figures'
       'band';
@@ -267,18 +334,54 @@
     height: min(60vw, 480px);
   }
 
+  .bandSlot {
+    border-top: 0;
+  }
+
   .globeFig {
     grid-template-rows: auto auto auto;
   }
 
+  /* A square, never cropped: the figure's box is as wide as the plate, and as tall. */
   .globeBox {
-    height: min(100vw, 560px);
+    aspect-ratio: 1 / 1;
+    height: auto;
+    width: 100%;
+  }
+
+  /* A chain is as tall as its rows, and an unknown plate as tall as its questions: the layers flow. */
+  .globeBox[data-mode='chain'],
+  .globeBox[data-mode='unknown'] {
+    aspect-ratio: auto;
+    height: auto;
+    overflow: visible;
+  }
+
+  .globeBox[data-mode='chain'] .stack,
+  .globeBox[data-mode='chain'] .layerIn,
+  .globeBox[data-mode='unknown'] .stack,
+  .globeBox[data-mode='unknown'] .layerIn {
+    position: relative;
+    inset: auto;
+  }
+
+  .globeBox[data-mode='chain'] .chain {
+    position: relative;
+    inset: auto;
+    overflow: visible;
+  }
+
+  .unlabelled {
+    top: var(--space-2);
   }
 }
 
 @media (max-width: 599px) {
   .legend {
-    height: auto;
     padding: var(--space-2) var(--space-3);
+  }
+
+  .figTitle {
+    font-size: 1rem;
   }
 }

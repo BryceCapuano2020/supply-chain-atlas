@@ -1,7 +1,4 @@
-/** "1 part" or "16 parts". Counts are always written as digits, so a reader can check them. */
-export function countOf(count: number, singular: string, plural = `${singular}s`): string {
-  return `${count} ${count === 1 ? singular : plural}`;
-}
+import { countOf } from './statements';
 
 /**
  * The standfirst of the intro caption: how many parts, places and open questions the bundle
@@ -47,7 +44,74 @@ export function partSitesSentence(makers: readonly { label: string; sites: numbe
   return `${joined} operate ${countOf(sites, 'site')}. No source says which one made this part.`;
 }
 
-/** The overview's sentence on candidate sites: how many sites, across how many makers. */
-export function overviewSitesSentence(siteCount: number, makerCount: number): string {
-  return `Makers operate ${countOf(siteCount, 'site')} across ${countOf(makerCount, 'maker')}. No source says which one made each part.`;
+/**
+ * The overview's lead line, in the spirit of "4 parts traced. 8 sites that might have made them. 23
+ * questions no source answers." Each count comes from the bundle.
+ */
+export function overviewLeadSentence(counts: {
+  parts: number;
+  sites: number;
+  questions: number;
+}): string {
+  return [
+    `${countOf(counts.parts, 'part')} traced.`,
+    `${countOf(counts.sites, 'site')} that might have made them.`,
+    `${countOf(counts.questions, 'question')} no source answers.`,
+  ].join(' ');
+}
+
+/** Names in a list, as "A", "A and B", or "A, B and C". Empty for no names. */
+export function joinNames(names: readonly string[]): string {
+  if (names.length <= 1) {
+    return names[0] ?? '';
+  }
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+
+/** A count in prose: a number under ten in words, from ten on in figures. */
+export function countWord(count: number): string {
+  return count >= 0 && count < WORDS.length ? (WORDS[count] ?? String(count)) : String(count);
+}
+
+/**
+ * A label set into a sentence. A name is lower-cased at its first letter, unless it is an acronym or
+ * has a capital after its first letter (so "USGS" and "PAN precursor fiber" keep their capitals).
+ */
+export function prose(label: string): string {
+  if (label === label.toUpperCase() || /[A-Z]/.test(label.slice(1))) {
+    return label;
+  }
+  return label.charAt(0).toLowerCase() + label.slice(1);
+}
+
+/**
+ * The plain summary of what a part is made of, for the "what it is made of" beat: which materials it
+ * is made from, and how many manufacturing steps the bundle describes, and how many of those come from
+ * industry-level sources. Every name and count comes from the bundle, and the sentence reads as prose.
+ * For example: "Made from carbon fiber, stainless steel and aluminum; six manufacturing steps are
+ * described, three of them from industry-level sources."
+ */
+export function materialsSentence(input: {
+  materials: readonly string[];
+  steps: number;
+  probableSteps: number;
+}): string {
+  const materials = input.materials.map(prose);
+  const made =
+    materials.length === 0
+      ? 'No material is named for this part'
+      : `Made from ${joinNames(materials)}`;
+  if (input.steps === 0) {
+    return `${made}.`;
+  }
+  const described = `${countWord(input.steps)} manufacturing ${input.steps === 1 ? 'step is' : 'steps are'} described`;
+  const source =
+    input.probableSteps === 0
+      ? 'none from industry-level sources'
+      : input.probableSteps === input.steps
+        ? 'all from industry-level sources'
+        : `${countWord(input.probableSteps)} of them from industry-level sources`;
+  return `${made}; ${described}, ${source}.`;
 }

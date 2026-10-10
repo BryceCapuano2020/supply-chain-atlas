@@ -6,18 +6,25 @@ SHELL := /bin/sh
 .DEFAULT_GOAL := help
 
 PY_PROJECT := packages/validator
-TEST_FIXTURE := apps/web/src/test/fixtures/test-bike.bundle.json
+# Web test fixtures: fictional bundles the web tests use, gated like the products. Two items of different
+# kinds, so a rule that holds for one item only is caught.
+TEST_FIXTURES := apps/web/src/test/fixtures/test-bike.bundle.json apps/web/src/test/fixtures/test-kettle.bundle.json
+# Extra flags for the integrity gate. The scheduled revalidation sets --strict (see revalidate.yml).
+VALIDATOR_FLAGS ?=
+# Lighthouse CI, pinned here and in CONTRIBUTING.md. Run through npx, so it is not a dependency.
+LHCI_VERSION := 0.15.1
 
 # Bundle size budgets, in KiB of gzipped JavaScript. `make size` prints the sizes it measures; the
-# budgets and when to raise them are in docs/CONTRIBUTING.md.
-ENTRY_BUDGET_KB ?= 130
-TOTAL_BUDGET_KB ?= 900
+# budgets and when to raise them are in docs/CONTRIBUTING.md. Set from the build of 2026-10-10 (entry
+# 105.74 KiB, total 386.06 KiB), about 15 percent above it.
+ENTRY_BUDGET_KB ?= 122
+TOTAL_BUDGET_KB ?= 444
 
 .PHONY: help install install-web install-py dev hooks browsers \
 	lint lint-web lint-py lint-actions lint-hooks lint-docs \
 	typecheck typecheck-web typecheck-py \
 	test test-web test-py coverage-py \
-	validate-data data-check build size e2e e2e-run ci
+	validate-data data-check new-product build size e2e e2e-run visual visual-update lighthouse ci
 
 help:
 	@echo "make install       install web and validator dependencies (npm install scripts off)"
@@ -41,10 +48,14 @@ help:
 	@echo "make coverage-py   the 95% validator coverage floor; prints the scripts' coverage"
 	@echo "make validate-data integrity gate on every bundle, plus the product folder check"
 	@echo "make data-check    bundle and illustration rebuilt in memory, compared with the committed files"
+	@echo "make new-product   scaffold research/ID/ for a new item: ID= NUMBER= TITLE=\"...\" CATEGORY=\"...\" (no findings, no bundle)"
 	@echo "make build         production build of apps/web (dist is served by e2e)"
 	@echo "make size          bundle-size budget check, run after build"
 	@echo "make e2e           build, then Playwright (e2e-run on the built dist)"
 	@echo "make e2e-run       Playwright alone; E2E_PORT and E2E_SUB_PATH_PORT choose the ports"
+	@echo "make visual        the visual-regression suite, in the pinned Playwright image when Docker runs"
+	@echo "make visual-update the same suite, writing new baselines (review every changed image first)"
+	@echo "make lighthouse    Lighthouse CI on the existing apps/web/dist (budgets in apps/web/lighthouserc.json)"
 	@echo "make ci            every make-based check CI runs, in CI order"
 	@echo "make help          this list"
 
@@ -117,13 +128,19 @@ validate-data:
 	@set -eu; \
 	for bundle in data/products/*/bundle.json; do \
 		[ -f "$$bundle" ] || { echo "No bundles found at data/products/*/bundle.json" >&2; exit 1; }; \
-		uv run --project $(PY_PROJECT) python -m scv_validator "$$bundle"; \
+		uv run --project $(PY_PROJECT) python -m scv_validator $(VALIDATOR_FLAGS) "$$bundle"; \
 	done
 	uv run --project $(PY_PROJECT) python scripts/check_products.py
-	@if [ -f $(TEST_FIXTURE) ]; then \
-		echo "validate-data: gate on web test fixture $(TEST_FIXTURE)"; \
-		uv run --project $(PY_PROJECT) python -m scv_validator $(TEST_FIXTURE); \
-	fi
+	@for fixture in $(TEST_FIXTURES); do \
+		[ -f "$$fixture" ] || { echo "validate-data: web test fixture $$fixture is missing" >&2; exit 1; }; \
+		echo "validate-data: gate on web test fixture $$fixture"; \
+		uv run --project $(PY_PROJECT) python -m scv_validator $(VALIDATOR_FLAGS) "$$fixture"; \
+	done
+
+# Scaffolds research/ID/ with empty findings. It refuses to overwrite and never writes a bundle.
+new-product:
+	@test -n "$(ID)" && test -n "$(NUMBER)" && test -n "$(TITLE)" && test -n "$(CATEGORY)" || { echo 'usage: make new-product ID=<id> NUMBER=<n> TITLE="<title>" CATEGORY="<category>"' >&2; exit 2; }
+	python3 -I scripts/new_product.py --id "$(ID)" --number "$(NUMBER)" --title "$(TITLE)" --category "$(CATEGORY)"
 
 # Determinism: the committed bundle, index and illustration must be exactly what the scripts build.
 # Stdlib only, so it needs no uv environment. Raw captures are optional (see research/README.md).
@@ -145,4 +162,37 @@ e2e: build e2e-run
 e2e-run:
 	npm run e2e
 
-ci: lint typecheck test validate-data data-check build size e2e
+# The visual suite compares screenshots with baselines made on one platform, so it runs in the Playwright
+# image that the project's Playwright version names (the image tag is that version). With Docker running,
+# the suite runs in that image, with its own node_modules. Without Docker it runs on this machine, and the
+# result is valid for this platform only. The baselines and the refresh policy are in docs/CONTRIBUTING.md.
+VISUAL_ARGS ?=
+visual-run: build
+	@set -eu; \
+	if docker info >/dev/null 2>&1; then \
+		version=$$(npm exec --workspace apps/web -- playwright --version | awk '{print $$2}'); \
+		image="mcr.microsoft.com/playwright:v$$version-jammy"; \
+		echo "visual: running in $$image"; \
+		docker run --rm --ipc=host -e CI=$${CI:-} -e SCV_VISUAL=1 \
+			-v "$(CURDIR)":/work -v /work/node_modules -v /work/apps/web/node_modules -w /work \
+			"$$image" sh -c "npm ci --ignore-scripts && npm run visual$(VISUAL_ARGS) -w apps/web"; \
+	else \
+		echo "visual: Docker is not running, so this is the host platform, not the pinned image." >&2; \
+		echo "visual: its baselines are for this platform only; see docs/CONTRIBUTING.md." >&2; \
+		npm run visual$(VISUAL_ARGS) -w apps/web; \
+	fi
+
+visual:
+	$(MAKE) visual-run VISUAL_ARGS=
+
+visual-update:
+	$(MAKE) visual-run VISUAL_ARGS=:update
+
+# Lighthouse CI on apps/web/dist, which must exist (make build). It serves the dist itself, audits the
+# catalog and the first item, and asserts the budgets in apps/web/lighthouserc.json. Reports go to
+# lighthouse-report/. Chrome is found by chrome-launcher, or taken from CHROME_PATH.
+lighthouse:
+	@test -f apps/web/dist/index.html || { echo "lighthouse: apps/web/dist is missing; run make build first" >&2; exit 1; }
+	npx --yes @lhci/cli@$(LHCI_VERSION) autorun --config=apps/web/lighthouserc.json
+
+ci: lint typecheck test validate-data data-check build size e2e lighthouse

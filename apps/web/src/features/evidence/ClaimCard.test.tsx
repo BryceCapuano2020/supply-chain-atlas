@@ -105,14 +105,18 @@ describe('ClaimCard', () => {
     expect(time).toHaveAttribute('datetime', '2026-01-15T09:00:00Z');
   });
 
-  it('shows the snapshot id with a 12-character hash and copies the full hash', async () => {
+  it('shows the fingerprint as a short hash, keeps the snapshot id in its title, and copies the full hash', async () => {
     const user = userEvent.setup();
     const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
 
     render(<ClaimCard bundle={testBikeBundle} claim={fixtureClaim('c-frame-spec')} />);
-    expect(screen.getByText('snap-brand')).toBeInTheDocument();
-    expect(screen.getByText('3b4c90949896…')).toBeInTheDocument();
+    expect(screen.getByText('3b4c90949896…')).toHaveAttribute(
+      'title',
+      expect.stringContaining('Snapshot snap-brand'),
+    );
+    expect(screen.queryByText('snap-brand')).not.toBeInTheDocument();
+    expect(screen.getByText('Fingerprint')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Copy full sha256 hash' }));
     expect(writeText).toHaveBeenCalledWith(FULL_SHA);
@@ -132,9 +136,9 @@ describe('ClaimCard', () => {
     expect(screen.queryByText('Copied')).not.toBeInTheDocument();
   });
 
-  it('reveals the full snapshot excerpt with the quote marked inside it', () => {
+  it('reveals the captured passage with the quote marked inside it, behind a visible control', () => {
     render(<ClaimCard bundle={testBikeBundle} claim={fixtureClaim('c-frame-spec')} />);
-    const details = screen.getByText('Snapshot excerpt').closest('details');
+    const details = screen.getByText('Show the captured passage').closest('details');
     expect(details).not.toBeNull();
     expect(details).toHaveTextContent(
       'Test Bike product page (fixture, fictional). 6061 aluminium alloy frame.',
@@ -249,7 +253,7 @@ describe('ClaimCard', () => {
     const bundle = makeBundle({ claims: [...testBikeBundle.claims, other] });
     const claim = makeClaim({ id: 'mine', conflicts_with: ['other'] });
     render(<ClaimCard bundle={bundle} claim={claim} />);
-    const section = screen.getByText('Conflicts with').closest('div');
+    const section = screen.getByText('Another source says').closest('div');
     expect(section).not.toBeNull();
     expect(
       within(section as HTMLElement).getByText('The other source gives a different grade.'),

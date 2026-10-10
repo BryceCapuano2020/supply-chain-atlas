@@ -29,8 +29,19 @@ PRODUCT_ID = "demo"
 
 
 def bundle_doc() -> dict[str, Any]:
+    """The smallest bundle the catalogue scripts read: the index fields and their derived counts."""
     return {
+        "schema_version": "2.0",
         "id": PRODUCT_ID,
+        "title": "Demo",
+        "subtitle": "A demo",
+        "researched_at": "2026-10-10T00:00:00Z",
+        "hero_node_ids": ["frame"],
+        "nodes": [{"id": "frame", "label": "Frame"}],
+        "claims": [],
+        "sources": [],
+        "places": [],
+        "gaps": [],
         "illustration": {
             "asset": "illustration.svg",
             "view_box": [1400, 800],
@@ -42,7 +53,14 @@ def bundle_doc() -> dict[str, Any]:
 
 
 def index_doc() -> list[dict[str, str]]:
-    return [{"id": PRODUCT_ID, "title": "Demo", "subtitle": "A demo"}]
+    return [
+        {
+            "id": PRODUCT_ID,
+            "title": "Demo",
+            "subtitle": "A demo",
+            "researched_at": "2026-10-10T00:00:00Z",
+        }
+    ]
 
 
 def make_catalogue(root: Path) -> Path:
@@ -425,5 +443,5 @@ def test_a_missing_build_exits_two(tmp_path: Path, capsys: pytest.CaptureFixture
 
 
 def test_default_budgets_are_the_documented_ones() -> None:
-    assert size.DEFAULT_ENTRY_BUDGET_KB == 130
-    assert size.DEFAULT_TOTAL_BUDGET_KB == 900
+    assert size.DEFAULT_ENTRY_BUDGET_KB == 122
+    assert size.DEFAULT_TOTAL_BUDGET_KB == 444

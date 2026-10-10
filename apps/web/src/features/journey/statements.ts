@@ -99,3 +99,8 @@ export function captionLines(
   }
   return chosen;
 }
+
+/** "1 part" or "16 parts". Counts are always written as digits, so a reader can check them. */
+export function countOf(count: number, singular: string, plural = `${singular}s`): string {
+  return `${count} ${count === 1 ? singular : plural}`;
+}
