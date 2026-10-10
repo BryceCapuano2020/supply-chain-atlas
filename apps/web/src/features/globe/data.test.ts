@@ -357,14 +357,13 @@ describe('buildGlobeData: focus', () => {
     expect(focus).toBeNull();
   });
 
-  it('centres on the mass of the active places at a wide view when asked for the hemisphere', () => {
+  it('keeps the whole globe turning with no focus when the view is default', () => {
     const { focus } = buildGlobeData(testBikeBundle, {
       ...NONE,
       activePlaceIds: ['pl-assembly', 'pl-plant'],
-      view: 'hemisphere',
+      view: 'default',
     });
-    expect(focus).not.toBeNull();
-    expect(focus?.altitude).toBeCloseTo(1.9, 6);
+    expect(focus).toBeNull();
   });
 
   it('gives the focus an altitude that frames the active places', () => {
@@ -372,7 +371,7 @@ describe('buildGlobeData: focus', () => {
       ...NONE,
       activePlaceIds: ['pl-assembly', 'pl-plant'],
     });
-    expect(focus?.altitude).toBeGreaterThanOrEqual(1.8);
+    expect(focus?.altitude).toBeGreaterThanOrEqual(1.5);
     expect(focus?.altitude).toBeLessThanOrEqual(3);
   });
 
@@ -449,5 +448,18 @@ describe('buildGlobeData: arc kinds, context edges and possible paths', () => {
   it('draws no possible paths unless upstream places are named', () => {
     const { arcs } = buildGlobeData(testBikeBundle, NONE);
     expect(arcs.some((arc) => arc.kind === 'possible')).toBe(false);
+  });
+});
+
+describe('point marks', () => {
+  it('flags the purchase place once, and the candidate sites given for the part', () => {
+    const { points } = buildGlobeData(testBikeBundle, {
+      ...NONE,
+      activePlaceIds: ['pl-plant'],
+      sitePlaceIds: ['pl-plant'],
+    });
+    expect(points.filter((point) => point.purchase)).toHaveLength(1);
+    expect(points.find((point) => point.id === 'pl-plant')?.site).toBe(true);
+    expect(points.filter((point) => point.site).map((point) => point.id)).toEqual(['pl-plant']);
   });
 });

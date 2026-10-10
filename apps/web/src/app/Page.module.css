@@ -12,7 +12,7 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-6);
-  padding: var(--space-2) var(--gutter);
+  padding: 4px var(--gutter);
   border-bottom: var(--rule);
   background: var(--color-panel);
 }
@@ -54,51 +54,54 @@
 
 .masthead {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   align-items: end;
-  column-gap: var(--space-12);
-  row-gap: var(--space-3);
-  padding: var(--space-3) 0 var(--space-3);
+  column-gap: var(--space-8);
+  padding: 4px 0;
 }
 
 .mastTitle {
   display: grid;
-  gap: var(--space-1);
+  gap: 4px;
   min-width: 0;
-}
-
-.mastTitle .subtitle {
-  margin-top: var(--space-1);
 }
 
 .title {
   font-family: var(--font-serif);
-  font-size: clamp(3rem, 2rem + 2.4vw, 4.25rem);
+  font-size: clamp(4rem, 2.6rem + 2.2vw, 7rem);
+  margin-top: var(--space-2);
   font-weight: 500;
-  line-height: 0.95;
-  letter-spacing: -0.015em;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
 }
 
 .subtitle {
   font-family: var(--font-serif);
-  font-size: 1.25rem;
-  line-height: 1.35;
+  font-size: 1.1875rem;
+  line-height: 1.3;
   color: color-mix(in srgb, var(--color-muted) 80%, var(--color-ink));
 }
 
-.scope {
-  align-self: end;
-  max-width: 72ch;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 1.6;
-  color: color-mix(in srgb, var(--color-muted) 80%, var(--color-ink));
+.mastSide {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* The standfirst is the first whole sentences of the product scope; the full text is in the method. */
+.standfirst {
+  max-width: 66ch;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1rem;
+  line-height: 1.35;
+  color: var(--color-ink);
 }
 
 .facts {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 0.7fr) minmax(0, 1.9fr) minmax(0, 1fr);
   margin: 0;
   border-top: var(--rule);
   border-bottom: var(--rule);
@@ -107,8 +110,9 @@
 .facts > div {
   display: grid;
   align-content: start;
-  gap: 2px;
-  padding: var(--space-2) var(--space-4);
+  gap: 0;
+  padding: 6px var(--space-3);
+  min-width: 0;
 }
 
 .facts > div + div {
@@ -122,8 +126,8 @@
 
 .factValue {
   font-family: var(--font-serif);
-  font-size: 1.75rem;
-  line-height: 1.1;
+  font-size: 1.5rem;
+  line-height: 1.15;
 }
 
 .factUnit {
@@ -137,6 +141,19 @@
 .factSep {
   font-family: var(--font-mono);
   color: var(--color-muted);
+}
+
+.recording {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-12);
+  box-sizing: border-box;
 }
 
 .index {
@@ -205,28 +222,29 @@
 
   .masthead {
     grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-4);
   }
 }
 
 @media (max-width: 599px) {
   .title {
-    font-size: 3.25rem;
+    font-size: 4rem;
+    white-space: normal;
   }
 
   .facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  /* A 2 x 2 grid: a rule between columns, and between the two rows. */
   .facts > div {
     border-left: 0;
+    border-top: 0;
+    padding: var(--space-3);
   }
 
-  .facts > div:nth-child(2) {
+  .facts > div:nth-child(even) {
     border-left: var(--rule);
-  }
-
-  .facts > div:nth-child(3) {
-    grid-column: 1 / -1;
   }
 
   .facts > div:nth-child(n + 3) {

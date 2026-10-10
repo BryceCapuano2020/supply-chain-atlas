@@ -1,26 +1,28 @@
-.caption {
+/* Fixed height: a step never moves the figures above it. Statements are whole, so the band is
+   sized for the longest of them, and the capture checks every step fits. */
+.band {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: var(--space-6);
   align-items: start;
-  gap: var(--space-4);
-  max-width: var(--measure);
+  height: var(--band-height);
+  padding: 10px var(--space-6);
+  border-top: var(--rule);
+  background: var(--color-panel);
 }
 
 .text {
   display: grid;
-  gap: var(--space-2);
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
 }
 
 .meta {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
-}
-
-.counter,
-.eyebrow,
-.tier {
+  align-items: baseline;
+  gap: 2px var(--space-3);
   font-family: var(--font-mono);
   font-size: var(--label-size);
   letter-spacing: var(--label-tracking);
@@ -34,50 +36,104 @@
 
 .title {
   font-family: var(--font-serif);
-  font-size: clamp(1.75rem, 1.3rem + 1.3vw, 2.25rem);
+  font-size: clamp(1.5rem, 1.1rem + 0.9vw, 2rem);
   font-weight: 500;
   line-height: 1.1;
   color: var(--color-ink);
 }
 
-.body {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+.lines {
+  display: grid;
+  gap: 4px;
+}
+
+.line {
   font-family: var(--font-sans);
-  font-size: 15px;
-  line-height: 1.5;
+  font-size: 14px;
+  line-height: 1.45;
   color: var(--color-ink);
 }
 
-.tier {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
+.probableTag {
+  margin-right: 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-accent-text);
+}
+
+.glance {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-width: 0;
+  padding-left: var(--space-6);
+  border-left: var(--rule);
+}
+
+.kicker {
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px var(--space-4);
+  margin: 0;
+}
+
+.figure {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+
+.figureValue {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  line-height: 1.1;
+}
+
+.figureLabel {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.mix {
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
   color: var(--color-ink);
 }
 
-.swatchCited,
-.swatchProbable {
-  display: inline-block;
-  flex: none;
-  width: 24px;
-  border-top: 2px solid var(--color-green);
-}
-
-.swatchProbable {
-  border-top-style: dashed;
-  border-top-color: var(--color-accent);
+.side {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-width: 0;
+  padding-left: var(--space-6);
+  border-left: var(--rule);
 }
 
 .actions {
-  display: grid;
-  justify-items: end;
-  gap: var(--space-2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
 }
 
 .evidence {
+  min-height: 30px;
   font-family: var(--font-mono);
   font-size: var(--label-size);
   letter-spacing: var(--label-tracking);
@@ -106,6 +162,35 @@
 }
 
 .note {
-  font-size: 0.875rem;
+  font-size: 13px;
   color: var(--color-muted);
+}
+
+@media (max-width: 1099px) {
+  .band {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    height: auto;
+    padding: var(--space-4);
+  }
+
+  .text {
+    grid-column: 1 / -1;
+  }
+
+  .glance,
+  .side {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+@media (max-width: 599px) {
+  .band {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .evidence {
+    min-height: 44px;
+  }
 }

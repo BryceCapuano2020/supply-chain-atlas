@@ -23,6 +23,10 @@ export function Method({ bundle, bundleUrl }: MethodProps): JSX.Element {
           Each line on this page is backed by a claim, and each claim by a quote from a source with
           its date and a fingerprint of the page it came from. Nothing is drawn without one.
         </p>
+        <div className={styles.scope}>
+          <p className={styles.kicker}>Scope</p>
+          <p>{bundle.product_scope}</p>
+        </div>
       </div>
 
       <div className={styles.columns}>

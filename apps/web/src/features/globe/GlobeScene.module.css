@@ -2,12 +2,18 @@
   position: relative;
   width: 100%;
   aspect-ratio: 1 / 1;
-  box-shadow: inset 0 0 0 1px var(--color-line);
   transition: opacity 400ms ease;
 }
 
 .stage canvas {
   display: block;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
 }
 
 .limb {
@@ -16,53 +22,102 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
-  overflow: visible;
+  overflow: hidden;
 }
 
 .limbRing {
   fill: none;
   stroke: var(--color-ink);
-  stroke-width: 0.6;
-  opacity: 0.85;
+  stroke-width: 0.8;
+  opacity: 0.8;
 }
 
-.anchor {
-  pointer-events: none;
-}
-
-.label {
+/* Every mark is positioned by a translate written per frame; its own size centres it on that point. */
+.overlay > [data-marker] {
   position: absolute;
-  left: 9px;
-  top: -7px;
-  white-space: nowrap;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  transition: opacity 400ms ease;
+}
+
+/* A place with a precise position: a small ink dot. */
+.markerPlace {
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  border-radius: 50%;
+  background: var(--color-ink);
+}
+
+/* The active place: a larger accent dot with a paper halo so it reads over the land. */
+.markerActive {
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: 0 0 0 2px var(--color-paper);
+}
+
+/* A country or region: a hollow ink ring, because the position is approximate. */
+.markerImprecise {
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border: 1px solid var(--color-ink);
+  border-radius: 50%;
+  background: transparent;
+}
+
+/* A candidate site (E1): hollow orange ring, no fill. */
+.markerSite {
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border: 1.5px solid var(--color-accent);
+  border-radius: 50%;
+  background: transparent;
+}
+
+/* The place the product was bought: a filled ink diamond. */
+.markerPurchase {
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  background: var(--color-ink);
+  box-shadow: 0 0 0 2px var(--color-paper);
+  transform-origin: center;
+  rotate: 45deg;
+}
+
+.dimmed {
+  opacity: 0.4;
+}
+
+.label,
+.labelActive {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 2px 4px;
+  background: color-mix(in srgb, var(--color-paper) 88%, transparent);
   font-family: var(--font-mono);
-  font-size: var(--label-size);
-  letter-spacing: var(--label-tracking);
+  font-size: 10.5px;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
+  white-space: nowrap;
   color: var(--color-ink);
-  text-shadow:
-    0 0 3px var(--color-paper),
-    0 0 2px var(--color-paper);
 }
 
-/* Imprecise places sit inside a wider ring, so their label starts further out. */
-.labelImprecise {
-  left: 34px;
-}
-
-/* Labels flip to the left of the dot in the right half of the view, so they stay on the plate. */
-.anchor[data-side='left'] .label {
-  left: auto;
-  right: 9px;
-}
-
-.anchor[data-side='left'] .labelImprecise {
-  left: auto;
-  right: 34px;
+.labelActive {
+  color: var(--color-accent-text);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stage {
+  .stage,
+  .overlay > [data-marker] {
     transition: none;
   }
 }

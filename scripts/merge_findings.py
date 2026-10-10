@@ -7,10 +7,13 @@ bytes. Base patches are applied first, each with a reason. Source records that s
 merged into one. Snapshots and claims that fail verification are dropped with everything that
 depends on them. Colliding or unresolvable ids stop the run.
 
-Integrity rules R14 to R19 and the chain rules E1 to E3 are hard assertions on the merged bundle:
-if any fails, every violation is printed with the file it came from and nothing is written.
+Integrity rules R14 to R19, the chain rules E1 to E5 and the wording rules G1 and P1 are hard
+assertions on the merged bundle: if any fails, every violation is printed with the file it came
+from and nothing is written.
 Every drop, flip, removal and normalisation is printed, followed by a summary of the merged bundle
 and the per-hero chain.
+
+Base patches are declarative: set_fields, remove_record and set_top, each with a reason.
 
 Usage (from the repo root): python3 -I scripts/merge_findings.py
 """
@@ -52,10 +55,29 @@ INDUSTRY_KINDS = frozenset(
 )
 # E3: relationships that describe context, never supply. Excluded from chains and arcs.
 CONTEXT_SUFFIXES = ("_context", "_context_only")
-# Relationships that carry a supply or making link from a source (upstream) to a target.
-SUPPLY_RELATIONSHIPS = frozenset(
-    {"made_by", "made_from", "made_at", "supplied_by", "named_material_brand", "contains_material"}
+# E4: the one relationship vocabulary, source = upstream, target = downstream. Each supply
+# relationship joins the kinds listed for its source and target. Context relationships end in a
+# context suffix (E3) and are not checked here.
+SUPPLY_VOCABULARY: dict[str, tuple[frozenset[str], frozenset[str]]] = {
+    "makes": (frozenset({"actor"}), frozenset({"component"})),
+    "operates_site": (frozenset({"facility"}), frozenset({"actor"})),
+    "material_for": (frozenset({"material"}), frozenset({"component", "material"})),
+    "supplies": (frozenset({"actor"}), frozenset({"component"})),
+    "sells": (frozenset({"actor"}), frozenset({"product"})),
+    "part_of": (frozenset({"component"}), frozenset({"product"})),
+}
+# G1: a gap title is a question of at most this many characters; a description at most the second.
+GAP_TITLE_MAX = 60
+GAP_DESCRIPTION_MAX = 220
+# P1: prose fields must use British spelling and plain wording. Quoted text is exempt.
+PROSE_WORDS = re.compile(
+    r"\bcaptur\w*|\braw (?:line|text|file|capture|page)s?\b|this bundle|\bresearcher\w*|\bsearch\w*"
+    r"|\bcrawl\w*|\bfiber\w*|\baluminum\b|\btires?\b|\bcenters?\b|\bmolds?\b|\bmolded\b"
+    r"|\bcatalogs?\b|\banalyz\w*|\borganiz\w*|\bwe\b|\bour\b|\bmy\b",
+    re.IGNORECASE,
 )
+PROSE_FIRST_PERSON = re.compile(r"\bI\b")
+QUOTED = re.compile(r'"[^"]*"|\u201c[^\u201d]*\u201d')
 # E1: a facility links to its company with this relationship and nothing else.
 SITE_RELATIONSHIP = "operates_site"
 YEAR_PATTERN = re.compile(r"\b(?:19|20)\d{2}\b")
@@ -181,46 +203,70 @@ FIELDS: dict[str, tuple[tuple[str, ...], frozenset[str]]] = {
 }
 CITATION_FIELDS = ("source_id", "snapshot_id", "locator", "quote")
 
-PROBABLE_SCOPE_SENTENCE = (
-    "Probable statements are industry-level: they describe what is typical for a material or "
-    "process in this industry and are not confirmed for this bike."
-)
-
-# New chapters for the findings. Titles state only what the listed claims show. A chapter that
-# names an actor or facility carries cited claims only (R15); industry-level claims sit in a
-# chapter of materials. Ids missing from the merged bundle are dropped with a ledger note.
+# Study chapters, in reading order. Each title asserts only what its claims show. A chapter that
+# names an actor or facility carries cited claims only (R15); industry-level claims sit in chapters
+# whose nodes are materials and parts. Every listed id must survive the merge (E5).
 NEW_CHAPTERS: tuple[dict[str, Any], ...] = (
     {
-        "id": "frame-companies",
-        "title": "Frame fibre: company statements, no plant traced to this frame",
+        "id": "builds-and-purchase",
+        "title": "Published builds and the owner's purchase",
+        "node_ids": ["bike", "sports_basement", "frame", "cassette", "chain", "wheelset", "tires"],
+        "claim_ids": [
+            "owner-purchase",
+            "store-address",
+            "sb-frame",
+            "xlab-frame-grade",
+            "sb-cassette",
+            "xlab-cassette",
+            "sb-chain",
+            "xlab-chain",
+            "sb-wheelset",
+            "catalog-wheel",
+            "sb-tires",
+            "xlab-tires",
+            "tyr-claim-catalog-tires",
+        ],
+    },
+    {
+        "id": "frame-makers",
+        "title": "Frame: XDS named as maker, no factory named",
         "node_ids": [
             "frame",
-            "frm-carbon-fibre",
+            "xds",
+            "xds_cambodia",
+            "frm-xds-guangming",
             "toray",
             "frm-toray-ehime",
             "frm-toray-decatur",
             "frm-toray-spartanburg",
-            "xds",
-            "frm-xds-guangming",
+            "frm-carbon-fibre",
         ],
         "claim_ids": [
             "sb-frame",
-            "xlab-frame-grade",
-            "frm-toray-fibre-brand",
-            "frm-ehime-capacity",
-            "frm-cma-decatur",
-            "frm-cma-spartanburg",
-            "frm-cma-group",
-            "frm-cma-grades",
-            "frm-surface-sizing",
             "frm-xds-process-merged",
             "frm-sznews-guangming",
+            "frm-cdc-cambodia",
+            "customs-context",
+            "frm-toray-fibre-brand",
+            "frm-cma-grades",
+            "frm-surface-sizing",
+            "frm-ehime-capacity",
+            "frm-cma-consolidated-decatur",
+            "frm-cma-consolidated-spartanburg",
+            "frm-cma-decatur",
+            "frm-cma-spartanburg",
+            "frm-cma-decatur-address",
+            "frm-cma-spartanburg-address",
+            "frm-catalog-t1100",
+            "xlab-frame-grade",
+            "gov-xds",
+            "gov-carbon",
         ],
     },
     {
         "id": "frame-industry",
-        "title": "Carbon fibre and acrylonitrile: industry steps, not this frame",
-        "node_ids": ["frm-carbon-fibre", "frm-pan-precursor", "frm-acrylonitrile"],
+        "title": "Carbon fibre and acrylonitrile: industry figures, not this frame",
+        "node_ids": ["frame", "frm-carbon-fibre", "frm-pan-precursor", "frm-acrylonitrile"],
         "claim_ids": [
             "frm-term-precursor",
             "frm-term-oxidation",
@@ -233,8 +279,8 @@ NEW_CHAPTERS: tuple[dict[str, Any], ...] = (
         ],
     },
     {
-        "id": "derailleur-plant",
-        "title": "Shimano sites and the derailleur: no plant traced to this model",
+        "id": "groupset-sites",
+        "title": "Shimano: filings name sites, not the plant for this model",
         "node_ids": [
             "rear_derailleur",
             "shimano",
@@ -247,6 +293,9 @@ NEW_CHAPTERS: tuple[dict[str, Any], ...] = (
             "grp-fac-batangas",
         ],
         "claim_ids": [
+            "grp-c-xlab-rd",
+            "grp-c-sb-rd",
+            "grp-c-rd-manufacturer",
             "grp-c-filing-mfg",
             "grp-c-filing-105-orders",
             "grp-c-georgeron-1963",
@@ -263,20 +312,20 @@ NEW_CHAPTERS: tuple[dict[str, Any], ...] = (
             "grp-c-bm-singapore-forging",
             "grp-c-johor-largest",
             "grp-c-johor-1990",
-            "grp-c-xlab-rd",
-            "grp-c-sb-rd",
-            "grp-c-rd-manufacturer",
         ],
     },
     {
-        "id": "derailleur-materials",
-        "title": "Derailleur materials: industry data, no supplier traced",
+        "id": "materials-and-steps",
+        "title": "Materials and build steps: industry figures, not this bike",
         "node_ids": [
             "rear_derailleur",
             "grp-mat-aluminium",
             "grp-mat-steel",
             "grp-mat-alumina",
             "grp-mat-bauxite",
+            "wheelset",
+            "whl-carbon-rim",
+            "whl-stainless-spoke-wire",
         ],
         "claim_ids": [
             "grp-c-rd-material-list",
@@ -286,11 +335,30 @@ NEW_CHAPTERS: tuple[dict[str, Any], ...] = (
             "grp-p-bauxite-guinea-share",
             "grp-p-bauxite-alumina-ratio",
             "grp-p-alumina-to-smelters",
+            "whl-c-stainless-china-share",
+            "whl-c-step-finish",
+            "whl-c-step-lacing",
+            "whl-c-step-truing",
         ],
     },
     {
-        "id": "rubber",
-        "title": "Rubber with no named factory",
+        "id": "wheelset-branta",
+        "title": "Wheelset: Branta named as maker, rim and spoke makers not named",
+        "node_ids": ["wheelset", "branta", "xds", "whl-carbon-rim"],
+        "claim_ids": [
+            "whl-c-branta-roof",
+            "whl-c-xlab-us-wheelset",
+            "whl-c-warranty-carbon-rim",
+            "whl-c-xds-volume",
+            "whl-c-xds-factories",
+            "whl-c-ulr-rim-fibre",
+            "catalog-wheel",
+            "sb-wheelset",
+        ],
+    },
+    {
+        "id": "tyres",
+        "title": "Tyres: industry rubber and process steps, no maker traced",
         "node_ids": [
             "tires",
             "tyr-natural-rubber",
@@ -298,7 +366,6 @@ NEW_CHAPTERS: tuple[dict[str, Any], ...] = (
             "tyr-butadiene",
             "tyr-carbon-black",
             "tyr-nylon-cord",
-            "tyr-aramid-fibre",
         ],
         "claim_ids": [
             "tyr-claim-branta-no-tyres",
@@ -312,7 +379,6 @@ NEW_CHAPTERS: tuple[dict[str, Any], ...] = (
             "tyr-claim-butadiene-use",
             "tyr-claim-carbon-black",
             "tyr-claim-nylon-cord",
-            "tyr-claim-aramid-bead",
             "tyr-claim-step-mixing",
             "tyr-claim-step-cord",
             "tyr-claim-step-bead",
@@ -322,32 +388,40 @@ NEW_CHAPTERS: tuple[dict[str, Any], ...] = (
         ],
     },
     {
-        "id": "wheel-build",
-        "title": "Wheelset: C45 and C50 listings disagree, no rim plant named",
+        "id": "other-parts",
+        "title": "Other parts and company context: makers named in listings",
         "node_ids": [
-            "wheelset",
-            "whl-carbon-rim",
-            "whl-stainless-spoke-wire",
-            "whl-hepu",
+            "chain",
+            "sumc",
+            "crankset",
+            "fork",
+            "seatpost",
+            "cockpit",
+            "saddle",
+            "branta",
+            "xlab",
+            "xds",
+            "xds_cambodia",
         ],
         "claim_ids": [
-            "sb-wheelset",
-            "catalog-wheel",
-            "whl-c-xlab-us-wheelset",
-            "whl-c-branta-roof",
-            "whl-c-xds-volume",
-            "whl-c-xds-factories",
-            "whl-c-warranty-carbon-rim",
-            "whl-c-ulr-rim-fibre",
-            "whl-c-c50ul-rim-fibre",
-            "whl-c-c50ul-bearing",
-            "whl-c-stainless-china-share",
-            "whl-c-step-layup",
-            "whl-c-step-cure",
-            "whl-c-step-spoke-hole",
-            "whl-c-step-finish",
-            "whl-c-step-lacing",
-            "whl-c-step-truing",
+            "sb-chain",
+            "sumc-maker",
+            "sumc-sx12",
+            "sumc-address",
+            "sb-crankset",
+            "power-dual",
+            "power-ant",
+            "power-ble",
+            "fcc-t901",
+            "t901b-retail",
+            "t901-family-inference",
+            "sb-fork",
+            "sb-seatpost",
+            "sb-cockpit",
+            "sb-saddle",
+            "branta-inhouse",
+            "branta-systems",
+            "xlab-xds",
         ],
     },
 )
@@ -565,8 +639,47 @@ class Merge:
                 )
                 cit["quote"] = patch["quote"]
                 cit["locator"] = patch["locator"]
+            elif op == "set_fields":
+                self.patch_fields(where, patch, reason)
+            elif op == "remove_record":
+                self.patch_remove(where, patch, reason)
+            elif op == "set_top":
+                self.patch_top(where, patch, reason)
             else:
                 fail(f"{where} has unknown op {op!r}")
+
+    def patch_fields(self, where: str, patch: dict[str, Any], reason: str) -> None:
+        """Set contract fields on existing base records. Ids and unknown keys are refused."""
+        if set(patch) != {"op", "collection", "records", "reason"}:
+            fail(f"{where} must have exactly op, collection, records, reason")
+        coll = patch["collection"]
+        if coll not in COLLECTIONS:
+            fail(f"{where} names unknown collection {coll!r}")
+        table = self.table(coll)
+        for rid, changes in patch["records"].items():
+            if rid not in self.base_ids[coll] or rid not in table:
+                fail(f"{where} patches {coll} {rid}, which is not a base record")
+            bad = sorted((set(changes) - set(FIELDS[coll][0])) | ({"id"} & set(changes)))
+            if bad:
+                fail(f"{where} sets keys outside the contract for {coll} {rid}: {bad} (R18)")
+            table[rid].update(changes)
+            self.ledger.note("PATCH " + coll, f"{rid}: {', '.join(sorted(changes))}; {reason}")
+
+    def patch_remove(self, where: str, patch: dict[str, Any], reason: str) -> None:
+        """Remove a base record. Anything that pointed at it is pruned by the normal merge rules."""
+        if set(patch) != {"op", "collection", "id", "reason"}:
+            fail(f"{where} must have exactly op, collection, id, reason")
+        coll, rid = patch["collection"], patch["id"]
+        if coll not in COLLECTIONS or rid not in self.base_ids[coll]:
+            fail(f"{where} removes {coll} {rid}, which is not a base record")
+        self.drop(coll, rid, f"removed by base patch: {reason}")
+
+    def patch_top(self, where: str, patch: dict[str, Any], reason: str) -> None:
+        """Set a top-level base field. Only the product scope may be set this way."""
+        if set(patch) != {"op", "field", "value", "reason"} or patch["field"] != "product_scope":
+            fail(f"{where} may only set product_scope")
+        self.base["product_scope"] = patch["value"]
+        self.ledger.note("PATCH top", f"product_scope set; {reason}")
 
     def verify_base_patches(self) -> None:
         """A patched base snapshot must still be an exact substring of its raw capture."""
@@ -977,15 +1090,14 @@ class Merge:
             entry = copy.deepcopy(chapter)
             self.origin[("chapters", chapter["id"])] = "merge_findings.py NEW_CHAPTERS"
             for key, known in (("node_ids", nodes), ("claim_ids", claims)):
-                kept = [ref for ref in entry[key] if ref in known]
                 for ref in entry[key]:
                     if ref not in known:
-                        self.ledger.note(
-                            "CHAPTER ref missing",
-                            f"{chapter['id']}: {key} entry {ref} is not in the merged bundle; "
-                            f"removed",
+                        self.violations.append(
+                            (
+                                "chapters",
+                                f"chapter {chapter['id']} {key} entry {ref} is not in the bundle",
+                            )
                         )
-                entry[key] = kept
             self.new_ids["chapters"].add(chapter["id"])
             self.items["chapters"].append(entry)
 
@@ -1169,6 +1281,91 @@ class Merge:
 
         def touches_firm_place(place_id: str | None) -> bool:
             return place_id is not None and any(n in firm for n in places[place_id]["node_ids"])
+
+        # E4: one relationship vocabulary; supply relationships join the kinds they name.
+        for edge in edges:
+            if is_context(edge):
+                continue
+            rel = edge["relationship"]
+            if rel not in SUPPLY_VOCABULARY:
+                add(
+                    "edges",
+                    edge["id"],
+                    f"E4 edge {edge['id']} has relationship {rel!r}, outside the vocabulary",
+                )
+                continue
+            source_kinds, target_kinds = SUPPLY_VOCABULARY[rel]
+            src_kind, tgt_kind = nodes[edge["source"]]["kind"], nodes[edge["target"]]["kind"]
+            if src_kind not in source_kinds or tgt_kind not in target_kinds:
+                add(
+                    "edges",
+                    edge["id"],
+                    f"E4 edge {edge['id']}: {rel} cannot join {src_kind} to {tgt_kind}",
+                )
+
+        # E5: the study chapters keep every listed id, and there are six to eight of them.
+        if not 6 <= len(NEW_CHAPTERS) <= 8:
+            out.append(
+                ("chapters", f"E5 there are {len(NEW_CHAPTERS)} study chapters; expected 6 to 8")
+            )
+        authored = {c["id"]: c for c in NEW_CHAPTERS}
+        for chapter in bundle["chapters"]:
+            spec = authored.get(chapter["id"])
+            if spec is None:
+                continue
+            for key in ("node_ids", "claim_ids"):
+                lost = [ref for ref in spec[key] if ref not in chapter[key]]
+                if lost:
+                    add("chapters", chapter["id"], f"E5 chapter {chapter['id']} lost {key} {lost}")
+
+        # G1: gap titles are questions; hero parts come first in a gap's node list.
+        heroes_set = set(bundle["hero_node_ids"])
+        for gap in bundle["gaps"]:
+            if len(gap["title"]) > GAP_TITLE_MAX or not gap["title"].endswith("?"):
+                add(
+                    "gaps",
+                    gap["id"],
+                    f"G1 gap {gap['id']} title must be a question of at most "
+                    f"{GAP_TITLE_MAX} characters",
+                )
+            if len(gap["description"]) > GAP_DESCRIPTION_MAX:
+                add(
+                    "gaps",
+                    gap["id"],
+                    f"G1 gap {gap['id']} description exceeds {GAP_DESCRIPTION_MAX} characters",
+                )
+            heroes_named = [n for n in gap["node_ids"] if n in heroes_set]
+            if heroes_named and gap["node_ids"][0] not in heroes_set:
+                add(
+                    "gaps",
+                    gap["id"],
+                    f"G1 gap {gap['id']} lists a non-hero node before its hero parts",
+                )
+
+        # P1: prose is plain and British, and never describes the research process.
+        def prose(coll: str, record_id: str, text: str) -> None:
+            stripped = QUOTED.sub(" ", text)
+            if PROSE_WORDS.search(stripped) or PROSE_FIRST_PERSON.search(stripped):
+                add(
+                    "claims" if coll == "claims" else coll,
+                    record_id,
+                    f"P1 {coll} {record_id}: {text[:90]!r}",
+                )
+
+        for claim in bundle["claims"]:
+            prose("claims", claim["id"], claim["statement"])
+        for coll, records, fields in (
+            ("nodes", bundle["nodes"], ("label",)),
+            ("places", bundle["places"], ("label", "coordinate_note")),
+            ("processes", bundle["processes"], ("title", "summary")),
+            ("gaps", bundle["gaps"], ("title", "description")),
+            ("chapters", bundle["chapters"], ("title",)),
+        ):
+            for record in records:
+                for field in fields:
+                    if record.get(field):
+                        prose(coll, record["id"], record[field])
+        prose("bundle", bundle["id"], bundle["product_scope"])
 
         # R14: industry-only sources force probable.
         for claim in bundle["claims"]:
@@ -1469,7 +1666,7 @@ class Merge:
                 continue
             bundle[key] = value
         bundle["researched_at"] = self.latest_snapshot_time()
-        bundle["product_scope"] = f"{self.base['product_scope']} {PROBABLE_SCOPE_SENTENCE}"
+        bundle["product_scope"] = self.base["product_scope"]
         bundle["illustration"] = illustration
         for coll in COLLECTIONS:
             bundle[coll] = [self.ordered(coll, r) for r in self.items[coll]]
@@ -1526,6 +1723,9 @@ def print_summary(bundle: dict[str, Any]) -> None:
     per_node = tally([s["node_id"] for s in bundle["processes"]])
     print("PROCESSES per node:", per_node)
     print("GAPS:", len(bundle["gaps"]))
+    long_claims = [c["id"] for c in bundle["claims"] if len(c["statement"]) > 200]
+    print("CLAIMS over 200 characters:", len(long_claims), long_claims)
+    print("RELATIONSHIPS:", tally([e["relationship"] for e in bundle["edges"]]))
     uncited = [
         s["id"]
         for s in bundle["snapshots"]

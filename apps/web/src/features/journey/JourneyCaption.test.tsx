@@ -4,10 +4,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { testBikeBundle } from '../../test/fixtures/bundle';
 import { buildJourney } from './buildJourney';
 import type { JourneyStep } from './buildJourney';
+import { glanceFor } from './glance';
 import { JourneyCaption } from './JourneyCaption';
 
 const steps = buildJourney(testBikeBundle);
-const PROBABLE_LABEL = 'Probable: typical for the industry, not confirmed for this product';
 
 function stepAt(id: string): JourneyStep {
   const step = steps.find((item) => item.id === id);
@@ -23,6 +23,7 @@ function renderCaption(step: JourneyStep, index = 2, onOpenEvidence = vi.fn()) {
       step={step}
       index={index}
       total={steps.length}
+      glance={glanceFor(testBikeBundle, step)}
       onOpenEvidence={onOpenEvidence}
     />,
   );
@@ -30,15 +31,24 @@ function renderCaption(step: JourneyStep, index = 2, onOpenEvidence = vi.fn()) {
 }
 
 describe('JourneyCaption', () => {
-  it('shows the counter, eyebrow, serif title and the first two body paragraphs', () => {
+  it('shows the counter, eyebrow, serif title and every complete caption line', () => {
     renderCaption(stepAt('part-frame'), 2);
 
     expect(screen.getByText('03 / 06')).toBeInTheDocument();
     expect(screen.getByText('Part 1 of 2')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Frame' })).toBeInTheDocument();
-    // The caption shows at most two statements; the evidence drawer has the rest.
-    for (const paragraph of stepAt('part-frame').body.slice(0, 2)) {
-      expect(screen.getByText(paragraph)).toBeInTheDocument();
+    for (const line of stepAt('part-frame').lines) {
+      expect(screen.getByText(line.text, { exact: false })).toBeInTheDocument();
+    }
+  });
+
+  it('never shows an ellipsis in the caption', () => {
+    for (const step of steps) {
+      const { container, unmount } = render(
+        <JourneyCaption step={step} index={0} total={steps.length} onOpenEvidence={vi.fn()} />,
+      );
+      expect(container.textContent ?? '').not.toMatch(/…|\.\.\./);
+      unmount();
     }
   });
 
@@ -48,24 +58,28 @@ describe('JourneyCaption', () => {
     expect(screen.getByText('01 / 06')).toBeInTheDocument();
   });
 
-  it('labels a probable step in words', () => {
+  it('labels a probable line in words', () => {
     renderCaption(stepAt('part-wheelset'));
 
-    expect(screen.getByText(PROBABLE_LABEL)).toBeInTheDocument();
+    expect(screen.getByText('Probable')).toBeInTheDocument();
   });
 
-  it('labels a cited step in words', () => {
-    renderCaption({ ...stepAt('part-frame'), tier: 'cited' });
+  it('shows the evidence mix as counts of cited and probable claims', () => {
+    renderCaption(stepAt('part-frame'));
+    const glance = glanceFor(testBikeBundle, stepAt('part-frame'));
 
-    expect(screen.getByText('Cited')).toBeInTheDocument();
-    expect(screen.queryByText(PROBABLE_LABEL)).not.toBeInTheDocument();
+    expect(screen.getByText(`${glance.cited} cited`)).toBeInTheDocument();
+    expect(screen.getByText(`${glance.probable} probable`)).toBeInTheDocument();
   });
 
-  it('shows no tier label for a step without claims', () => {
-    renderCaption(stepAt('intro'), 0);
+  it('shows the at-a-glance numbers for the step', () => {
+    renderCaption(stepAt('part-frame'));
+    const glance = glanceFor(testBikeBundle, stepAt('part-frame'));
+    const block = screen.getByRole('region', { name: 'At a glance' });
 
-    expect(screen.queryByText('Cited')).not.toBeInTheDocument();
-    expect(screen.queryByText(PROBABLE_LABEL)).not.toBeInTheDocument();
+    expect(block).toHaveTextContent(String(glance.makers));
+    expect(block).toHaveTextContent('Candidate sites');
+    expect(block).toHaveTextContent('Open questions');
   });
 
   it('opens the evidence for the step claims', async () => {
@@ -92,7 +106,7 @@ describe('JourneyCaption', () => {
     const button = screen.getByRole('button', { name: 'See the evidence' });
 
     expect(button).toBeDisabled();
-    expect(button).toHaveAccessibleDescription('This step has no claims to show.');
+    expect(button).toHaveAccessibleDescription('No claims to show.');
   });
 
   it('does not offer the explanation when the evidence button works', () => {
@@ -125,6 +139,6 @@ describe('JourneyCaption', () => {
 
     expect(screen.getByRole('heading', { name: 'Frame' })).toBeInTheDocument();
     expect(screen.getByText('04 / 06')).toBeInTheDocument();
-    expect(screen.getByText(PROBABLE_LABEL)).toBeInTheDocument();
+    expect(screen.getByText('Probable')).toBeInTheDocument();
   });
 });

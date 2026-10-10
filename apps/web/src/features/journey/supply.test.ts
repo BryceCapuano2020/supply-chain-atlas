@@ -81,6 +81,31 @@ describe('candidateSites', () => {
 });
 
 describe('supplyChainFor', () => {
+  it('lists a plant that only its company operates as a site under the maker, not as a maker', () => {
+    const bundle = withEdges([
+      edge('e-brand-frame', 'test_cycle', 'frame', 'made_by'),
+      edge('e-site-real', 'site_real', 'test_cycle', 'operates_site'),
+    ]);
+    const withPlant = {
+      ...bundle,
+      nodes: [
+        ...bundle.nodes,
+        {
+          id: 'site_real',
+          label: 'Real Plant',
+          kind: 'facility' as const,
+          category: 'facility',
+          chain_tier: 2 as const,
+          claim_ids: [],
+        },
+      ],
+    };
+    const chain = supplyChainFor(withPlant, 'frame');
+    expect(chain.makers.map((node) => node.id)).not.toContain('site_real');
+    expect(chain.makers.map((node) => node.id)).toContain('test_cycle');
+    expect(chain.sites.map((node) => node.id)).toEqual(['site_real']);
+  });
+
   it('splits the chain into makers, candidate sites and materials', () => {
     const bundle = withEdges([
       edge('e-brand-frame', 'test_cycle', 'frame', 'made_by'),

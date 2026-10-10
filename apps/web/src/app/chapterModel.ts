@@ -1,20 +1,31 @@
 import type { Bundle, BundleNode, Claim, Tier } from '../contract/types';
 import { headlineClaim } from '../features/evidence';
-import { SITE_RELATIONSHIP, supplyChainFor, supplyEdges } from '../features/journey';
+import {
+  candidateSites,
+  SITE_RELATIONSHIP,
+  supplyChainFor,
+  supplyEdges,
+} from '../features/journey';
 import { claimsTier } from './facts';
 
 export interface ChapterRow {
   node: BundleNode;
   tier: Tier;
   claimIds: string[];
+  /** ISO country code of the place the row is in, when the bundle places it. */
+  country?: string;
+}
+
+/** A maker, with the candidate sites it operates. No source says which site made this part (E1). */
+export interface ChapterMaker extends ChapterRow {
+  sites: ChapterRow[];
 }
 
 export interface ChapterModel {
   node: BundleNode;
   headline: Claim | undefined;
   claimIds: string[];
-  makers: ChapterRow[];
-  sites: ChapterRow[];
+  makers: ChapterMaker[];
   materials: ChapterRow[];
 }
 
@@ -42,9 +53,14 @@ function siteEvidence(bundle: Bundle, site: BundleNode): string[] {
   return unique([...site.claim_ids, ...siteEdges.flatMap((edge) => edge.claim_ids)]);
 }
 
+/** The country of the first place that names a node, if the bundle places it. */
+export function countryOf(bundle: Bundle, nodeId: string): string | undefined {
+  return bundle.places.find((place) => place.node_ids.includes(nodeId))?.country;
+}
+
 /**
- * Everything the chapter for one part shows: its headline claim, the makers upstream, the candidate
- * sites of those makers, and the materials. Null when the node is not in the bundle.
+ * Everything the chapter for one part shows: its headline claim, the makers upstream with the
+ * candidate sites each one operates, and the materials. Null when the node is not in the bundle.
  */
 export function buildChapter(
   bundle: Bundle,
@@ -56,22 +72,32 @@ export function buildChapter(
     return null;
   }
   const chain = supplyChainFor(bundle, nodeId);
+  const exclude = new Set([nodeId, ...chain.makers.map((maker) => maker.id)]);
   const makers = chain.makers.map((maker) => {
     const claimIds = makerEvidence(bundle, maker, nodeId);
-    return { node: maker, tier: claimsTier(claimIds, claims), claimIds };
-  });
-  const sites = chain.sites.map((site) => {
-    const claimIds = siteEvidence(bundle, site);
-    return { node: site, tier: claimsTier(claimIds, claims), claimIds };
+    const sites = candidateSites(bundle, [maker.id], exclude).map((site) => {
+      const siteClaimIds = siteEvidence(bundle, site);
+      return {
+        node: site,
+        tier: claimsTier(siteClaimIds, claims),
+        claimIds: siteClaimIds,
+        country: countryOf(bundle, site.id),
+      };
+    });
+    return { node: maker, tier: claimsTier(claimIds, claims), claimIds, sites };
   });
   const materials = chain.materials.map((material) => {
     const claimIds = material.claim_ids;
-    return { node: material, tier: claimsTier(claimIds, claims), claimIds };
+    return {
+      node: material,
+      tier: claimsTier(claimIds, claims),
+      claimIds,
+      country: countryOf(bundle, material.id),
+    };
   });
   const claimIds = unique([
     ...node.claim_ids,
-    ...makers.flatMap((row) => row.claimIds),
-    ...sites.flatMap((row) => row.claimIds),
+    ...makers.flatMap((row) => [...row.claimIds, ...row.sites.flatMap((site) => site.claimIds)]),
     ...materials.flatMap((row) => row.claimIds),
   ]);
   return {
@@ -79,7 +105,6 @@ export function buildChapter(
     headline: headlineClaim(node, claims),
     claimIds,
     makers,
-    sites,
     materials,
   };
 }

@@ -1,4 +1,5 @@
 export { GlobeView, type GlobeViewProps } from './GlobeView';
+export { layoutLabels, labelPriority, type LabelCandidate } from './labels';
 export {
   buildGlobeData,
   type ArcKind,

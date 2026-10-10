@@ -11,9 +11,656 @@
       "op": "set_citation",
       "claim_id": "sb-frame",
       "snapshot_id": "sb-frame",
-      "locator": "Sports Basement RS7 components table, Frame row (raw line 1817 of sports-basement-b6e83b52f13dae67.txt)",
+      "locator": "Sports Basement RS7 components table, Frame row (line 1817)",
       "quote": "XDS Carbon Frame, Toray T-700",
       "reason": "The quote follows the extended snapshot; the old locator (line 1644) does not match the captured text."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "sumc-maker",
+      "snapshot_id": "sumc-maker",
+      "locator": "Company description, third-party index copy (about five months old; the company site did not open)",
+      "quote": "specializing in the production of high -end bicycle chains",
+      "reason": "Locator names the source type and its access limit plainly."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "sumc-sx12",
+      "snapshot_id": "sumc-model",
+      "locator": "Product series page, third-party index copy (about five months old; the company site did not open)",
+      "quote": "SX12",
+      "reason": "Locator names the source type and its access limit plainly."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "sumc-address",
+      "snapshot_id": "sumc-city",
+      "locator": "Contact page, third-party index copy (about five months old; the company site did not open)",
+      "quote": "Tangxia Town, Dongguan City",
+      "reason": "Locator names the source type and its access limit plainly."
+    },
+    {
+      "op": "set_snapshot",
+      "snapshot_id": "sb-fork",
+      "content": "XDS Carbon Fork, Toray T-700",
+      "raw_text_path": "research/xlab-rs7/raw/sports-basement-b6e83b52f13dae67.txt",
+      "reason": "Quote carries the brand or model the claim names, so the statement is backed by the quoted row."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "sb-fork",
+      "snapshot_id": "sb-fork",
+      "locator": "Sports Basement RS7 components table, Fork row",
+      "quote": "XDS Carbon Fork, Toray T-700",
+      "reason": "Quote carries the brand or model the claim names, so the statement is backed by the quoted row."
+    },
+    {
+      "op": "set_snapshot",
+      "snapshot_id": "sb-post",
+      "content": "XDS Carbon Seatpost, Aero Profile",
+      "raw_text_path": "research/xlab-rs7/raw/sports-basement-b6e83b52f13dae67.txt",
+      "reason": "Quote carries the brand or model the claim names, so the statement is backed by the quoted row."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "sb-seatpost",
+      "snapshot_id": "sb-post",
+      "locator": "Sports Basement RS7 components table, Seatpost row",
+      "quote": "XDS Carbon Seatpost, Aero Profile",
+      "reason": "Quote carries the brand or model the claim names, so the statement is backed by the quoted row."
+    },
+    {
+      "op": "set_snapshot",
+      "snapshot_id": "sb-rd",
+      "content": "Shimano 105 RD-R7100",
+      "raw_text_path": "research/xlab-rs7/raw/sports-basement-b6e83b52f13dae67.txt",
+      "reason": "Quote carries the brand or model the claim names, so the statement is backed by the quoted row."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "sb-rear_derailleur",
+      "snapshot_id": "sb-rd",
+      "locator": "Sports Basement RS7 components table, Rear Derailleur row",
+      "quote": "Shimano 105 RD-R7100",
+      "reason": "Quote carries the brand or model the claim names, so the statement is backed by the quoted row."
+    },
+    {
+      "op": "set_snapshot",
+      "snapshot_id": "sb-fd",
+      "content": "Shimano 105 FD-R7100",
+      "raw_text_path": "research/xlab-rs7/raw/sports-basement-b6e83b52f13dae67.txt",
+      "reason": "Quote carries the brand or model the claim names, so the statement is backed by the quoted row."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "sb-front_derailleur",
+      "snapshot_id": "sb-fd",
+      "locator": "Sports Basement RS7 components table, Front Derailleur row",
+      "quote": "Shimano 105 FD-R7100",
+      "reason": "Quote carries the brand or model the claim names, so the statement is backed by the quoted row."
+    },
+    {
+      "op": "set_snapshot",
+      "snapshot_id": "sb-shifters",
+      "content": "Shimano 105 ST-R7120",
+      "raw_text_path": "research/xlab-rs7/raw/sports-basement-b6e83b52f13dae67.txt",
+      "reason": "Quote carries the brand or model the claim names, so the statement is backed by the quoted row."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "sb-shifters",
+      "snapshot_id": "sb-shifters",
+      "locator": "Sports Basement RS7 components table, Shifters row",
+      "quote": "Shimano 105 ST-R7120",
+      "reason": "Quote carries the brand or model the claim names, so the statement is backed by the quoted row."
+    },
+    {
+      "op": "set_snapshot",
+      "snapshot_id": "sb-brakes",
+      "content": "Shimano 105 BR-R7170",
+      "raw_text_path": "research/xlab-rs7/raw/sports-basement-b6e83b52f13dae67.txt",
+      "reason": "Quote carries the brand or model the claim names, so the statement is backed by the quoted row."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "sb-brakes",
+      "snapshot_id": "sb-brakes",
+      "locator": "Sports Basement RS7 components table, Brakes row",
+      "quote": "Shimano 105 BR-R7170",
+      "reason": "Quote carries the brand or model the claim names, so the statement is backed by the quoted row."
+    },
+    {
+      "op": "set_snapshot",
+      "snapshot_id": "sb-cassette",
+      "content": "CS-R9012, 12-speed, 11-34T",
+      "raw_text_path": "research/xlab-rs7/raw/sports-basement-b6e83b52f13dae67.txt",
+      "reason": "Quote carries the brand or model the claim names, so the statement is backed by the quoted row."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "sb-cassette",
+      "snapshot_id": "sb-cassette",
+      "locator": "Sports Basement RS7 components table, Cassette row",
+      "quote": "CS-R9012, 12-speed, 11-34T",
+      "reason": "Quote carries the brand or model the claim names, so the statement is backed by the quoted row."
+    },
+    {
+      "op": "set_snapshot",
+      "snapshot_id": "sb-crank",
+      "content": "Branta Alloy Power Meter Crankset",
+      "raw_text_path": "research/xlab-rs7/raw/sports-basement-b6e83b52f13dae67.txt",
+      "reason": "Quote carries the brand or model the claim names, so the statement is backed by the quoted row."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "sb-crankset",
+      "snapshot_id": "sb-crank",
+      "locator": "Sports Basement RS7 components table, Crankset row",
+      "quote": "Branta Alloy Power Meter Crankset",
+      "reason": "Quote carries the brand or model the claim names, so the statement is backed by the quoted row."
+    },
+    {
+      "op": "set_snapshot",
+      "snapshot_id": "sb-rotors",
+      "content": "Shimano SM-RT70",
+      "raw_text_path": "research/xlab-rs7/raw/sports-basement-b6e83b52f13dae67.txt",
+      "reason": "Quote carries the brand or model the claim names, so the statement is backed by the quoted row."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "sb-rotors",
+      "snapshot_id": "sb-rotors",
+      "locator": "Sports Basement RS7 components table, Rotors row",
+      "quote": "Shimano SM-RT70",
+      "reason": "Quote carries the brand or model the claim names, so the statement is backed by the quoted row."
+    },
+    {
+      "op": "set_snapshot",
+      "snapshot_id": "sb-chain",
+      "content": "SUMC SX12",
+      "raw_text_path": "research/xlab-rs7/raw/sports-basement-b6e83b52f13dae67.txt",
+      "reason": "Quote carries the brand or model the claim names, so the statement is backed by the quoted row."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "sb-chain",
+      "snapshot_id": "sb-chain",
+      "locator": "Sports Basement RS7 components table, Chain row",
+      "quote": "SUMC SX12",
+      "reason": "Quote carries the brand or model the claim names, so the statement is backed by the quoted row."
+    },
+    {
+      "op": "set_snapshot",
+      "snapshot_id": "sb-wheel",
+      "content": "Branta C45 Base Carbon Wheelset",
+      "raw_text_path": "research/xlab-rs7/raw/sports-basement-b6e83b52f13dae67.txt",
+      "reason": "Quote carries the brand or model the claim names, so the statement is backed by the quoted row."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "sb-wheelset",
+      "snapshot_id": "sb-wheel",
+      "locator": "Sports Basement RS7 components table, Wheelset row",
+      "quote": "Branta C45 Base Carbon Wheelset",
+      "reason": "Quote carries the brand or model the claim names, so the statement is backed by the quoted row."
+    },
+    {
+      "op": "set_snapshot",
+      "snapshot_id": "sb-tires",
+      "content": "Branta R332",
+      "raw_text_path": "research/xlab-rs7/raw/sports-basement-b6e83b52f13dae67.txt",
+      "reason": "Quote carries the brand or model the claim names, so the statement is backed by the quoted row."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "sb-tires",
+      "snapshot_id": "sb-tires",
+      "locator": "Sports Basement RS7 components table, Tires row",
+      "quote": "Branta R332",
+      "reason": "Quote carries the brand or model the claim names, so the statement is backed by the quoted row."
+    },
+    {
+      "op": "set_snapshot",
+      "snapshot_id": "sb-saddle",
+      "content": "Branta R302",
+      "raw_text_path": "research/xlab-rs7/raw/sports-basement-b6e83b52f13dae67.txt",
+      "reason": "Quote carries the brand or model the claim names, so the statement is backed by the quoted row."
+    },
+    {
+      "op": "set_citation",
+      "claim_id": "sb-saddle",
+      "snapshot_id": "sb-saddle",
+      "locator": "Sports Basement RS7 components table, Saddle row",
+      "quote": "Branta R302",
+      "reason": "Quote carries the brand or model the claim names, so the statement is backed by the quoted row."
+    },
+    {
+      "op": "set_fields",
+      "collection": "claims",
+      "records": {
+        "sb-frame": {
+          "statement": "The Sports Basement listing names an XDS carbon frame with Toray T-700 fibre. The frame was not inspected."
+        },
+        "sb-fork": {
+          "statement": "The Sports Basement listing names an XDS carbon fork with Toray T-700 fibre. The fork was not inspected."
+        },
+        "sb-cockpit": {
+          "statement": "The Sports Basement listing names a Branta carbon integrated handlebar and stem."
+        },
+        "sb-seatpost": {
+          "statement": "The Sports Basement listing names an XDS carbon seatpost with an aero profile."
+        },
+        "sb-rear_derailleur": {
+          "statement": "The Sports Basement listing names a Shimano 105 RD-R7100 rear derailleur."
+        },
+        "sb-front_derailleur": {
+          "statement": "The Sports Basement listing names a Shimano 105 FD-R7100 front derailleur."
+        },
+        "sb-shifters": {
+          "statement": "The Sports Basement listing names Shimano 105 ST-R7120 shifters."
+        },
+        "sb-brakes": {
+          "statement": "The Sports Basement listing names Shimano 105 BR-R7170 brakes."
+        },
+        "sb-cassette": {
+          "statement": "The Sports Basement listing names a CS-R9012 cassette, 12-speed, 11 to 34 teeth. It names no brand for it."
+        },
+        "sb-crankset": {
+          "statement": "The Sports Basement listing names a Branta alloy power-meter crankset. It does not name the spider model."
+        },
+        "sb-bottom_bracket": {
+          "statement": "The Sports Basement listing gives a BSA 24 mm bottom bracket and names no maker."
+        },
+        "sb-rotors": {
+          "statement": "The Sports Basement listing names Shimano SM-RT70 rotors."
+        },
+        "sb-chain": {
+          "statement": "The Sports Basement listing names a SUMC SX12 chain."
+        },
+        "sb-wheelset": {
+          "statement": "The Sports Basement listing names a Branta C45 Base carbon wheelset. It does not name the hub or rim maker."
+        },
+        "sb-tires": {
+          "statement": "The Sports Basement listing names Branta R332 tyres. It does not name the tyre maker."
+        },
+        "sb-saddle": {
+          "statement": "The Sports Basement listing names a Branta R302 saddle. It does not name the saddle maker."
+        },
+        "xlab-frame-grade": {
+          "statement": "X-LAB's current US specification names Toray T800 fibre for the frame. It conflicts with the Sports Basement listing and says nothing about this bike's frame."
+        },
+        "xlab-cassette": {
+          "statement": "X-LAB's current US specification names a Shimano 105 CS-R7101 cassette, not the CS-R9012 in the Sports Basement listing."
+        },
+        "xlab-chain": {
+          "statement": "X-LAB's current US specification names a Shimano CN-M7100 chain, not the SUMC SX12 in the Sports Basement listing."
+        },
+        "xlab-tires": {
+          "statement": "X-LAB's current US specification names Branta R301 30C tyres, not the R332 in the Sports Basement listing."
+        },
+        "catalog-wheel": {
+          "statement": "A 2026 X-LAB catalogue, as distributed by Sports-W, lists a Branta C50 Base carbon wheelset. The Sports Basement listing names the C45 Base."
+        },
+        "owner-purchase": {
+          "statement": "The owner says the bike is a mechanical RS7 bought from Sports Basement Presidio. The parts and build paperwork have not been inspected."
+        },
+        "xlab-xds": {
+          "statement": "An X-LAB launch announcement, distributed through PR Newswire, calls X-LAB the in-house performance brand of XDS. It describes brand affiliation, not legal ownership."
+        },
+        "branta-inhouse": {
+          "statement": "X-LAB says Branta is XDS's in-house componentry. That brand link does not show that every Branta part is made in-house."
+        },
+        "branta-systems": {
+          "statement": "X-LAB says Branta builds wheelsets, cranksets and integrated power-meter systems. This does not identify the maker of the RS7's tyres or saddle."
+        },
+        "gov-xds": {
+          "statement": "A 2021 Guangming District government profile says Xidesheng was founded in 1995 and covers bicycle R&D, manufacturing, sales and service."
+        },
+        "gov-carbon": {
+          "statement": "The same profile names a carbon-technology subsidiary, Shenzhen Xidesheng Carbon Technology. This is company context, not evidence of the frame's plant."
+        },
+        "sumc-maker": {
+          "statement": "SUMC's company description, seen only through a third-party index copy, says it specialises in high-end bicycle chains. It is not a batch certificate for this chain."
+        },
+        "sumc-sx12": {
+          "statement": "SUMC's product series, seen in a third-party index copy, lists the SX12 under 12-speed. This supports the model link, not batch provenance."
+        },
+        "sumc-address": {
+          "statement": "SUMC's contact details, seen in a third-party index copy, list an address in Tangxia Town, Dongguan. This is a listed address, not a production site."
+        },
+        "power-dual": {
+          "statement": "X-LAB's connectivity FAQ says the Branta power meter measures both legs. This describes the family, not the installed crank."
+        },
+        "power-ant": {
+          "statement": "X-LAB's connectivity support page says live power transmits over ANT+. This describes the power-meter family, not a tested RS7 unit."
+        },
+        "power-ble": {
+          "statement": "X-LAB says its Bluetooth link supports the X-LAB app, but live power cannot currently be sent to third-party apps over Bluetooth."
+        },
+        "fcc-t901": {
+          "statement": "The FCC ID mirror lists an XDS Spider Power Meter T901, with Shenzhen Xidesheng Bicycle as applicant. This shows the applicant role, not the electronics maker."
+        },
+        "t901b-retail": {
+          "statement": "Rouleur Cycles lists a Branta T901-B spider for 2x alloy cranks. This is a family-level lead, not proof of the installed spider."
+        },
+        "t901-family-inference": {
+          "statement": "The RS7 power meter may belong to the XDS T901 and Branta T901-B family. Shared naming and alloy-crank use make this plausible; the RS7 listing names neither."
+        },
+        "store-address": {
+          "statement": "Sports Basement's location page lists its Presidio store at 610 Old Mason Street, San Francisco. The owner's purchase there is separately owner-reported."
+        },
+        "customs-context": {
+          "statement": "A 2022 Vietnamese customs entry names XDS Bicycle (Cambodia) as consignee of bicycle parts bound for Svay Rieng, Cambodia. It does not concern this RS7 or show how any bicycle was made."
+        }
+      },
+      "reason": "Editorial: plain wording of the same claim; the cited quote is unchanged."
+    },
+    {
+      "op": "set_fields",
+      "collection": "nodes",
+      "records": {
+        "tires": {
+          "label": "Tyres"
+        },
+        "xds_cambodia": {
+          "label": "XDS Bicycle (Cambodia)"
+        },
+        "xds": {
+          "chain_tier": 2
+        },
+        "branta": {
+          "chain_tier": 2
+        },
+        "shimano": {
+          "chain_tier": 2
+        },
+        "sumc": {
+          "chain_tier": 2
+        },
+        "toray": {
+          "chain_tier": 3
+        }
+      },
+      "reason": "Labels follow the naming rules; makers of hero parts are chain tier 2 (tier 3 for the material maker Toray)."
+    },
+    {
+      "op": "set_fields",
+      "collection": "edges",
+      "records": {
+        "frame-listed-on-bike": {
+          "relationship": "part_of"
+        },
+        "fork-listed-on-bike": {
+          "relationship": "part_of"
+        },
+        "cockpit-listed-on-bike": {
+          "relationship": "part_of"
+        },
+        "seatpost-listed-on-bike": {
+          "relationship": "part_of"
+        },
+        "rear_derailleur-listed-on-bike": {
+          "relationship": "part_of"
+        },
+        "front_derailleur-listed-on-bike": {
+          "relationship": "part_of"
+        },
+        "shifters-listed-on-bike": {
+          "relationship": "part_of"
+        },
+        "brakes-listed-on-bike": {
+          "relationship": "part_of"
+        },
+        "cassette-listed-on-bike": {
+          "relationship": "part_of"
+        },
+        "crankset-listed-on-bike": {
+          "relationship": "part_of"
+        },
+        "bottom_bracket-listed-on-bike": {
+          "relationship": "part_of"
+        },
+        "rotors-listed-on-bike": {
+          "relationship": "part_of"
+        },
+        "chain-listed-on-bike": {
+          "relationship": "part_of"
+        },
+        "wheelset-listed-on-bike": {
+          "relationship": "part_of"
+        },
+        "tires-listed-on-bike": {
+          "relationship": "part_of"
+        },
+        "saddle-listed-on-bike": {
+          "relationship": "part_of"
+        },
+        "xds-fork": {
+          "relationship": "brand_context"
+        },
+        "xds-seatpost": {
+          "relationship": "brand_context"
+        },
+        "branta-cockpit": {
+          "relationship": "brand_context"
+        },
+        "shimano-front_derailleur": {
+          "relationship": "brand_context"
+        },
+        "shimano-shifters": {
+          "relationship": "brand_context"
+        },
+        "shimano-brakes": {
+          "relationship": "brand_context"
+        },
+        "shimano-rotors": {
+          "relationship": "brand_context"
+        },
+        "branta-crankset": {
+          "relationship": "makes",
+          "claim_ids": [
+            "sb-crankset",
+            "branta-systems"
+          ]
+        },
+        "sumc-chain": {
+          "relationship": "makes",
+          "claim_ids": [
+            "sb-chain",
+            "sumc-maker",
+            "sumc-sx12"
+          ]
+        },
+        "branta-tires": {
+          "relationship": "brand_context"
+        },
+        "branta-saddle": {
+          "relationship": "brand_context"
+        },
+        "xds-xlab": {
+          "relationship": "brand_context"
+        },
+        "xds-branta": {
+          "relationship": "brand_context"
+        },
+        "xds-cambodia-context": {
+          "relationship": "customs_context"
+        },
+        "purchase-location": {
+          "relationship": "sells"
+        }
+      },
+      "reason": "One relationship vocabulary: part_of, makes, brand_context, customs_context, sells. A brand named in a listing is makes only where a source says the company makes that part."
+    },
+    {
+      "op": "remove_record",
+      "collection": "edges",
+      "id": "xds-frame",
+      "reason": "duplicate of frm-e-xds-frame, which carries the in-house process claim"
+    },
+    {
+      "op": "remove_record",
+      "collection": "edges",
+      "id": "xds-frame-process",
+      "reason": "duplicate of frm-e-xds-frame; the process claim is kept there"
+    },
+    {
+      "op": "remove_record",
+      "collection": "edges",
+      "id": "shimano-rear_derailleur",
+      "reason": "duplicate of grp-e-shimano-rd-made-by, which carries the Rose listing"
+    },
+    {
+      "op": "remove_record",
+      "collection": "edges",
+      "id": "branta-wheelset",
+      "reason": "duplicate of whl-e-branta-wheelset"
+    },
+    {
+      "op": "remove_record",
+      "collection": "edges",
+      "id": "sumc-address-chain",
+      "reason": "address is kept as place context; the maker link is sumc-chain"
+    },
+    {
+      "op": "remove_record",
+      "collection": "claims",
+      "id": "xds-process",
+      "reason": "duplicate of frm-xds-process-merged, which cites the same XDS page more precisely"
+    },
+    {
+      "op": "remove_record",
+      "collection": "snapshots",
+      "id": "tech-process",
+      "reason": "only cited by the removed duplicate claim xds-process"
+    },
+    {
+      "op": "set_fields",
+      "collection": "places",
+      "records": {
+        "san-francisco": {
+          "label": "San Francisco, United States",
+          "coordinate_note": "Schematic city-centre marker, not the store's geocode. The store's city and address are source-backed."
+        },
+        "shenzhen": {
+          "label": "Shenzhen, China",
+          "coordinate_note": "Schematic city-centre marker, not a factory coordinate. The company's link to Shenzhen is source-backed."
+        },
+        "dongguan": {
+          "label": "Dongguan, China",
+          "coordinate_note": "Schematic city-centre marker, not a supplier gate. The locality comes from SUMC's listed address."
+        },
+        "svay-rieng": {
+          "label": "Svay Rieng, Cambodia",
+          "coordinate_note": "Schematic city-centre marker, not a factory coordinate. The customs entry names the consignee and destination city only."
+        }
+      },
+      "reason": "Places named City, Country; coordinate notes say what the marker is and is not."
+    },
+    {
+      "op": "set_fields",
+      "collection": "gaps",
+      "records": {
+        "physical-build": {
+          "title": "What is on this exact bicycle?",
+          "description": "The published listing is a baseline only. Serial numbers, part markings, the build sheet and a physical inspection would show which listed parts are fitted.",
+          "node_ids": [
+            "frame",
+            "rear_derailleur",
+            "wheelset",
+            "tires",
+            "bike"
+          ]
+        },
+        "assembly-route": {
+          "title": "How do the parts reach the bike and the store?",
+          "description": "No source ties this RS7's parts to supplier shipments, a factory, a port, a carrier or store work. The one customs entry on file concerns another company. A shipping or store receiving record would settle it.",
+          "node_ids": [
+            "frame",
+            "rear_derailleur",
+            "wheelset",
+            "tires",
+            "bike",
+            "xds",
+            "sports_basement"
+          ]
+        },
+        "pm-electronics": {
+          "title": "Who makes the power-meter electronics?",
+          "description": "A filing names Shenzhen Xidesheng as applicant for the T901 power meter. No source names the electronics maker, sensor, radio or battery supplier. A teardown of the crank would show the components.",
+          "node_ids": [
+            "crankset",
+            "xds"
+          ]
+        }
+      },
+      "reason": "Consolidated gap: plain question, what is unknown, what would settle it."
+    },
+    {
+      "op": "remove_record",
+      "collection": "gaps",
+      "id": "frame-plant",
+      "reason": "Merged into a hero-part gap in the findings files, or dropped as duplicate."
+    },
+    {
+      "op": "remove_record",
+      "collection": "gaps",
+      "id": "fiber-batch",
+      "reason": "Merged into a hero-part gap in the findings files, or dropped as duplicate."
+    },
+    {
+      "op": "remove_record",
+      "collection": "gaps",
+      "id": "wheel-oem",
+      "reason": "Merged into a hero-part gap in the findings files, or dropped as duplicate."
+    },
+    {
+      "op": "remove_record",
+      "collection": "gaps",
+      "id": "tire-oem",
+      "reason": "Merged into a hero-part gap in the findings files, or dropped as duplicate."
+    },
+    {
+      "op": "remove_record",
+      "collection": "gaps",
+      "id": "saddle-oem",
+      "reason": "Merged into a hero-part gap in the findings files, or dropped as duplicate."
+    },
+    {
+      "op": "remove_record",
+      "collection": "chapters",
+      "id": "carbon",
+      "reason": "Replaced by the eight study chapters defined in merge_findings.py."
+    },
+    {
+      "op": "remove_record",
+      "collection": "chapters",
+      "id": "branta",
+      "reason": "Replaced by the eight study chapters defined in merge_findings.py."
+    },
+    {
+      "op": "remove_record",
+      "collection": "chapters",
+      "id": "mechanical-drive",
+      "reason": "Replaced by the eight study chapters defined in merge_findings.py."
+    },
+    {
+      "op": "remove_record",
+      "collection": "chapters",
+      "id": "variants",
+      "reason": "Replaced by the eight study chapters defined in merge_findings.py."
+    },
+    {
+      "op": "remove_record",
+      "collection": "chapters",
+      "id": "places",
+      "reason": "Replaced by the eight study chapters defined in merge_findings.py."
+    },
+    {
+      "op": "set_top",
+      "field": "product_scope",
+      "value": "This study follows the published Sports Basement mechanical RS7 build, cross-checked with X-LAB's US specification and a 2026 Japan-market catalogue; the owner's own parts have not been inspected. Probable items are industry-level figures for materials and processes, not confirmed for this bike.",
+      "reason": "Two plain sentences; the probable sentence is now part of the scope text."
     }
   ]
 }

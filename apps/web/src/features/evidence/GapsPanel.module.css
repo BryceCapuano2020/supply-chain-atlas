@@ -47,3 +47,74 @@
   font-family: var(--font-serif);
   font-size: 1.0625rem;
 }
+
+.groups {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: var(--rule);
+}
+
+.group {
+  border-bottom: var(--rule);
+}
+
+.groupButton {
+  display: flex;
+  width: 100%;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.groupButton::after {
+  content: '+';
+  margin-left: auto;
+  font-family: var(--font-mono);
+  color: var(--color-muted);
+}
+
+.groupButton[aria-expanded='true']::after {
+  content: '−';
+}
+
+.groupName {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.groupCount {
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  color: var(--color-muted);
+}
+
+.group .list {
+  padding: 0 0 var(--space-3);
+}
+
+.showAll {
+  justify-self: start;
+  padding: var(--space-1) 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-underline-offset: 4px;
+}

@@ -14,7 +14,7 @@ describe('buildChapter', () => {
     expect(chapter?.makers[0]?.tier).toBe('cited');
     expect(chapter?.materials.map((row) => row.node.id)).toEqual(['material_aluminium']);
     expect(chapter?.materials[0]?.tier).toBe('probable');
-    expect(chapter?.sites).toEqual([]);
+    expect(chapter?.makers.flatMap((row) => row.sites)).toEqual([]);
   });
 
   it('includes the claims behind the part, its makers and its materials as evidence', () => {
@@ -52,7 +52,7 @@ describe('buildChapter', () => {
     };
     const chapter = buildChapter(bundle, 'frame', claims);
     expect(chapter?.makers.map((row) => row.node.id)).toEqual(['frame_plant', 'test_cycle']);
-    expect(chapter?.sites).toEqual([]);
+    expect(chapter?.makers.flatMap((row) => row.sites)).toEqual([]);
 
     const withSite = {
       ...structuredClone(testBikeBundle),
@@ -79,7 +79,9 @@ describe('buildChapter', () => {
       ],
     };
     const chapterWithSite = buildChapter(withSite, 'frame', claims);
-    expect(chapterWithSite?.sites.map((row) => row.node.id)).toEqual(['site_b']);
-    expect(chapterWithSite?.sites[0]?.claimIds).toContain('c-company');
+    const maker = chapterWithSite?.makers.find((row) => row.node.id === 'test_cycle');
+    expect(maker?.sites.map((row) => row.node.id)).toEqual(['site_b']);
+    expect(maker?.sites[0]?.claimIds).toContain('c-company');
+    expect(chapterWithSite?.makers.flatMap((row) => row.sites).length).toBe(1);
   });
 });

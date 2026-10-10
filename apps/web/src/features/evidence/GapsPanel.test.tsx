@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { testBikeBundle } from '../../test/fixtures/bundle';
 import { GapsPanel } from './GapsPanel';
@@ -11,6 +11,9 @@ describe('GapsPanel', () => {
       screen.getByRole('heading', { level: 2, name: 'What we could not find out' }),
     ).toBeInTheDocument();
     expect(screen.getByText('1 open question')).toBeInTheDocument();
+    // Grouped by part and collapsed until the reader opens the group.
+    expect(screen.getByText('Rim supplier not named')).not.toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: /Wheelset/ }));
     const item = screen
       .getByRole('heading', { level: 3, name: 'Rim supplier not named' })
       .closest('li');
@@ -56,6 +59,7 @@ describe('GapsPanel', () => {
 
   it('treats a null node id the same as no node', () => {
     render(<GapsPanel bundle={testBikeBundle} nodeId={null} />);
+    fireEvent.click(screen.getByRole('button', { name: /Wheelset/ }));
     expect(
       screen.getByRole('heading', { level: 3, name: 'Rim supplier not named' }),
     ).toBeInTheDocument();

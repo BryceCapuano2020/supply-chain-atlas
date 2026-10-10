@@ -7,18 +7,17 @@ import {
   useRef,
   useState,
   type ReactNode,
-  type RefObject,
 } from 'react';
 import type { BundleNode, IllustrationPart, Illustration } from '../../contract/types';
+import { anchorAt, emphasisFor, labelSide, type LabelSide, type Point } from './layout';
 import {
-  anchorAt,
-  emphasisFor,
-  labelSide,
-  nudgeLabels,
-  type LabelSide,
-  type Point,
-} from './layout';
-import { clockProgress, partOffset, partTransform, staggerOffsets, stepClock } from './motion';
+  clockProgress,
+  easeInOutCubic,
+  partOffset,
+  partTransform,
+  staggerOffsets,
+  stepClock,
+} from './motion';
 import { sanitizeSvg } from './sanitizeSvg';
 import styles from './ExplodedBike.module.css';
 
@@ -48,10 +47,21 @@ interface MountedPart {
   center: Point | null;
 }
 
+/** The part of the illustration shown: its view box, cropped to the parts and their explode travel. */
+interface Frame {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 interface ReadyState {
   key: string;
   status: 'ready';
   parts: ReadonlyMap<string, MountedPart>;
+  /** The crop with the parts assembled, and the crop that holds them at the end of their travel. */
+  assembled: Frame;
+  exploded: Frame;
 }
 
 interface FailedState {
@@ -70,12 +80,6 @@ interface Placement {
 }
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
-/** Visible height of one label, including the space a neighbour needs. */
-const LABEL_HEIGHT_PX = 24;
-const FALLBACK_STAGE_HEIGHT_PX = 480;
-const LABEL_BOUNDS = { min: 4, max: 96 } as const;
-/** Distance, in percent of the stage, between a label's inner edge and where its leader starts. */
-const LEADER_GUTTER = 1.5;
 
 function cx(...names: (string | false | null | undefined)[]): string {
   return names.filter(Boolean).join(' ');
@@ -89,6 +93,10 @@ function describeError(error: unknown): string {
   return error instanceof Error ? error.message : 'An unknown error occurred.';
 }
 
+function roundPercent(value: number): number {
+  return Math.round(value * 10000) / 10000;
+}
+
 function centreOf(element: Element): Point | null {
   const graphic = element as Partial<SVGGraphicsElement>;
   if (typeof graphic.getBBox !== 'function') {
@@ -96,6 +104,63 @@ function centreOf(element: Element): Point | null {
   }
   const box = graphic.getBBox();
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/**
+ * The frame that holds every part in its assembled place and at the far end of its explode travel,
+ * with a small margin. The bike then fills the plate instead of the empty space around it.
+ */
+function frameFor(
+  illustration: Illustration,
+  parts: ReadonlyMap<string, MountedPart>,
+  fallback: Frame,
+  travel: boolean,
+): Frame {
+  let left = Infinity;
+  let top = Infinity;
+  let right = -Infinity;
+  let bottom = -Infinity;
+  for (const part of illustration.parts) {
+    const mounted = parts.get(part.group_id);
+    const graphic = mounted?.element as Partial<SVGGraphicsElement> | undefined;
+    if (!graphic || typeof graphic.getBBox !== 'function') {
+      continue;
+    }
+    const box = graphic.getBBox();
+    const moves: readonly (readonly [number, number])[] = travel
+      ? [
+          [0, 0],
+          [part.explode.dx, part.explode.dy],
+        ]
+      : [[0, 0]];
+    for (const [dx, dy] of moves) {
+      left = Math.min(left, box.x + dx);
+      top = Math.min(top, box.y + dy);
+      right = Math.max(right, box.x + box.width + dx);
+      bottom = Math.max(bottom, box.y + box.height + dy);
+    }
+  }
+  if (![left, top, right, bottom].every(Number.isFinite) || right <= left || bottom <= top) {
+    return fallback;
+  }
+  const pad = Math.max(right - left, bottom - top) * 0.03;
+  return {
+    x: left - pad,
+    y: top - pad,
+    width: right - left + pad * 2,
+    height: bottom - top + pad * 2,
+  };
+}
+
+/** Linear blend of two frames: t = 0 gives `from`, t = 1 gives `to`. */
+function blendFrames(from: Frame, to: Frame, t: number): Frame {
+  const mix = (a: number, b: number) => a + (b - a) * t;
+  return {
+    x: mix(from.x, to.x),
+    y: mix(from.y, to.y),
+    width: mix(from.width, to.width),
+    height: mix(from.height, to.height),
+  };
 }
 
 function collectParts(svg: SVGSVGElement): Map<string, MountedPart> {
@@ -112,24 +177,6 @@ function collectParts(svg: SVGSVGElement): Map<string, MountedPart> {
   return parts;
 }
 
-function useStageHeight(ref: RefObject<HTMLElement | null>): number {
-  const [height, setHeight] = useState(0);
-  useEffect(() => {
-    const element = ref.current;
-    if (!element || typeof ResizeObserver === 'undefined') {
-      return;
-    }
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry) {
-        setHeight(entry.contentRect.height);
-      }
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [ref]);
-  return height;
-}
-
 function buildPlacements(
   nodes: readonly BundleNode[],
   mountedParts: readonly IllustrationPart[],
@@ -137,10 +184,16 @@ function buildPlacements(
   offsets: ReadonlyMap<string, number>,
   clock: number,
   heroNodeIds: readonly string[],
-  viewBox: readonly [number, number],
+  fullViewBox: readonly [number, number],
+  frame: Frame,
 ): Placement[] {
   const hero = new Set(heroNodeIds);
-  const [width, height] = viewBox;
+  const [fullWidth, fullHeight] = fullViewBox;
+  // Hotspots are percent of the full view box. Positions are moved into the cropped frame.
+  const intoFrame = (x: number, y: number): Point => ({
+    x: roundPercent(((x - frame.x) / frame.width) * 100),
+    y: roundPercent(((y - frame.y) / frame.height) * 100),
+  });
   const placements: Placement[] = [];
   for (const node of nodes) {
     const nodeParts = mountedParts.filter((part) => part.node_id === node.id);
@@ -149,9 +202,12 @@ function buildPlacements(
       continue;
     }
     const centre = parts.get(first.group_id)?.center;
-    const home =
-      node.hotspot ??
-      (centre ? { x: (centre.x / width) * 100, y: (centre.y / height) * 100 } : null);
+    let home: Point | null = null;
+    if (node.hotspot) {
+      home = intoFrame((node.hotspot.x / 100) * fullWidth, (node.hotspot.y / 100) * fullHeight);
+    } else if (centre) {
+      home = intoFrame(centre.x, centre.y);
+    }
     if (!home) {
       continue;
     }
@@ -164,7 +220,7 @@ function buildPlacements(
       hero: hero.has(node.id),
       side: labelSide(home.x),
       home,
-      current: anchorAt(home, offsetsForNode, viewBox),
+      current: anchorAt(home, offsetsForNode, [frame.width, frame.height]),
     });
   }
   return placements;
@@ -190,10 +246,7 @@ export const ExplodedBike = forwardRef<BikeHandle, ExplodedBikeProps>(function E
   ref,
 ) {
   const [viewWidth, viewHeight] = illustration.view_box;
-  const viewBox = `0 0 ${viewWidth} ${viewHeight}`;
   const hostRef = useRef<HTMLDivElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const stageHeight = useStageHeight(stageRef);
 
   const [attempt, setAttempt] = useState(0);
   const requestKey = `${svgUrl}#${attempt}`;
@@ -243,6 +296,13 @@ export const ExplodedBike = forwardRef<BikeHandle, ExplodedBikeProps>(function E
 
   const shownClock = reduceMotion ? target : clock;
 
+  // The crop eases from the assembled bike to the exploded one as the parts travel, so the
+  // assembled bike fills the plate and the camera pulls back with the explode.
+  const fullFrame = { x: 0, y: 0, width: viewWidth, height: viewHeight };
+  const frame = ready
+    ? blendFrames(ready.assembled, ready.exploded, easeInOutCubic(shownClock))
+    : fullFrame;
+
   useEffect(() => {
     const host = hostRef.current;
     const controller = new AbortController();
@@ -258,12 +318,19 @@ export const ExplodedBike = forwardRef<BikeHandle, ExplodedBikeProps>(function E
           return;
         }
         const svg = sanitizeSvg(text);
-        svg.setAttribute('viewBox', viewBox);
         svg.setAttribute('width', '100%');
         svg.setAttribute('height', '100%');
         svg.setAttribute('focusable', 'false');
         host.replaceChildren(svg);
-        setMount({ key: requestKey, status: 'ready', parts: collectParts(svg) });
+        const parts = collectParts(svg);
+        const full = { x: 0, y: 0, width: viewWidth, height: viewHeight };
+        setMount({
+          key: requestKey,
+          status: 'ready',
+          parts,
+          assembled: frameFor(illustration, parts, full, false),
+          exploded: frameFor(illustration, parts, full, true),
+        });
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) {
@@ -273,7 +340,7 @@ export const ExplodedBike = forwardRef<BikeHandle, ExplodedBikeProps>(function E
         setMount({ key: requestKey, status: 'error', message: describeError(error) });
       });
     return () => controller.abort();
-  }, [svgUrl, requestKey, viewBox]);
+  }, [svgUrl, requestKey, illustration, viewWidth, viewHeight]);
 
   const offsets = useMemo(
     () => staggerOffsets(illustration.parts, heroNodeIds),
@@ -288,6 +355,9 @@ export const ExplodedBike = forwardRef<BikeHandle, ExplodedBikeProps>(function E
     if (!ready) {
       return;
     }
+    hostRef.current
+      ?.querySelector('svg')
+      ?.setAttribute('viewBox', `${frame.x} ${frame.y} ${frame.width} ${frame.height}`);
     for (const part of mountedParts) {
       const mounted = ready.parts.get(part.group_id);
       if (!mounted) {
@@ -302,7 +372,7 @@ export const ExplodedBike = forwardRef<BikeHandle, ExplodedBikeProps>(function E
         mounted.base ? `${translate} ${mounted.base}` : translate,
       );
     }
-  }, [ready, mountedParts, offsets, shownClock]);
+  }, [ready, mountedParts, offsets, shownClock, frame]);
 
   useLayoutEffect(() => {
     if (!ready) {
@@ -351,23 +421,16 @@ export const ExplodedBike = forwardRef<BikeHandle, ExplodedBikeProps>(function E
         shownClock,
         heroNodeIds,
         illustration.view_box,
+        frame,
       )
     : [];
 
-  const labelled = placements.filter(
-    (placement) =>
-      placement.nodeId === activeNodeId ||
-      placement.nodeId === hoveredId ||
-      (exploded && placement.hero),
-  );
-  const stageHeightPx = stageHeight > 0 ? stageHeight : FALLBACK_STAGE_HEIGHT_PX;
-  const labelY = nudgeLabels(
-    labelled.map((placement) => ({
-      id: placement.nodeId,
-      side: placement.side,
-      y: placement.current.y,
-    })),
-    { gap: (LABEL_HEIGHT_PX / stageHeightPx) * 100, ...LABEL_BOUNDS },
+  // With a part active only its label shows, so nothing crosses it. Otherwise the heroes, once
+  // exploded. A hovered or focused part always names itself.
+  const labelled = placements.filter((placement) =>
+    activeNodeId !== null
+      ? placement.nodeId === activeNodeId || placement.nodeId === hoveredId
+      : placement.nodeId === hoveredId || (exploded && placement.hero),
   );
 
   const emphasisState = { heroNodeIds, exploded, activeNodeId };
@@ -378,39 +441,7 @@ export const ExplodedBike = forwardRef<BikeHandle, ExplodedBikeProps>(function E
       aria-label={title ?? 'Exploded illustration'}
       className={cx(styles.figure, className)}
     >
-      <div
-        ref={stageRef}
-        className={styles.stage}
-        style={{ aspectRatio: `${viewWidth} / ${viewHeight}` }}
-      >
-        {ready && (
-          <svg
-            className={styles.leaders}
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-            focusable="false"
-          >
-            {labelled.map((placement) => {
-              const y = labelY.get(placement.nodeId) ?? placement.current.y;
-              const startX = placement.side === 'left' ? -LEADER_GUTTER : 100 + LEADER_GUTTER;
-              return (
-                <line
-                  key={placement.nodeId}
-                  x1={startX}
-                  y1={y}
-                  x2={placement.current.x}
-                  y2={placement.current.y}
-                  vectorEffect="non-scaling-stroke"
-                  className={cx(
-                    styles.leader,
-                    placement.nodeId === activeNodeId && styles.leaderActive,
-                  )}
-                />
-              );
-            })}
-          </svg>
-        )}
+      <div className={styles.stage} style={{ aspectRatio: `${frame.width} / ${frame.height}` }}>
         <div ref={hostRef} className={styles.host} aria-hidden="true" />
 
         {!ready && !failure && (
@@ -445,6 +476,7 @@ export const ExplodedBike = forwardRef<BikeHandle, ExplodedBikeProps>(function E
                   aria-pressed={placement.nodeId === activeNodeId}
                   className={cx(
                     styles.hotspot,
+                    !placement.hero && styles.hotspotQuiet,
                     emphasis === 'faded' && styles.hotspotFaded,
                     placement.nodeId === activeNodeId && styles.hotspotActive,
                   )}
@@ -465,10 +497,9 @@ export const ExplodedBike = forwardRef<BikeHandle, ExplodedBikeProps>(function E
                 className={cx(
                   styles.tag,
                   styles.labelBox,
-                  placement.side === 'left' ? styles.labelLeft : styles.labelRight,
                   placement.nodeId === activeNodeId && styles.labelActive,
                 )}
-                style={{ top: `${labelY.get(placement.nodeId) ?? placement.current.y}%` }}
+                style={{ left: `${placement.current.x}%`, top: `${placement.current.y}%` }}
               >
                 {placement.label}
               </span>

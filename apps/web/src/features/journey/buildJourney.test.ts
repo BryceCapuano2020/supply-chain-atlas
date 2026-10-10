@@ -81,6 +81,10 @@ describe('buildJourney on the test bike bundle', () => {
       eyebrow: 'Part 1 of 2',
       title: 'Frame',
       body: [FRAME_SPEC, FRAME_SHIP, FRAME_PLANT],
+      lines: [
+        { text: 'The Test Bike is assembled by Test Cycle Co.', tier: 'cited' },
+        { text: 'The Test Bike frame is a 6061 aluminium alloy frame.', tier: 'cited' },
+      ],
       claimIds: [
         'c-frame-spec',
         'c-frame-ship',
@@ -103,6 +107,13 @@ describe('buildJourney on the test bike bundle', () => {
       eyebrow: 'Materials',
       title: 'Frame',
       body: [FRAME_PLANT, MATERIAL_INDUSTRY],
+      lines: [
+        { text: 'The Test Frame Plant welds the frame tubes for Test Cycle Co.', tier: 'cited' },
+        {
+          text: 'Road bike frames are typically made from 6061 aluminium. Industry-level, not confirmed for the Test Bike.',
+          tier: 'probable',
+        },
+      ],
       claimIds: ['c-material-industry', 'c-frame-plant'],
       nodeIds: ['material_aluminium'],
       placeIds: ['pl-mill', 'pl-plant'],
@@ -119,6 +130,13 @@ describe('buildJourney on the test bike bundle', () => {
       eyebrow: 'Part 2 of 2',
       title: 'Wheelset',
       body: [RIM_INDUSTRY, RIM_GAP],
+      lines: [
+        {
+          text: 'Road bike rims are typically alloy or carbon. Industry-level, not confirmed for the Test Bike.',
+          tier: 'probable',
+        },
+        { text: 'Rim supplier not named', tier: null },
+      ],
       claimIds: ['c-wheel-industry'],
       nodeIds: ['wheelset'],
       placeIds: [],

@@ -1,83 +1,98 @@
 # RS7 seed evidence
 
-The seed models the **published Sports Basement mechanical RS7 build** as the baseline for the owner's bike. It is not a serial-number trace and no part of the owner's bike has been inspected. The owner's statement is kept verbatim in the `owner-text` snapshot: `mechanical. just bought it from sports basement presidio`.
+The seed studies the **published Sports Basement mechanical RS7 build**, with X-LAB's own specifications and a 2026 Japan-market catalogue as cross-checks. It is not a serial-number trace. No part of the owner's bike has been inspected. The owner's statement is kept verbatim in the `owner-text` snapshot.
 
 Canonical bundle: `data/products/xlab-rs7/bundle.json`. Illustration: `data/products/xlab-rs7/illustration.svg`.
-
-## How the bundle is built
-
-- Base: `research/xlab-rs7/legacy/base-v2.json`, the pre-merge schema 2.0 seed (39 claims).
-- Findings: `frame`, `groupset`, `wheelset` and `tires` under `research/xlab-rs7/findings/`, plus `illustration.json` for parts and hotspots.
-- `python3 scripts/merge_findings.py` writes the bundle and `data/products/index.json`. The output is a function of its inputs, so re-running it reproduces the same bytes.
-- Before a findings snapshot is accepted, the script reads its raw file under `research/xlab-rs7/raw/` and checks that `content` is an exact substring and that `sha256` matches the UTF-8 content. It then checks that every citation quote is an exact substring of its snapshot. A failure drops the snapshot or claim and everything that depends on it. In the current run nothing failed: all 86 findings snapshots and 69 findings claims verified.
-- Normalisations recorded by the script: five claims changed from `manufacturer_claim` to `documented` because their only sources are regulatory mirrors or a retailer (`grp-c-filing-mfg`, `grp-c-filing-japan-sites`, `grp-c-filing-overseas-sites`, `grp-c-filing-105-orders`, `grp-c-rd-cold-forged-copy`). No edge was reversed, no probable claim was removed from a firm edge, and no place precision was lowered.
-- Integrity gate: `uv run --project packages/validator python -m scv_validator data/products/xlab-rs7/bundle.json`.
 
 ## What the bundle holds
 
 | Item | Count |
 |---|---|
-| Sources | 54: manufacturer 19, retailer 7, reportage 6, government 5, industry reporting 5, industry data 4, government data 3, manufacturer catalogue 2, regulatory mirror 2, owner statement 1 |
-| Snapshots | 129: direct HTTP capture 43, direct HTTP text 36, PDF text extraction 7, web extraction 39 (seed pass), search-result extraction 3, owner statement 1 |
-| Claims | 108: cited 73, probable 35 |
-| Nodes | 53: component 16, material 16, facility 11, actor 9, product 1 |
-| Edges | 67: cited 58, probable 9 (derived: a line is probable if any claim on it is probable) |
-| Places | 20: city 14, country 5, region 1 |
-| Process steps | 24, all on hero or hero-chain nodes |
-| Routes | 1 (probable, sea) |
-| Gaps | 41 |
+| Claims | 114: cited 80, probable 34 |
+| Sources | 46 |
+| Snapshots | 130, every one cited by a claim |
+| Nodes | 50: component 16, material 14, facility 11, actor 8, product 1 |
+| Edges | 61: 52 cited, 9 probable (a line is probable if any claim on it is probable) |
+| Places | 19: city 13, region 1, district 1, country 4 |
+| Process steps | 20 |
+| Routes | 0 |
+| Gaps | 22 |
+| Chapters | 8 |
 
-## Captured directly
+Claims by tier and what they cite:
 
-Of 84 capture attempts, 66 succeeded. Raw text sits under `research/xlab-rs7/raw/` with retrieval metadata in `research/xlab-rs7/captures.jsonl`. The captured material includes:
+- **Cited (80).** Manufacturer pages and catalogues (34, including 3 from the 2026 catalogue), retailer listings (22), regulatory mirrors (12, including the FCC and customs records), reportage (7), government profiles and filings (3), and the owner's statement (1). Three cited claims combine two source kinds.
+- **Probable (34).** Industry-level statements about a material or process: maker glossaries, process pages and statements (12, from Toray, Bridgestone and Maxxis), industry reporting (8), government data and profiles (9), industry data (3) and reportage (2). Every probable claim is labelled as industry-level in the app and is not confirmed for this bike.
 
-- Manufacturer pages: XDS technology, Branta, X-LAB US RS7 specifications, connectivity FAQ, X-LAB launch announcement.
-- Toray Composite Materials America pages, the TORAYCA technical manual (PDF) and Toray's production-capacity table.
-- The 2026 X-LAB catalogue from the Sports-W distributor (PDF; Japan-market, Japanese text).
-- Retail listings: Sports Basement RS7 and Presidio store page, Rouleur T901-B, Rose Bikes, Scheller's and Planet Bike derailleur pages, bikes.com.au C50UL.
-- Shimano's FY2022 securities report text (EDINET mirror at edinetdb.jp) and a 2016 BIKE magazine visit to Sakai, Shimonoseki and Singapore.
-- Government and institutional data: USGS Mineral Commodity Summaries 2026 (aluminium, bauxite, steel), ATSDR acrylonitrile profile, Cambodian CDC approval list (November 2023), Vietnam Customs cargo list (2022, base), Guangming district profile (base, earlier pass).
-- Trade and industry reporting: CompositesWorld (ATA 2025), Descartes shipping report (December 2025), Spectrum News (2025), European Rubber Journal (quoting ANRPC), Shenzhen News (2024), World Stainless (2025), Light Bicycle and Slowtwitch rim and factory pages, Park Tool and BikeRadar wheel-building guides, Bridgestone Australia and JATMA on tyre manufacture, Maxxis bicycle tyre technology.
-- Encyclopedia pages (secondary sources): Wikipedia on styrene-butadiene rubber and 1,3-butadiene.
+Sources by kind: manufacturer 15, manufacturer catalogue 1, retailer 4, government 4, regulatory mirror 3, reportage 6, industry reporting 6, government data 3, industry data 3, owner statement 1.
 
-## Failed to capture, so not cited
+## How the bundle is built
 
-- Guangming district government profile, findings pass: SSL error. The earlier seed pass's web excerpts of the same profile remain in the bundle (base claims `gov-xds`, `gov-carbon`).
-- Shimano company and location pages: HTTP 403. Shimano's own site is therefore not cited; the FY2022 filing text is the only primary company source.
-- UNCTAD Review of Maritime Transport (2015, 2024, 2025) and the US BTS maritime page: HTTP 403. No sea-share statistic is cited.
-- Britannica and CAMEO pages on styrene-butadiene rubber: HTTP 403. The petroleum origin of butadiene is not established.
-- DT Swiss factory tour (Bikerumor): HTTP 403. Rouleur wheel blog: HTTP 429.
-- Business Today (Malaysia) on Johor expansion: HTTP 403. A 2022 Johor report was captured from a different outlet but is not cited, because its completion status could not be verified.
-- ANRPC primary production tables: not captured. The Thailand, Indonesia and Côte d'Ivoire figures come from European Rubber Journal reporting ANRPC data.
-- Two patent PDFs for hub flanges: no extractable text, not used.
-- A Chinese-language trade article on XDS carbon bases: found, not captured, not linked.
-- SUMC official site: direct open timed out. Its three claims cite search-result extracts, labelled as such in their locators.
+- **Base.** `research/xlab-rs7/legacy/base-v2.json` is the pre-merge seed. `research/xlab-rs7/findings/base-patches.json` changes it: 54 declarative operations (`set_snapshot`, `set_citation`, `set_fields`, `remove_record`, `set_top`), each with a reason. Nothing in the base file is edited by hand.
+- **Findings.** `frame`, `groupset`, `wheelset` and `tires` under `research/xlab-rs7/findings/`, plus `illustration.json` for parts and hotspots.
+- **Verification.** Before a snapshot is accepted, its `content` must be an exact substring of its raw capture under `research/xlab-rs7/raw/`, and its `sha256` must match. Every citation `quote` must be an exact substring of its snapshot. A failure drops the record and everything that depends on it. The final run dropped no snapshot or claim for verification; the only removals are the base patches listed in the merge log.
+- **Gate.** `python3 -I scripts/merge_findings.py` checks rules R14 to R19, the chain rules E1 to E5, gap rules G1 and wording rule P1, and writes the bundle only if all pass. `uv run --project packages/validator python -m scv_validator data/products/xlab-rs7/bundle.json` then checks the contract.
+- **Reproducible.** The output is a function of the base, the patches, the findings and the illustration.
 
-## Japanese and Chinese source text
+## Chain model
 
-- Shimano FY2022 filing (Japanese). Four claims quote the filing text in Japanese: `grp-c-filing-mfg` (bicycle components made and sold by the Singapore, Malaysia and Kunshan subsidiaries), `grp-c-filing-japan-sites` (Sakai head office and main plant and Shimonoseki plant listed with bicycle-component equipment), `grp-c-filing-overseas-sites` (component equipment at Singapore, Johor, Kunshan, Tianjin and Batangas) and `grp-c-filing-105-orders` (orders for the 105 group raised output at domestic and overseas bases; no plant is named). Each claim's statement is the English summary.
-- Japan-market catalogue (Japanese). Claim `frm-catalog-t1100` quotes one English line and a Japanese fragment that identifies the AD9 page.
-- Chinese source text. `frm-sznews-guangming` quotes a 2024 Shenzhen News sentence about Guangming district. Base claims `gov-established` and `gov-carbon` quote the Guangming profile. Each statement is the English summary.
+- **One relationship vocabulary.** Source is upstream, target is downstream.
 
-## Coordinate honesty
+| Relationship | Joins | Meaning |
+|---|---|---|
+| `makes` | maker to part | A source says this company makes this part. |
+| `operates_site` | plant to maker | A plant belongs to a maker. Plants link only to their company, never to a part (E1). |
+| `material_for` | material to part or material | A material goes into a part, or into another material. |
+| `supplies` | supplier to part | A source names this company as the supplier of this part. |
+| `sells` | retailer to product | The retailer sold the product. |
+| `part_of` | part to product | The part is listed on the bike. |
+| `brand_context`, `customs_context`, `regulatory_context` | any | Background only. Never drawn as supply and never walked by the chain (E3). |
 
-Every place marker is an approximation, not a factory gate or a shipping point. Each place carries a `coordinate_note` saying what it is.
+- **Who makes what.** A brand named in a listing is `makes` only where a source says that company makes that part. Otherwise it is `brand_context`. For example, XDS is `makes` for the frame, because XDS describes its own in-house frame making; a listed XDS seatpost is `brand_context`.
+- **Chain tiers.** Makers of a part are chain tier 2, and Toray as the fibre maker is tier 3. Retailers have no tier.
 
-- City markers for specific plants (Sakai, Shimonoseki, Singapore, Pekan Nanas in Johor, Kunshan, Tianjin, Batangas, Decatur, Spartanburg) and for Guangming are city or town centres from general geography, not from a captured source. The filing names only "Johor", so Pekan Nanas is a town centre chosen by the researcher.
-- Country markers for industry-level statements (China's stainless output, Taiwan as a named origin, Thailand, Indonesia, Côte d'Ivoire natural-rubber output) are country centres chosen by the researcher. They show where national production sits, not who supplies this bike.
-- Ehime is a region marker (prefecture centre). The source names only the prefecture.
-- Seed places in the base: San Francisco (store address sourced; marker schematic), Shenzhen (company association sourced; marker schematic), Dongguan (SUMC address excerpt; marker schematic) and Svay Rieng (customs consignee city; marker schematic).
-- No place is at city precision on an industry-level statement. Every place whose evidence is probable only is at country precision.
+### Chains by hero part
 
-## What each hero part can show on the map
+- **Frame.** XDS makes the frame, and its Guangming presence is a district-level lead. Toray supplies the fibre grade named in the listings. Three Toray plants are candidate sites: Ehime (Toray's capacity table), and Decatur and Spartanburg (Toray Industries' 3 April 2017 consolidation release, and the TORAYCA manual's addresses). Carbon fibre, PAN precursor and acrylonitrile are upstream materials, with industry-level figures only. No route is drawn.
+- **Groupset (rear derailleur).** Shimano makes the RD-R7100 according to a retailer listing. Seven Shimano sites are named in its FY2022 filing and 2016 reportage, but no source ties any of them to this model. Aluminium, steel, alumina and bauxite are upstream materials. No route is drawn.
+- **Wheelset.** Branta makes the C45 Base wheelset (X-LAB's Branta page). Carbon rim and stainless spoke wire are upstream materials; the spoke country figure is national stainless output, not spoke origin.
+- **Tyres.** No maker is named for the Branta R301 or R332. Natural rubber, SBR, butadiene, carbon black and nylon cord are upstream materials, all from car-tyre or industry sources.
 
-- **Frame.** Maker: XDS, an actor with company-context marker in Shenzhen. No tier-2 facility is linked to this frame by an edge; no factory is tied to it. Tier 3: Toray Ehime (region), Toray CMA Decatur and Toray CMA Spartanburg (cities), each linked to the fibre or precursor step. PAN precursor and carbon fibre have no marker. Its one route is Ehime to Guangming (probable).
-- **Rear derailleur (Shimano groupset).** No located upstream place. Shimano has no marker. The seven Shimano plants have markers but are linked to Shimano only, not to this derailleur. Aluminium, steel, alumina and bauxite have no markers. No route.
-- **Wheelset.** Tier 2: Taiwan Hepu bearings (country marker, from one retailer listing of a sibling model). Tier 3: stainless spoke wire (China national output, probable). The carbon rim has no marker. No route.
-- **Tyres.** No tier-2 maker is linked. Tier 3: natural rubber (Thailand, Indonesia and Côte d'Ivoire country markers, probable). Other materials have no marker. No route.
+## Places
 
-## Known limits
+Every place is an approximation, not a factory gate or a shipping point. Each place carries a `coordinate_note` that says what the marker is.
 
-- Routes: four probable routes were proposed. Three were dropped because no claim on the route names one of its endpoint places (San Francisco for frame, Johor and Svay Rieng for the groupset). The remaining Ehime to Guangming route rests on a trade-wide container statistic (probable) and two cited endpoint claims. No claim states this lane.
-- The base edge `xds-cambodia-context` joins two placed nodes, so a globe arc will be drawn between Shenzhen and Svay Rieng. Its claim says the customs record does not show any movement of this bicycle. Context edges should not be drawn as supply arcs.
-- Several sources share a URL under separate source records (for example `tech` and `frm-xds-tech`). They are kept as separate captures.
+- **Plants.** City or town markers from general geography, not from a source: Sakai, Shimonoseki, Singapore, Pekan Nanas (Johor), Kunshan, Tianjin, Batangas, Ehime (a region marker, prefecture level), Decatur, Moore (Spartanburg), and Guangming (a district marker).
+- **Company context.** Shenzhen (XDS), Dongguan (the SUMC address as listed) and Svay Rieng (customs consignee). These are schematic.
+- **Country markers.** China (stainless output), Thailand, Indonesia and Cote d'Ivoire (natural rubber output). These show national production in world figures, not this bike's origin.
+- **Probable-only places** are at country precision.
+
+## Main unknowns
+
+The 22 gaps are the study's real content. Each names what is unknown and what evidence would settle it.
+
+- **Frame (6).** Which factory built this frame; which Toray plant made its fibre; which fibre grade; which resin; who makes the acrylonitrile for the precursor; whether company statements describe this bike at all.
+- **Groupset (5).** Which Shimano plant makes this derailleur; which aluminium alloy; how the body is formed; which parts are steel; whether the Shimano site list is current.
+- **Wheelset (4).** Which wheelset this bike has (C45 or C50); who makes the hubs, spokes and rims; the rim's fibre grade and resin; how Branta builds its wheels.
+- **Tyres (4).** Who makes the Branta tyres; the compound and casing; where this tyre's rubber comes from; which process steps apply to a bicycle tyre.
+- **General (3).** What is on this exact bicycle; how the parts reach the bike and store; who makes the power-meter electronics.
+
+## What a reader should not conclude
+
+- That this bike's frame, derailleur, wheels or tyres were made at any named plant. The chain names candidate sites, and no source ties one to this unit.
+- That the Toray grade in a listing is the grade in this frame. The listings disagree, and none is confirmed for this bike.
+- That the Rose Bikes listing for the RD-R7100 places the derailleur in Sakai. It names Shimano's registered address, not a plant.
+- That any place is a factory gate, a port or a shipping point.
+- That probable figures describe this bike. They are industry or national totals.
+- That XDS Cambodia builds frames. The 2022 customs entry names XDS Bicycle (Cambodia) as consignee of bicycle parts. It does not concern this RS7 or show how any bicycle was made, so it is context only.
+- That the SUMC address is where this chain was made. SUMC's listed address is not a production site.
+- That Branta makes the tyres or saddle. X-LAB's Branta page names wheelsets, cranksets and power meters, not tyres or saddles.
+- That the 1990 Johor date is when the current Johor plant opened or what it makes now. The 14 October 2022 article says the plant was set up in 1990 and reports a further factory purchase.
+
+## Captures
+
+Raw captures sit under `research/xlab-rs7/raw/`. Retrieval metadata is in `research/xlab-rs7/captures.jsonl`, which records refused and failed attempts as well as successes. Failed attempts are not cited. Examples: Shimano's own company and location pages (HTTP 403), the SUMC official site (open timed out, so its three claims cite a third-party index copy and say so), and some UNCTAD and US transport pages (HTTP 403, so no shipping statistic is cited).
+
+The Toray capture of 3 April 2017 (`frm-cma-news-2017`, posted on toraycma.com) is the source for the Decatur and Spartanburg plant links. A second Toray CMA About Us capture (`frm-cma-about-2`) is on disk but not cited, because it contains no ownership wording.
+
+Japanese and Chinese source text: the Shimano filing quotes (`grp-c-filing-*`), the Japan-market catalogue fragment (`frm-catalog-t1100`), and the Shenzhen News and Guangming profile quotes (`frm-sznews-guangming`, `gov-*`). Each statement is an English summary of the quoted text.

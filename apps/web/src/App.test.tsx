@@ -123,10 +123,10 @@ describe('App', () => {
     const claims = screen.getByText('Claims', { selector: 'dt' }).closest('div');
     expect(claims).toHaveTextContent(`${cited} cited`);
     expect(claims).toHaveTextContent(`${probable} probable`);
-    expect(screen.getByText('Open questions', { selector: 'dt' }).closest('div')).toHaveTextContent(
-      String(testBikeBundle.gaps.length),
-    );
-    expect(screen.getByText(testBikeBundle.product_scope)).toBeInTheDocument();
+    expect(
+      screen.getAllByText('Open questions', { selector: 'dt' })[0]?.closest('div'),
+    ).toHaveTextContent(String(testBikeBundle.gaps.length));
+    expect(screen.getAllByText(testBikeBundle.product_scope).length).toBeGreaterThan(0);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 

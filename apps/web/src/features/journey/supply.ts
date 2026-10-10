@@ -92,14 +92,28 @@ export function supplyChainFor(bundle: Bundle, nodeId: string): SupplyChain {
     return node ? [node] : [];
   });
 
-  const makers = upstream.filter((node) => node.kind === 'actor' || node.chain_tier === 2);
-  const upstreamIds = new Set([nodeId, ...upstream.map((node) => node.id)]);
+  const actorIds = upstream.filter((node) => node.kind === 'actor').map((node) => node.id);
+  // A plant a maker operates reaches the part only through its company, unless a source names the
+  // plant itself as a supplier. Such a plant is a candidate site (E1), listed under its maker.
+  const directSuppliers = new Set(
+    supplyEdges(bundle)
+      .filter((edge) => edge.relationship !== SITE_RELATIONSHIP)
+      .map((edge) => edge.source),
+  );
+  const siteIds = new Set(
+    candidateSites(bundle, actorIds, new Set())
+      .map((node) => node.id)
+      .filter((id) => !directSuppliers.has(id)),
+  );
+  const makers = upstream.filter(
+    (node) => (node.kind === 'actor' || node.chain_tier === 2) && !siteIds.has(node.id),
+  );
+  const materials = upstream.filter((node) => node.chain_tier === 3);
   const sites = candidateSites(
     bundle,
     makers.filter((node) => node.kind === 'actor').map((node) => node.id),
-    upstreamIds,
+    new Set([nodeId, ...makers.map((node) => node.id), ...materials.map((node) => node.id)]),
   );
-  const materials = upstream.filter((node) => node.chain_tier === 3);
 
   return { makers, sites, materials };
 }

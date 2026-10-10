@@ -11,6 +11,10 @@ import type {
 import { indexBundle, processesForNode } from '../../data/selectors';
 import type { BundleIndex } from '../../data/selectors';
 import { supplyChainFor, supplyEdges } from './supply';
+import { captionLines, completeSentences, type CaptionLine } from './statements';
+
+/** The explode caption shows the product scope's first whole sentences, as the masthead does. */
+const STANDFIRST_CHARS = 200;
 
 export type StepKind = 'intro' | 'explode' | 'part' | 'materials' | 'overview';
 
@@ -21,6 +25,8 @@ export interface JourneyStep {
   eyebrow: string;
   title: string;
   body: string[];
+  /** Complete caption statements, with the tier of each. Never truncated. */
+  lines: CaptionLine[];
   claimIds: string[];
   nodeIds: string[];
   placeIds: string[];
@@ -119,6 +125,21 @@ function bodyFor(
   return lines.length > 0 ? lines : [NO_SOURCE_LINE];
 }
 
+/** Caption lines: complete statements first, then open questions when there are none to show. */
+function linesFor(
+  bundle: Bundle,
+  claims: readonly Claim[],
+  nodeIds: readonly string[],
+  explainGaps: boolean,
+): CaptionLine[] {
+  const lines = captionLines(claims);
+  if (explainGaps || lines.length === 0) {
+    const gaps = gapTitles(bundle, nodeIds).map((text) => ({ text, tier: null }));
+    lines.push(...gaps.slice(0, Math.max(0, 2 - lines.length)));
+  }
+  return lines.length > 0 ? lines : [{ text: NO_SOURCE_LINE, tier: null }];
+}
+
 function tierOf(claims: readonly Claim[]): Tier | null {
   if (claims.length === 0) {
     return null;
@@ -155,6 +176,7 @@ function buildStep(
   return {
     ...head,
     body: bodyFor(bundle, claims, nodeIds, explainGaps),
+    lines: linesFor(bundle, claims, nodeIds, explainGaps),
     claimIds: claims.map((claim) => claim.id),
     nodeIds,
     placeIds: places.map((place) => place.id),
@@ -256,6 +278,7 @@ export function buildJourney(bundle: Bundle): JourneyStep[] {
       eyebrow: 'Introduction',
       title: bundle.title,
       body: textBody(bundle.subtitle),
+      lines: textBody(bundle.subtitle).map((text) => ({ text, tier: null })),
       claimIds: [],
       nodeIds: [],
       placeIds: [],
@@ -269,6 +292,12 @@ export function buildJourney(bundle: Bundle): JourneyStep[] {
       eyebrow: 'Exploded view',
       title: labelsOf(heroes) || bundle.title,
       body: textBody(bundle.product_scope),
+      lines: [
+        {
+          text: completeSentences(bundle.product_scope, STANDFIRST_CHARS) ?? NO_SOURCE_LINE,
+          tier: null,
+        },
+      ],
       claimIds: [],
       nodeIds: heroes.map((node) => node.id),
       placeIds: [],

@@ -1,15 +1,14 @@
 .section {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-3);
   min-width: 0;
-  padding-top: var(--space-4);
-  border-top: var(--rule);
 }
 
+/* A numbered sequence: each step starts on a rule, so the rules read as one thin line across. */
 .steps {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: var(--space-6) var(--space-4);
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -18,38 +17,42 @@
 .step {
   display: grid;
   align-content: start;
-  gap: var(--space-2);
+  gap: 4px;
   min-width: 0;
-  padding-top: var(--space-3);
-  border-top: 2px solid var(--color-ink);
+  padding: var(--space-3) var(--space-4) var(--space-3) 0;
+  border-top: var(--rule);
 }
 
 .number {
   font-family: var(--font-mono);
   font-size: var(--label-size);
   letter-spacing: var(--label-tracking);
-  color: color-mix(in srgb, var(--color-muted) 80%, var(--color-ink));
+  line-height: 1.2;
+  color: var(--color-accent-text);
 }
 
 .title {
+  margin: 0;
   font-family: var(--font-serif);
-  font-size: 1.125rem;
+  font-size: 1.0625rem;
   font-weight: 500;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
 .summary {
-  font-size: 15px;
-  line-height: 1.55;
+  font-size: 14px;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
 .place {
-  display: grid;
-  gap: 2px;
-  font-size: 14px;
-  line-height: 1.45;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--space-2);
+  font-size: 13px;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
@@ -58,7 +61,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2) var(--space-3);
+  gap: var(--space-1) var(--space-3);
   margin-top: auto;
-  padding-top: var(--space-2);
+  padding-top: var(--space-1);
 }

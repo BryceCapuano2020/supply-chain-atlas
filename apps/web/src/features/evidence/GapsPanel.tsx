@@ -1,31 +1,91 @@
-import { useId, useMemo } from 'react';
-import type { Bundle } from '../../contract/types';
+import { useId, useMemo, useState } from 'react';
+import type { Bundle, Gap } from '../../contract/types';
+import { GAP_PREVIEW_COUNT, groupGaps } from './gapGroups';
 import shared from './shared.module.css';
 import styles from './GapsPanel.module.css';
 
 interface GapsPanelProps {
   bundle: Bundle;
+  /** Scope to one part: shows the first few open questions with a disclosure for the rest. */
   nodeId?: string | null;
 }
 
+function plural(count: number): string {
+  return `${count} open ${count === 1 ? 'question' : 'questions'}`;
+}
+
+function GapItem({ gap, parts }: { gap: Gap; parts?: string | undefined }): JSX.Element {
+  return (
+    <li className={styles.item}>
+      <h3 className={styles.itemTitle}>{gap.title}</h3>
+      <p className={styles.description}>{gap.description}</p>
+      {parts !== undefined && <p className={shared.kicker}>Parts: {parts}</p>}
+    </li>
+  );
+}
+
+/** One part's open questions behind a disclosure button. */
+function GroupDisclosure({
+  label,
+  gaps,
+  labels,
+}: {
+  label: string;
+  gaps: readonly Gap[];
+  labels: ReadonlyMap<string, string>;
+}): JSX.Element {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  return (
+    <li className={styles.group}>
+      <button
+        type="button"
+        className={styles.groupButton}
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span className={styles.groupName}>{label}</span>
+        <span className={styles.groupCount}>{gaps.length}</span>
+      </button>
+      <ul id={panelId} className={styles.list} hidden={!open}>
+        {gaps.map((gap) => {
+          const parts = gap.node_ids
+            .map((id) => labels.get(id))
+            .filter((name): name is string => name !== undefined);
+          return (
+            <GapItem
+              key={gap.id}
+              gap={gap}
+              parts={parts.length > 0 ? parts.join(', ') : undefined}
+            />
+          );
+        })}
+      </ul>
+    </li>
+  );
+}
+
+/** The open questions. Scoped to a part, a short list with "Show all". Whole product, grouped by part. */
 export function GapsPanel({ bundle, nodeId }: GapsPanelProps): JSX.Element {
   const headingId = useId();
   const scopeId = nodeId ?? null;
+  const [showAll, setShowAll] = useState(false);
   const labels = useMemo(
     () => new Map(bundle.nodes.map((node) => [node.id, node.label])),
     [bundle],
   );
+  const groups = useMemo(() => groupGaps(bundle), [bundle]);
   const gaps =
     scopeId === null ? bundle.gaps : bundle.gaps.filter((gap) => gap.node_ids.includes(scopeId));
+  const shown = showAll ? gaps : gaps.slice(0, GAP_PREVIEW_COUNT);
 
   return (
     <section className={styles.panel} aria-labelledby={headingId}>
       <h2 id={headingId} className={styles.title}>
         What we could not find out
       </h2>
-      <p className={shared.kicker}>
-        {gaps.length} open {gaps.length === 1 ? 'question' : 'questions'}
-      </p>
+      <p className={shared.kicker}>{plural(gaps.length)}</p>
 
       {gaps.length === 0 ? (
         <p className={styles.empty}>
@@ -33,23 +93,35 @@ export function GapsPanel({ bundle, nodeId }: GapsPanelProps): JSX.Element {
             ? 'No open questions recorded.'
             : 'No open questions recorded for this part.'}
         </p>
-      ) : (
-        <ul className={styles.list}>
-          {gaps.map((gap) => {
-            const parts = gap.node_ids
-              .map((id) => labels.get(id))
-              .filter((label): label is string => label !== undefined);
-            return (
-              <li key={gap.id} className={styles.item}>
-                <h3 className={styles.itemTitle}>{gap.title}</h3>
-                <p className={styles.description}>{gap.description}</p>
-                {scopeId === null && parts.length > 0 && (
-                  <p className={shared.kicker}>Parts: {parts.join(', ')}</p>
-                )}
-              </li>
-            );
-          })}
+      ) : scopeId === null ? (
+        <ul className={styles.groups}>
+          {groups.map((group) => (
+            <GroupDisclosure
+              key={group.nodeId ?? 'whole'}
+              label={group.label}
+              gaps={group.gaps}
+              labels={labels}
+            />
+          ))}
         </ul>
+      ) : (
+        <>
+          <ul className={styles.list}>
+            {shown.map((gap) => (
+              <GapItem key={gap.id} gap={gap} />
+            ))}
+          </ul>
+          {gaps.length > GAP_PREVIEW_COUNT && (
+            <button
+              type="button"
+              className={styles.showAll}
+              aria-expanded={showAll}
+              onClick={() => setShowAll((value) => !value)}
+            >
+              {showAll ? 'Show fewer' : `Show all ${gaps.length}`}
+            </button>
+          )}
+        </>
       )}
     </section>
   );

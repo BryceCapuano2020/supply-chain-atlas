@@ -1,8 +1,6 @@
 .controls {
   display: grid;
-  gap: var(--space-3);
-  padding-top: var(--space-3);
-  border-top: var(--rule);
+  gap: 6px;
 }
 
 .transport {
@@ -13,6 +11,7 @@
 }
 
 .button {
+  min-height: 28px;
   font-family: var(--font-mono);
   font-size: var(--label-size);
   letter-spacing: var(--label-tracking);
@@ -21,7 +20,7 @@
   color: var(--color-ink);
   background: transparent;
   border: var(--rule);
-  padding: var(--space-2) var(--space-3);
+  padding: 8px 10px;
   cursor: pointer;
 }
 
@@ -32,30 +31,39 @@
 .dots {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* The dot is a 44 px target on a phone; the visible mark is drawn inside it. */
 .dot {
+  position: relative;
   width: 12px;
   height: 12px;
   padding: 0;
-  border: 1px solid var(--color-ink);
-  border-radius: 50%;
+  border: 0;
   background: transparent;
   cursor: pointer;
+}
+
+.dot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--color-ink);
+  border-radius: 50%;
   transition:
     background-color 150ms ease,
     border-color 150ms ease;
 }
 
-.dot:hover {
+.dot:hover::before {
   border-color: var(--color-accent);
 }
 
-.dot[aria-current='step'] {
+.dot[aria-current='step']::before {
   background: var(--color-accent);
   border-color: var(--color-accent);
 }
@@ -66,8 +74,24 @@
   outline-offset: 2px;
 }
 
-@media (prefers-reduced-motion: reduce) {
+@media (max-width: 599px) {
+  .button,
+  .evidence {
+    min-height: 44px;
+  }
+
   .dot {
+    width: 44px;
+    height: 44px;
+  }
+
+  .dot::before {
+    inset: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot::before {
     transition: none;
   }
 }

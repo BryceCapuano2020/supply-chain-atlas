@@ -88,3 +88,9 @@
     gap: var(--space-8);
   }
 }
+
+.scope {
+  max-width: 62ch;
+  font-size: 15px;
+  line-height: 1.6;
+}

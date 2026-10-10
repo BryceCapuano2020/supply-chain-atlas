@@ -1,7 +1,6 @@
 import type { Bundle, Claim, Place, RouteLeg, Tier } from '../../contract/types';
 import { isContextRelationship } from '../journey/supply';
 import { fitView } from './fit';
-import { sphereCentroid } from './geo';
 
 export interface GlobePoint {
   id: string;
@@ -11,6 +10,10 @@ export interface GlobePoint {
   tier: Tier;
   active: boolean;
   precision: string;
+  /** A candidate site: a plant a maker operates, not yet tied to this part (E1). */
+  site?: boolean;
+  /** The place where the product was bought. */
+  purchase?: boolean;
 }
 
 /**
@@ -36,9 +39,11 @@ export interface GlobeFocus {
   altitude?: number;
 }
 
-export type GlobeViewMode = 'frame' | 'hemisphere' | 'default';
-
-const HEMISPHERE_ALTITUDE = 1.9;
+/**
+ * `frame` fits the active places and turns to them. `default` shows the whole globe with no focus,
+ * so it turns slowly on its own.
+ */
+export type GlobeViewMode = 'frame' | 'default';
 
 export interface GlobeOptions {
   activeNodeIds: readonly string[];
@@ -46,10 +51,9 @@ export interface GlobeOptions {
   activeRouteIds: readonly string[];
   /** Places to draw possible paths from, normally the upstream places of the active part. */
   possibleFromPlaceIds?: readonly string[];
-  /**
-   * `frame` fits the active places, `hemisphere` centres on their mass at a wide view, and
-   * `default` keeps the default view with no focus. Defaults to `frame`.
-   */
+  /** Places that are candidate sites for the active part. */
+  sitePlaceIds?: readonly string[];
+  /** `frame` fits the active places, `default` keeps the whole globe turning. Defaults to `frame`. */
   view?: GlobeViewMode;
 }
 
@@ -207,10 +211,6 @@ function focusFor(
   if (mode === 'default' || active.length === 0) {
     return null;
   }
-  if (mode === 'hemisphere') {
-    const centre = sphereCentroid(active.map((point) => ({ lat: point.lat, lon: point.lon })));
-    return centre ? { lat: centre.lat, lon: centre.lon, altitude: HEMISPHERE_ALTITUDE } : null;
-  }
   const fit = fitView(active.map((point) => ({ lat: point.lat, lon: point.lon })));
   return fit ? { lat: fit.lat, lon: fit.lon, altitude: fit.altitude } : null;
 }
@@ -276,6 +276,8 @@ export function buildGlobeData(bundle: Bundle, opts: GlobeOptions): GlobeData {
     }
   }
 
+  const purchase = purchasePlace(bundle);
+  const sites = new Set(opts.sitePlaceIds ?? []);
   const points: GlobePoint[] = bundle.places.map((place) => ({
     id: place.id,
     lat: place.lat,
@@ -287,10 +289,11 @@ export function buildGlobeData(bundle: Bundle, opts: GlobeOptions): GlobeData {
       place.node_ids.some((id) => activeNodes.has(id)) ||
       endpointIds.has(place.id),
     precision: place.precision,
+    site: sites.has(place.id),
+    purchase: place.id === purchase?.id,
   }));
 
   const arcs = dedupeArcs(candidates);
-  const purchase = purchasePlace(bundle);
   const fromPlaces = (opts.possibleFromPlaceIds ?? []).flatMap((id) => {
     const place = places.get(id);
     return place === undefined || place.id === purchase?.id ? [] : [place];

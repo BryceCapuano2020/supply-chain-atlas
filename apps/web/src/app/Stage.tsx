@@ -1,8 +1,9 @@
-import { useRef, type RefObject } from 'react';
+import { useMemo, useRef, type RefObject } from 'react';
 import type { Bundle } from '../contract/types';
 import { buildGlobeData, GlobeView, type GlobeData, type GlobeHandle } from '../features/globe';
 import { ExplodedBike, type BikeHandle } from '../features/bike';
 import {
+  glanceFor,
   JourneyCaption,
   JourneyControls,
   type JourneyAction,
@@ -35,6 +36,7 @@ export function buildStageGlobe(bundle: Bundle, view: StageView): GlobeData {
     activePlaceIds: view.placeIds,
     activeRouteIds: view.routeIds,
     possibleFromPlaceIds: view.possibleFromPlaceIds,
+    sitePlaceIds: view.sitePlaceIds,
     view: view.globeView,
   });
 }
@@ -46,15 +48,18 @@ export function connectTargets(globe: GlobeData, view: StageView): ConnectorTarg
   const wanted = new Set(view.placeIds);
   return globe.points
     .filter((point) => wanted.has(point.id))
-    .map((point) => ({ id: point.id, lat: point.lat, lon: point.lon, tier: point.tier }));
+    .map((point) => ({
+      id: point.id,
+      lat: point.lat,
+      lon: point.lon,
+      tier: point.tier,
+      site: point.site === true,
+    }));
 }
 
 const LEGEND: readonly { kind: 'cited' | 'probable' | 'possible'; text: string }[] = [
-  {
-    kind: 'cited',
-    text: 'Cited: a source ties these places together for this product or its makers.',
-  },
-  { kind: 'probable', text: 'Probable: typical for the industry, not confirmed for this product.' },
+  { kind: 'cited', text: 'Cited: a source ties these together.' },
+  { kind: 'probable', text: 'Probable: typical for the industry.' },
   { kind: 'possible', text: 'Possible path: not a recorded shipment.' },
 ];
 
@@ -80,9 +85,9 @@ function globeFallback(): JSX.Element {
 }
 
 /**
- * The stage: Fig. 1, the exploded object, and Fig. 2, the globe, side by side on one plate.
- * Leader lines join the two. The caption and controls sit in a band below, so the figures never
- * move when the text changes.
+ * The stage: Fig. 1, the exploded object, and Fig. 2, the globe, as two equal plates side by side.
+ * Connectors join the highlighted part to the places on the globe, inside the figures only. The
+ * caption band below has a fixed height, so the figures never move when the text changes.
  */
 export function Stage({
   bundle,
@@ -99,15 +104,18 @@ export function Stage({
   globeRef,
 }: StageProps) {
   const plateRef = useRef<HTMLElement>(null);
+  const figuresRef = useRef<HTMLDivElement>(null);
   const globeBoxRef = useRef<HTMLDivElement>(null);
   const exploded = step.kind !== 'intro';
   const targets = connectTargets(globe, view);
   const index = steps.indexOf(step);
   const focusLabel = bundle.nodes.find((node) => node.id === view.focusNodeId)?.label;
+  const glance = useMemo(() => glanceFor(bundle, step), [bundle, step]);
+  const labelAll = view.globeView === 'default' && view.nodeIds.length > 0;
 
   return (
     <section className={styles.plate} ref={plateRef} aria-label="The stage">
-      <div className={styles.figures}>
+      <div className={styles.figures} ref={figuresRef}>
         <figure className={styles.bikeFig}>
           <div className={styles.figHead}>
             <span className={styles.figNumber}>Fig. 1</span>
@@ -141,33 +149,38 @@ export function Stage({
                 points={globe.points}
                 arcs={globe.arcs}
                 focus={globe.focus}
+                labelAll={labelAll}
                 className={styles.globe}
               />
             </SectionBoundary>
           </div>
         </figure>
-      </div>
 
-      <Connectors
-        key={step.id}
-        stageRef={plateRef}
-        bikeRef={bikeRef}
-        globeRef={globeRef}
-        globeBoxRef={globeBoxRef}
-        originNodeId={view.focusNodeId}
-        targets={targets}
-      />
-
-      <div className={styles.band}>
-        <JourneyCaption
-          step={step}
-          index={index}
-          total={steps.length}
-          onOpenEvidence={(claimIds) => onOpenEvidence(claimIds, step.title)}
+        <Connectors
+          key={step.id}
+          stageRef={figuresRef}
+          bikeRef={bikeRef}
+          globeRef={globeRef}
+          globeBoxRef={globeBoxRef}
+          originNodeId={view.focusNodeId}
+          targets={targets}
+          siteCount={view.sitePlaceIds.length}
         />
-        <GlobeLegend />
-        <JourneyControls steps={steps} state={state} dispatch={dispatch} />
       </div>
+
+      <JourneyCaption
+        step={step}
+        index={index}
+        total={steps.length}
+        glance={glance}
+        onOpenEvidence={(claimIds) => onOpenEvidence(claimIds, step.title)}
+        controls={
+          <>
+            <JourneyControls steps={steps} state={state} dispatch={dispatch} />
+            <GlobeLegend />
+          </>
+        }
+      />
     </section>
   );
 }

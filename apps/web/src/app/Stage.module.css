@@ -1,19 +1,23 @@
 .plate {
+  --band-height: 166px;
   position: relative;
   display: grid;
   background: var(--color-panel);
   border: var(--rule);
 }
 
+/* Two equal plates. The row is sized from the viewport so the whole stage fits a 1440 x 900 screen. */
 .figures {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  height: clamp(360px, calc(100vh - 356px), 680px);
 }
 
 .bikeFig,
 .globeFig {
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto minmax(0, 1fr);
   min-width: 0;
   margin: 0;
 }
@@ -26,7 +30,9 @@
   display: flex;
   align-items: baseline;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  height: 36px;
+  padding: 0 var(--space-4);
+  align-items: center;
   border-bottom: var(--rule);
 }
 
@@ -40,7 +46,7 @@
 
 .figTitle {
   font-family: var(--font-serif);
-  font-size: 1.125rem;
+  font-size: 1.0625rem;
   line-height: 1.2;
 }
 
@@ -50,63 +56,76 @@
   font-size: var(--label-size);
   letter-spacing: var(--label-tracking);
   text-transform: uppercase;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   text-align: right;
 }
 
-/* The bike keeps its own labels and hotspots; the page sets the figure's frame and gutters. */
 .bikeBody {
   display: grid;
   align-items: center;
   min-width: 0;
-}
-
-.bikeBody > figure {
-  border: 0;
-  background: transparent;
-  padding: var(--space-4) 8.5rem var(--space-4);
+  min-height: 0;
+  background: var(--color-paper);
 }
 
 .globeBox {
   display: grid;
   place-items: center;
-  padding: var(--space-4);
   min-width: 0;
+  min-height: 0;
+  padding: var(--space-2) 0;
+}
+
+.globeFig {
+  background: var(--color-paper);
 }
 
 .globeBox > figure {
+  position: relative;
   width: 100%;
+  min-width: 0;
+  height: 100%;
+  /* The globe sizes to the plate, never the other way round. */
+  contain: inline-size;
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.globeBox > figure > div:first-child {
-  box-shadow: none;
-  overflow: hidden;
+/* The sphere is drawn to fill the plate: the globe's own stage takes the whole box. */
+.globeBox > figure > div {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+.fallback {
+  padding: var(--space-6);
+  color: var(--color-muted);
+  font-size: 14px;
 }
 
 .legend {
   display: grid;
-  align-content: start;
-  gap: var(--space-3);
+  gap: 3px;
   margin: 0;
-  padding: 0 0 0 var(--space-6);
-  border-left: var(--rule);
+  padding: 0;
   list-style: none;
 }
 
 .legendItem {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
-  align-items: baseline;
+  grid-template-columns: 26px minmax(0, 1fr);
+  align-items: center;
   gap: var(--space-2);
-  font-size: 12.5px;
-  line-height: 1.4;
+  font-size: 12px;
+  line-height: 1.35;
   color: var(--color-ink);
 }
 
 .swatch {
   display: block;
-  align-self: center;
-  border-top: 2px solid var(--color-accent);
+  border-top: 1.5px solid var(--color-accent);
 }
 
 .swatch[data-kind='probable'] {
@@ -116,32 +135,6 @@
 
 .swatch[data-kind='possible'] {
   border-top: 1px dotted var(--color-ink);
-}
-
-.fallback {
-  padding: var(--space-6);
-  color: var(--color-muted);
-  font-size: 14px;
-}
-
-.band {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(17rem, 19rem) minmax(15rem, 15rem);
-  gap: var(--space-6);
-  align-items: stretch;
-  padding: var(--space-4);
-  border-top: var(--rule);
-  /* Fixed, so the figures never move when a longer caption replaces a shorter one. */
-  height: 14rem;
-}
-
-.band > section {
-  max-width: none;
-  min-width: 0;
-}
-
-.band > div {
-  align-self: end;
 }
 
 @media (max-width: 1099px) {
@@ -154,37 +147,29 @@
     border-bottom: var(--rule);
   }
 
-  .band {
-    grid-template-columns: minmax(0, 1fr);
+  .plate {
+    --band-height: auto;
+  }
+
+  .figures {
     height: auto;
   }
 
-  .band > div {
-    align-self: start;
+  .globeBox > figure {
+    height: auto;
+    aspect-ratio: 1 / 1;
   }
 
-  .legend {
-    padding: 0;
-    border-left: 0;
+  .globeBox > figure > div {
+    position: relative;
+    inset: auto;
+    height: auto;
+    aspect-ratio: 1 / 1;
   }
 }
 
 @media (max-width: 599px) {
-  /* Labels need a gutter a phone does not have. The focused part is named in the figure header. */
-  .bikeBody > figure {
-    padding: var(--space-3) var(--space-2);
-  }
-
-  .bikeBody [class*='labelBox'],
-  .bikeBody [class*='leaders'] {
-    display: none;
-  }
-
   .globeBox {
     padding: var(--space-3);
-  }
-
-  .band {
-    padding: var(--space-4);
   }
 }

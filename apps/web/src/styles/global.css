@@ -22,6 +22,10 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 h1,
 h2,
 h3 {
@@ -136,4 +140,10 @@ a {
 
 .status--error .label {
   color: var(--color-accent);
+}
+
+/* The recording view hides the cursor after a pause. See useIdleCursor. */
+html[data-cursor='idle'],
+html[data-cursor='idle'] * {
+  cursor: none !important;
 }

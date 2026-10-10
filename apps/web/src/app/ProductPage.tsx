@@ -12,10 +12,12 @@ import { readStepHash, stepHash } from './hash';
 import { buildStageGlobe, Stage } from './Stage';
 import { TopBar } from './TopBar';
 import { chapterNodeId, stageView } from './stageView';
+import { useIdleCursor } from './useIdleCursor';
 import styles from './Page.module.css';
 
 const DEFAULT_INTERVAL_MS = 6000;
-const RECORD_INTERVAL_MS = 7000;
+/** The recording view holds each step for five seconds and loops. */
+const RECORD_INTERVAL_MS = 5000;
 
 interface EvidenceRequest {
   claimIds: string[];
@@ -46,6 +48,7 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
   const globeRef = useRef<GlobeHandle>(null);
   const bikeRef = useRef<BikeHandle>(null);
   const restoredRef = useRef(false);
+  useIdleCursor(record);
 
   const [pick, setPick] = useState<{ nodeId: string; index: number } | null>(null);
   const [evidence, setEvidence] = useState<EvidenceRequest | null>(null);
@@ -131,7 +134,7 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
     <>
       {!record && <TopBar researchedAt={bundle.researched_at} onMethod={showMethod} />}
 
-      <main id="main" className={styles.page}>
+      <main id="main" className={record ? styles.recording : styles.page}>
         <Masthead bundle={bundle} />
 
         <Stage
@@ -149,21 +152,23 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
           globeRef={globeRef}
         />
 
-        {chapter !== null && (
+        {!record && chapter !== null && (
           <Chapter bundle={bundle} chapter={chapter} onOpenEvidence={openEvidence} />
         )}
 
-        <section className={styles.index} aria-label="Component index">
-          <Ledger
-            bundle={bundle}
-            activeNodeId={chapterId}
-            onSelectNode={selectNode}
-            onOpenEvidence={openEvidence}
-          />
-          <GapsPanel bundle={bundle} />
-        </section>
+        {!record && (
+          <section className={styles.index} aria-label="Component index">
+            <Ledger
+              bundle={bundle}
+              activeNodeId={chapterId}
+              onSelectNode={selectNode}
+              onOpenEvidence={openEvidence}
+            />
+            <GapsPanel bundle={bundle} />
+          </section>
+        )}
 
-        <Method bundle={bundle} bundleUrl={bundleUrl} />
+        {!record && <Method bundle={bundle} bundleUrl={bundleUrl} />}
       </main>
 
       {!record && (

@@ -1,7 +1,7 @@
 import type { IllustrationPart } from '../../contract/types';
 
 /** Time for the whole assembly to travel from assembled to exploded (or back). */
-export const EXPLODE_DURATION_MS = 900;
+export const EXPLODE_DURATION_MS = 700;
 
 /** Share of the clock one part spends travelling. The rest of the clock staggers the parts. */
 const PART_SPAN = 0.55;

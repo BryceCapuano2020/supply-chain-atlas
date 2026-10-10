@@ -19,6 +19,8 @@ export interface GlobeViewProps {
   points: GlobePoint[];
   arcs: GlobeArc[];
   focus: GlobeFocus | null;
+  /** Label every near-side place (the overview), not only the active ones. */
+  labelAll?: boolean | undefined;
   onSelectPoint?: ((id: string) => void) | undefined;
   className?: string | undefined;
 }
@@ -125,7 +127,7 @@ class GlobeBoundary extends Component<
  * a styled list where WebGL is unavailable, and shows the same list to screen readers.
  */
 export const GlobeView = forwardRef<GlobeHandle, GlobeViewProps>(function GlobeView(
-  { points, arcs, focus, onSelectPoint, className },
+  { points, arcs, focus, labelAll, onSelectPoint, className },
   ref,
 ) {
   const sceneRef = useRef<GlobeHandle | null>(null);
@@ -153,7 +155,7 @@ export const GlobeView = forwardRef<GlobeHandle, GlobeViewProps>(function GlobeV
               points={points}
               arcs={arcs}
               focus={focus}
-              onSelectPoint={onSelectPoint}
+              labelAll={labelAll === true}
             />
             <PlaceList points={points} arcs={arcs} onSelectPoint={onSelectPoint} variant="hidden" />
           </Suspense>

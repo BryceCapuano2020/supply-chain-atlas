@@ -1,11 +1,7 @@
-/* Label gutter must match LEADER_GUTTER in ExplodedBike.tsx (1.5 percent of the stage). */
-
 .figure {
   margin: 0;
-  padding: var(--space-12) clamp(7.5rem, 15vw, 12rem) var(--space-8);
+  padding: var(--space-4) var(--space-4);
   background: var(--color-paper);
-  border-top: var(--rule);
-  border-bottom: var(--rule);
 }
 
 .stage {
@@ -37,7 +33,7 @@
 }
 
 .host g[data-emphasis='faded'] {
-  opacity: 0.25;
+  opacity: 0.35;
   filter: grayscale(1);
 }
 
@@ -61,32 +57,11 @@
   border-top: var(--rule);
 }
 
-.leaders {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
-}
-
-.leader {
-  fill: none;
-  stroke: var(--color-ink);
-  stroke-width: 1;
-  opacity: 0.55;
-}
-
-.leaderActive {
-  stroke: var(--color-accent);
-  opacity: 1;
-}
-
 .hotspot {
   position: absolute;
-  width: 28px;
-  height: 28px;
-  margin: -14px 0 0 -14px;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -100,13 +75,23 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 9px;
-  height: 9px;
-  margin: -4.5px 0 0 -4.5px;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
   border-radius: 50%;
   background: var(--color-paper);
-  box-shadow: 0 0 0 1px var(--color-ink);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-ink) 70%, transparent);
   transition: transform 200ms ease;
+}
+
+/* Non-hero parts have no visible mark until they are hovered or focused. */
+.hotspotQuiet::before {
+  opacity: 0;
+}
+
+.hotspotQuiet:hover::before,
+.hotspotQuiet:focus-visible::before {
+  opacity: 1;
 }
 
 .hotspot:hover::before,
@@ -115,7 +100,7 @@
 }
 
 .hotspotFaded {
-  opacity: 0.35;
+  opacity: 0.5;
 }
 
 .hotspotActive::before {
@@ -140,18 +125,10 @@
 
 .labelBox {
   position: absolute;
-  transform: translateY(-50%);
-  padding: 5px 7px;
-  background: var(--color-paper);
+  transform: translate(-50%, calc(-100% - 12px));
+  padding: 4px 6px;
+  background: color-mix(in srgb, var(--color-paper) 92%, transparent);
   pointer-events: none;
-}
-
-.labelLeft {
-  right: calc(100% + 1.5%);
-}
-
-.labelRight {
-  left: calc(100% + 1.5%);
 }
 
 .labelActive {
@@ -208,7 +185,7 @@
 
 @media (max-width: 720px) {
   .figure {
-    padding: var(--space-6) var(--gutter) var(--space-6);
+    padding: var(--space-3);
   }
 
   .tag {

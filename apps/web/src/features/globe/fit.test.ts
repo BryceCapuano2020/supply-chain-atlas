@@ -35,7 +35,7 @@ describe('fitView', () => {
     expect(fit).not.toBeNull();
     expect(fit?.lat).toBeCloseTo(SAN_FRANCISCO.lat, 4);
     expect(fit?.lon).toBeCloseTo(SAN_FRANCISCO.lon, 4);
-    expect(fit?.altitude).toBeCloseTo(1.8, 6);
+    expect(fit?.altitude).toBeCloseTo(1.5, 6);
     expect(fit?.radiusDeg).toBeLessThan(1e-3);
   });
 

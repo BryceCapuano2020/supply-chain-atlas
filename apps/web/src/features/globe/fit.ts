@@ -28,7 +28,7 @@ export interface ViewFit {
 
 const DEFAULTS: Required<FitOptions> = {
   maxRadiusDeg: 70,
-  minAltitude: 1.8,
+  minAltitude: 1.5,
   maxAltitude: 3,
 };
 

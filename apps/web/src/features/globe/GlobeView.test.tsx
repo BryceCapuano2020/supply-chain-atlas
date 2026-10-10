@@ -155,22 +155,22 @@ describe('GlobeView with WebGL', () => {
     expect(onSelectPoint).toHaveBeenCalledWith('pl-plant');
   });
 
-  it('pans to a new focus over 1.2 seconds', async () => {
+  it('pans to a new focus over 700 milliseconds', async () => {
     withWebGL();
     const { rerender } = render(
       <GlobeView points={data.points} arcs={data.arcs} focus={{ lat: 37.7749, lon: -122.4194 }} />,
     );
     await screen.findByTestId('globe-stub');
 
-    expect(stub.pointOfView).toHaveBeenCalledWith(expect.objectContaining({ altitude: 1.8 }), 0);
+    expect(stub.pointOfView).toHaveBeenCalledWith(expect.objectContaining({ altitude: 1.5 }), 0);
 
     rerender(
       <GlobeView points={data.points} arcs={data.arcs} focus={{ lat: 22.5431, lon: 114.0579 }} />,
     );
     await waitFor(() =>
       expect(stub.pointOfView).toHaveBeenLastCalledWith(
-        { lat: 22.5431, lng: 114.0579, altitude: 1.8 },
-        1200,
+        { lat: 22.5431, lng: 114.0579, altitude: 1.5 },
+        700,
       ),
     );
   });

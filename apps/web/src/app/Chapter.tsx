@@ -10,6 +10,38 @@ interface ChapterProps {
   onOpenEvidence: (claimIds: string[], title: string) => void;
 }
 
+type OpenEvidence = ChapterProps['onOpenEvidence'];
+
+function Row({
+  row,
+  onOpenEvidence,
+  nested = false,
+}: {
+  row: ChapterRow;
+  onOpenEvidence: OpenEvidence;
+  nested?: boolean;
+}): JSX.Element {
+  return (
+    <li className={nested ? styles.siteRow : styles.row}>
+      <div className={styles.rowBody}>
+        <span className={styles.rowName}>
+          {row.node.label}
+          {row.country !== undefined && <span className={styles.country}>{row.country}</span>}
+        </span>
+        <TierBadge tier={row.tier} />
+      </div>
+      <button
+        type="button"
+        className={styles.evidence}
+        aria-label={`Open evidence for ${row.node.label}`}
+        onClick={() => onOpenEvidence(row.claimIds, row.node.label)}
+      >
+        Evidence
+      </button>
+    </li>
+  );
+}
+
 function RowList({
   rows,
   empty,
@@ -17,7 +49,7 @@ function RowList({
 }: {
   rows: readonly ChapterRow[];
   empty: string;
-  onOpenEvidence: ChapterProps['onOpenEvidence'];
+  onOpenEvidence: OpenEvidence;
 }): JSX.Element {
   if (rows.length === 0) {
     return <p className={styles.empty}>{empty}</p>;
@@ -25,20 +57,7 @@ function RowList({
   return (
     <ul className={styles.rows}>
       {rows.map((row) => (
-        <li key={row.node.id} className={styles.row}>
-          <div className={styles.rowBody}>
-            <span className={styles.rowName}>{row.node.label}</span>
-            <TierBadge tier={row.tier} />
-          </div>
-          <button
-            type="button"
-            className={styles.evidence}
-            aria-label={`Open evidence for ${row.node.label}`}
-            onClick={() => onOpenEvidence(row.claimIds, row.node.label)}
-          >
-            Evidence
-          </button>
-        </li>
+        <Row key={row.node.id} row={row} onOpenEvidence={onOpenEvidence} />
       ))}
     </ul>
   );
@@ -77,18 +96,33 @@ export function Chapter({ bundle, chapter, onOpenEvidence }: ChapterProps): JSX.
           <h3 id={`${headingId}-makers`} className={styles.kicker}>
             Who makes it
           </h3>
-          <RowList
-            rows={chapter.makers}
-            empty="No maker is recorded upstream of this part."
-            onOpenEvidence={onOpenEvidence}
-          />
-          {chapter.sites.length > 0 && (
-            <div className={styles.sites}>
-              <p className={styles.siteNote}>
-                Sites this maker operates. No source says which one made this part.
-              </p>
-              <RowList rows={chapter.sites} empty="" onOpenEvidence={onOpenEvidence} />
-            </div>
+          {chapter.makers.length === 0 ? (
+            <p className={styles.empty}>No maker is recorded upstream of this part.</p>
+          ) : (
+            <ul className={styles.rows}>
+              {chapter.makers.map((maker) => (
+                <li key={maker.node.id} className={styles.makerGroup}>
+                  <Row row={maker} onOpenEvidence={onOpenEvidence} />
+                  {maker.sites.length > 0 && (
+                    <div className={styles.sites}>
+                      <p className={styles.siteNote}>
+                        Sites this maker operates. No source says which one made this part.
+                      </p>
+                      <ul className={styles.siteRows}>
+                        {maker.sites.map((site) => (
+                          <Row
+                            key={site.node.id}
+                            row={site}
+                            nested
+                            onOpenEvidence={onOpenEvidence}
+                          />
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
           )}
         </section>
 

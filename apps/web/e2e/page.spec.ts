@@ -53,3 +53,52 @@ test('the evidence drawer opens from the caption and closes with Escape', async 
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
 });
+
+test('the stage fits a 1440 by 900 screen, its plate bottom inside the viewport', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/#step=intro');
+  const plate = page.getByRole('region', { name: 'The stage' });
+  await expect(plate).toBeVisible();
+
+  const bottom = await plate.evaluate((element) => element.getBoundingClientRect().bottom);
+  expect(bottom).toBeLessThanOrEqual(900);
+});
+
+test('the page stays within its height budget at 1440 and 390 wide', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/#step=part-frame');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  const desktop = await page.evaluate(() => document.documentElement.scrollHeight);
+  expect(desktop).toBeLessThan(6500);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  const mobile = await page.evaluate(() => document.documentElement.scrollHeight);
+  expect(mobile).toBeLessThan(11000);
+});
+
+test('the mobile page does not scroll sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#step=part-frame');
+  await expect(page.getByRole('region', { name: 'The stage' })).toBeVisible();
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test('the recording view hides the top bar, footer and sections below the stage', async ({
+  page,
+}) => {
+  await page.goto('/?record=1');
+  await expect(page.getByRole('region', { name: 'The stage' })).toBeVisible();
+
+  await expect(page.getByRole('banner')).toHaveCount(0);
+  await expect(page.getByRole('contentinfo')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Component index' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'How to read this atlas' })).toHaveCount(0);
+});

@@ -11,7 +11,9 @@ export interface StageView {
   routeIds: string[];
   /** Places that get a possible path to the purchase place. */
   possibleFromPlaceIds: string[];
-  /** How the globe is framed: fit the active places, centre on them wide, or keep the default view. */
+  /** Places that are candidate sites (E1) for the focused part, or for every hero in an overview. */
+  sitePlaceIds: string[];
+  /** How the globe is framed: fit the active places, or keep the whole globe turning. */
   globeView: GlobeViewMode;
 }
 
@@ -19,10 +21,23 @@ function unique(items: readonly string[]): string[] {
   return [...new Set(items)];
 }
 
+/** Places of the given nodes' candidate sites. Each site is a plant a maker operates. */
+function sitePlacesFor(bundle: Bundle, nodeIds: readonly string[]): string[] {
+  const sites = new Set<string>();
+  for (const nodeId of nodeIds) {
+    for (const site of supplyChainFor(bundle, nodeId).sites) {
+      sites.add(site.id);
+    }
+  }
+  return bundle.places
+    .filter((place) => place.node_ids.some((id) => sites.has(id)))
+    .map((place) => place.id);
+}
+
 /**
  * The stage for one journey step. Part and materials steps follow the step's own lists. Any
  * other component the reader picks gets the same treatment from its supply chain. Intro and
- * explode show nothing highlighted, and the overview shows everything.
+ * explode show nothing highlighted, and the overview shows everything with the globe turning.
  */
 export function stageView(
   bundle: Bundle,
@@ -39,7 +54,8 @@ export function stageView(
       placeIds: bundle.places.map((place) => place.id),
       routeIds: bundle.routes.map((route) => route.id),
       possibleFromPlaceIds: [],
-      globeView: 'hemisphere',
+      sitePlaceIds: sitePlacesFor(bundle, bundle.hero_node_ids),
+      globeView: 'default',
     };
   }
   if (step.kind === 'intro' || step.kind === 'explode') {
@@ -49,6 +65,7 @@ export function stageView(
       placeIds: [],
       routeIds: [],
       possibleFromPlaceIds: [],
+      sitePlaceIds: [],
       globeView: 'default',
     };
   }
@@ -58,6 +75,7 @@ export function stageView(
     placeIds: step.placeIds,
     routeIds: step.routeIds,
     possibleFromPlaceIds: step.placeIds,
+    sitePlaceIds: step.nodeId === null ? [] : sitePlacesFor(bundle, [step.nodeId]),
     globeView: 'frame',
   };
 }
@@ -84,6 +102,7 @@ function pickedView(bundle: Bundle, nodeId: string): StageView {
     placeIds,
     routeIds,
     possibleFromPlaceIds: placeIds,
+    sitePlaceIds: sitePlacesFor(bundle, [nodeId]),
     globeView: 'frame',
   };
 }
