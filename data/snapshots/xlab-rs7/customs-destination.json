@@ -1,0 +1,9 @@
+{
+  "id": "customs-destination",
+  "source_id": "customs",
+  "original_url": "https://files.customs.gov.vn/CustomsCMS/TONG_CUC/2022/2/11/DSsoitruocTongHop(11.2).pdf",
+  "capture_method": "web_extraction",
+  "retrieved_at": "2026-10-10T03:17:03Z",
+  "content": "FINAL DESTINATION=\nSVAYRIENG,\nCAMBODIA",
+  "sha256": "b4b34d2ac58e3356c7f524ed1ca5a5bad75f68c49087bdc3a05344c19683a6fe"
+}

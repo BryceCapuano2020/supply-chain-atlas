@@ -1,0 +1,9 @@
+{
+  "id": "conn-dual",
+  "source_id": "connect",
+  "original_url": "https://xds.co/en-intl/pages/support/connectivity",
+  "capture_method": "web_extraction",
+  "retrieved_at": "2026-10-10T03:17:03Z",
+  "content": "dual-sided",
+  "sha256": "ff85c0ab486b43e5d162dd8c9a1215b55257790847bfbdad0615adf3dcd5fbc4"
+}
