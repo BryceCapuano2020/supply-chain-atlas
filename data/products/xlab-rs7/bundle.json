@@ -1,0 +1,2317 @@
+{
+  "schema_version": "2.0",
+  "id": "xlab-rs7",
+  "title": "X-LAB RS7",
+  "subtitle": "Mechanical · Sports Basement Presidio",
+  "researched_at": "2026-10-10T03:17:03Z",
+  "product_scope": "Sports Basement published mechanical RS7 build cross-checked with current X-LAB US specifications and a 2026 Japan-market catalog; owner's parts not inspected.",
+  "hero_node_ids": [
+    "frame",
+    "rear_derailleur",
+    "wheelset",
+    "tires"
+  ],
+  "illustration": {
+    "asset": "illustration.svg",
+    "view_box": [
+      1000,
+      540
+    ],
+    "parts": []
+  },
+  "sources": [
+    {
+      "id": "sb",
+      "title": "RS7",
+      "publisher": "Sports Basement",
+      "url": "https://www.sportsbasement.com/products/rs7",
+      "kind": "retailer",
+      "retrieved_at": "2026-10-10T03:17:03Z"
+    },
+    {
+      "id": "xlab",
+      "title": "RS7",
+      "publisher": "X-LAB",
+      "url": "https://xds.co/products/rs7",
+      "kind": "manufacturer",
+      "retrieved_at": "2026-10-10T03:17:03Z"
+    },
+    {
+      "id": "branta",
+      "title": "Branta components",
+      "publisher": "X-LAB",
+      "url": "https://xds.co/en-intl/pages/branta",
+      "kind": "manufacturer",
+      "retrieved_at": "2026-10-10T03:17:03Z"
+    },
+    {
+      "id": "tech",
+      "title": "Technology",
+      "publisher": "X-LAB",
+      "url": "https://xds.co/pages/technology",
+      "kind": "manufacturer",
+      "retrieved_at": "2026-10-10T03:17:03Z"
+    },
+    {
+      "id": "connect",
+      "title": "Connectivity support",
+      "publisher": "X-LAB",
+      "url": "https://xds.co/en-intl/pages/support/connectivity",
+      "kind": "manufacturer",
+      "retrieved_at": "2026-10-10T03:17:03Z"
+    },
+    {
+      "id": "catalog",
+      "title": "X-LAB 2026 catalog",
+      "publisher": "Sports-W distributor catalog",
+      "url": "https://sports-w.com/catalog/xlab_2026.pdf?vs=20260522",
+      "kind": "manufacturer_catalog",
+      "retrieved_at": "2026-10-10T03:17:03Z"
+    },
+    {
+      "id": "gov",
+      "title": "Company profile: Shenzhen Xidesheng Bicycle Co., Ltd.",
+      "publisher": "Guangming District People's Government",
+      "url": "https://www.szgm.gov.cn/gkmlpt/content/8/8515/post_8515817.html?jump=false",
+      "kind": "government",
+      "retrieved_at": "2026-10-10T03:17:03Z"
+    },
+    {
+      "id": "customs",
+      "title": "Import cargo inspection list, 19 January 2022",
+      "publisher": "Vietnam Customs",
+      "url": "https://files.customs.gov.vn/CustomsCMS/TONG_CUC/2022/2/11/DSsoitruocTongHop(11.2).pdf",
+      "kind": "government",
+      "retrieved_at": "2026-10-10T03:17:03Z"
+    },
+    {
+      "id": "sumc",
+      "title": "SUMC chain products and company information",
+      "publisher": "SUMC",
+      "url": "https://sumc-chain.com/en/",
+      "kind": "manufacturer",
+      "retrieved_at": "2026-10-10T03:17:03Z"
+    },
+    {
+      "id": "fcc",
+      "title": "FCC ID 2BTR6-T901 internal photos filing",
+      "publisher": "FCC ID mirror",
+      "url": "https://fccid.io/2BTR6-T901/Internal-Photos/Internal-photos-9074328",
+      "kind": "regulatory_mirror",
+      "retrieved_at": "2026-10-10T03:17:03Z"
+    },
+    {
+      "id": "rouleur",
+      "title": "X-LAB Branta Powermeter Spider T901-B for 2x",
+      "publisher": "Rouleur Cycles",
+      "url": "https://rouleurcycles.co.nz/products/x-lab-branta-powermeter-spider-t901-b-for-2x",
+      "kind": "retailer",
+      "retrieved_at": "2026-10-10T03:17:03Z"
+    },
+    {
+      "id": "store",
+      "title": "San Francisco Presidio store",
+      "publisher": "Sports Basement",
+      "url": "https://www.sportsbasement.com/blogs/stores/san-francisco-presidio",
+      "kind": "retailer",
+      "retrieved_at": "2026-10-10T03:17:03Z"
+    },
+    {
+      "id": "press",
+      "title": "X-LAB/Sports Basement launch announcement",
+      "publisher": "X-LAB via PR Newswire",
+      "url": "https://www.prnewswire.com/news-releases/x-lab-doubles-down-on-retail-first-strategy-with-sports-basement-launching-statewide-across-california-302797255.html",
+      "kind": "manufacturer",
+      "retrieved_at": "2026-10-10T03:17:03Z"
+    },
+    {
+      "id": "owner",
+      "title": "Owner statement in conversation",
+      "publisher": "Bike owner",
+      "url": null,
+      "kind": "owner_statement",
+      "retrieved_at": "2026-10-10T03:17:03Z"
+    }
+  ],
+  "snapshots": [
+    {
+      "id": "sb-frame",
+      "source_id": "sb",
+      "original_url": "https://www.sportsbasement.com/products/rs7",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "T-700",
+      "sha256": "eb3ab86680b969abab31330a268821ba5d585102d20e1ec11b2be3b6a1588c17"
+    },
+    {
+      "id": "sb-fork",
+      "source_id": "sb",
+      "original_url": "https://www.sportsbasement.com/products/rs7",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "T-700",
+      "sha256": "eb3ab86680b969abab31330a268821ba5d585102d20e1ec11b2be3b6a1588c17"
+    },
+    {
+      "id": "sb-cockpit",
+      "source_id": "sb",
+      "original_url": "https://www.sportsbasement.com/products/rs7",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "Branta Carbon Integrated",
+      "sha256": "25c1072a2c22e25dc97d1244cf4cb34af000cadc8dda07e643512a1c3dd2f940"
+    },
+    {
+      "id": "sb-post",
+      "source_id": "sb",
+      "original_url": "https://www.sportsbasement.com/products/rs7",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "Aero Profile",
+      "sha256": "d239117ec9d13ed299d3b1f71f9338d93d6dd39c88956bcffc8b33194983c633"
+    },
+    {
+      "id": "sb-rd",
+      "source_id": "sb",
+      "original_url": "https://www.sportsbasement.com/products/rs7",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "RD-R7100",
+      "sha256": "701be6dcea785710e21876a0924bd1e132c0e46ded0fda709bd8d3e467624de9"
+    },
+    {
+      "id": "sb-fd",
+      "source_id": "sb",
+      "original_url": "https://www.sportsbasement.com/products/rs7",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "FD-R7100",
+      "sha256": "6193109e325581696a399f73142ddedff844bf8a52397d6429c6bbc1e2aff086"
+    },
+    {
+      "id": "sb-shifters",
+      "source_id": "sb",
+      "original_url": "https://www.sportsbasement.com/products/rs7",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "ST-R7120",
+      "sha256": "f3ff755f8bbd506282fed5ac98a1406f4dde602d55ef6441ff2662991cfa63c1"
+    },
+    {
+      "id": "sb-brakes",
+      "source_id": "sb",
+      "original_url": "https://www.sportsbasement.com/products/rs7",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "BR-R7170",
+      "sha256": "9e99d7a96e024e1ed4d07799678cd4bb0ee70b9b28e5fb0c8638e178601c1d06"
+    },
+    {
+      "id": "sb-cassette",
+      "source_id": "sb",
+      "original_url": "https://www.sportsbasement.com/products/rs7",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "CS-R9012",
+      "sha256": "5bc9cda5a73fb76606f4614f52fbe3dd8346b1a3e78398fafc35ba591947edb3"
+    },
+    {
+      "id": "sb-crank",
+      "source_id": "sb",
+      "original_url": "https://www.sportsbasement.com/products/rs7",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "Branta Alloy Power Meter",
+      "sha256": "f97bce1290c081c2f7cacef7ffa4a0d4a9f8e964661e4b0ec7f3e0a1b103ac3d"
+    },
+    {
+      "id": "sb-bb",
+      "source_id": "sb",
+      "original_url": "https://www.sportsbasement.com/products/rs7",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "BSA 24mm",
+      "sha256": "e767a030785396c6936332fce60e04f221bffc066c5f0bf8c192a308ea45b558"
+    },
+    {
+      "id": "sb-rotors",
+      "source_id": "sb",
+      "original_url": "https://www.sportsbasement.com/products/rs7",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "SM-RT70",
+      "sha256": "7d252d2b6d3301bf7922d66a19a43ae1738fd1da463254d517666c7029b566a0"
+    },
+    {
+      "id": "sb-chain",
+      "source_id": "sb",
+      "original_url": "https://www.sportsbasement.com/products/rs7",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "SX12",
+      "sha256": "2d9dba4765263dbd4be3ddd084e1af9e34a0905478fa214e96c1a655fd77d79e"
+    },
+    {
+      "id": "sb-wheel",
+      "source_id": "sb",
+      "original_url": "https://www.sportsbasement.com/products/rs7",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "C45 Base",
+      "sha256": "3ed6aca4b59385dd74f08acd977c42ad7080916f4dc7c9ad4056768363b12962"
+    },
+    {
+      "id": "sb-tires",
+      "source_id": "sb",
+      "original_url": "https://www.sportsbasement.com/products/rs7",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "R332",
+      "sha256": "1a8e41eb70848f0f9bdbd2a6a49bd778b65d3c66b957cc0f9b066ff1fafd2d8d"
+    },
+    {
+      "id": "sb-saddle",
+      "source_id": "sb",
+      "original_url": "https://www.sportsbasement.com/products/rs7",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "R302",
+      "sha256": "a68a318c5d9bec7cef45fc2b6c7cfd04e5889e76dbed96f8ea128d33b41433df"
+    },
+    {
+      "id": "owner-text",
+      "source_id": "owner",
+      "original_url": null,
+      "capture_method": "human_web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "mechanical. just bought it from sports basement presidio",
+      "sha256": "d618f114b59b485e72c41f10ebffb8dce0a6695a12adee37ef12a1eb761a0f87"
+    },
+    {
+      "id": "xlab-frame",
+      "source_id": "xlab",
+      "original_url": "https://xds.co/products/rs7",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "Toray T800",
+      "sha256": "158d0bbc38ab8a2ba4c097c2e96cb7e73e002466765e1f09538d4fe53d84a5af"
+    },
+    {
+      "id": "xlab-cassette",
+      "source_id": "xlab",
+      "original_url": "https://xds.co/products/rs7",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "CS-R7101",
+      "sha256": "d51d49d338e907921754d40c448adcbbd475234f42c8a3a287beb55ba6278bb1"
+    },
+    {
+      "id": "xlab-chain",
+      "source_id": "xlab",
+      "original_url": "https://xds.co/products/rs7",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "CN-M7100",
+      "sha256": "d3d2b6a5c0c8b84e6416db1dd48aa97b870612048f4d86803d9a4e08675c2f5a"
+    },
+    {
+      "id": "xlab-tires",
+      "source_id": "xlab",
+      "original_url": "https://xds.co/products/rs7",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "R301 30C",
+      "sha256": "bddc44f0b54e40783bab0d49fd67b1ea7af2be8645c21f61576737a123e6ec5b"
+    },
+    {
+      "id": "catalog-wheel",
+      "source_id": "catalog",
+      "original_url": "https://sports-w.com/catalog/xlab_2026.pdf?vs=20260522",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "C50 Base",
+      "sha256": "a81fa03e5ae0835d096db7ccb1b9eea5d2fd4ffad5be0918a9f7bd3ca57e45ed"
+    },
+    {
+      "id": "branta-inhouse",
+      "source_id": "branta",
+      "original_url": "https://xds.co/en-intl/pages/branta",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "Branta™ is XDS’ in-house componentry",
+      "sha256": "a69f62d8ef1b6972ba2b429184deb0bb4d48ed37195e5a81ab0d960bb89d5202"
+    },
+    {
+      "id": "branta-system",
+      "source_id": "branta",
+      "original_url": "https://xds.co/en-intl/pages/branta",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "wheelsets, cranksets, integrated power meter systems",
+      "sha256": "26451274d89c619ee47b1deae925ee9452c22a1a3d3f024c63fbee0f028d2f36"
+    },
+    {
+      "id": "tech-process",
+      "source_id": "tech",
+      "original_url": "https://xds.co/pages/technology",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "mold, cure, align, and test in-house",
+      "sha256": "19bc81143bd902ba03d552219228c1c312f6043df9b9d9302e8a89a9a7df0f62"
+    },
+    {
+      "id": "conn-dual",
+      "source_id": "connect",
+      "original_url": "https://xds.co/en-intl/pages/support/connectivity",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "dual-sided",
+      "sha256": "ff85c0ab486b43e5d162dd8c9a1215b55257790847bfbdad0615adf3dcd5fbc4"
+    },
+    {
+      "id": "conn-ant",
+      "source_id": "connect",
+      "original_url": "https://xds.co/en-intl/pages/support/connectivity",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "through ANT+",
+      "sha256": "d5363acb727b80b5fb4ea32343e9f373faa6ee402a12a3deb5a517a4a99ae2d9"
+    },
+    {
+      "id": "conn-ble",
+      "source_id": "connect",
+      "original_url": "https://xds.co/en-intl/pages/support/connectivity",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "Bluetooth to the X‑LAB Bikes app",
+      "sha256": "d7e9d31fd4060f723074d692a75d486b415806b27184c0d58513185553a6954f"
+    },
+    {
+      "id": "gov-established",
+      "source_id": "gov",
+      "original_url": "https://www.szgm.gov.cn/gkmlpt/content/8/8515/post_8515817.html?jump=false",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "成立于1995年",
+      "sha256": "2f4868e0645cda510627ebc84e46094f63cb9930074db06f868ef62d2ba93a52"
+    },
+    {
+      "id": "gov-carbon",
+      "source_id": "gov",
+      "original_url": "https://www.szgm.gov.cn/gkmlpt/content/8/8515/post_8515817.html?jump=false",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "深圳市喜德盛碳纤科技有限公司",
+      "sha256": "9f5a55bba4b2b5e38d4b0956f8645626ff8fbf67928ca8e7be05827aa434e8ad"
+    },
+    {
+      "id": "sumc-model",
+      "source_id": "sumc",
+      "original_url": "https://sumc-chain.com/en/",
+      "capture_method": "search_result_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "SX12",
+      "sha256": "2d9dba4765263dbd4be3ddd084e1af9e34a0905478fa214e96c1a655fd77d79e"
+    },
+    {
+      "id": "sumc-maker",
+      "source_id": "sumc",
+      "original_url": "https://sumc-chain.com/en/",
+      "capture_method": "search_result_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "specializing in the production of high -end bicycle chains",
+      "sha256": "88957a19c7efb82e9fd84e3d5757b25df726a1af88aa427a7f7ec28f47800a75"
+    },
+    {
+      "id": "sumc-city",
+      "source_id": "sumc",
+      "original_url": "https://sumc-chain.com/en/",
+      "capture_method": "search_result_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "Tangxia Town, Dongguan City",
+      "sha256": "74a53367d5d9c777d5a87d9b02ef6cdcb24aa4b2815563a69fd1b2e24f61aea4"
+    },
+    {
+      "id": "fcc-device",
+      "source_id": "fcc",
+      "original_url": "https://fccid.io/2BTR6-T901/Internal-Photos/Internal-photos-9074328",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "XDS Spider Power Meter T901",
+      "sha256": "b9e53022df8ec0b3b74492a674406f2a150f64b15ceebf3b838048faf8a15f24"
+    },
+    {
+      "id": "fcc-applicant",
+      "source_id": "fcc",
+      "original_url": "https://fccid.io/2BTR6-T901/Internal-Photos/Internal-photos-9074328",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "Shenzhen Xidesheng Bicycle Co., Ltd.",
+      "sha256": "d7be9ac08a48005045ba9cbe944b82b8fa22bdc58a9ce454186eb82237b5dfa6"
+    },
+    {
+      "id": "t901b",
+      "source_id": "rouleur",
+      "original_url": "https://rouleurcycles.co.nz/products/x-lab-branta-powermeter-spider-t901-b-for-2x",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "T901-B BCD 110 for 2x Alloy Cranks (8 Bolt)",
+      "sha256": "e294e9d9e8f81d2517c75e44f849d82470e6ee98eaf577197887b9b9bad8cd77"
+    },
+    {
+      "id": "store-loc",
+      "source_id": "store",
+      "original_url": "https://www.sportsbasement.com/blogs/stores/san-francisco-presidio",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "610 Old Mason Street\nSan Francisco, CA 94129",
+      "sha256": "4c79e1353dd74e1041df36e8b39f2ae51a29193173ba3f1ea61ab281f5aa4164"
+    },
+    {
+      "id": "xlab-xds",
+      "source_id": "press",
+      "original_url": "https://www.prnewswire.com/news-releases/x-lab-doubles-down-on-retail-first-strategy-with-sports-basement-launching-statewide-across-california-302797255.html",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "performance brand of the world's largest bike maker XDS",
+      "sha256": "fa0dc374dfac92cb105fbfa0fdae97862c94faf6d1037f48a896596dfd0fb3fd"
+    },
+    {
+      "id": "customs-party",
+      "source_id": "customs",
+      "original_url": "https://files.customs.gov.vn/CustomsCMS/TONG_CUC/2022/2/11/DSsoitruocTongHop(11.2).pdf",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "XDS BICYCLE\n(CAMBODIA )\nCO.,LTD",
+      "sha256": "ccabe7d3c6dcfc3c121107659e7a2d02b2ad2af8fc721313100be6a8b234bd42"
+    },
+    {
+      "id": "customs-city",
+      "source_id": "customs",
+      "original_url": "https://files.customs.gov.vn/CustomsCMS/TONG_CUC/2022/2/11/DSsoitruocTongHop(11.2).pdf",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "KRONG SVAY\nRIENG,",
+      "sha256": "cc821e2733a5b40bf6ef580886ebf0cfa073144616a8f937b26011a396cde73c"
+    },
+    {
+      "id": "customs-goods",
+      "source_id": "customs",
+      "original_url": "https://files.customs.gov.vn/CustomsCMS/TONG_CUC/2022/2/11/DSsoitruocTongHop(11.2).pdf",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "BICYCLE\nPARTS",
+      "sha256": "d8a3402eafc21b5a4bdba658734819397cd98d9f1507574ac8b28399469a0ce8"
+    },
+    {
+      "id": "customs-destination",
+      "source_id": "customs",
+      "original_url": "https://files.customs.gov.vn/CustomsCMS/TONG_CUC/2022/2/11/DSsoitruocTongHop(11.2).pdf",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "FINAL DESTINATION=\nSVAYRIENG,\nCAMBODIA",
+      "sha256": "b4b34d2ac58e3356c7f524ed1ca5a5bad75f68c49087bdc3a05344c19683a6fe"
+    },
+    {
+      "id": "customs-transit",
+      "source_id": "customs",
+      "original_url": "https://files.customs.gov.vn/CustomsCMS/TONG_CUC/2022/2/11/DSsoitruocTongHop(11.2).pdf",
+      "capture_method": "web_extraction",
+      "retrieved_at": "2026-10-10T03:17:03Z",
+      "content": "CAMBODIA VIA HO CHI\nMINH CAT LAI PORT BY\nTRUCK TO CONSIGNEE",
+      "sha256": "c2dda8864cc6ce774f8705a442fed193a5db6b175cf4629d765bb413417f396c"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "bike",
+      "label": "Owner’s mechanical RS7",
+      "kind": "product",
+      "category": "road_bike",
+      "chain_tier": 0,
+      "claim_ids": [
+        "owner-purchase"
+      ],
+      "hotspot": {
+        "x": 50,
+        "y": 53
+      }
+    },
+    {
+      "id": "frame",
+      "label": "Frame",
+      "kind": "component",
+      "category": "frameset",
+      "chain_tier": 1,
+      "claim_ids": [
+        "sb-frame",
+        "xlab-frame-grade"
+      ],
+      "hotspot": {
+        "x": 50,
+        "y": 43
+      }
+    },
+    {
+      "id": "fork",
+      "label": "Fork",
+      "kind": "component",
+      "category": "frameset",
+      "chain_tier": 1,
+      "claim_ids": [
+        "sb-fork"
+      ],
+      "hotspot": {
+        "x": 68,
+        "y": 58
+      }
+    },
+    {
+      "id": "cockpit",
+      "label": "Handlebar / stem",
+      "kind": "component",
+      "category": "cockpit",
+      "chain_tier": 1,
+      "claim_ids": [
+        "sb-cockpit"
+      ],
+      "hotspot": {
+        "x": 73,
+        "y": 35
+      }
+    },
+    {
+      "id": "seatpost",
+      "label": "Seatpost",
+      "kind": "component",
+      "category": "seatpost",
+      "chain_tier": 1,
+      "claim_ids": [
+        "sb-seatpost"
+      ],
+      "hotspot": {
+        "x": 45,
+        "y": 36
+      }
+    },
+    {
+      "id": "rear_derailleur",
+      "label": "Rear derailleur",
+      "kind": "component",
+      "category": "drivetrain",
+      "chain_tier": 1,
+      "claim_ids": [
+        "sb-rear_derailleur"
+      ],
+      "hotspot": {
+        "x": 27,
+        "y": 60
+      }
+    },
+    {
+      "id": "front_derailleur",
+      "label": "Front derailleur",
+      "kind": "component",
+      "category": "drivetrain",
+      "chain_tier": 1,
+      "claim_ids": [
+        "sb-front_derailleur"
+      ],
+      "hotspot": {
+        "x": 51,
+        "y": 58
+      }
+    },
+    {
+      "id": "shifters",
+      "label": "Shifters",
+      "kind": "component",
+      "category": "controls",
+      "chain_tier": 1,
+      "claim_ids": [
+        "sb-shifters"
+      ],
+      "hotspot": {
+        "x": 71,
+        "y": 39
+      }
+    },
+    {
+      "id": "brakes",
+      "label": "Brake calipers",
+      "kind": "component",
+      "category": "brakes",
+      "chain_tier": 1,
+      "claim_ids": [
+        "sb-brakes"
+      ],
+      "hotspot": {
+        "x": 67,
+        "y": 59
+      }
+    },
+    {
+      "id": "cassette",
+      "label": "Cassette",
+      "kind": "component",
+      "category": "drivetrain",
+      "chain_tier": 1,
+      "claim_ids": [
+        "sb-cassette",
+        "xlab-cassette"
+      ],
+      "hotspot": {
+        "x": 25,
+        "y": 61
+      }
+    },
+    {
+      "id": "crankset",
+      "label": "Crankset and power meter",
+      "kind": "component",
+      "category": "drivetrain",
+      "chain_tier": 1,
+      "claim_ids": [
+        "sb-crankset",
+        "power-dual",
+        "power-ant",
+        "power-ble",
+        "t901b-retail",
+        "t901-family-inference"
+      ],
+      "hotspot": {
+        "x": 46,
+        "y": 61
+      }
+    },
+    {
+      "id": "bottom_bracket",
+      "label": "Bottom bracket",
+      "kind": "component",
+      "category": "drivetrain",
+      "chain_tier": 1,
+      "claim_ids": [
+        "sb-bottom_bracket"
+      ],
+      "hotspot": {
+        "x": 46,
+        "y": 61
+      }
+    },
+    {
+      "id": "rotors",
+      "label": "Brake rotors",
+      "kind": "component",
+      "category": "brakes",
+      "chain_tier": 1,
+      "claim_ids": [
+        "sb-rotors"
+      ],
+      "hotspot": {
+        "x": 67,
+        "y": 59
+      }
+    },
+    {
+      "id": "chain",
+      "label": "Chain",
+      "kind": "component",
+      "category": "drivetrain",
+      "chain_tier": 1,
+      "claim_ids": [
+        "sb-chain",
+        "xlab-chain"
+      ],
+      "hotspot": {
+        "x": 36,
+        "y": 62
+      }
+    },
+    {
+      "id": "wheelset",
+      "label": "Wheelset",
+      "kind": "component",
+      "category": "wheels",
+      "chain_tier": 1,
+      "claim_ids": [
+        "sb-wheelset",
+        "catalog-wheel"
+      ],
+      "hotspot": {
+        "x": 21,
+        "y": 60
+      }
+    },
+    {
+      "id": "tires",
+      "label": "Tires",
+      "kind": "component",
+      "category": "tires",
+      "chain_tier": 1,
+      "claim_ids": [
+        "sb-tires",
+        "xlab-tires"
+      ],
+      "hotspot": {
+        "x": 21,
+        "y": 75
+      }
+    },
+    {
+      "id": "saddle",
+      "label": "Saddle",
+      "kind": "component",
+      "category": "saddle",
+      "chain_tier": 1,
+      "claim_ids": [
+        "sb-saddle"
+      ],
+      "hotspot": {
+        "x": 41,
+        "y": 31
+      }
+    },
+    {
+      "id": "xds",
+      "label": "XDS / Shenzhen Xidesheng",
+      "kind": "actor",
+      "category": "company",
+      "chain_tier": null,
+      "claim_ids": [
+        "xds-process",
+        "gov-xds",
+        "gov-carbon",
+        "fcc-t901"
+      ]
+    },
+    {
+      "id": "xlab",
+      "label": "X-LAB",
+      "kind": "actor",
+      "category": "brand",
+      "chain_tier": null,
+      "claim_ids": [
+        "xlab-xds"
+      ]
+    },
+    {
+      "id": "branta",
+      "label": "Branta",
+      "kind": "actor",
+      "category": "component_brand",
+      "chain_tier": null,
+      "claim_ids": [
+        "branta-inhouse",
+        "branta-systems"
+      ]
+    },
+    {
+      "id": "toray",
+      "label": "Toray",
+      "kind": "actor",
+      "category": "material_brand",
+      "chain_tier": null,
+      "claim_ids": []
+    },
+    {
+      "id": "shimano",
+      "label": "Shimano",
+      "kind": "actor",
+      "category": "component_brand",
+      "chain_tier": null,
+      "claim_ids": []
+    },
+    {
+      "id": "sumc",
+      "label": "SUMC",
+      "kind": "actor",
+      "category": "component_maker",
+      "chain_tier": null,
+      "claim_ids": [
+        "sumc-maker",
+        "sumc-sx12",
+        "sumc-address"
+      ]
+    },
+    {
+      "id": "sports_basement",
+      "label": "Sports Basement",
+      "kind": "actor",
+      "category": "retailer",
+      "chain_tier": null,
+      "claim_ids": [
+        "store-address"
+      ]
+    },
+    {
+      "id": "xds_cambodia",
+      "label": "XDS Bicycle (Cambodia) customs consignee",
+      "kind": "actor",
+      "category": "company_context",
+      "chain_tier": null,
+      "claim_ids": [
+        "customs-context"
+      ]
+    }
+  ],
+  "claims": [
+    {
+      "id": "sb-frame",
+      "subject_id": "frame",
+      "predicate": "material",
+      "value": "Toray T-700 carbon",
+      "statement": "The Sports Basement listing specifies an XDS carbon frame with Toray T-700; this frame was not inspected.",
+      "status": "documented",
+      "scope": "published_build",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "sb",
+          "snapshot_id": "sb-frame",
+          "locator": "Sports Basement RS7 components table, Frame row (line 1644)",
+          "quote": "T-700"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": [
+        "xlab-frame-grade"
+      ]
+    },
+    {
+      "id": "sb-fork",
+      "subject_id": "fork",
+      "predicate": "material",
+      "value": "Toray T-700 carbon",
+      "statement": "The seller lists a Toray T-700 carbon fork.",
+      "status": "documented",
+      "scope": "published_build",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "sb",
+          "snapshot_id": "sb-fork",
+          "locator": "Fork row (1645)",
+          "quote": "T-700"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "sb-cockpit",
+      "subject_id": "cockpit",
+      "predicate": "listed_material",
+      "value": "Branta carbon integrated",
+      "statement": "The seller lists a Branta carbon integrated handlebar and stem.",
+      "status": "documented",
+      "scope": "published_build",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "sb",
+          "snapshot_id": "sb-cockpit",
+          "locator": "Handlebar / Stem row (1646)",
+          "quote": "Branta Carbon Integrated"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "sb-seatpost",
+      "subject_id": "seatpost",
+      "predicate": "listed_material",
+      "value": "XDS carbon, aero profile",
+      "statement": "The seller lists an XDS carbon aero-profile seatpost.",
+      "status": "documented",
+      "scope": "published_build",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "sb",
+          "snapshot_id": "sb-post",
+          "locator": "Seatpost row (1647)",
+          "quote": "Aero Profile"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "sb-rear_derailleur",
+      "subject_id": "rear_derailleur",
+      "predicate": "model",
+      "value": "Shimano 105 RD-R7100",
+      "statement": "The seller lists a Shimano 105 RD-R7100 rear derailleur.",
+      "status": "documented",
+      "scope": "published_build",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "sb",
+          "snapshot_id": "sb-rd",
+          "locator": "Rear Derailleur row (1648)",
+          "quote": "RD-R7100"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "sb-front_derailleur",
+      "subject_id": "front_derailleur",
+      "predicate": "model",
+      "value": "Shimano 105 FD-R7100",
+      "statement": "The seller lists a Shimano 105 FD-R7100 front derailleur.",
+      "status": "documented",
+      "scope": "published_build",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "sb",
+          "snapshot_id": "sb-fd",
+          "locator": "Front Derailleur row (1649)",
+          "quote": "FD-R7100"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "sb-shifters",
+      "subject_id": "shifters",
+      "predicate": "model",
+      "value": "Shimano 105 ST-R7120",
+      "statement": "The seller lists Shimano 105 ST-R7120 shifters.",
+      "status": "documented",
+      "scope": "published_build",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "sb",
+          "snapshot_id": "sb-shifters",
+          "locator": "Shifters row (1650)",
+          "quote": "ST-R7120"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "sb-brakes",
+      "subject_id": "brakes",
+      "predicate": "model",
+      "value": "Shimano 105 BR-R7170",
+      "statement": "The seller lists Shimano 105 BR-R7170 brakes.",
+      "status": "documented",
+      "scope": "published_build",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "sb",
+          "snapshot_id": "sb-brakes",
+          "locator": "Brakes row (1651)",
+          "quote": "BR-R7170"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "sb-cassette",
+      "subject_id": "cassette",
+      "predicate": "model",
+      "value": "CS-R9012, 12-speed, 11–34T; maker not specified",
+      "statement": "The seller lists CS-R9012, 12-speed, 11–34T and does not name a brand in this row.",
+      "status": "documented",
+      "scope": "published_build",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "sb",
+          "snapshot_id": "sb-cassette",
+          "locator": "Cassette row (1652)",
+          "quote": "CS-R9012"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": [
+        "xlab-cassette"
+      ]
+    },
+    {
+      "id": "sb-crankset",
+      "subject_id": "crankset",
+      "predicate": "listed_system",
+      "value": "Branta alloy power-meter crankset",
+      "statement": "The seller lists a Branta alloy power-meter crankset; it does not name the spider model.",
+      "status": "documented",
+      "scope": "published_build",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "sb",
+          "snapshot_id": "sb-crank",
+          "locator": "Crankset row (1653)",
+          "quote": "Branta Alloy Power Meter"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "sb-bottom_bracket",
+      "subject_id": "bottom_bracket",
+      "predicate": "interface",
+      "value": "BSA 24 mm",
+      "statement": "The seller lists BSA 24 mm without naming a bottom-bracket manufacturer.",
+      "status": "documented",
+      "scope": "published_build",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "sb",
+          "snapshot_id": "sb-bb",
+          "locator": "Bottom Bracket row (1654)",
+          "quote": "BSA 24mm"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "sb-rotors",
+      "subject_id": "rotors",
+      "predicate": "model",
+      "value": "Shimano SM-RT70",
+      "statement": "The seller lists Shimano SM-RT70 rotors.",
+      "status": "documented",
+      "scope": "published_build",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "sb",
+          "snapshot_id": "sb-rotors",
+          "locator": "Rotors row (1655)",
+          "quote": "SM-RT70"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "sb-chain",
+      "subject_id": "chain",
+      "predicate": "model",
+      "value": "SUMC SX12",
+      "statement": "The seller lists a SUMC SX12 chain.",
+      "status": "documented",
+      "scope": "published_build",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "sb",
+          "snapshot_id": "sb-chain",
+          "locator": "Chain row (1656)",
+          "quote": "SX12"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": [
+        "xlab-chain"
+      ]
+    },
+    {
+      "id": "sb-wheelset",
+      "subject_id": "wheelset",
+      "predicate": "listed_system",
+      "value": "Branta C45 Base carbon, stainless-steel spokes",
+      "statement": "The seller lists a Branta C45 Base carbon wheelset with stainless-steel spokes; hub/rim OEMs are not specified.",
+      "status": "documented",
+      "scope": "published_build",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "sb",
+          "snapshot_id": "sb-wheel",
+          "locator": "Wheelset row (1657)",
+          "quote": "C45 Base"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": [
+        "catalog-wheel"
+      ]
+    },
+    {
+      "id": "sb-tires",
+      "subject_id": "tires",
+      "predicate": "listed_model",
+      "value": "Branta R332, 700×32C, 60 TPI",
+      "statement": "The seller lists R332 700×32C tires at 60 TPI; the tire OEM is not identified.",
+      "status": "documented",
+      "scope": "published_build",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "sb",
+          "snapshot_id": "sb-tires",
+          "locator": "Tires row (1658)",
+          "quote": "R332"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": [
+        "xlab-tires"
+      ]
+    },
+    {
+      "id": "sb-saddle",
+      "subject_id": "saddle",
+      "predicate": "listed_model",
+      "value": "Branta R302, steel rails",
+      "statement": "The seller lists a Branta R302 saddle with steel rails; the saddle OEM is not identified.",
+      "status": "documented",
+      "scope": "published_build",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "sb",
+          "snapshot_id": "sb-saddle",
+          "locator": "Saddle row (1659)",
+          "quote": "R302"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "xlab-frame-grade",
+      "subject_id": "frame",
+      "predicate": "material",
+      "value": "Toray T800 carbon",
+      "statement": "Current X-LAB US specifications instead say T800 for the frame; this is a published-build conflict, not identification of the owner's frame.",
+      "status": "manufacturer_claim",
+      "scope": "published_build",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "xlab",
+          "snapshot_id": "xlab-frame",
+          "locator": "Current US RS7 specifications, Frame (lines 365–368)",
+          "quote": "Toray T800"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": [
+        "sb-frame"
+      ]
+    },
+    {
+      "id": "xlab-cassette",
+      "subject_id": "cassette",
+      "predicate": "model",
+      "value": "Shimano 105 CS-R7101, 11–34T",
+      "statement": "Current X-LAB US specifications name CS-R7101 instead of the seller's CS-R9012.",
+      "status": "manufacturer_claim",
+      "scope": "published_build",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "xlab",
+          "snapshot_id": "xlab-cassette",
+          "locator": "Cassette (lines 397–399)",
+          "quote": "CS-R7101"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": [
+        "sb-cassette"
+      ]
+    },
+    {
+      "id": "xlab-chain",
+      "subject_id": "chain",
+      "predicate": "model",
+      "value": "Shimano CN-M7100",
+      "statement": "Current X-LAB US specifications name CN-M7100 instead of SUMC SX12.",
+      "status": "manufacturer_claim",
+      "scope": "published_build",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "xlab",
+          "snapshot_id": "xlab-chain",
+          "locator": "Chain (lines 414–416)",
+          "quote": "CN-M7100"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": [
+        "sb-chain"
+      ]
+    },
+    {
+      "id": "xlab-tires",
+      "subject_id": "tires",
+      "predicate": "listed_model",
+      "value": "Branta R301 30C, 60 TPI",
+      "statement": "Current X-LAB US specifications name R301 30C instead of the seller's R332 700×32C.",
+      "status": "manufacturer_claim",
+      "scope": "published_build",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "xlab",
+          "snapshot_id": "xlab-tires",
+          "locator": "Tires (lines 422–424)",
+          "quote": "R301 30C"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": [
+        "sb-tires"
+      ]
+    },
+    {
+      "id": "catalog-wheel",
+      "subject_id": "wheelset",
+      "predicate": "listed_variant",
+      "value": "Branta C50 Base carbon",
+      "statement": "A 2026 Japan-market distributor catalog lists C50 Base; Sports Basement lists C45 Base. Market/build variation is unresolved.",
+      "status": "manufacturer_claim",
+      "scope": "other_units",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "catalog",
+          "snapshot_id": "catalog-wheel",
+          "locator": "RS7 Wheelset, printed page 7 (lines 265–266)",
+          "quote": "C50 Base"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": [
+        "sb-wheelset"
+      ]
+    },
+    {
+      "id": "owner-purchase",
+      "subject_id": "bike",
+      "predicate": "purchase_report",
+      "value": "Mechanical RS7 purchased from Sports Basement Presidio",
+      "statement": "The owner reports: “mechanical. just bought it from sports basement presidio”. Physical parts and build paperwork have not been inspected.",
+      "status": "owner_reported",
+      "scope": "owner_unit",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "owner",
+          "snapshot_id": "owner-text",
+          "locator": "Verbatim user statement in this conversation",
+          "quote": "mechanical. just bought it from sports basement presidio"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "xlab-xds",
+      "subject_id": "xlab",
+      "predicate": "brand_relationship",
+      "value": "X-LAB identifies itself as XDS's in-house performance brand",
+      "statement": "An X-LAB-issued launch announcement identifies X-LAB as the in-house performance brand of XDS; this supports brand affiliation, not a detailed legal ownership structure.",
+      "status": "manufacturer_claim",
+      "scope": "company_context",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "press",
+          "snapshot_id": "xlab-xds",
+          "locator": "X-LAB-issued announcement, opening paragraph (line 474)",
+          "quote": "performance brand of the world's largest bike maker XDS"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "branta-inhouse",
+      "subject_id": "branta",
+      "predicate": "company_relationship",
+      "value": "XDS describes Branta as in-house componentry",
+      "statement": "X-LAB describes Branta as XDS's in-house componentry; that brand relationship does not prove every Branta part is physically manufactured in-house.",
+      "status": "manufacturer_claim",
+      "scope": "company_context",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "branta",
+          "snapshot_id": "branta-inhouse",
+          "locator": "Branta Advantage (lines 130–133)",
+          "quote": "Branta™ is XDS’ in-house componentry"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "branta-systems",
+      "subject_id": "branta",
+      "predicate": "product_scope",
+      "value": "Branta names wheelsets, cranksets and integrated power-meter systems",
+      "statement": "X-LAB says Branta builds these systems; this does not identify the physical OEM of the RS7 tires or saddle.",
+      "status": "manufacturer_claim",
+      "scope": "company_context",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "branta",
+          "snapshot_id": "branta-system",
+          "locator": "In-house Componentry (lines 134–137)",
+          "quote": "wheelsets, cranksets, integrated power meter systems"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "xds-process",
+      "subject_id": "xds",
+      "predicate": "manufacturing_capability",
+      "value": "XDS says it molds, cures, aligns and tests frames in-house",
+      "statement": "XDS describes in-house frame processes; this company-level statement assigns no RS7 to any specific factory or line.",
+      "status": "manufacturer_claim",
+      "scope": "company_context",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "tech",
+          "snapshot_id": "tech-process",
+          "locator": "Raw Materials to Finished Bikes (lines 139–140)",
+          "quote": "mold, cure, align, and test in-house"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "gov-xds",
+      "subject_id": "xds",
+      "predicate": "company_history",
+      "value": "Government profile says Xidesheng was established in 1995",
+      "statement": "A 2021 Guangming District government profile says Xidesheng was established in 1995 and describes bicycle R&D, manufacturing, sales and service.",
+      "status": "documented",
+      "scope": "company_context",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "gov",
+          "snapshot_id": "gov-established",
+          "locator": "Company profile paragraph 1, line 48; Chinese excerpt says established in 1995",
+          "quote": "成立于1995年"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "gov-carbon",
+      "subject_id": "xds",
+      "predicate": "subsidiary",
+      "value": "Government profile names Shenzhen Xidesheng Carbon Technology Co., Ltd.",
+      "statement": "The profile names a carbon-technology subsidiary; this is company context, not proof of the RS7 frame source plant.",
+      "status": "documented",
+      "scope": "company_context",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "gov",
+          "snapshot_id": "gov-carbon",
+          "locator": "Company profile paragraph 2, line 50; subsidiary name",
+          "quote": "深圳市喜德盛碳纤科技有限公司"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "sumc-maker",
+      "subject_id": "sumc",
+      "predicate": "company_activity",
+      "value": "SUMC describes itself as specializing in bicycle-chain production",
+      "statement": "SUMC's company description says it specializes in bicycle-chain production; this is not a batch certificate for the chain on this RS7.",
+      "status": "manufacturer_claim",
+      "scope": "company_context",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "sumc",
+          "snapshot_id": "sumc-maker",
+          "locator": "Company description; indexed search-result extract (crawl about five months old; direct open timed out during capture)",
+          "quote": "specializing in the production of high -end bicycle chains"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "sumc-sx12",
+      "subject_id": "sumc",
+      "predicate": "product_family",
+      "value": "SUMC lists SX12 in its product series",
+      "statement": "SUMC lists SX12; together with the retailer row this supports the model/brand association, not batch provenance.",
+      "status": "manufacturer_claim",
+      "scope": "company_context",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "sumc",
+          "snapshot_id": "sumc-model",
+          "locator": "Product series → 12 Speed; indexed search-result extract (crawl about five months old; direct open timed out during capture)",
+          "quote": "SX12"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "sumc-address",
+      "subject_id": "sumc",
+      "predicate": "address_city",
+      "value": "SUMC lists an address in Tangxia Town, Dongguan",
+      "statement": "This is a listed-address association, not a production-gate coordinate or proof this chain batch was made there.",
+      "status": "manufacturer_claim",
+      "scope": "company_context",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "sumc",
+          "snapshot_id": "sumc-city",
+          "locator": "Contact / address; indexed search-result extract (crawl about five months old; direct open timed out during capture)",
+          "quote": "Tangxia Town, Dongguan City"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "power-dual",
+      "subject_id": "crankset",
+      "predicate": "measurement",
+      "value": "X-LAB says the Branta power meter measures both legs",
+      "statement": "This is a family-level manufacturer description, not a model-specific inspection of the installed crank.",
+      "status": "manufacturer_claim",
+      "scope": "company_context",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "connect",
+          "snapshot_id": "conn-dual",
+          "locator": "Connectivity FAQ (lines 204–208)",
+          "quote": "dual-sided"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "power-ant",
+      "subject_id": "crankset",
+      "predicate": "wireless_output",
+      "value": "X-LAB says live power transmits through ANT+",
+      "statement": "This manufacturer support page describes power-meter family behavior, not a tested RS7 unit.",
+      "status": "manufacturer_claim",
+      "scope": "company_context",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "connect",
+          "snapshot_id": "conn-ant",
+          "locator": "Connectivity FAQ (lines 209–215)",
+          "quote": "through ANT+"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "power-ble",
+      "subject_id": "crankset",
+      "predicate": "bluetooth_behavior",
+      "value": "Bluetooth supports X-LAB app functions; live power is not sent to third-party mobile apps",
+      "statement": "X-LAB describes app Bluetooth functions and says live power cannot currently be sent directly to third-party mobile apps over Bluetooth.",
+      "status": "manufacturer_claim",
+      "scope": "company_context",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "connect",
+          "snapshot_id": "conn-ble",
+          "locator": "Connectivity FAQ (lines 213–215)",
+          "quote": "Bluetooth to the X‑LAB Bikes app"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "fcc-t901",
+      "subject_id": "xds",
+      "predicate": "regulatory_filing",
+      "value": "FCC mirror identifies XDS Spider Power Meter T901 and Shenzhen Xidesheng as applicant",
+      "statement": "This regulatory mirror establishes Xidesheng's applicant role for the T901 filing, not the electronics OEM.",
+      "status": "documented",
+      "scope": "company_context",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "fcc",
+          "snapshot_id": "fcc-device",
+          "locator": "Filing title / equipment class (lines 6–17)",
+          "quote": "XDS Spider Power Meter T901"
+        },
+        {
+          "source_id": "fcc",
+          "snapshot_id": "fcc-applicant",
+          "locator": "Applicant (line 15)",
+          "quote": "Shenzhen Xidesheng Bicycle Co., Ltd."
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "t901b-retail",
+      "subject_id": "crankset",
+      "predicate": "related_replacement_part",
+      "value": "Retailer lists Branta T901-B for 2× alloy cranks",
+      "statement": "A retailer names a Branta T901-B spider for alloy cranks; that is a family-level lead, not proof of the installed spider.",
+      "status": "documented",
+      "scope": "other_units",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "rouleur",
+          "snapshot_id": "t901b",
+          "locator": "Product variant (line 393)",
+          "quote": "T901-B BCD 110 for 2x Alloy Cranks (8 Bolt)"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "t901-family-inference",
+      "subject_id": "crankset",
+      "predicate": "possible_model_family",
+      "value": "RS7 power meter may be related to XDS T901 / Branta T901-B",
+      "statement": "Shared naming and alloy-crank application make the relationship plausible, but the RS7 listing does not identify T901-B or the FCC ID.",
+      "status": "inferred",
+      "scope": "other_units",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "fcc",
+          "snapshot_id": "fcc-device",
+          "locator": "Filing title / equipment class (lines 6–17)",
+          "quote": "XDS Spider Power Meter T901"
+        },
+        {
+          "source_id": "rouleur",
+          "snapshot_id": "t901b",
+          "locator": "Product variant (line 393)",
+          "quote": "T901-B BCD 110 for 2x Alloy Cranks (8 Bolt)"
+        }
+      ],
+      "premise_claim_ids": [
+        "fcc-t901",
+        "t901b-retail"
+      ],
+      "conflicts_with": []
+    },
+    {
+      "id": "store-address",
+      "subject_id": "sports_basement",
+      "predicate": "address",
+      "value": "Sports Basement lists its Presidio address at 610 Old Mason Street, San Francisco",
+      "statement": "The retailer's location page lists the Presidio store address; purchase at this location is separately owner-reported.",
+      "status": "documented",
+      "scope": "company_context",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "store",
+          "snapshot_id": "store-loc",
+          "locator": "Store heading/address (lines 1411, 1419–1420)",
+          "quote": "610 Old Mason Street\nSan Francisco, CA 94129"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    },
+    {
+      "id": "customs-context",
+      "subject_id": "xds_cambodia",
+      "predicate": "customs_record",
+      "value": "2022 customs record names XDS Bicycle Cambodia as consignee for bicycle-parts cargo destined for Svay Rieng",
+      "statement": "The record is unrelated to this RS7 and does not establish the bicycle's movement or exact manufacture.",
+      "status": "documented",
+      "scope": "company_context",
+      "tier": "cited",
+      "citations": [
+        {
+          "source_id": "customs",
+          "snapshot_id": "customs-party",
+          "locator": "Cargo entry consignee, printed PDF p.1201 (zero-indexed P1200), lines 84653–84655",
+          "quote": "XDS BICYCLE\n(CAMBODIA )\nCO.,LTD"
+        },
+        {
+          "source_id": "customs",
+          "snapshot_id": "customs-city",
+          "locator": "Consignee address, printed PDF p.1201 (zero-indexed P1200), lines 84663–84665",
+          "quote": "KRONG SVAY\nRIENG,"
+        },
+        {
+          "source_id": "customs",
+          "snapshot_id": "customs-goods",
+          "locator": "Cargo entry goods description, printed PDF p.1201 (zero-indexed P1200), lines 84686–84688",
+          "quote": "BICYCLE\nPARTS"
+        },
+        {
+          "source_id": "customs",
+          "snapshot_id": "customs-destination",
+          "locator": "Cargo entry destination, printed PDF p.1201 (zero-indexed P1200), lines 84701–84703",
+          "quote": "FINAL DESTINATION=\nSVAYRIENG,\nCAMBODIA"
+        },
+        {
+          "source_id": "customs",
+          "snapshot_id": "customs-transit",
+          "locator": "Cargo movement description, printed PDF p.1201 (zero-indexed P1200), lines 84691–84695",
+          "quote": "CAMBODIA VIA HO CHI\nMINH CAT LAI PORT BY\nTRUCK TO CONSIGNEE"
+        }
+      ],
+      "premise_claim_ids": [],
+      "conflicts_with": []
+    }
+  ],
+  "edges": [
+    {
+      "id": "frame-listed-on-bike",
+      "source": "frame",
+      "target": "bike",
+      "relationship": "listed_component",
+      "claim_ids": [
+        "sb-frame"
+      ]
+    },
+    {
+      "id": "fork-listed-on-bike",
+      "source": "fork",
+      "target": "bike",
+      "relationship": "listed_component",
+      "claim_ids": [
+        "sb-fork"
+      ]
+    },
+    {
+      "id": "cockpit-listed-on-bike",
+      "source": "cockpit",
+      "target": "bike",
+      "relationship": "listed_component",
+      "claim_ids": [
+        "sb-cockpit"
+      ]
+    },
+    {
+      "id": "seatpost-listed-on-bike",
+      "source": "seatpost",
+      "target": "bike",
+      "relationship": "listed_component",
+      "claim_ids": [
+        "sb-seatpost"
+      ]
+    },
+    {
+      "id": "rear_derailleur-listed-on-bike",
+      "source": "rear_derailleur",
+      "target": "bike",
+      "relationship": "listed_component",
+      "claim_ids": [
+        "sb-rear_derailleur"
+      ]
+    },
+    {
+      "id": "front_derailleur-listed-on-bike",
+      "source": "front_derailleur",
+      "target": "bike",
+      "relationship": "listed_component",
+      "claim_ids": [
+        "sb-front_derailleur"
+      ]
+    },
+    {
+      "id": "shifters-listed-on-bike",
+      "source": "shifters",
+      "target": "bike",
+      "relationship": "listed_component",
+      "claim_ids": [
+        "sb-shifters"
+      ]
+    },
+    {
+      "id": "brakes-listed-on-bike",
+      "source": "brakes",
+      "target": "bike",
+      "relationship": "listed_component",
+      "claim_ids": [
+        "sb-brakes"
+      ]
+    },
+    {
+      "id": "cassette-listed-on-bike",
+      "source": "cassette",
+      "target": "bike",
+      "relationship": "listed_component",
+      "claim_ids": [
+        "sb-cassette"
+      ]
+    },
+    {
+      "id": "crankset-listed-on-bike",
+      "source": "crankset",
+      "target": "bike",
+      "relationship": "listed_component",
+      "claim_ids": [
+        "sb-crankset"
+      ]
+    },
+    {
+      "id": "bottom_bracket-listed-on-bike",
+      "source": "bottom_bracket",
+      "target": "bike",
+      "relationship": "listed_component",
+      "claim_ids": [
+        "sb-bottom_bracket"
+      ]
+    },
+    {
+      "id": "rotors-listed-on-bike",
+      "source": "rotors",
+      "target": "bike",
+      "relationship": "listed_component",
+      "claim_ids": [
+        "sb-rotors"
+      ]
+    },
+    {
+      "id": "chain-listed-on-bike",
+      "source": "chain",
+      "target": "bike",
+      "relationship": "listed_component",
+      "claim_ids": [
+        "sb-chain"
+      ]
+    },
+    {
+      "id": "wheelset-listed-on-bike",
+      "source": "wheelset",
+      "target": "bike",
+      "relationship": "listed_component",
+      "claim_ids": [
+        "sb-wheelset"
+      ]
+    },
+    {
+      "id": "tires-listed-on-bike",
+      "source": "tires",
+      "target": "bike",
+      "relationship": "listed_component",
+      "claim_ids": [
+        "sb-tires"
+      ]
+    },
+    {
+      "id": "saddle-listed-on-bike",
+      "source": "saddle",
+      "target": "bike",
+      "relationship": "listed_component",
+      "claim_ids": [
+        "sb-saddle"
+      ]
+    },
+    {
+      "id": "xds-frame",
+      "source": "xds",
+      "target": "frame",
+      "relationship": "brand_named_in_published_spec",
+      "claim_ids": [
+        "sb-frame"
+      ]
+    },
+    {
+      "id": "xds-fork",
+      "source": "xds",
+      "target": "fork",
+      "relationship": "brand_named_in_published_spec",
+      "claim_ids": [
+        "sb-fork"
+      ]
+    },
+    {
+      "id": "xds-seatpost",
+      "source": "xds",
+      "target": "seatpost",
+      "relationship": "brand_named_in_published_spec",
+      "claim_ids": [
+        "sb-seatpost"
+      ]
+    },
+    {
+      "id": "branta-cockpit",
+      "source": "branta",
+      "target": "cockpit",
+      "relationship": "brand_named_in_published_spec",
+      "claim_ids": [
+        "sb-cockpit"
+      ]
+    },
+    {
+      "id": "shimano-rear_derailleur",
+      "source": "shimano",
+      "target": "rear_derailleur",
+      "relationship": "brand_named_in_published_spec",
+      "claim_ids": [
+        "sb-rear_derailleur"
+      ]
+    },
+    {
+      "id": "shimano-front_derailleur",
+      "source": "shimano",
+      "target": "front_derailleur",
+      "relationship": "brand_named_in_published_spec",
+      "claim_ids": [
+        "sb-front_derailleur"
+      ]
+    },
+    {
+      "id": "shimano-shifters",
+      "source": "shimano",
+      "target": "shifters",
+      "relationship": "brand_named_in_published_spec",
+      "claim_ids": [
+        "sb-shifters"
+      ]
+    },
+    {
+      "id": "shimano-brakes",
+      "source": "shimano",
+      "target": "brakes",
+      "relationship": "brand_named_in_published_spec",
+      "claim_ids": [
+        "sb-brakes"
+      ]
+    },
+    {
+      "id": "branta-crankset",
+      "source": "branta",
+      "target": "crankset",
+      "relationship": "brand_named_in_published_spec",
+      "claim_ids": [
+        "sb-crankset"
+      ]
+    },
+    {
+      "id": "shimano-rotors",
+      "source": "shimano",
+      "target": "rotors",
+      "relationship": "brand_named_in_published_spec",
+      "claim_ids": [
+        "sb-rotors"
+      ]
+    },
+    {
+      "id": "sumc-chain",
+      "source": "sumc",
+      "target": "chain",
+      "relationship": "brand_named_in_published_spec",
+      "claim_ids": [
+        "sb-chain"
+      ]
+    },
+    {
+      "id": "branta-wheelset",
+      "source": "branta",
+      "target": "wheelset",
+      "relationship": "brand_named_in_published_spec",
+      "claim_ids": [
+        "sb-wheelset"
+      ]
+    },
+    {
+      "id": "branta-tires",
+      "source": "branta",
+      "target": "tires",
+      "relationship": "brand_named_in_published_spec",
+      "claim_ids": [
+        "sb-tires"
+      ]
+    },
+    {
+      "id": "branta-saddle",
+      "source": "branta",
+      "target": "saddle",
+      "relationship": "brand_named_in_published_spec",
+      "claim_ids": [
+        "sb-saddle"
+      ]
+    },
+    {
+      "id": "xds-xlab",
+      "source": "xds",
+      "target": "xlab",
+      "relationship": "manufacturer_described_brand_relationship",
+      "claim_ids": [
+        "xlab-xds"
+      ]
+    },
+    {
+      "id": "xds-branta",
+      "source": "xds",
+      "target": "branta",
+      "relationship": "manufacturer_described_brand_relationship",
+      "claim_ids": [
+        "branta-inhouse"
+      ]
+    },
+    {
+      "id": "xds-frame-process",
+      "source": "xds",
+      "target": "frame",
+      "relationship": "company_process_context_only",
+      "claim_ids": [
+        "xds-process"
+      ]
+    },
+    {
+      "id": "sumc-address-chain",
+      "source": "sumc",
+      "target": "chain",
+      "relationship": "manufacturer_and_address_context",
+      "claim_ids": [
+        "sumc-maker",
+        "sumc-sx12",
+        "sumc-address"
+      ]
+    },
+    {
+      "id": "xds-cambodia-context",
+      "source": "xds",
+      "target": "xds_cambodia",
+      "relationship": "customs_record_context",
+      "claim_ids": [
+        "customs-context"
+      ]
+    },
+    {
+      "id": "purchase-location",
+      "source": "sports_basement",
+      "target": "bike",
+      "relationship": "owner_reported_purchase",
+      "claim_ids": [
+        "owner-purchase"
+      ]
+    },
+    {
+      "id": "fcc-pm-context",
+      "source": "xds",
+      "target": "crankset",
+      "relationship": "regulatory_context",
+      "claim_ids": [
+        "fcc-t901"
+      ]
+    }
+  ],
+  "places": [
+    {
+      "id": "san-francisco",
+      "label": "San Francisco · Sports Basement Presidio",
+      "country": "US",
+      "lat": 37.7749,
+      "lon": -122.4194,
+      "precision": "city",
+      "coordinate_note": "Schematic city-center marker, not store geocode; store city/address is source-backed.",
+      "role": "owner_reported_retail_purchase",
+      "claim_ids": [
+        "owner-purchase",
+        "store-address"
+      ],
+      "node_ids": [
+        "bike",
+        "sports_basement"
+      ]
+    },
+    {
+      "id": "shenzhen",
+      "label": "Shenzhen · Xidesheng company context",
+      "country": "CN",
+      "lat": 22.5431,
+      "lon": 114.0579,
+      "precision": "city",
+      "coordinate_note": "Schematic city-center marker, not a factory coordinate; company association source-backed.",
+      "role": "company_context",
+      "claim_ids": [
+        "gov-xds",
+        "gov-carbon",
+        "fcc-t901"
+      ],
+      "node_ids": [
+        "xds"
+      ]
+    },
+    {
+      "id": "dongguan",
+      "label": "Dongguan · SUMC address context",
+      "country": "CN",
+      "lat": 23.0207,
+      "lon": 113.7518,
+      "precision": "city",
+      "coordinate_note": "Schematic city-center marker, not supplier gate; locality from SUMC indexed address excerpt.",
+      "role": "company_address_context",
+      "claim_ids": [
+        "sumc-address",
+        "sumc-maker",
+        "sumc-sx12"
+      ],
+      "node_ids": [
+        "sumc"
+      ]
+    },
+    {
+      "id": "svay-rieng",
+      "label": "Svay Rieng · XDS Cambodia customs record",
+      "country": "KH",
+      "lat": 11.0877,
+      "lon": 105.7993,
+      "precision": "city",
+      "coordinate_note": "Schematic city-center marker, not factory coordinate; customs record names consignee/destination city only.",
+      "role": "customs_record_context",
+      "claim_ids": [
+        "customs-context"
+      ],
+      "node_ids": [
+        "xds_cambodia"
+      ]
+    }
+  ],
+  "processes": [],
+  "routes": [],
+  "chapters": [
+    {
+      "id": "carbon",
+      "title": "Carbon named, factory unassigned",
+      "node_ids": [
+        "frame",
+        "fork",
+        "seatpost",
+        "xds",
+        "toray"
+      ],
+      "claim_ids": [
+        "sb-frame",
+        "sb-fork",
+        "sb-seatpost",
+        "xlab-frame-grade",
+        "xds-process",
+        "gov-xds",
+        "gov-carbon",
+        "xlab-xds"
+      ]
+    },
+    {
+      "id": "branta",
+      "title": "Branta systems and the hidden OEM boundary",
+      "node_ids": [
+        "cockpit",
+        "crankset",
+        "wheelset",
+        "tires",
+        "saddle",
+        "branta",
+        "xds"
+      ],
+      "claim_ids": [
+        "sb-cockpit",
+        "sb-crankset",
+        "sb-wheelset",
+        "sb-tires",
+        "sb-saddle",
+        "branta-inhouse",
+        "branta-systems",
+        "power-dual",
+        "power-ant",
+        "power-ble",
+        "fcc-t901",
+        "t901b-retail",
+        "t901-family-inference"
+      ]
+    },
+    {
+      "id": "mechanical-drive",
+      "title": "Mechanical 105, with moving specifications",
+      "node_ids": [
+        "rear_derailleur",
+        "front_derailleur",
+        "shifters",
+        "brakes",
+        "cassette",
+        "bottom_bracket",
+        "rotors",
+        "chain",
+        "shimano",
+        "sumc"
+      ],
+      "claim_ids": [
+        "sb-rear_derailleur",
+        "sb-front_derailleur",
+        "sb-shifters",
+        "sb-brakes",
+        "sb-cassette",
+        "sb-bottom_bracket",
+        "sb-rotors",
+        "sb-chain",
+        "xlab-cassette",
+        "xlab-chain",
+        "sumc-maker",
+        "sumc-sx12",
+        "sumc-address"
+      ]
+    },
+    {
+      "id": "variants",
+      "title": "Published RS7 builds disagree",
+      "node_ids": [
+        "bike",
+        "frame",
+        "cassette",
+        "chain",
+        "wheelset",
+        "tires"
+      ],
+      "claim_ids": [
+        "sb-frame",
+        "xlab-frame-grade",
+        "sb-cassette",
+        "xlab-cassette",
+        "sb-chain",
+        "xlab-chain",
+        "sb-wheelset",
+        "catalog-wheel",
+        "sb-tires",
+        "xlab-tires"
+      ]
+    },
+    {
+      "id": "places",
+      "title": "Known places, open journey",
+      "node_ids": [
+        "bike",
+        "sports_basement",
+        "xds",
+        "sumc",
+        "xds_cambodia"
+      ],
+      "claim_ids": [
+        "owner-purchase",
+        "store-address",
+        "gov-xds",
+        "sumc-address",
+        "customs-context"
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "id": "physical-build",
+      "title": "What is on this exact bicycle?",
+      "description": "Published listing is only a baseline; serial, part markings, invoice/build sheet, and physical inspection are absent.",
+      "node_ids": [
+        "bike",
+        "frame",
+        "fork",
+        "cassette",
+        "chain",
+        "wheelset",
+        "tires",
+        "crankset"
+      ]
+    },
+    {
+      "id": "frame-plant",
+      "title": "Exact frame factory and line",
+      "description": "Company process claims do not assign this frame to a country, factory, line, or production batch.",
+      "node_ids": [
+        "frame",
+        "xds"
+      ]
+    },
+    {
+      "id": "fiber-batch",
+      "title": "Toray fiber batch and origin",
+      "description": "Fiber lot, full grade suffix, resin, supplier invoice, and plant are not identified.",
+      "node_ids": [
+        "frame",
+        "fork",
+        "toray"
+      ]
+    },
+    {
+      "id": "wheel-oem",
+      "title": "C45 wheel hubs and rim supply",
+      "description": "Hub OEM, bearings, rim plant, layup, nipples, assembly site, and reason for C45/C50 variation are unresolved.",
+      "node_ids": [
+        "wheelset",
+        "branta"
+      ]
+    },
+    {
+      "id": "tire-oem",
+      "title": "R332 tire manufacturer",
+      "description": "Retail listing provides model, size and TPI, but not the physical tire OEM or rubber/casing suppliers.",
+      "node_ids": [
+        "tires",
+        "branta"
+      ]
+    },
+    {
+      "id": "saddle-oem",
+      "title": "R302 saddle manufacturer and material",
+      "description": "Shell, cover, padding, rail alloy, and physical saddle OEM are not established.",
+      "node_ids": [
+        "saddle",
+        "branta"
+      ]
+    },
+    {
+      "id": "pm-electronics",
+      "title": "Power-meter electronics OEM",
+      "description": "Filing shows Xidesheng applicant responsibility for T901; no electronics fabricator, sensor, radio, microcontroller, battery, or Find My implementation supplier is identified.",
+      "node_ids": [
+        "crankset",
+        "xds"
+      ]
+    },
+    {
+      "id": "assembly-route",
+      "title": "Parts flow, factory assembly, export, and store setup",
+      "description": "No evidence links this RS7 to supplier shipments, a factory, port, warehouse, carrier, or store work order. Company/cargo context is not this bike's route.",
+      "node_ids": [
+        "bike",
+        "xds",
+        "sumc",
+        "sports_basement",
+        "xds_cambodia"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+#!/bin/sh
+# Fast checks on staged files only. The full gate is `make ci`.
+set -eu
+
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+
+need() {
+	[ -x "$1" ] || { echo "pre-commit: $1 not found; run 'make install'" >&2; exit 1; }
+}
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -n "$staged" ] || exit 0
+
+web_files=$(printf '%s\n' "$staged" | grep -E '^apps/web/.*\.(ts|tsx|js|jsx|mjs|cjs|json|css|html|md)$' || true)
+web_code=$(printf '%s\n' "$staged" | grep -E '^apps/web/.*\.(ts|tsx|js|jsx|mjs|cjs)$' | sed 's#^apps/web/##' || true)
+py_files=$(printf '%s\n' "$staged" | grep -E '\.py$' || true)
+bundle_files=$(printf '%s\n' "$staged" | grep -E '^data/products/[^/]+/bundle\.json$' || true)
+product_files=$(printf '%s\n' "$staged" | grep -E '^data/products/' || true)
+
+if [ -n "$web_files" ]; then
+	need "$root/node_modules/.bin/prettier"
+	echo "pre-commit: prettier --check (staged web files)"
+	printf '%s\n' "$web_files" | xargs "$root/node_modules/.bin/prettier" --check
+fi
+
+if [ -n "$web_code" ]; then
+	need "$root/node_modules/.bin/eslint"
+	echo "pre-commit: eslint (staged web files)"
+	(cd apps/web && printf '%s\n' "$web_code" | xargs "$root/node_modules/.bin/eslint")
+fi
+
+if [ -n "$py_files" ]; then
+	command -v uv >/dev/null 2>&1 || { echo "pre-commit: uv not found; see docs/CONTRIBUTING.md" >&2; exit 1; }
+	echo "pre-commit: ruff (staged python files)"
+	printf '%s\n' "$py_files" | xargs uv run --project packages/validator ruff check
+	printf '%s\n' "$py_files" | xargs uv run --project packages/validator ruff format --check
+fi
+
+if [ -n "$bundle_files" ]; then
+	command -v uv >/dev/null 2>&1 || { echo "pre-commit: uv not found; see docs/CONTRIBUTING.md" >&2; exit 1; }
+	for bundle in $bundle_files; do
+		echo "pre-commit: validator $bundle"
+		uv run --project packages/validator python -m scv_validator "$bundle"
+	done
+fi
+
+if [ -n "$product_files" ]; then
+	echo "pre-commit: product folder check"
+	python3 scripts/check_products.py
+fi

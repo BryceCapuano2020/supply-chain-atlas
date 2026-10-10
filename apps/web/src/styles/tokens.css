@@ -1,0 +1,29 @@
+:root {
+  --color-paper: #f4f0e8;
+  --color-panel: #fbf9f4;
+  --color-ink: #24221e;
+  --color-muted: #77736b;
+  --color-line: #dcd6cb;
+  --color-accent: #b64f2c;
+  --color-accent-light: #f0dfd4;
+  --color-green: #55715e;
+
+  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-sans: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --label-size: 10px;
+  --label-tracking: 0.11em;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  --rule: 1px solid var(--color-line);
+  --measure: 46rem;
+  --gutter: 16px;
+}

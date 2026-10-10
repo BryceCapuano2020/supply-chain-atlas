@@ -1,0 +1,22 @@
+{
+  "name": "supply-chain-atlas",
+  "private": true,
+  "description": "Supply Chain Atlas: an evidence-backed study of where a product's parts come from",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w apps/web",
+    "build": "npm run build -w apps/web",
+    "preview": "npm run preview -w apps/web",
+    "lint": "npm run lint -w apps/web",
+    "typecheck": "npm run typecheck -w apps/web",
+    "test": "npm run test -w apps/web",
+    "e2e": "npm run e2e -w apps/web",
+    "format": "prettier --write apps/web",
+    "format:check": "prettier --check apps/web"
+  }
+}

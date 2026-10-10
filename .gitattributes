@@ -1,0 +1,17 @@
+# Normalise text to LF in the repository so hooks, Makefile and shell scripts run on every checkout.
+* text=auto eol=lf
+
+.githooks/* text eol=lf
+*.sh text eol=lf
+
+# Generated lock files: collapse diffs, keep them out of language statistics.
+package-lock.json linguist-generated=true -diff
+uv.lock linguist-generated=true -diff
+
+# Binary assets.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.woff binary
+*.woff2 binary
