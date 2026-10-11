@@ -39,7 +39,7 @@ describe('the intro and the overview, as a reader sees them', () => {
       />,
     );
     const introBand = screen.getByRole('region', { name: 'Current step' });
-    expect(introBand).toHaveTextContent(/traced in depth\./);
+    expect(introBand).toHaveTextContent(testBikeBundle.summary ?? '');
     for (const phrase of [
       'places we can name',
       'no source would tell us',

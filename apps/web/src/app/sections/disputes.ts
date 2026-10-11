@@ -73,7 +73,7 @@ export function countWord(count: number): string {
   return NUMBER_WORDS[count] ?? String(count);
 }
 
-/** The status of a dispute in words: "Three listings, two values". Capitalised for a sentence start. */
+/** The status of a listing comparison in words: "Three listings, two values". */
 export function statusSentence(listings: number, values: number): string {
   const first = countWord(listings);
   const listingWord = listings === 1 ? 'listing' : 'listings';
@@ -267,5 +267,5 @@ export function cellsForColumn(row: DisputeRow, sourceId: string): DisputeCell[]
 
 /** The disputes about one part, as rows. A part with no dispute has none. */
 export function disputesForPart(matrix: DisputeMatrix, nodeId: string): DisputeRow[] {
-  return matrix.rows.filter((row) => row.subjectId === nodeId);
+  return matrix.rows.filter((row) => row.cells.some((cell) => cell.claim.subject_id === nodeId));
 }

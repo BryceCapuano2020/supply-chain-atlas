@@ -122,11 +122,16 @@ export function SiteFrame({
               <InternalLink className={styles['wordmark']} href={home}>
                 Supply Chain Atlas
               </InternalLink>
-              <p className={styles['colophon']}>
-                Set in Newsreader, DM Sans and DM Mono. The site sets no cookies and loads nothing
-                from third parties.
-              </p>
             </div>
+            <nav className={styles['footerLinks']} aria-label="Footer">
+              {method && (
+                <a href="#method" onClick={landmarkClick('method', method)}>
+                  Method
+                </a>
+              )}
+              {item !== undefined && <a href={itemDataHref(base, item.id)}>Data (JSON)</a>}
+              {item !== undefined && <InternalLink href={home}>All studies</InternalLink>}
+            </nav>
             {item !== undefined && (
               <dl className={styles['dates']}>
                 <div>
@@ -143,19 +148,10 @@ export function SiteFrame({
                 </div>
               </dl>
             )}
-            <nav className={styles['footerLinks']} aria-label="Footer">
-              {item === undefined ? (
-                // On the catalog the reader is already home, so the link points at the method instead.
-                method && (
-                  <a href="#method" onClick={landmarkClick('method', method)}>
-                    Method
-                  </a>
-                )
-              ) : (
-                <InternalLink href={home}>All studies</InternalLink>
-              )}
-              {item !== undefined && <a href={itemDataHref(base, item.id)}>Data (JSON)</a>}
-            </nav>
+            <p className={styles['colophon']}>
+              Set in Newsreader, DM Sans and DM Mono. The site sets no cookies and loads nothing
+              from third parties.
+            </p>
           </div>
         </footer>
       )}

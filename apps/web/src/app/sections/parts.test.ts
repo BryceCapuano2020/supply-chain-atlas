@@ -90,16 +90,12 @@ describe('filterParts', () => {
     expect(filterParts(rows, 'element moulders', 'all')).toEqual([]);
   });
 
-  it('keeps the cited-only and probable filters apart', () => {
-    const cited = filterParts(rows, '', 'cited');
-    const probable = filterParts(rows, '', 'probable');
-    for (const row of cited) {
-      expect(row.counts.probable).toBe(0);
-      expect(row.counts.cited).toBeGreaterThan(0);
-    }
-    for (const row of probable) {
-      expect(row.counts.probable).toBeGreaterThan(0);
-    }
+  it('filters by research coverage rather than claim counts', () => {
+    const examined = filterParts(rows, '', 'examined');
+    expect(examined.length).toBeGreaterThan(0);
+    expect(examined.every((row) => row.hero)).toBe(true);
+    const unresolved = filterParts(rows, '', 'factory');
+    expect(unresolved.every((row) => row.factory === 'Unconfirmed')).toBe(true);
   });
 });
 
@@ -115,6 +111,8 @@ describe('sortParts', () => {
     counts: { cited: 0, probable: 0 },
     open,
     claimIds: [],
+    factory: 'Not researched',
+    materials: 'Not recorded',
     search: label.toLowerCase(),
   });
   const rows = [base('c', 3, 'Crank', 1), base('a', 1, 'Axle', 4), base('b', 2, 'Brake', 4)];

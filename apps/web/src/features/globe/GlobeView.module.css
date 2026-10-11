@@ -130,3 +130,42 @@
   position: absolute;
   inset: 0;
 }
+
+.siteDisclosure {
+  position: absolute;
+  z-index: 3;
+  bottom: 8px;
+  right: 8px;
+  left: 8px;
+  background: var(--color-paper);
+  border: var(--rule);
+  font: 14px var(--font-sans);
+}
+
+.siteDisclosure summary {
+  padding: 12px;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.siteDisclosure[open] {
+  max-height: calc(100% - 16px);
+  overflow: auto;
+}
+
+.siteDisclosure .fallback {
+  border: 0;
+  height: auto;
+  overflow: visible;
+  padding: 12px;
+}
+
+.siteDisclosure .placeButton {
+  min-height: 44px;
+}
+
+.siteDisclosure .meta {
+  font: 13px/1.4 var(--font-sans);
+  letter-spacing: normal;
+  text-transform: none;
+}

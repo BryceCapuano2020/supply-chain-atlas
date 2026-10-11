@@ -100,7 +100,7 @@ describe('legend', () => {
     ]);
     expect(LEGEND_ITEMS.map((item) => item.term)).toEqual([
       'Cited',
-      'Probable',
+      'Context',
       'Company site',
       'Possible path',
       "Sold here (owner's account)",

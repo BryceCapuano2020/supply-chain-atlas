@@ -42,10 +42,10 @@ def read_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def base_document() -> dict[str, Any]:
+def base_document(product: str = PRODUCT) -> dict[str, Any]:
     return {
         "schema_version": "2.0",
-        "id": PRODUCT,
+        "id": product,
         "title": "Synthetic bike",
         "subtitle": "A test fixture",
         "researched_at": "2026-10-10T00:00:00Z",
@@ -114,7 +114,7 @@ def base_document() -> dict[str, Any]:
     }
 
 
-def findings_document() -> dict[str, Any]:
+def findings_document(product: str = PRODUCT) -> dict[str, Any]:
     return {
         "sources": [
             {
@@ -143,7 +143,7 @@ def findings_document() -> dict[str, Any]:
                 "retrieved_at": "2026-10-10T02:00:00Z",
                 "content": MAKER_TEXT,
                 "sha256": sha(MAKER_TEXT),
-                "raw_text_path": f"research/{PRODUCT}/raw/maker.txt",
+                "raw_text_path": f"research/{product}/raw/maker.txt",
             },
             {
                 "id": "snap-news",
@@ -153,7 +153,7 @@ def findings_document() -> dict[str, Any]:
                 "retrieved_at": "2026-10-10T02:00:00Z",
                 "content": NEWS_TEXT,
                 "sha256": sha(NEWS_TEXT),
-                "raw_text_path": f"research/{PRODUCT}/raw/news.txt",
+                "raw_text_path": f"research/{product}/raw/news.txt",
             },
         ],
         "nodes": [
@@ -306,18 +306,18 @@ def chapter_list(count: int = 6) -> list[dict[str, Any]]:
     ]
 
 
-def build_repo(root: Path) -> Path:
+def build_repo(root: Path, product: str = PRODUCT) -> Path:
     """A repository root with one valid product, raw captures present."""
-    research = root / "research" / PRODUCT
+    research = root / "research" / product
     raw = research / "raw"
     raw.mkdir(parents=True)
     (raw / "base.txt").write_text(BASE_TEXT, encoding="utf-8")
     (raw / "maker.txt").write_text(MAKER_TEXT, encoding="utf-8")
     (raw / "news.txt").write_text(NEWS_TEXT, encoding="utf-8")
-    write_json(research / "base.json", base_document())
+    write_json(research / "base.json", base_document(product))
     write_json(research / "meta.json", meta_document())
     write_json(research / "findings" / "base-patches.json", {"patches": []})
-    write_json(research / "findings" / "frame.json", findings_document())
+    write_json(research / "findings" / "frame.json", findings_document(product))
     write_json(
         research / "findings" / "illustration.json",
         {
@@ -333,7 +333,7 @@ def build_repo(root: Path) -> Path:
         research / "chapters.json",
         {"findings_files": ["frame"], "chapters": chapter_list()},
     )
-    product_dir = root / "data" / "products" / PRODUCT
+    product_dir = root / "data" / "products" / product
     product_dir.mkdir(parents=True)
     (product_dir / "illustration.svg").write_text(
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
@@ -831,6 +831,94 @@ def test_base_patch_set_citation_refuses_a_quote_missing_from_the_snapshot(repo:
         run(repo)
 
 
+@pytest.mark.parametrize(
+    ("op", "field", "value", "message", "fix"),
+    [
+        (
+            "set_citation",
+            "claim_id",
+            [],
+            "claim_id must be text",
+            "set it to the ID of a claim in base.json",
+        ),
+        (
+            "set_citation",
+            "snapshot_id",
+            {},
+            "snapshot_id must be text",
+            "set it to the ID of the base snapshot being cited",
+        ),
+        (
+            "set_citation",
+            "quote",
+            ["text"],
+            "citation quote must be text",
+            "set quote to an exact passage from the selected snapshot",
+        ),
+        (
+            "set_citation",
+            "locator",
+            {"page": 1},
+            "citation locator must be text",
+            "identify the page section, table, or other location for the quote",
+        ),
+        (
+            "set_snapshot",
+            "content",
+            ["text"],
+            "snapshot content must be text",
+            "set content to the exact text captured from the cited source",
+        ),
+        (
+            "set_snapshot",
+            "raw_text_path",
+            {"path": "capture.txt"},
+            "raw_text_path must be text",
+            "set it to the repository-relative path of the raw capture",
+        ),
+    ],
+)
+def test_base_patch_rejects_malformed_text_fields_with_source_and_fix(
+    repo: Path,
+    capsys: pytest.CaptureFixture[str],
+    op: str,
+    field: str,
+    value: Any,
+    message: str,
+    fix: str,
+) -> None:
+    patch: dict[str, Any] = {
+        "op": op,
+        "snapshot_id": "base-snap",
+        "reason": "Exercise base patch input validation.",
+    }
+    if op == "set_citation":
+        patch.update(
+            {
+                "claim_id": "base-claim",
+                "locator": "Listing, frame row",
+                "quote": "Demo Frame",
+            }
+        )
+    else:
+        patch.update(
+            {
+                "content": "Synthetic Bike, Demo Frame",
+                "raw_text_path": f"research/{PRODUCT}/raw/base.txt",
+            }
+        )
+    patch[field] = value
+    write_json(
+        repo / "research" / PRODUCT / "findings" / "base-patches.json",
+        {"patches": [patch]},
+    )
+    with pytest.raises(SystemExit, match=message) as exc:
+        run(repo)
+    out = capsys.readouterr().out + str(exc.value)
+    assert "research/synth/findings/base-patches.json" in out
+    assert f"Fix: {fix}" in out
+
+
 def test_base_patch_set_top_sets_the_product_scope(repo: Path) -> None:
     write_json(
         repo / "research" / PRODUCT / "findings" / "base-patches.json",
@@ -1323,3 +1411,145 @@ def test_a_context_link_may_rest_on_unverified_captures(repo: Path) -> None:
 
     edit(repo / "research" / PRODUCT / "findings" / "frame.json", mark_and_relabel)
     assert run(repo) == 0
+
+
+def test_malformed_claim_reference_reports_owning_findings_file_and_fix(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    edit(
+        repo / "research" / PRODUCT / "findings" / "frame.json",
+        lambda doc: doc["claims"][1].update(premise_claim_ids=["missing-claim"]),
+    )
+    with pytest.raises(SystemExit, match="unknown claim 'missing-claim'") as exc:
+        run(repo)
+    out = capsys.readouterr().out + str(exc.value)
+    assert "research/synth/findings/frame.json" in out
+    assert "Fix: define the referenced claim" in out
+
+
+def test_base_patch_claim_diagnostic_keeps_patch_file_provenance(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_json(
+        repo / "research" / PRODUCT / "findings" / "base-patches.json",
+        {
+            "patches": [
+                {
+                    "op": "set_fields",
+                    "collection": "claims",
+                    "records": {"base-claim": {"statement": "A researcher captured this."}},
+                    "reason": "Exercise provenance for a base claim changed by patch.",
+                }
+            ]
+        },
+    )
+    with pytest.raises(SystemExit, match="integrity failure"):
+        run(repo)
+    out = capsys.readouterr().out
+    assert "[research/synth/findings/base-patches.json]" in out
+    assert "Fix: correct the statement, scope, status and citation" in out
+
+
+def test_invalid_route_reports_owning_findings_file_and_allowed_modes(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def add_invalid_route(doc: dict[str, Any]) -> None:
+        doc["places"] = [
+            {
+                "id": place_id,
+                "label": label,
+                "lat": 0,
+                "lon": 0,
+                "country": "US",
+                "precision": "country",
+                "role": "company_context",
+                "claim_ids": ["base-claim"],
+                "node_ids": ["frame"],
+            }
+            for place_id, label in (("route-from", "Origin"), ("route-to", "Destination"))
+        ]
+        doc["routes"].append(
+            {
+                "id": "invalid-route",
+                "from_place_id": "route-from",
+                "to_place_id": "route-to",
+                "mode": "teleport",
+                "node_ids": ["frame"],
+                "claim_ids": ["base-claim"],
+                "tier": "cited",
+            }
+        )
+
+    edit(repo / "research" / PRODUCT / "findings" / "frame.json", add_invalid_route)
+    with pytest.raises(SystemExit, match="route invalid-route has invalid mode 'teleport'") as exc:
+        run(repo)
+    out = capsys.readouterr().out + str(exc.value)
+    assert "research/synth/findings/frame.json" in out
+    assert "Fix: set mode to one of: air, rail, road, sea, unknown" in out
+
+
+def test_invalid_place_country_reports_source_and_corrective_action(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    edit(
+        repo / "research" / PRODUCT / "findings" / "frame.json",
+        lambda doc: doc["places"].append(
+            {
+                "id": "bad-country",
+                "label": "Unverified location",
+                "lat": 0,
+                "lon": 0,
+                "country": "ZZ",
+                "precision": "country",
+                "role": "company_context",
+                "claim_ids": ["base-claim"],
+                "node_ids": ["frame"],
+            }
+        ),
+    )
+    with pytest.raises(SystemExit, match="integrity failure"):
+        run(repo)
+    out = capsys.readouterr().out
+    assert "[research/synth/findings/frame.json] place bad-country has country 'ZZ'" in out
+    assert "Fix: use the ISO country code for the country where the place is located" in out
+
+
+def test_invalid_process_order_reports_source_and_corrective_action(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    edit(
+        repo / "research" / PRODUCT / "findings" / "frame.json",
+        lambda doc: doc["processes"].append(
+            {
+                "id": "bad-order",
+                "node_id": "frame",
+                "order": 0,
+                "title": "Frame production",
+                "summary": "A source describes the frame process.",
+                "place_id": None,
+                "claim_ids": ["c-frame"],
+            }
+        ),
+    )
+    with pytest.raises(SystemExit, match="bad-order has an invalid order") as exc:
+        run(repo)
+    out = capsys.readouterr().out + str(exc.value)
+    assert "research/synth/findings/frame.json" in out
+    assert "Fix: use a positive integer order unique among this node’s process steps" in out
+
+
+@pytest.mark.parametrize("product", ["synth", "second"])
+def test_illustration_diagnostic_names_product_file_and_fix(
+    tmp_path: Path, product: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = build_repo(tmp_path, product)
+    edit(
+        repo / "research" / product / "findings" / "illustration.json",
+        lambda doc: doc["parts"][0].update(group_id="missing-svg-group"),
+    )
+    with pytest.raises(SystemExit, match="group_id missing-svg-group is not an id") as exc:
+        run(repo, "--product", product)
+    out = capsys.readouterr().out + str(exc.value)
+    assert f"research/{product}/findings/illustration.json" in out
+    assert f"data/products/{product}/illustration.svg" in out
+    assert "Fix: use a group ID present in the product SVG" in out

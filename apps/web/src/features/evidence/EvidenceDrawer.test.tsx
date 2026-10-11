@@ -61,10 +61,33 @@ describe('EvidenceDrawer', () => {
 
   it('uses a default title when none is given', () => {
     render(<EvidenceDrawer bundle={testBikeBundle} claimIds={FRAME_CHAIN} onClose={vi.fn()} />);
-    expect(screen.getByRole('dialog', { name: 'Selected statements' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Selected evidence' })).toBeInTheDocument();
   });
 
-  it('groups claims under Cited then Probable, with counts', () => {
+  it('offers a contents list for a long selection and moves focus to the chosen finding', async () => {
+    const user = userEvent.setup();
+    const claims = Array.from({ length: 10 }, (_, index) => makeClaim({ id: `finding-${index}` }));
+    const bundle = makeBundle({ claims: [...testBikeBundle.claims, ...claims] });
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      value: scrollIntoView,
+    });
+    render(
+      <EvidenceDrawer
+        bundle={bundle}
+        claimIds={claims.map((claim) => claim.id)}
+        onClose={vi.fn()}
+      />,
+    );
+    await user.click(screen.getByText('Contents · 10 statements'));
+    await user.click(screen.getByRole('button', { name: /finding-4/ }));
+    const target = document.querySelector('[data-claim-id="finding-4"]');
+    expect(target).toHaveFocus();
+    expect(scrollIntoView).toHaveBeenCalledOnce();
+  });
+
+  it('groups claims under Cited then Context, with counts', () => {
     render(
       <EvidenceDrawer
         bundle={testBikeBundle}
@@ -74,12 +97,12 @@ describe('EvidenceDrawer', () => {
       />,
     );
     const headings = screen.getAllByRole('heading', { level: 3 });
-    expect(headings.map((heading) => heading.textContent)).toEqual(['Cited 3', 'Probable 1']);
+    expect(headings.map((heading) => heading.textContent)).toEqual(['Cited 3', 'Context 1']);
     expect(screen.getAllByRole('article')).toHaveLength(4);
 
     const cited = screen.getByRole('region', { name: 'Cited 3' });
     expect(within(cited).getAllByRole('article')).toHaveLength(3);
-    const probable = screen.getByRole('region', { name: 'Probable 1' });
+    const probable = screen.getByRole('region', { name: 'Context 1' });
     expect(within(probable).getByText('Industry-level data')).toBeInTheDocument();
   });
 
@@ -97,7 +120,7 @@ describe('EvidenceDrawer', () => {
     const cited = screen.getByRole('region', { name: 'Cited 3' });
     expect(within(cited).getByText('3 quotes could not be checked again')).toBeInTheDocument();
     expect(within(cited).getAllByText('Not checked again')).toHaveLength(3);
-    const probable = screen.getByRole('region', { name: 'Probable 1' });
+    const probable = screen.getByRole('region', { name: 'Context 1' });
     expect(within(probable).queryByText(/could not be checked again/)).not.toBeInTheDocument();
   });
 

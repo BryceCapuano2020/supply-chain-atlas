@@ -1,4 +1,4 @@
-import { catalogNumberLabel, tierCounts } from '../data';
+import { catalogNumberLabel } from '../data';
 
 import styles from './Masthead.module.css';
 
@@ -21,45 +21,18 @@ export function eyebrowOf(bundle: Bundle): string {
 }
 
 /**
- * The masthead: the eyebrow, then the title in display serif with its subtitle, the four facts as a
- * ruled row beside the title (its figures on the title's baseline), and the summary as a standfirst
- * under them, on a measure of about sixty characters. The page's one heading is the title.
+ * The compact masthead: the eyebrow, title, human question and build description. The journey's
+ * opening caption carries the finding, so the first screen states it once.
  */
 export function Masthead({ bundle }: { bundle: Bundle }): JSX.Element {
-  const counts = tierCounts(bundle);
-  const components = bundle.nodes.filter((node) => node.kind === 'component').length;
   return (
     <div className={styles['masthead']}>
       <p className={styles['eyebrow']}>{eyebrowOf(bundle)}</p>
       <div className={styles['head']}>
         <h1 className={styles['title']}>{bundle.title}</h1>
-        <dl className={styles['facts']}>
-          <div>
-            <dt>Parts</dt>
-            <dd>{components}</dd>
-          </div>
-          <div>
-            <dt>Sources</dt>
-            <dd>{bundle.sources.length}</dd>
-          </div>
-          <div className={styles['statements']}>
-            <dt>Statements</dt>
-            <dd>
-              <span>{counts.cited}</span> <span className={styles['unit']}>cited</span>
-              <span className={styles['sep']}> · </span>
-              <span>{counts.probable}</span> <span className={styles['unit']}>probable</span>
-            </dd>
-          </div>
-          <div>
-            <dt>Open questions</dt>
-            <dd>{bundle.gaps.length}</dd>
-          </div>
-        </dl>
+        <p className={styles['question']}>Who made its parts?</p>
         <p className={styles['subtitle']}>{bundle.subtitle}</p>
       </div>
-      {bundle.summary !== undefined && bundle.summary.trim() !== '' && (
-        <p className={styles['standfirst']}>{bundle.summary}</p>
-      )}
     </div>
   );
 }

@@ -125,7 +125,8 @@ def catalog_entry(bundle: dict[str, Any]) -> dict[str, Any]:
 
     `parts` counts the distinct nodes that have an illustration part. `cited` and `probable` count
     claims by tier, and `open_questions` counts the bundle's gaps. The statement counts split the
-    claims into those about the object and the context ones (statement_counts).
+    claims into those about the object and the context ones (statement_counts). Sources count only
+    records cited by a statement, so unused retained research captures do not inflate the catalog.
     """
     illustration = bundle["illustration"]
     labels = {node["id"]: node["label"] for node in bundle.get("nodes", [])}
@@ -139,9 +140,12 @@ def catalog_entry(bundle: dict[str, Any]) -> dict[str, Any]:
         if field in bundle:
             entry[field] = bundle[field]
     claims = bundle["claims"]
+    cited_source_ids = {
+        citation["source_id"] for claim in claims for citation in claim.get("citations", [])
+    }
     counts: dict[str, int] = {
         "parts": len({part["node_id"] for part in illustration["parts"]}),
-        "sources": len(bundle["sources"]),
+        "sources": sum(source["id"] in cited_source_ids for source in bundle["sources"]),
         "cited": sum(1 for claim in claims if claim["tier"] == "cited"),
         "probable": sum(1 for claim in claims if claim["tier"] == "probable"),
         "open_questions": len(bundle["gaps"]),

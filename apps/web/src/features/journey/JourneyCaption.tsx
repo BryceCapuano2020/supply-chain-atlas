@@ -123,26 +123,28 @@ export function JourneyCaption({
 
         <div className={styles['side']}>
           {controls}
-          <div className={styles['actions']}>
-            <button
-              type="button"
-              className={styles['evidence']}
-              disabled={!hasClaims}
-              aria-describedby={hasClaims ? undefined : noteId}
-              onClick={() => {
-                onOpenEvidence(step.claimIds);
-              }}
-            >
-              See the evidence
-            </button>
-          </div>
-          {glance !== undefined && (
-            <p className={styles['mix']}>
-              {glance.cited} cited <span aria-hidden="true">·</span> {glance.probable} probable{' '}
-              <span aria-hidden="true">·</span> {glance.openQuestions} open{' '}
-              {glance.openQuestions === 1 ? 'question' : 'questions'}
-            </p>
+          {hasClaims && (
+            <div className={styles['actions']}>
+              <button
+                type="button"
+                className={styles['evidence']}
+                onClick={() => {
+                  onOpenEvidence(step.claimIds);
+                }}
+              >
+                View evidence
+              </button>
+            </div>
           )}
+          {hasClaims &&
+            glance !== undefined &&
+            (glance.cited > 0 || glance.probable > 0 || glance.openQuestions > 0) && (
+              <p className={styles['mix']}>
+                {glance.cited} cited <span aria-hidden="true">·</span> {glance.probable} context{' '}
+                <span aria-hidden="true">·</span> {glance.openQuestions} open{' '}
+                {glance.openQuestions === 1 ? 'question' : 'questions'}
+              </p>
+            )}
         </div>
       </div>
     </section>

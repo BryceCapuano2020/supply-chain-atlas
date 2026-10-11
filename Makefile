@@ -197,7 +197,7 @@ visual-run: build
 	@set -eu; \
 	if docker info >/dev/null 2>&1; then \
 		version=$$(npm exec --workspace apps/web -- playwright --version | awk '{print $$2}'); \
-		image="mcr.microsoft.com/playwright:v$$version-jammy"; \
+		image="mcr.microsoft.com/playwright:v$$version-noble"; \
 		echo "visual: running in $$image"; \
 		docker run --rm --ipc=host -e CI=$${CI:-} -e SCV_VISUAL=1 \
 			-v "$(CURDIR)":/work -v /work/node_modules -v /work/apps/web/node_modules -w /work \
@@ -251,10 +251,10 @@ recording: build
 	echo "recording: the frames are in recording/$(ASPECT)/, and the server has stopped"
 
 # Proof on a clean checkout, for local use only: CI already runs every job on a clean runner. The export
-# is HEAD (git archive), plus the tracked files that differ from HEAD in this working tree, so a change
-# that is not yet committed is tested too. Untracked files are not copied, and they are listed, because
-# a clean checkout does not have them. The working tree and the repository are not changed. The copy is
-# made in a temporary directory, which is removed unless CLEAN_CLONE_KEEP=1. The checks are the ones CI
+# is HEAD (git archive), plus modified tracked files and new non-ignored files in this working tree.
+# Untracked files are listed because a fresh clone does not have them until they are committed.
+# The working tree and the repository are not changed. The temporary copy is removed unless
+# CLEAN_CLONE_KEEP=1; failed check logs are retained automatically. The checks are the ones CI
 # runs; `make install` runs from the lockfiles, and the caches are the usual npm and uv caches.
 CLEAN_CLONE_STEPS := install lint typecheck test validate-data data-check build size
 clean-clone-check:
@@ -262,7 +262,11 @@ clean-clone-check:
 	root="$(CURDIR)"; \
 	tmp=$$(mktemp -d "$${TMPDIR:-/tmp}/scv-clean-clone.XXXXXX"); \
 	logs="$$tmp.logs"; mkdir -p "$$logs"; \
-	cleanup() { if [ "$${CLEAN_CLONE_KEEP:-}" = 1 ]; then echo "clean-clone-check: kept $$tmp and $$logs"; else rm -rf "$$tmp" "$$logs"; fi; }; \
+	cleanup() { \
+		if [ "$${CLEAN_CLONE_KEEP:-}" = 1 ]; then echo "clean-clone-check: kept $$tmp and $$logs"; \
+		elif [ "$${failed:-0}" != 0 ]; then rm -rf "$$tmp"; echo "clean-clone-check: failed step logs retained at $$logs"; \
+		else rm -rf "$$tmp" "$$logs"; fi; \
+	}; \
 	trap cleanup EXIT; \
 	echo "clean-clone-check: exporting HEAD to $$tmp"; \
 	git -C "$$root" archive HEAD | tar -x -C "$$tmp" || exit 1; \
@@ -289,4 +293,4 @@ clean-clone-check:
 	if [ "$$failed" != 0 ]; then echo "clean-clone-check: $$failed step(s) failed on the clean copy"; exit 1; fi; \
 	echo "clean-clone-check: every step passed on the clean copy"
 
-ci: lint typecheck test validate-data data-check build size e2e lighthouse
+ci: lint typecheck test validate-data data-check build size e2e visual lighthouse

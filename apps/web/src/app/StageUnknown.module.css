@@ -1,12 +1,11 @@
 /* A typographic plate: the statement is the figure. Ruled, quiet, nothing drawn. */
 .plate {
   display: grid;
-  align-content: center;
+  align-content: start;
   gap: var(--space-4);
-  height: 100%;
-  min-height: 0;
+  min-width: 0;
   padding: var(--space-6) var(--space-6) var(--space-4);
-  overflow: auto;
+  overflow: visible;
   background: var(--color-paper);
 }
 

@@ -1,6 +1,8 @@
 import { type JSX } from 'react';
 
-import { EvidenceButton, SrOnly } from './Controls';
+import { SCOPE_LABEL } from '../../data';
+
+import { SrOnly } from './Controls';
 import styles from './DisputeMatrix.module.css';
 import { cellsForColumn, type DisputeCell, type DisputeMatrix, type DisputeRow } from './disputes';
 import { Section } from './Section';
@@ -26,14 +28,20 @@ function ValueCell({
   const source = cell.publisher ?? 'No source recorded';
   const property = propertyLabel(cell.claim.predicate).toLowerCase();
   return (
-    <EvidenceButton
-      name={`View evidence: the ${partLabel}'s ${property} in ${source}`}
-      onClick={() => {
-        onOpenEvidence([cell.claim.id], source);
-      }}
-    >
-      {cell.value}
-    </EvidenceButton>
+    <span className={styles['valueEntry']}>
+      <button
+        type="button"
+        className={styles['valueButton']}
+        name={`View evidence: ${partLabel}, ${property}, ${source}`}
+        aria-label={`View evidence: ${partLabel}, ${property}, ${source}`}
+        onClick={() => {
+          onOpenEvidence([cell.claim.id], source);
+        }}
+      >
+        {cell.value}
+      </button>
+      <span className={styles['scope']}>Applies to: {SCOPE_LABEL[cell.claim.scope]}</span>
+    </span>
   );
 }
 
@@ -47,7 +55,7 @@ function Silent(): JSX.Element {
   );
 }
 
-/** The statements of an overflow source, beyond the matrix's columns, listed in the status cell. */
+/** Statements from sources beyond the matrix columns, kept with the part they describe. */
 function Overflow({
   row,
   onOpenEvidence,
@@ -92,18 +100,18 @@ export function DisputeMatrixSection({
   return (
     <Section
       id="disagreements"
-      eyebrow="Disagreements"
-      title="Where the sources disagree"
-      lede="Each row is a part and a property that two or more sources state differently. Each value is that source's own. Nothing is settled here, and a dash means the source does not state it."
+      eyebrow="Published build differences"
+      title="Published listings differ"
+      lede="Published listings give different values for the same part. Select a value to see its source and what it applies to. A dash means the source gives no value."
     >
       {rows.length === 0 ? (
-        <p className={styles['empty']}>No two sources disagree in this study.</p>
+        <p className={styles['empty']}>No differing published values are recorded.</p>
       ) : (
         <>
           <div className={styles['wide']}>
             <table className={styles['table']}>
               <caption className={styles['caption']}>
-                Values by source for each part on which the sources disagree
+                Different published values, with their applicability and source
               </caption>
               <thead>
                 <tr>
@@ -116,9 +124,6 @@ export function DisputeMatrixSection({
                       <span className={styles['document']}>{column.document}</span>
                     </th>
                   ))}
-                  <th scope="col" className={styles['statusHead']}>
-                    Status
-                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -136,6 +141,7 @@ export function DisputeMatrixSection({
                         {row.label}
                       </button>
                       <span className={styles['property']}>{propertyLabel(row.predicate)}</span>
+                      <Overflow row={row} onOpenEvidence={onOpenEvidence} />
                     </th>
                     {columns.map((column) => {
                       const cells = cellsForColumn(row, column.sourceId);
@@ -158,10 +164,6 @@ export function DisputeMatrixSection({
                         </td>
                       );
                     })}
-                    <td className={styles['statusCell']}>
-                      <span className={styles['status']}>{row.status}</span>
-                      <Overflow row={row} onOpenEvidence={onOpenEvidence} />
-                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -184,9 +186,11 @@ export function DisputeMatrixSection({
                   </button>
                   <span className={styles['property']}>{propertyLabel(row.predicate)}</span>
                 </div>
-                <p className={styles['status']}>{row.status}</p>
-                <dl className={styles['pairs']}>
-                  {row.cells.map((cell) => (
+                <dl className={styles['pairs']} aria-label={`Source values for ${row.label}`}>
+                  {[
+                    ...columns.flatMap((column) => cellsForColumn(row, column.sourceId)),
+                    ...row.overflow,
+                  ].map((cell) => (
                     <div key={cell.claim.id} className={styles['pair']}>
                       <dt>
                         {cell.publisher ?? 'No source recorded'}

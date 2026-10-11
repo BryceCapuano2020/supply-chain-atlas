@@ -10,16 +10,16 @@ describe('StageUnknown', () => {
   it('states the gap as the large line, with its kicker above it', () => {
     render(
       <StageUnknown
-        kicker="No place is located"
-        statement="No source names who makes this part."
-        note="Nothing is drawn. No source gives a location for this part's maker."
+        kicker="Factory unconfirmed"
+        statement="Maker is unconfirmed in the reviewed sources."
+        note="Company locations do not identify the factory for this part."
         questions={[]}
       />,
     );
-    expect(screen.getByText('No place is located')).toBeInTheDocument();
-    expect(screen.getByText('No source names who makes this part.')).toBeInTheDocument();
+    expect(screen.getByText('Factory unconfirmed')).toBeInTheDocument();
+    expect(screen.getByText('Maker is unconfirmed in the reviewed sources.')).toBeInTheDocument();
     expect(
-      screen.getByText("Nothing is drawn. No source gives a location for this part's maker."),
+      screen.getByText('Company locations do not identify the factory for this part.'),
     ).toBeInTheDocument();
     expect(screen.getByText('No open question is filed under this part.')).toBeInTheDocument();
   });

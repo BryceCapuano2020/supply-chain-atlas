@@ -6,6 +6,8 @@ The entries below were written from the git history of `research/xlab-rs7/` and 
 
 ## 2026-10-10
 
+- **Publication UI review.** Shortened the summary while retaining the verified five-site count and FY2022 reporting period. Replaced reader-facing “Probable” terminology with explicit company/industry context. Removed the duplicate Sports Basement derailleur-model claim grp-c-sb-rd; the canonical sb-rear_derailleur retains the same published-build evidence. No factory assignment was added.
+
 - **Summary, frame maker and the who-makes-it statements (final review).** Each change is named with its reason.
   - The summary counted the filing's seven component sites, and the page says five sites on record for the derailleur's maker. Two of the seven rows name no operating company, so they are context, not candidate sites. The summary now reads "five sites are on record for its derailleur's maker", the page's own words, and `meta.json` names the count it states in `summary_facts` (`rear_derailleur`, 5). The merge counts the candidate sites from the bundle and refuses a mismatch (N8).
   - Changed the XDS frame edge (`frm-e-xds-frame`) from `brand_context` back to `makes`. XDS's own technology page says every frame is engineered in-house and "we mold, cure, align, and test in-house". The claim `frm-xds-process-merged` is restated to say whose claim it is and that it covers the company's frames in general, not this unit. The listing's claim that names the XDS frame is the second supporting claim. The frame's "who makes it" step now says "XDS (Xidesheng) is named as the maker. No source gives a place for it.", and no longer says no source names a maker.

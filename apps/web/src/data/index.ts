@@ -36,7 +36,7 @@ export {
   type PlaceRole,
 } from './places';
 export { processesForNode } from './processes';
-export { gapsForNode, gapsTouching, groupGaps, GAP_PREVIEW_COUNT } from './gaps';
+export { gapsForNode, gapsTouching, groupGaps, openQuestionsFor, GAP_PREVIEW_COUNT } from './gaps';
 export { chainClaimIds, headlineClaim, leadClaims } from './claims';
 export { chainTree, type ChainTree } from './chain';
 export { countWords, siteCountWords } from './words';
@@ -64,3 +64,5 @@ export {
   type LegendItem,
   type LegendKind,
 } from './labels';
+
+export { coverageFor, type ResearchCoverage } from './coverage';

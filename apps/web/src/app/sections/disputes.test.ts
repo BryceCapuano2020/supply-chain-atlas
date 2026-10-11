@@ -312,6 +312,25 @@ describe('disputeMatrix', () => {
     expect(disputesForPart(matrix, 'frame')).toHaveLength(1);
     expect(disputesForPart(matrix, 'wheelset')).toEqual([]);
   });
+
+  it('shows a comparison involving two parts in both part dossiers', () => {
+    const matrix = disputeMatrix(
+      disputed(
+        [SHOP, CATALOG],
+        [
+          frameClaim('frame-value', 'src-shop', 'Carbon', ['wheel-value']),
+          {
+            ...frameClaim('wheel-value', 'src-catalog', 'Aluminium', ['frame-value']),
+            subject_id: 'wheelset',
+          },
+        ],
+      ),
+    );
+    expect(matrix.rows).toHaveLength(1);
+    expect(disputesForPart(matrix, 'frame')).toEqual(matrix.rows);
+    expect(disputesForPart(matrix, 'wheelset')).toEqual(matrix.rows);
+    expect(disputesForPart(matrix, 'tires')).toEqual([]);
+  });
 });
 
 describe('a conflict across predicates', () => {

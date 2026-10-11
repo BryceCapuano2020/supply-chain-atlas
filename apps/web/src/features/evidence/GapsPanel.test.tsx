@@ -66,4 +66,22 @@ describe('GapsPanel', () => {
       screen.getByRole('heading', { level: 4, name: 'Rim supplier not named' }),
     ).toBeInTheDocument();
   });
+
+  it('keeps the unique study total while part groups use each part’s related-question list', () => {
+    const bundle = makeBundle({
+      gaps: [
+        {
+          id: 'shared-components',
+          title: 'Component-specific evidence is incomplete',
+          description: 'The shared listing does not settle both parts.',
+          node_ids: ['frame', 'wheelset'],
+        },
+      ],
+    });
+    render(<GapsPanel bundle={bundle} />);
+    expect(screen.getByText('1 open question')).toBeInTheDocument();
+    expect(screen.getByText(/total counts each question once/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Across the study/ })).toHaveTextContent('1');
+    expect(screen.getByRole('button', { name: /Frame/ })).toHaveTextContent('0');
+  });
 });

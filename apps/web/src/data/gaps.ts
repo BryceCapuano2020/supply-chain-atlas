@@ -1,3 +1,5 @@
+import { supplyChainFor } from './supply';
+
 import type { Bundle, Gap } from '../contract/types';
 
 /** Open questions shown first when a list is limited. */
@@ -19,6 +21,35 @@ export function gapsForNode(bundle: Bundle, nodeId: string): Gap[] {
 /** The open questions that name at least one of the given nodes. */
 export function gapsTouching(bundle: Bundle, nodeIds: ReadonlySet<string>): Gap[] {
   return bundle.gaps.filter((gap) => gap.node_ids.some((id) => nodeIds.has(id)));
+}
+
+/** Questions related to one part through its own claims, upstream materials, or makers. */
+export function openQuestionsFor(
+  bundle: Bundle,
+  nodeId: string,
+  beat: 'who' | 'what' = 'who',
+): Gap[] {
+  const chain = supplyChainFor(bundle, nodeId);
+  const componentIds = new Set(
+    bundle.nodes
+      .filter((node) => node.kind === 'component' && node.id !== nodeId)
+      .map((node) => node.id),
+  );
+  const direct = new Set([nodeId]);
+  const materials = new Set(chain.materials.map((node) => node.id));
+  const shared = new Set(chain.makers.map((node) => node.id));
+  return gapsTouching(bundle, new Set([...direct, ...materials, ...shared]))
+    .filter((gap) => !gap.node_ids.some((id) => componentIds.has(id)))
+    .sort((a, b) => {
+      const rank = (gap: Gap) => {
+        if (gap.node_ids.some((id) => direct.has(id))) return 0;
+        if (beat === 'what' && gap.node_ids.some((id) => materials.has(id))) return 1;
+        if (beat === 'who' && /factory|maker|manufacturer|supplier/i.test(gap.title)) return 1;
+        if (gap.node_ids.some((id) => materials.has(id))) return 2;
+        return 3;
+      };
+      return rank(a) - rank(b);
+    });
 }
 
 /**

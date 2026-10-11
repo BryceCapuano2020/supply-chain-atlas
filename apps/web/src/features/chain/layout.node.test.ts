@@ -63,7 +63,7 @@ describe('the chain of the shipped bundle', () => {
     );
     expect(layout.chips.length).toBeGreaterThanOrEqual(6);
     expect(layout.labels.map((label) => label.lines.join(' '))).toEqual(
-      expect.arrayContaining(['THE PART', 'MADE FROM']),
+      expect.arrayContaining(['THE PART', 'MATERIALS']),
     );
   });
 

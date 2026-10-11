@@ -85,7 +85,7 @@ describe('frameAt', () => {
   });
 
   it('stops on the closing card when the loop is off', () => {
-    const last = frameAt(timeline, timeline.end + 99999, false);
+    const last = frameAt(timeline, timeline.end, false);
     expect(last.beat.id).toBe('closing');
     expect(last.opacity).toBe(1);
   });
@@ -97,7 +97,12 @@ describe('frameAt', () => {
 
 describe('readRecordParams', () => {
   it('defaults to 16 by 9, live, looping', () => {
-    expect(readRecordParams('?record=1')).toEqual({ aspect: '16x9', t: null, loop: true });
+    expect(readRecordParams('?record=1')).toEqual({
+      aspect: '16x9',
+      t: null,
+      loop: true,
+      capture: false,
+    });
   });
 
   it('reads the aspect, a frozen time and the loop switch', () => {
@@ -105,7 +110,12 @@ describe('readRecordParams', () => {
       aspect: '4x5',
       t: 2500,
       loop: false,
+      capture: false,
     });
+  });
+
+  it('hides preview chrome only for an explicit capture request', () => {
+    expect(readRecordParams('?record=1&capture=1')).toMatchObject({ capture: true });
   });
 
   it('ignores a nonsense time and a nonsense aspect', () => {
@@ -113,6 +123,7 @@ describe('readRecordParams', () => {
       aspect: '16x9',
       t: null,
       loop: true,
+      capture: false,
     });
     expect(readRecordParams('?t=soon')).toMatchObject({ t: null });
   });

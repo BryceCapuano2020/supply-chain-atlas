@@ -49,6 +49,38 @@ const TEMPLATE = `<!doctype html>
 </html>
 `;
 
+function expectBalancedHtml(html: string): void {
+  const voidElements = new Set([
+    'area',
+    'base',
+    'br',
+    'col',
+    'embed',
+    'hr',
+    'img',
+    'input',
+    'link',
+    'meta',
+    'param',
+    'source',
+    'track',
+    'wbr',
+  ]);
+  const stack: string[] = [];
+  for (const match of html.matchAll(/<\/?([a-z][a-z0-9]*)\b[^>]*>/gi)) {
+    const tag = match[1]?.toLowerCase();
+    if (tag === undefined || voidElements.has(tag) || match[0].startsWith('<!')) {
+      continue;
+    }
+    if (match[0].startsWith('</')) {
+      expect(stack.pop()).toBe(tag);
+    } else if (!match[0].endsWith('/>')) {
+      stack.push(tag);
+    }
+  }
+  expect(stack).toEqual([]);
+}
+
 /** A catalog entry with HTML-special characters in its title and summary, the cases the escaping must handle. */
 function hostileEntry(): CatalogEntry {
   return {
@@ -218,33 +250,80 @@ describe('withPage', () => {
 });
 
 describe('skeletons', () => {
-  it('give an item its eyebrow, title, subtitle, facts and standfirst, escaped', () => {
+  it('gives an item its eyebrow, title, question and build description, escaped', () => {
     const entry = hostileEntry();
     const html = itemSkeleton(entry, '/');
     expect(html).toContain(`id="${PREBOOT_ID}"`);
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).toContain(`<h1 class="scv-pre-title">${escapeHtml(entry.title)}</h1>`);
-    expect(html).toContain(escapeHtml(entry.summary ?? ''));
+    expect(html).toContain('Who made its parts?');
+    expect(html).toContain(escapeHtml(entry.subtitle));
     expect(html).toContain(`Field note 007 · ${entry.category ?? ''}`);
     expect(html).not.toContain('<script');
+    expect(html).not.toContain('probable');
+    expect(html).not.toContain('scv-pre-facts');
   });
 
-  it('marks the facts as decoration, so a screen reader does not read them twice', () => {
-    expect(itemSkeleton(testBikeEntry, '/')).toContain(
-      '<dl class="scv-pre-facts" aria-hidden="true">',
+  it('uses an object image only from the matching public product directory under the deployment base', () => {
+    const html = itemSkeleton(testBikeEntry, '/atlas/');
+    expect(html).toContain('src="/atlas/products/test-bike/illustration.svg"');
+    expect(itemSkeleton(testBikeEntry, 'atlas')).toContain(
+      'src="/atlas/products/test-bike/illustration.svg"',
     );
-    expect(homeSkeleton([testBikeEntry], '/')).toContain(
-      '<dl class="scv-pre-facts" aria-hidden="true">',
-    );
+    expect(
+      itemSkeleton({ ...testBikeEntry, illustration_path: '../outside.svg' }, '/atlas/'),
+    ).not.toContain('<img');
+    expect(
+      itemSkeleton(
+        { ...testBikeEntry, illustration_path: 'test-kettle/illustration.svg' },
+        '/atlas/',
+      ),
+    ).not.toContain('<img');
   });
 
-  it('gives the front page every entry as a link under the base path, in catalog-number order', () => {
+  it('starts the front page with the first featured object and current catalog copy', () => {
     const html = homeSkeleton([testBikeEntry, testKettleEntry], '/atlas/');
     const kettle = html.indexOf('href="/atlas/items/test-kettle/"');
     const bike = html.indexOf('href="/atlas/items/test-bike/"');
     expect(kettle).toBeGreaterThan(0);
-    expect(bike).toBeGreaterThan(kettle);
+    expect(bike).toBe(-1);
+    expect(html).toContain('<h1 class="scv-pre-title">Object studies</h1>');
+    expect(html).toContain('The evidence behind everyday objects');
     expect(html).toContain(HOME_STATEMENT);
+    expect(html).toContain('src="/atlas/products/test-kettle/illustration.svg"');
+    expect(html).not.toContain('Supply Chain Atlas</h1>');
+    expect(html).not.toContain('scv-pre-key');
+    expect(html).not.toContain('Latest revision');
+  });
+
+  it('keeps the generated skeleton markup in the expected HTML structure', () => {
+    const home = homeSkeleton([testBikeEntry], '/');
+    const item = itemSkeleton(testBikeEntry, '/');
+    expectBalancedHtml(home);
+    expectBalancedHtml(item);
+    expect(home.match(/<h1\b/g)).toHaveLength(1);
+    expect(home).toContain('<article class="scv-pre-featured">');
+    expect(home).toContain('class="scv-pre-image"');
+    expect(item.match(/<h1\b/g)).toHaveLength(1);
+    expect(item).toContain('<figcaption class="scv-pre-object-head">');
+    expect(item).toContain('class="scv-pre-object-image"');
+    expect(item).toContain('alt=""');
+    expect(item).toContain(
+      `<p class="scv-pre-finding">${escapeHtml(testBikeEntry.summary ?? testBikeEntry.subtitle)}</p>`,
+    );
+  });
+
+  it('escapes hostile catalog text and refuses an unsafe illustration path', () => {
+    const entry = {
+      ...hostileEntry(),
+      illustration_path: '../../evil.svg',
+    };
+    const html = homeSkeleton([entry], '/');
+    expect(html).toContain(escapeHtml(entry.title));
+    expect(html).toContain(escapeHtml(entry.summary ?? ''));
+    expect(html).not.toContain('<script>');
+    expect(html).not.toContain('../../evil.svg');
+    expect(html).not.toContain('<img');
   });
 
   it('uses the statement the app prints, so the two copies cannot drift apart', () => {

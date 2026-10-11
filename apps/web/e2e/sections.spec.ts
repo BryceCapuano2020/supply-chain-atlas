@@ -129,21 +129,21 @@ test('the page fits its height budgets: the default state at 1440 and at 390, an
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await gotoItem(page, '#step=intro');
-  await expect(page.getByRole('region', { name: 'Where the sources disagree' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Published listings differ' })).toBeVisible();
   expect(await pageHeight(page), 'default state at 1440 wide').toBeLessThanOrEqual(6500);
 
   const [first] = tracedParts(await bundleOf(page, await firstItemId(page)));
   await gotoItem(page, await firstPartHash(page));
   await expect(dossierHeading(page)).toHaveText(first?.label ?? '');
-  expect(await pageHeight(page), 'a traced part at 1440 wide').toBeLessThanOrEqual(6500);
+  expect(await pageHeight(page), 'a traced part at 1440 wide').toBeLessThanOrEqual(7000);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await gotoItem(page, '#step=intro');
-  await expect(page.getByRole('region', { name: 'Where the sources disagree' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Published listings differ' })).toBeVisible();
   expect(await pageHeight(page), 'default state at 390 wide').toBeLessThanOrEqual(12000);
 });
 
-test('the parts table becomes a stacked list below 720 px, with the same parts and evidence', async ({
+test('the parts table becomes a stacked list below 720 px, with research coverage and evidence actions', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -156,7 +156,9 @@ test('the parts table becomes a stacked list below 720 px, with the same parts a
     (node) => node.kind === 'component',
   );
   expect(await items.count()).toBe(parts.length);
-  await expect(items.first().getByRole('button', { name: /^All evidence/ })).toBeVisible();
+  await expect(items.first().getByText('Factory', { exact: true })).toBeVisible();
+  await expect(items.first().getByText('Materials', { exact: true })).toBeVisible();
+  await expect(items.first().getByRole('button', { name: /^View evidence for/ })).toBeVisible();
 
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,

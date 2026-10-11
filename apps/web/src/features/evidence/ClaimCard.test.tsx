@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -31,41 +31,45 @@ const SCOPES: ClaimScope[] = [
 const FULL_SHA = '3b4c909498961957475a9408fede0dce94726e74ff5f2c87b980d3f2704191f6';
 
 describe('ClaimCard', () => {
-  it('shows the statement, tier, status and scope', () => {
+  it('shows the statement, tier, applicability and source quote first', () => {
     render(<ClaimCard bundle={testBikeBundle} claim={fixtureClaim('c-frame-spec')} />);
     expect(
       screen.getByText('The Test Bike frame is a 6061 aluminium alloy frame.'),
     ).toBeInTheDocument();
     expect(screen.getByText('Cited')).toBeInTheDocument();
-    expect(screen.getByText(STATUS_LABEL.manufacturer_claim)).toBeInTheDocument();
-    expect(screen.getByText(SCOPE_LABEL.published_build)).toBeInTheDocument();
+    expect(screen.getByText(`Applies to: ${SCOPE_LABEL.published_build}`)).toBeInTheDocument();
+    expect(screen.getByRole('blockquote')).toHaveTextContent('6061 aluminium alloy frame');
   });
 
   it('labels a probable claim in words', () => {
     render(<ClaimCard bundle={testBikeBundle} claim={fixtureClaim('c-material-industry')} />);
-    expect(screen.getByText('Probable')).toBeInTheDocument();
+    expect(screen.getByText('Context')).toBeInTheDocument();
+    expect(screen.getByText(`Applies to: ${SCOPE_LABEL.industry_context}`)).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Capture details'));
     expect(screen.getByText(STATUS_LABEL.industry_typical)).toBeInTheDocument();
-    expect(screen.getByText(SCOPE_LABEL.industry_context)).toBeInTheDocument();
   });
 
   it.each(STATUSES)('shows the human label for status %s', (status) => {
     render(<ClaimCard bundle={testBikeBundle} claim={makeClaim({ id: 'x', status })} />);
+    fireEvent.click(screen.getByText('Capture details'));
     expect(screen.getByText(STATUS_LABEL[status])).toBeInTheDocument();
   });
 
   it.each(SCOPES)('shows the human label for scope %s', (scope) => {
     render(<ClaimCard bundle={testBikeBundle} claim={makeClaim({ id: 'x', scope })} />);
-    expect(screen.getByText(SCOPE_LABEL[scope])).toBeInTheDocument();
+    expect(screen.getByText(`Applies to: ${SCOPE_LABEL[scope]}`)).toBeInTheDocument();
   });
 
   it('puts the exact quote in a blockquote with its locator', () => {
     render(<ClaimCard bundle={testBikeBundle} claim={fixtureClaim('c-frame-spec')} />);
     expect(screen.getByRole('blockquote')).toHaveTextContent('6061 aluminium alloy frame');
+    fireEvent.click(screen.getByText('Capture details'));
     expect(screen.getByText('frame specification')).toBeInTheDocument();
   });
 
   it('opens the source in a new tab with a hidden notice and safe rel', () => {
     render(<ClaimCard bundle={testBikeBundle} claim={fixtureClaim('c-frame-spec')} />);
+    fireEvent.click(screen.getByText('Capture details'));
     const link = screen.getByRole('link', { name: /Test Bike product page/ });
     expect(link).toHaveAttribute('href', 'https://example.test/test-bike');
     expect(link).toHaveAttribute('target', '_blank');
@@ -100,6 +104,7 @@ describe('ClaimCard', () => {
 
   it('shows the retrieved date in UTC as a time element', () => {
     render(<ClaimCard bundle={testBikeBundle} claim={fixtureClaim('c-frame-spec')} />);
+    fireEvent.click(screen.getByText('Capture details'));
     const time = screen.getByText('Jan 15, 2026, 9:00 AM UTC');
     expect(time.tagName).toBe('TIME');
     expect(time).toHaveAttribute('datetime', '2026-01-15T09:00:00Z');
@@ -138,12 +143,42 @@ describe('ClaimCard', () => {
 
   it('reveals the captured passage with the quote marked inside it, behind a visible control', () => {
     render(<ClaimCard bundle={testBikeBundle} claim={fixtureClaim('c-frame-spec')} />);
-    const details = screen.getByText('Show the quoted passage').closest('details');
+    const details = screen.getByText('Read surrounding text').closest('details');
     expect(details).not.toBeNull();
     expect(details).toHaveTextContent(
       'Test Bike product page (fixture, fictional). 6061 aluminium alloy frame.',
     );
     expect(details?.querySelector('mark')).toHaveTextContent('6061 aluminium alloy frame');
+  });
+
+  it('copies a stable finding link and retains an applicable component selection', async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    render(<ClaimCard bundle={testBikeBundle} claim={fixtureClaim('c-frame-spec')} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Copy link to this finding' }));
+    const copied = new URL(writeText.mock.calls[0]?.[0] ?? 'https://example.test/');
+    expect(writeText).toHaveBeenCalledOnce();
+    expect(copied.toString()).toContain('claim=c-frame-spec');
+    expect(copied.toString()).toContain('part=frame');
+    expect(await screen.findByRole('button', { name: 'Link copied' })).toBeInTheDocument();
+  });
+
+  it('does not carry a selected part into a link for a non-component finding', async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    window.history.replaceState({}, '', '/items/test-bike/?part=wheelset');
+    render(
+      <ClaimCard
+        bundle={testBikeBundle}
+        claim={makeClaim({ id: 'company-finding', subject_id: 'bike' })}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy link to this finding' }));
+    const copied = new URL(writeText.mock.calls[0]?.[0] ?? 'https://example.test/');
+    expect(copied.searchParams.get('claim')).toBe('company-finding');
+    expect(copied.searchParams.has('part')).toBe(false);
+    expect(await screen.findByRole('button', { name: 'Link copied' })).toBeInTheDocument();
   });
 
   it('keeps Japanese and Chinese quotes intact', () => {

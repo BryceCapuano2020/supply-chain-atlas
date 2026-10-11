@@ -92,20 +92,23 @@ function renderMatrix(bundle: Bundle, activeNodeId: string | null = null) {
 describe('DisputeMatrixSection', () => {
   it('says so when no two sources disagree', () => {
     renderMatrix(testBikeBundle);
-    expect(screen.getByText('No two sources disagree in this study.')).toBeInTheDocument();
+    expect(screen.getByText('No differing published values are recorded.')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
   it('is one region under one heading, with a captioned table of the parts and the sources', () => {
     renderMatrix(disputedBundle());
-    expect(screen.getByRole('region', { name: 'Where the sources disagree' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Published listings differ' })).toBeInTheDocument();
+    expect(
+      screen.getByText(/Select a value to see its source and what it applies to/),
+    ).toBeInTheDocument();
     const table = screen.getByRole('table');
     expect(
-      within(table).getByText('Values by source for each part on which the sources disagree'),
+      within(table).getByText('Different published values, with their applicability and source'),
     ).toBeInTheDocument();
     expect(within(table).getByRole('columnheader', { name: /Test Shop/ })).toBeInTheDocument();
-    expect(within(table).getByRole('columnheader', { name: /Status/ })).toBeInTheDocument();
     expect(within(table).getByRole('rowheader', { name: /Frame/ })).toBeInTheDocument();
+    expect(within(table).queryByRole('columnheader', { name: 'Status' })).not.toBeInTheDocument();
   });
 
   it('shows the value each source gives, and a dash where the source is silent', () => {
@@ -113,16 +116,25 @@ describe('DisputeMatrixSection', () => {
     const table = screen.getByRole('table');
     expect(
       within(table).getByRole('button', {
-        name: "View evidence: the Frame's material in Test Shop",
+        name: 'View evidence: Frame, material, Test Shop',
       }),
     ).toBeInTheDocument();
     expect(
       within(table).getByRole('button', {
-        name: "View evidence: the Frame's material in Test Cycle Co.",
+        name: 'View evidence: Frame, material, Test Cycle Co.',
       }),
     ).toBeInTheDocument();
     // Each part has a source that says nothing about it: the frame lacks the trade desk, the wheelset the brand.
     expect(within(table).getAllByText('Not stated by this source')).toHaveLength(2);
+  });
+
+  it('keeps mobile source values in the same order as the desktop columns', () => {
+    renderMatrix(disputedBundle());
+    const wheelsetValues = screen.getByLabelText('Source values for Wheelset');
+    const publishers = within(wheelsetValues)
+      .getAllByRole('term')
+      .map((item) => item.textContent);
+    expect(publishers).toEqual(['Test ShopShop listing', 'Test Trade DeskTrade note']);
   });
 
   it('opens the claim behind a value in the evidence drawer', () => {
@@ -131,7 +143,7 @@ describe('DisputeMatrixSection', () => {
     fireEvent.click(
       must(
         screen.getAllByRole('button', {
-          name: "View evidence: the Frame's material in Test Shop",
+          name: 'View evidence: Frame, material, Test Shop',
         })[0],
         'the table cell',
       ),
@@ -139,10 +151,19 @@ describe('DisputeMatrixSection', () => {
     expect(onOpenEvidence).toHaveBeenCalledWith(['frame-b'], 'Test Shop');
   });
 
-  it('says in words what is unresolved, and selects a part from its row', () => {
+  it('keeps each listing value with its part, and selects a part from its row', () => {
     const { onSelectPart } = renderMatrix(disputedBundle(), 'wheelset');
     const table = screen.getByRole('table');
-    expect(within(table).getAllByText('Two listings, two values')).toHaveLength(2);
+    expect(
+      within(table).getByRole('button', {
+        name: 'View evidence: Frame, material, Test Cycle Co.',
+      }),
+    ).toHaveTextContent('6061 aluminium');
+    expect(
+      within(table).getByRole('button', {
+        name: 'View evidence: Frame, material, Test Shop',
+      }),
+    ).toHaveTextContent('Carbon');
     const wheel = within(table).getByRole('button', { name: 'Wheelset' });
     expect(wheel).toHaveAttribute('aria-current', 'true');
     fireEvent.click(within(table).getByRole('button', { name: 'Frame' }));
@@ -157,7 +178,7 @@ describe('DisputeMatrixSection', () => {
     expect(
       within(must(items[0], 'the first list item')).getByRole('button', {
         hidden: true,
-        name: "View evidence: the Frame's material in Test Shop",
+        name: 'View evidence: Frame, material, Test Shop',
       }),
     ).toBeInTheDocument();
   });

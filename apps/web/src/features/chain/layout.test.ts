@@ -21,6 +21,8 @@ function material(
     id,
     label: id.replace(/_/g, ' '),
     tier: 'cited',
+    scopeLabel: 'Specified',
+    processScope: null,
     claimIds: [`${id}-claim`],
     worldNote: false,
     steps: [],
@@ -83,8 +85,8 @@ describe('text helpers', () => {
 
   it('labels the rows in words, and the deeper rows share the last label', () => {
     expect(rowLabelLines(0)).toEqual(['THE PART']);
-    expect(rowLabelLines(1)).toEqual(['MADE FROM']);
-    expect(rowLabelLines(2)).toEqual(['WHICH IS', 'MADE FROM']);
+    expect(rowLabelLines(1)).toEqual(['MATERIALS']);
+    expect(rowLabelLines(2)).toEqual(['MATERIAL', 'INPUTS']);
     expect(rowLabelLines(4)).toEqual(['AND', 'BEFORE', 'THAT']);
     expect(moreLabel(1)).toBe('+1 more material');
     expect(moreLabel(3)).toBe('+3 more materials');
@@ -139,8 +141,8 @@ describe('layoutChain: rows, boxes and elbows', () => {
     expect(layout.narrow).toBe(false);
     expect(layout.labels.map((label) => label.lines.join(' '))).toEqual([
       'THE PART',
-      'MADE FROM',
-      'WHICH IS MADE FROM',
+      'MATERIALS',
+      'MATERIAL INPUTS',
     ]);
     expect(layout.boxes.map((box) => box.depth)).toEqual([0, 1, 1, 2]);
     expectChainInvariants(layout);
@@ -299,7 +301,7 @@ describe('layoutChain: the collapsed box and the depth limit', () => {
     const layout = layoutChain({ root: six }, { width: 574, height: 600 });
     expect(new Set(layout.boxes.map((box) => box.depth))).toEqual(new Set([0, 1, 2, 3, 4]));
     const fifth = layout.boxes.find((box) => box.depth === 4);
-    expect(fifth?.notes).toEqual(['+2 below, not drawn']);
+    expect(fifth?.notes).toEqual(['2 further inputs']);
     expect(layout.hidden).toBe(2);
     expectChainInvariants(layout);
   });

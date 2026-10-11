@@ -23,49 +23,25 @@ import type { Bundle } from '../../contract/types';
 
 type OpenEvidence = (claimIds: string[], title: string) => void;
 
-/** The share of the bar that is cited, as a percentage, and the statements' numbers in words. */
-export function splitShares(counts: TierCounts): { cited: number; probable: number } {
-  const total = counts.cited + counts.probable;
-  if (total === 0) {
-    return { cited: 0, probable: 0 };
-  }
-  return {
-    cited: Math.round((counts.cited / total) * 100),
-    probable: 100 - Math.round((counts.cited / total) * 100),
-  };
-}
-
-/** The evidence split as text: "9 cited · 4 probable", or "No statements" for a part with none. */
+/** Statement counts describe the bibliography; they are never confidence scores. */
 export function evidenceText(counts: TierCounts): string {
-  if (counts.cited + counts.probable === 0) {
-    return 'No statements';
-  }
-  return `${counts.cited} cited · ${counts.probable} probable`;
+  return counts.cited + counts.probable === 0
+    ? 'None recorded'
+    : `${counts.cited + counts.probable} statements`;
 }
 
-/** The statements behind a row, cited and probable together. */
-export function statementTotal(counts: TierCounts): number {
-  return counts.cited + counts.probable;
-}
-
-/**
- * One row's evidence as a small bar chart. The track is the table's largest count, so a part with one
- * statement shows a short rule, not a full one. Within the rule, cited is a solid ink line and probable
- * is a dashed one; the numbers are printed beside it.
- */
-function EvidenceSplit({ counts, scale }: { counts: TierCounts; scale: number }): JSX.Element {
-  const shares = splitShares(counts);
-  const length = scale === 0 ? 0 : (statementTotal(counts) / scale) * 100;
+function Coverage({ row }: { row: PartRow }): JSX.Element {
   return (
-    <div className={styles['split']}>
-      <span className={styles['track']} role="img" aria-label={`Evidence: ${evidenceText(counts)}`}>
-        <span className={styles['bar']} style={{ width: `${length}%` }}>
-          <span className={styles['barCited']} style={{ width: `${shares.cited}%` }} />
-          <span className={styles['barProbable']} style={{ width: `${shares.probable}%` }} />
-        </span>
-      </span>
-      <span className={styles['splitText']}>{evidenceText(counts)}</span>
-    </div>
+    <dl className={styles['coverage']}>
+      <div>
+        <dt>Factory</dt>
+        <dd>{row.factory}</dd>
+      </div>
+      <div>
+        <dt>Materials</dt>
+        <dd>{row.materials}</dd>
+      </div>
+    </dl>
   );
 }
 
@@ -75,15 +51,20 @@ const SORT_OPTIONS: readonly {
   direction: PartSort['direction'];
   label: string;
 }[] = [
-  { value: 'number-ascending', key: 'number', direction: 'ascending', label: 'No., lowest first' },
+  {
+    value: 'number-ascending',
+    key: 'number',
+    direction: 'ascending',
+    label: 'Part number, lowest first',
+  },
   {
     value: 'number-descending',
     key: 'number',
     direction: 'descending',
-    label: 'No., highest first',
+    label: 'Part number, highest first',
   },
-  { value: 'label-ascending', key: 'label', direction: 'ascending', label: 'Part, A to Z' },
-  { value: 'label-descending', key: 'label', direction: 'descending', label: 'Part, Z to A' },
+  { value: 'label-ascending', key: 'label', direction: 'ascending', label: 'Part name, A to Z' },
+  { value: 'label-descending', key: 'label', direction: 'descending', label: 'Part name, Z to A' },
   {
     value: 'open-descending',
     key: 'open',
@@ -161,11 +142,6 @@ export function PartsTable({
     () => sortParts(filterParts(rows, query, filter), sort),
     [rows, query, filter, sort],
   );
-  // The largest statement count in the table: the scale every evidence bar is drawn on.
-  const scale = useMemo(
-    () => rows.reduce((largest, row) => Math.max(largest, statementTotal(row.counts)), 0),
-    [rows],
-  );
   const searchId = useId();
   const sortId = useId();
   const sortBy = (key: PartSortKey): void => {
@@ -178,7 +154,7 @@ export function PartsTable({
       eyebrow="Index"
       title="Parts"
       regionLabel="Parts"
-      lede="Every part in the study, with the value its listing gives, the maker a source names, and the evidence behind it. Choose a part to open it above."
+      lede="Published specifications and research coverage for every part. Choose a part to read its details."
     >
       <div className={styles['toolbar']}>
         <div className={styles['search']}>
@@ -240,7 +216,19 @@ export function PartsTable({
       </div>
 
       {visible.length === 0 ? (
-        <p className={styles['empty']}>No part matches this search and filter.</p>
+        <div className={styles['empty']}>
+          <p>No part matches this search and filter.</p>
+          <button
+            type="button"
+            className={styles['chip']}
+            onClick={() => {
+              setQuery('');
+              setFilter('all');
+            }}
+          >
+            Clear search and filters
+          </button>
+        </div>
       ) : (
         <>
           <div className={styles['wide']}>
@@ -253,8 +241,8 @@ export function PartsTable({
                   <SortHead sort={sort} sortKey="number" label="No." onSort={sortBy} />
                   <SortHead sort={sort} sortKey="label" label="Part" onSort={sortBy} />
                   <th scope="col">Listed as</th>
-                  <th scope="col">Maker</th>
-                  <th scope="col">Evidence</th>
+                  <th scope="col">Brand / manufacturer</th>
+                  <th scope="col">Research coverage</th>
                   <SortHead sort={sort} sortKey="open" label="Open questions" onSort={sortBy} />
                   <th scope="col">
                     <SrOnly>Open evidence</SrOnly>
@@ -269,7 +257,6 @@ export function PartsTable({
                     active={row.id === activeNodeId}
                     onSelectPart={onSelectPart}
                     onOpenEvidence={onOpenEvidence}
-                    scale={scale}
                   />
                 ))}
               </tbody>
@@ -293,21 +280,25 @@ export function PartsTable({
                     <dd>{row.listedAs ?? 'No value listed'}</dd>
                   </div>
                   <div>
-                    <dt>Maker</dt>
+                    <dt>Brand / manufacturer</dt>
                     <dd>{makerCell(row).text}</dd>
                   </div>
                 </dl>
                 <div className={styles['itemFoot']}>
-                  <EvidenceSplit counts={row.counts} scale={scale} />
-                  <span className={styles['itemOpen']}>{row.open} open</span>
+                  <Coverage row={row} />
+                  <span className={styles['itemOpen']}>
+                    {row.open === 0
+                      ? 'Questions: none recorded'
+                      : `${row.open} open ${row.open === 1 ? 'question' : 'questions'}`}
+                  </span>
                   <EvidenceButton
-                    name={`All evidence for ${row.label}`}
+                    name={`View evidence for ${row.label}`}
                     disabled={row.claimIds.length === 0}
                     onClick={() => {
                       onOpenEvidence(row.claimIds, row.label);
                     }}
                   >
-                    All evidence
+                    View evidence
                   </EvidenceButton>
                 </div>
               </li>
@@ -353,13 +344,11 @@ function PartTableRow({
   active,
   onSelectPart,
   onOpenEvidence,
-  scale,
 }: {
   row: PartRow;
   active: boolean;
   onSelectPart: (nodeId: string) => void;
   onOpenEvidence: OpenEvidence;
-  scale: number;
 }): JSX.Element {
   const maker = makerCell(row);
   return (
@@ -371,18 +360,18 @@ function PartTableRow({
       <td>{row.listedAs ?? <span className={styles['muted']}>No value listed</span>}</td>
       <td>{maker.named ? maker.text : <span className={styles['muted']}>{maker.text}</span>}</td>
       <td>
-        <EvidenceSplit counts={row.counts} scale={scale} />
+        <Coverage row={row} />
       </td>
-      <td className={styles['num']}>{row.open}</td>
+      <td className={styles['num']}>{row.open === 0 ? 'None recorded' : row.open}</td>
       <td>
         <EvidenceButton
-          name={`All evidence for ${row.label}`}
+          name={`View evidence for ${row.label}`}
           disabled={row.claimIds.length === 0}
           onClick={() => {
             onOpenEvidence(row.claimIds, row.label);
           }}
         >
-          All evidence
+          View evidence
         </EvidenceButton>
       </td>
     </tr>

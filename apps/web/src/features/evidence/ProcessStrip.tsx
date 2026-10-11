@@ -7,6 +7,7 @@ import {
   resolve,
   tierOfClaims,
   unique,
+  SCOPE_LABEL,
 } from '../../data';
 
 import styles from './ProcessStrip.module.css';
@@ -58,7 +59,7 @@ export function ProcessStrip({
       <div className={styles['head']}>
         <p className={shared['kicker']}>Manufacturing</p>
         <h3 id={headingId} className={styles['heading']}>
-          How it is made
+          Manufacturing evidence
         </h3>
       </div>
       <ol className={styles['steps']}>
@@ -66,12 +67,24 @@ export function ProcessStrip({
           const place = step.place_id === null ? undefined : index.places.get(step.place_id);
           const tier = tierOfClaims(resolve(unique(step.claim_ids), index.claims));
           const publisher = describedBy(bundle, step);
+          const scopes = unique(
+            step.claim_ids.flatMap((id) => {
+              const scope = index.claims.get(id)?.scope;
+              return scope === undefined ? [] : [scope];
+            }),
+          );
           return (
             <li key={step.id} className={styles['step']}>
               <p className={styles['number']}>{padNumber(step.order)}</p>
               <h4 className={styles['title']}>{step.title}</h4>
               <p className={styles['summary']}>{step.summary}</p>
               <dl className={styles['meta']}>
+                <div>
+                  <dt>Applies to</dt>
+                  <dd>
+                    {scopes.map((scope) => SCOPE_LABEL[scope]).join(' · ') || 'Scope not recorded'}
+                  </dd>
+                </div>
                 {place !== undefined && (
                   <div>
                     <dt>Place</dt>

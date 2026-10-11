@@ -1,14 +1,16 @@
 import {
   brandsNamedFor,
   chainTree,
-  gapsTouching,
+  openQuestionsFor,
   processesForNode,
   supplyChainFor,
   unique,
   type ChainTree,
 } from '../../data';
 
-import type { Bundle, Gap, Place } from '../../contract/types';
+export { openQuestionsFor } from '../../data';
+
+import type { Bundle, Place } from '../../contract/types';
 
 /**
  * What Fig. 2 shows for a step: the globe of located places, the chain diagram of what a part is
@@ -65,19 +67,6 @@ export function figureModeFor(
   return bundle.places.length > 0 ? 'globe' : 'unknown';
 }
 
-/** The open questions filed under a part, its makers and its materials, in the bundle's order. */
-export function openQuestionsFor(bundle: Bundle, nodeId: string): Gap[] {
-  const chain = supplyChainFor(bundle, nodeId);
-  const scope = new Set(
-    unique([
-      nodeId,
-      ...chain.makers.map((node) => node.id),
-      ...chain.materials.map((node) => node.id),
-    ]),
-  );
-  return gapsTouching(bundle, scope);
-}
-
 function joinNames(names: readonly string[]): string {
   if (names.length <= 1) {
     return names[0] ?? '';
@@ -85,9 +74,56 @@ function joinNames(names: readonly string[]): string {
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
+function makerEvidence(
+  bundle: Bundle,
+  nodeId: string,
+): {
+  unitMakers: string[];
+  companyContext: string[];
+  listingNames: string[];
+} {
+  const tree = chainTree(bundle, nodeId);
+  if (tree === null) return { unitMakers: [], companyContext: [], listingNames: [] };
+  const claims = new Map(bundle.claims.map((claim) => [claim.id, claim]));
+  const makers = treeNodes(tree).filter((item) => item.kind === 'maker' && item.viaEdge !== null);
+  const unitMakers = new Set<string>();
+  const companyContext = new Set<string>();
+  const listingNames = new Set<string>();
+  for (const maker of makers) {
+    const relationshipClaims = (maker.viaEdge?.claim_ids ?? [])
+      .map((id) => claims.get(id))
+      .filter((claim) => claim !== undefined);
+    if (
+      relationshipClaims.some(
+        (claim) =>
+          (claim.scope === 'published_build' || claim.scope === 'owner_unit') &&
+          /manufacturer|maker|^makes_/.test(claim.predicate),
+      )
+    ) {
+      unitMakers.add(maker.node.label);
+    }
+    if (relationshipClaims.some((claim) => claim.scope === 'company_context')) {
+      companyContext.add(maker.node.label);
+    }
+    if (
+      relationshipClaims.some(
+        (claim) =>
+          claim.scope === 'published_build' && !/manufacturer|maker|^makes_/.test(claim.predicate),
+      )
+    ) {
+      listingNames.add(maker.node.label);
+    }
+  }
+  return {
+    unitMakers: [...unitMakers],
+    companyContext: [...companyContext],
+    listingNames: [...listingNames],
+  };
+}
+
 /**
- * The large statement of an unknown plate, generated from the bundle. A named maker with no located place is
- * named as the maker. A brand named on the listing, with no maker, is named as a brand: the listing names it, and
+ * The large statement of an unknown plate, generated from the bundle. A unit-specific maker claim is
+ * named as the maker. Company-level manufacturing claims stay attributed to the company. A brand named on the listing is named as a brand: the listing names it, and
  * no source says who makes the part. Otherwise the plate says that no source names who makes the part. The
  * "what" beat says what it is not known to be made of. A part with neither beat says both.
  */
@@ -96,30 +132,41 @@ export function unknownStatement(
   nodeId: string,
   beat: 'who' | 'what' | 'both',
 ): string {
-  const makers = supplyChainFor(bundle, nodeId).makers.filter((node) => node.kind === 'actor');
+  const { unitMakers, companyContext, listingNames } = makerEvidence(bundle, nodeId);
   const brands = brandsNamedFor(bundle, nodeId);
   if (beat === 'what') {
-    return 'No source says what this part is made of.';
+    return 'Material for this part is unconfirmed in the reviewed sources.';
   }
-  if (makers.length > 0) {
-    const names = joinNames(makers.map((node) => node.label));
+  if (unitMakers.length > 0) {
+    const names = joinNames(unitMakers);
     if (beat === 'both') {
-      return `${names} is named as a maker. No source says where, or what it is made of.`;
+      return `${names} ${unitMakers.length === 1 ? 'is' : 'are'} named as ${unitMakers.length === 1 ? 'a maker' : 'makers'}. Factory and material are unconfirmed.`;
     }
-    return makers.length === 1
-      ? `${names} is named as the maker. No source gives a place for it.`
-      : `${names} are named as makers. No source gives a place for them.`;
+    return `${names} ${unitMakers.length === 1 ? 'is' : 'are'} named as ${unitMakers.length === 1 ? 'a maker' : 'makers'}. Factory for this part is unconfirmed.`;
+  }
+  if (companyContext.length > 0) {
+    const namedOnListing =
+      listingNames.length > 0
+        ? listingNames
+        : brands.filter((node) => companyContext.includes(node.label)).map((node) => node.label);
+    const attribution =
+      namedOnListing.length > 0
+        ? `The listing names ${joinNames(namedOnListing)}.`
+        : `Company records name ${joinNames(companyContext)}.`;
+    return beat === 'both'
+      ? `${attribution} Maker, factory and material for this part are unconfirmed.`
+      : `${attribution} The maker and factory for this part are unconfirmed.`;
   }
   if (brands.length > 0) {
     const names = joinNames(brands.map((node) => node.label));
     const verb = brands.length === 1 ? 'is' : 'are';
     return beat === 'both'
-      ? `${names} ${verb} named on the listing. No source says who makes this part, or what it is made of.`
-      : `${names} ${verb} named on the listing. No source says who makes this part.`;
+      ? `${names} ${verb} named on the listing. Manufacturer and material are unconfirmed.`
+      : `${names} ${verb} named on the listing. Manufacturer is unconfirmed.`;
   }
   return beat === 'both'
-    ? 'No source names who makes this part, or what it is made of.'
-    : 'No source names who makes this part.';
+    ? 'Maker and material are unconfirmed in the reviewed sources.'
+    : 'Maker is unconfirmed in the reviewed sources.';
 }
 
 /**
@@ -128,35 +175,36 @@ export function unknownStatement(
  * this plate (see `figureModeFor`), so the note never claims that nothing can be located.
  */
 function studyPlate(bundle: Bundle, questions: string[]): UnknownPlate {
-  const makers = new Map<string, string>();
+  const makers = new Set<string>();
+  const companyContext = new Set<string>();
   const brands = new Map<string, string>();
   for (const id of unique(bundle.hero_node_ids)) {
-    for (const node of supplyChainFor(bundle, id).makers) {
-      if (node.kind === 'actor') {
-        makers.set(node.id, node.label);
-      }
-    }
+    const evidence = makerEvidence(bundle, id);
+    evidence.unitMakers.forEach((name) => makers.add(name));
+    evidence.companyContext.forEach((name) => companyContext.add(name));
     for (const node of brandsNamedFor(bundle, id)) {
       brands.set(node.id, node.label);
     }
   }
-  const names = [...makers.values()];
+  const names = [...makers];
   if (names.length === 0) {
     const brandNames = [...brands.values()];
     return {
-      kicker: 'No maker is named',
+      kicker: 'Maker unconfirmed',
       statement:
         brandNames.length > 0
-          ? `${joinNames(brandNames)} ${brandNames.length === 1 ? 'is' : 'are'} named on the listing. No source says who makes the traced parts.`
-          : 'No source names who makes the traced parts.',
-      note: 'Nothing is drawn. No maker of a traced part has a place in any source.',
+          ? `${joinNames(brandNames)} ${brandNames.length === 1 ? 'is' : 'are'} named on the listing; manufacturer is unconfirmed.`
+          : companyContext.size > 0
+            ? `${joinNames([...companyContext])} has company-level manufacturing sources; they do not identify who made the traced parts.`
+            : 'Makers are unconfirmed in the reviewed sources.',
+      note: 'Factory locations for traced parts are unconfirmed.',
       questions,
     };
   }
   return {
-    kicker: 'No place is located',
-    statement: `${joinNames(names)} ${names.length === 1 ? 'is named as a maker' : 'are named as makers'}. No source gives a place for ${names.length === 1 ? 'it' : 'them'}.`,
-    note: 'Nothing is drawn. No maker of a traced part has a located place in this study.',
+    kicker: 'Factory unconfirmed',
+    statement: `${joinNames(names)} ${names.length === 1 ? 'is named as a maker' : 'are named as makers'}. Factory locations for traced parts are unconfirmed.`,
+    note: 'Company locations do not identify the factory for a traced part.',
     questions,
   };
 }
@@ -181,27 +229,29 @@ export function unknownPlateFor(
   step: { kind: string; nodeId: string | null },
 ): UnknownPlate {
   const questions = (
-    step.nodeId === null ? bundle.gaps : openQuestionsFor(bundle, step.nodeId)
+    step.nodeId === null
+      ? bundle.gaps
+      : openQuestionsFor(bundle, step.nodeId, step.kind === 'materials' ? 'what' : 'who')
   ).map((gap) => gap.title);
   if (step.nodeId === null || (step.kind !== 'part' && step.kind !== 'materials')) {
     return studyPlate(bundle, questions);
   }
   if (step.kind === 'materials') {
     return {
-      kicker: 'No material or process is recorded',
+      kicker: 'Material specification unconfirmed',
       statement: unknownStatement(bundle, step.nodeId, 'what'),
-      note: 'Nothing is drawn. No source names a material or process for this part.',
+      note: 'The reviewed sources do not establish this part’s material or manufacturing process.',
       questions,
     };
   }
   const beat = chainHasContent(bundle, step.nodeId) ? 'who' : 'both';
-  const named = supplyChainFor(bundle, step.nodeId).makers.some((node) => node.kind === 'actor');
+  const named = makerEvidence(bundle, step.nodeId).companyContext.length > 0;
   return {
-    kicker: beat === 'who' ? 'No place is located' : 'Nothing located, nothing recorded',
+    kicker: beat === 'who' ? 'Factory unconfirmed' : 'Maker and material unconfirmed',
     statement: unknownStatement(bundle, step.nodeId, beat),
     note: named
-      ? "Nothing is drawn. No source gives a location for this part's maker."
-      : 'Nothing is drawn. No source names a maker of this part to locate.',
+      ? 'Company locations do not identify the factory for this part.'
+      : 'Maker is unconfirmed in the reviewed sources.',
     questions,
   };
 }

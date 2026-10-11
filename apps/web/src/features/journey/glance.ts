@@ -1,6 +1,7 @@
 import { countTierIds, farthestSite, placeName, purchasePlace, supplyChainFor } from '../../data';
 
 import { candidateSiteNodes } from './counts';
+import { openQuestionsFor } from './figure';
 
 import type { JourneyStep } from './buildJourney';
 import type { Bundle, BundleNode, Claim, Place } from '../../contract/types';
@@ -51,17 +52,15 @@ export function glanceFor(bundle: Bundle, step: JourneyStep): StepGlance {
   if ((step.kind === 'part' || step.kind === 'materials') && step.nodeId !== null) {
     const chain = supplyChainFor(bundle, step.nodeId);
     const siteIds = new Set(chain.sites.map((node) => node.id));
-    const scope = new Set([
-      step.nodeId,
-      ...chain.makers.map((node) => node.id),
-      ...chain.sites.map((node) => node.id),
-      ...chain.materials.map((node) => node.id),
-    ]);
     return {
       makers: chain.makers.length,
       sites: chain.sites.length,
       materials: chain.materials.length,
-      openQuestions: bundle.gaps.filter((gap) => gap.node_ids.some((id) => scope.has(id))).length,
+      openQuestions: openQuestionsFor(
+        bundle,
+        step.nodeId,
+        step.kind === 'materials' ? 'what' : 'who',
+      ).length,
       farthest: farthestGlance(purchase, placesOf(bundle, siteIds)),
       ...mix,
     };

@@ -69,9 +69,9 @@
 
 .hotspot {
   position: absolute;
-  width: max(24px, 3.4cqi);
-  height: max(24px, 3.4cqi);
-  margin: calc(max(24px, 3.4cqi) / -2) 0 0 calc(max(24px, 3.4cqi) / -2);
+  width: max(44px, 3.4cqi);
+  height: max(44px, 3.4cqi);
+  margin: calc(max(44px, 3.4cqi) / -2) 0 0 calc(max(44px, 3.4cqi) / -2);
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -88,10 +88,48 @@
   width: 7px;
   height: 7px;
   margin: -3.5px 0 0 -3.5px;
-  border-radius: 50%;
-  background: var(--color-paper);
+  border-radius: 1px;
+  transform: rotate(45deg);
+  background: var(--color-accent);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-ink) 70%, transparent);
   transition: transform 200ms ease;
+}
+
+.figure[data-detail] > .stage > .host g[data-emphasis='faded'] {
+  opacity: 0;
+}
+
+/* Frozen capture frames must not depend on an unfinished CSS emphasis transition. */
+.figure[data-still] .host g[data-emphasis] {
+  transition: none;
+}
+
+.locator {
+  position: absolute;
+  right: calc(4px * var(--record-composition-scale, 1));
+  bottom: calc(4px * var(--record-composition-scale, 1));
+  width: min(30%, calc(160px * var(--record-composition-scale, 1)));
+  height: calc(100px * var(--record-composition-scale, 1));
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  border: var(--rule);
+  background: var(--color-paper);
+  pointer-events: none;
+}
+
+.locator .figure {
+  padding: calc(4px * var(--record-composition-scale, 1));
+}
+
+.locator span {
+  padding: calc(3px * var(--record-composition-scale, 1))
+    calc(5px * var(--record-composition-scale, 1));
+  font: calc(11px * var(--record-composition-scale, 1)) / 1.2 var(--font-sans);
+  text-align: center;
+}
+
+.locator .host g[data-emphasis='faded'] {
+  opacity: 0.35;
 }
 
 /* Non-hero parts have no visible mark until they are hovered or focused. */

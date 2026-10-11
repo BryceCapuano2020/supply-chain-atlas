@@ -76,7 +76,11 @@ export async function walkSteps(page: Page, id: string): Promise<WalkedStep[]> {
   await page.goto(`items/${id}/#step=intro`);
   const stage = page.getByRole('region', { name: 'The stage' });
   await expect(stage).toBeVisible();
-  const total = await page.locator('ol[aria-label="Steps"] ol button').count();
+  const counter = await page
+    .getByRole('region', { name: 'Current step' })
+    .getByText(COUNTER)
+    .textContent();
+  const total = Number((counter ?? '').split('/')[1]?.trim());
   const pad = (value: number) => String(value).padStart(2, '0');
   const steps: WalkedStep[] = [];
   for (let index = 0; index < total; index += 1) {
@@ -115,7 +119,7 @@ export async function stepperFit(page: Page) {
       throw new Error('the stepper and the stage are on the page');
     }
     const segments = [...row.querySelectorAll<HTMLElement>(':scope > li')];
-    const names = segments.map((segment) => segment.querySelector<HTMLElement>(':scope > span'));
+    const names = segments.map((segment) => segment.querySelector<HTMLElement>(':scope > button'));
     const clipped = names
       .filter((name): name is HTMLElement => name !== null)
       .filter(

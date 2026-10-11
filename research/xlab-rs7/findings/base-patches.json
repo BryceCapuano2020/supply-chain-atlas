@@ -777,7 +777,7 @@
     {
       "op": "set_top",
       "field": "product_scope",
-      "value": "This study follows the published Sports Basement mechanical RS7 build, cross-checked with X-LAB's US specification and a 2026 Japan-market catalog; the owner's own parts have not been inspected. Probable items are industry-level figures for materials and processes, not confirmed for this bike.",
+      "value": "This study follows the published Sports Basement mechanical RS7 build, cross-checked with X-LAB's US specification and a 2026 Japan-market catalog; the owner's own parts have not been inspected. Context statements describe company or industry practices; they do not establish this bike’s factories or production methods.",
       "reason": "Two plain sentences; the probable sentence is now part of the scope text."
     },
     {

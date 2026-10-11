@@ -130,29 +130,41 @@ describe('the "who makes it" plates of the real study, as the reader sees them',
     whoStepsOf(realBundle).map((item) => [item.nodeId, item.plate]),
   );
 
-  it('names the frame maker XDS, which its own technology page says makes the frame, with no place given', () => {
-    expect(plates.frame).toBe(
-      'XDS (Xidesheng) is named as the maker. No source gives a place for it.',
-    );
+  it('names XDS while stating that the factory for the frame is unconfirmed', () => {
+    expect(plates.frame).toContain('The listing names XDS (Xidesheng).');
+    expect(plates.frame).toContain('The maker and factory for this part are unconfirmed.');
+    expect(plates.frame).not.toContain('named as a maker');
   });
 
-  it('names the wheelset maker Branta, with no place given', () => {
-    expect(plates.wheelset).toBe('Branta is named as the maker. No source gives a place for it.');
+  it('names Branta from the wheelset listing while leaving its maker and factory unconfirmed', () => {
+    expect(plates.wheelset).toContain('The listing names Branta.');
+    expect(plates.wheelset).toContain('The maker and factory for this part are unconfirmed.');
+    expect(plates.wheelset).not.toContain('named as a maker');
   });
 
-  it('names the tire brand Branta from the listing, and says no source says who makes the tires', () => {
-    expect(plates.tires).toBe(
-      'Branta is named on the listing. No source says who makes this part.',
+  it('names the tire brand Branta from the listing and leaves its manufacturer unconfirmed', () => {
+    expect(plates.tires).toBe('Branta is named on the listing. Manufacturer is unconfirmed.');
+  });
+});
+
+describe('the material caption for the real study', () => {
+  it('keeps car-tire context separate from the bicycle tire specification', () => {
+    const step = buildJourney(realBundle).find(
+      (item) => item.kind === 'materials' && item.nodeId === 'tires',
     );
+    const caption = step?.body.join(' ') ?? '';
+    expect(caption).toContain('The reviewed sources do not specify what tires are made from.');
+    expect(caption).toContain('Car-tire industry sources describe');
+    expect(caption).not.toContain('The published build specifies');
   });
 });
 
 describe('the brand case, on a part whose listing names a brand and no maker', () => {
   const bundle = withBrandOnWheelset(testBikeBundle);
 
-  it('names the brand as a brand, and says no source says who makes the part', () => {
+  it('names the brand as a brand, with the manufacturer and material unconfirmed', () => {
     expect(unknownPlateFor(bundle, { kind: 'part', nodeId: 'wheelset' }).statement).toBe(
-      'Test Brand Co. is named on the listing. No source says who makes this part, or what it is made of.',
+      'Test Brand Co. is named on the listing. Manufacturer and material are unconfirmed.',
     );
   });
 
@@ -160,12 +172,12 @@ describe('the brand case, on a part whose listing names a brand and no maker', (
     expect(
       unknownPlateFor(brandForMaker(testKettleBundle, 'body'), { kind: 'part', nodeId: 'body' })
         .statement,
-    ).toBe('Test Brand Co. is named on the listing. No source says who makes this part.');
+    ).toBe('Test Brand Co. is named on the listing. Manufacturer is unconfirmed.');
   });
 
-  it('keeps the plain sentence for a part that names no company at all', () => {
+  it('keeps the boundary for a part that names no company at all', () => {
     expect(unknownPlateFor(testBikeBundle, { kind: 'part', nodeId: 'wheelset' }).statement).toBe(
-      'No source names who makes this part, or what it is made of.',
+      'Maker and material are unconfirmed in the reviewed sources.',
     );
   });
 });

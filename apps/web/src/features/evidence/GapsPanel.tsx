@@ -1,6 +1,6 @@
 import { memo, useId, useMemo, useState, type JSX } from 'react';
 
-import { gapsForNode, GAP_PREVIEW_COUNT, groupGaps } from '../../data';
+import { GAP_PREVIEW_COUNT, openQuestionsFor } from '../../data';
 
 import styles from './GapsPanel.module.css';
 import shared from './shared.module.css';
@@ -91,8 +91,27 @@ function GapsPanelView({ bundle, nodeId, headingLevel = 2 }: GapsPanelProps): JS
     () => new Map(bundle.nodes.map((node) => [node.id, node.label])),
     [bundle],
   );
-  const groups = useMemo(() => groupGaps(bundle), [bundle]);
-  const gaps = scopeId === null ? bundle.gaps : gapsForNode(bundle, scopeId);
+  const componentNodes = useMemo(
+    () =>
+      bundle.hero_node_ids.flatMap((id) => {
+        const node = bundle.nodes.find((candidate) => candidate.id === id);
+        return node?.kind === 'component' ? [node] : [];
+      }),
+    [bundle],
+  );
+  const groups = useMemo(() => {
+    const assigned = new Set<string>();
+    const partGroups = componentNodes.map((node) => {
+      const questions = openQuestionsFor(bundle, node.id);
+      questions.forEach((gap) => assigned.add(gap.id));
+      return { nodeId: node.id, label: node.label, gaps: questions };
+    });
+    const unassigned = bundle.gaps.filter((gap) => !assigned.has(gap.id));
+    return unassigned.length > 0
+      ? [...partGroups, { nodeId: null, label: 'Across the study', gaps: unassigned }]
+      : partGroups;
+  }, [bundle, componentNodes]);
+  const gaps = scopeId === null ? bundle.gaps : openQuestionsFor(bundle, scopeId);
   const shown = showAll ? gaps : gaps.slice(0, GAP_PREVIEW_COUNT);
 
   return (
@@ -111,16 +130,22 @@ function GapsPanelView({ bundle, nodeId, headingLevel = 2 }: GapsPanelProps): JS
             : 'No open questions recorded for this part.'}
         </p>
       ) : scopeId === null ? (
-        <ul className={styles['groups']}>
-          {groups.map((group) => (
-            <GroupDisclosure
-              key={group.nodeId ?? 'whole'}
-              label={group.label}
-              gaps={group.gaps}
-              labels={labels}
-            />
-          ))}
-        </ul>
+        <>
+          <p className={styles['description']}>
+            The total counts each question once. Part groups use the same related-question lists as
+            the parts table, so a shared question can appear in more than one group.
+          </p>
+          <ul className={styles['groups']}>
+            {groups.map((group) => (
+              <GroupDisclosure
+                key={group.nodeId ?? 'whole'}
+                label={group.label}
+                gaps={group.gaps}
+                labels={labels}
+              />
+            ))}
+          </ul>
+        </>
       ) : (
         <>
           <ul className={styles['list']}>

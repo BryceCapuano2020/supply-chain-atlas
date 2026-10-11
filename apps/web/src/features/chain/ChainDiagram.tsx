@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 
 import { TIER_LABEL } from '../../data';
 
@@ -20,6 +20,8 @@ export interface ChainDiagramProps {
   nodeId: string;
   /** Opens the evidence behind a plate or a step: its claims, its link and its steps. */
   onOpenEvidence: (claimIds: string[], title: string) => void;
+  /** Called after the diagram (or its empty state) is mounted and ready to capture. */
+  onReady?: (() => void) | undefined;
   className?: string | undefined;
   /**
    * How much the diagram is enlarged on its plate, for the recording. The layout is made at its own size and
@@ -94,6 +96,7 @@ export function ChainDiagram({
   bundle,
   nodeId,
   onOpenEvidence,
+  onReady,
   className,
   scale = 1,
   depth,
@@ -122,6 +125,14 @@ export function ChainDiagram({
   );
   const [roving, setRoving] = useState<string | null>(null);
   const refs = useRef(new Map<string, HTMLButtonElement>());
+  const readyReported = useRef(false);
+
+  useLayoutEffect(() => {
+    if (!readyReported.current && (model === null || laid !== null)) {
+      readyReported.current = true;
+      onReady?.();
+    }
+  }, [model, laid, onReady]);
 
   if (model === null || laid === null) {
     return <p className={styles['empty']}>No chain is recorded for this part.</p>;
@@ -179,7 +190,7 @@ export function ChainDiagram({
           transformOrigin: 'top left',
         }}
         role="group"
-        aria-label={`What ${partLabel} is made of, and how`}
+        aria-label={`Materials evidence and manufacturing context for ${partLabel}`}
       >
         <svg
           className={styles['lines']}

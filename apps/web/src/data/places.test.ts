@@ -78,6 +78,36 @@ describe('placeRoles', () => {
     expect(roles.get('ctx-place')).toBe('context');
   });
 
+  it('honors an explicit company-context place even when its actor has a manufacturing edge', () => {
+    const bundle = makeBundle({
+      places: [
+        ...testBikeBundle.places,
+        {
+          id: 'company-address',
+          label: 'Maker City, China',
+          lat: 1,
+          lon: 1,
+          country: 'CN',
+          precision: 'city',
+          role: 'company_context',
+          claim_ids: ['c-company'],
+          node_ids: ['test_cycle'],
+        },
+      ],
+      edges: [
+        ...testBikeBundle.edges,
+        {
+          id: 'maker-frame',
+          source: 'test_cycle',
+          target: 'frame',
+          relationship: 'makes',
+          claim_ids: ['c-company'],
+        },
+      ],
+    });
+    expect(placeRoles(bundle).get('company-address')).toBe('context');
+  });
+
   it('marks a country total as industry, and a place of an operating company as a site', () => {
     const bundle = makeBundle({
       places: [

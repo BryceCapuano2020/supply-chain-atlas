@@ -67,7 +67,7 @@ test.describe('axe scan of the product page', () => {
     await gotoItem(page, await firstPartHash(page));
     await page
       .getByRole('region', { name: 'The stage' })
-      .getByRole('button', { name: 'See the evidence' })
+      .getByRole('button', { name: 'View evidence' })
       .click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await expectNoViolations(page, 'drawer open');

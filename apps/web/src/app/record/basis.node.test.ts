@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { buildJourney } from '../../features/journey';
 import { testBikeBundle } from '../../test/fixtures/bundle';
 import { testKettleBundle } from '../../test/fixtures/kettle';
+import { must } from '../../test/helpers';
 
 import {
   BASIS_MAX_CHARS,
@@ -14,6 +15,7 @@ import {
   INDUSTRY_BASIS,
   NO_MAKER_BASIS,
   quietLine,
+  recordSourceLabel,
   siteClaimsFor,
   sourceLabel,
   unknownBasis,
@@ -73,21 +75,28 @@ describe('the basis of the sites beat, on the real bundle', () => {
       .map((id) => ({ id, sites: siteClaimsIn(realBundle, id) }))
       .sort((a, b) => b.sites.length - a.sites.length)[0];
     expect(hero?.id).toBe('rear_derailleur');
+    if (hero === undefined) throw new Error('the study traces a part with candidate sites');
     const maker = 'shimano';
     const expected = citedMostBySites(realBundle, maker);
     expect(expected?.id).toBe('grp-shimano-yuho22');
     if (expected === undefined) {
       throw new Error('the maker of the most sites has a source that its claims cite');
     }
+    const supportingClaims = siteClaimsFor(realBundle, hero.id);
+    expect(
+      supportingClaims.some((claim) =>
+        claim.citations.some((citation) => citation.source_id === expected.id),
+      ),
+    ).toBe(true);
     const beat = beatsOf(realBundle).find(
-      (item) => item.partNodeId === hero?.id && item.kind === 'who',
+      (item) => item.partNodeId === hero.id && item.kind === 'who',
     );
-    const suffix = beat?.basis?.match(/, \+\d+ more$/)?.[0] ?? '';
-    expect(suffix).not.toBe('');
-    const room = BASIS_MAX_CHARS - 'Cited: '.length - suffix.length;
-    expect(beat?.basis).toBe(`Cited: ${sourceLabel(expected, room, true)}${suffix}`);
-    // The line ends at a clause, never in an ellipsis before the count.
-    expect(beat?.basis).toBe('Cited: Shimano Inc. annual securities report, +2 more');
+    const retrieved = ` · retrieved ${expected.retrieved_at.slice(0, 4)}`;
+    const room = BASIS_MAX_CHARS - 'Cited: '.length - retrieved.length;
+    expect(beat?.basis).toBe(`Cited: ${recordSourceLabel(expected, room)}${retrieved}`);
+    expect(beat?.basis).toBe('Cited: Shimano FY2022 report · retrieved 2026');
+    expect(beat?.basis).not.toMatch(/\+\d+ more/);
+    expect(beat?.basis?.length).toBeLessThanOrEqual(BASIS_MAX_CHARS);
   });
 
   it('does not name the listing that the sentence does not rest on', () => {
@@ -170,13 +179,13 @@ describe('basisFromClaims', () => {
     expect(line).toBe('Cited: Alpha Co: Alpha report, +1 more');
   });
 
-  it('says industry-level sources when every claim is probable', () => {
+  it('labels industry-level evidence as context when every claim is probable', () => {
     expect(basisFromClaims(bundle, [probable('1')])).toBe(INDUSTRY_BASIS);
   });
 
-  it('says both when a cited and a probable claim support one sentence', () => {
+  it('labels both cited evidence and context when both support one sentence', () => {
     expect(basisFromClaims(bundle, [cited('1', ['a']), probable('2')])).toBe(
-      'Cited and probable sources',
+      'Cited and context sources',
     );
   });
 
@@ -232,7 +241,7 @@ describe('the basis of every beat, for both fixtures', () => {
       expect(stated.map((beat) => beat.note)).toEqual(stated.map(() => null));
       const unfit = stated.filter(
         (beat) =>
-          !/^(Cited: .+|Cited and probable sources|Probable: industry-level sources.*|No source.*)$/.test(
+          !/^(Cited: .+|Cited and context sources|Context: industry sources.*|No source.*)$/.test(
             beat.basis ?? '',
           ),
       );
@@ -248,8 +257,24 @@ describe('the basis of every beat, for both fixtures', () => {
   });
 
   it('gives the quiet line the counts and the research date of the study', () => {
+    const citedSources = new Set(
+      testBikeBundle.claims.flatMap((claim) =>
+        claim.citations.map((citation) => citation.source_id),
+      ),
+    );
     expect(quietLine(testBikeBundle)).toBe(
-      `${testBikeBundle.sources.length} sources · ${testBikeBundle.claims.length} statements · researched ${new Date(testBikeBundle.researched_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}`,
+      `${citedSources.size} sources · ${testBikeBundle.claims.length} statements · researched ${new Date(testBikeBundle.researched_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}`,
+    );
+  });
+
+  it('does not count a stored source that no claim cites', () => {
+    const unused: Source = {
+      ...must(testBikeBundle.sources[0], 'a source'),
+      id: 'unused',
+      kind: 'government',
+    };
+    expect(quietLine({ ...testBikeBundle, sources: [...testBikeBundle.sources, unused] })).toBe(
+      quietLine(testBikeBundle),
     );
   });
 });

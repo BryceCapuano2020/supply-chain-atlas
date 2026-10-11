@@ -155,7 +155,12 @@ MAKER_ID = re.compile(r"mk-[a-z0-9]+(?:-[a-z0-9]+)*")
 PLACE_ID = re.compile(r"pl-[a-z0-9]+(?:-[a-z0-9]+)*")
 REGISTRY_LOCAL = "local"
 PLACE_REGISTRY_FIELDS = ("registry_id", "registry", "registry_reason")
-NODE_REGISTRY_FIELDS = ("registry_id", "place_registry_id", "registry", "registry_reason")
+NODE_REGISTRY_FIELDS = (
+    "registry_id",
+    "place_registry_id",
+    "registry",
+    "registry_reason",
+)
 # The displayed text rule (display.py): limits in code points, None when a rule of its own applies.
 CONTROL_CATEGORIES = frozenset({"Cc", "Cf", "Zl", "Zp"})
 TAG_PATTERN = re.compile(r"<[A-Za-z!/?][^<>]*>")
@@ -377,7 +382,9 @@ class Layout:
             return path.as_posix()
 
 
-def load_registry(root: Path) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
+def load_registry(
+    root: Path,
+) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
     """data/registry: the maker and place records by id. scv_validator/registry.py checks the files;
     the merge only reads them, and refuses a file that is not a list of records with unique ids."""
     makers: dict[str, dict[str, Any]] = {}
@@ -621,7 +628,16 @@ class Merge:
         self.check_base_shape()
 
     def origin_of(self, coll: str, record_id: str) -> str:
-        return self.origin.get((coll, record_id), "base")
+        return self.origin.get((coll, record_id), self.layout.rel(self.layout.base))
+
+    def fail_at(self, origin: str, message: str, fix: str) -> NoReturn:
+        fail(f"{origin}: {message}. Fix: {fix}")
+
+    def fail_record(self, coll: str, record_id: str, message: str, fix: str) -> NoReturn:
+        self.fail_at(self.origin_of(coll, record_id), message, fix)
+
+    def violation(self, coll: str, record_id: str, message: str, fix: str) -> tuple[str, str]:
+        return (self.origin_of(coll, record_id), f"{message}. Fix: {fix}")
 
     def check_base_shape(self) -> None:
         """R18 on the base: every record has only contract keys."""
@@ -654,7 +670,9 @@ class Merge:
 
     def drop(self, coll: str, record_id: str, reason: str) -> None:
         self.items[coll] = [r for r in self.items[coll] if r["id"] != record_id]
-        self.ledger.note(f"DROP {coll}", f"{record_id}: {reason}")
+        self.ledger.note(
+            f"DROP {coll}", f"{record_id}: {reason} [{self.origin_of(coll, record_id)}]"
+        )
         if coll == "snapshots":
             self.dropped_snapshots[record_id] = reason
         if coll == "claims":
@@ -684,7 +702,7 @@ class Merge:
         record = self.project(coll, raw, where)
         rid = record["id"]
         if rid in self.known_ids(coll):
-            holder = self.origin.get((coll, rid), "base.json")
+            holder = self.origin_of(coll, rid)
             fail(
                 f"id collision in {coll}: {rid} is already defined in {holder}, and {where} "
                 f"repeats "
@@ -716,7 +734,8 @@ class Merge:
                 fail(f"{name}.json has unexpected top-level keys {extra}")
             for coll in COLLECTIONS:
                 for index, raw in enumerate(doc.get(coll, [])):
-                    where = f"{name}.json {coll}[{index}]"
+                    origin = self.layout.rel(path)
+                    where = f"{origin} {coll}[{index}]"
                     if coll == "snapshots":
                         if not isinstance(raw, dict) or not isinstance(
                             raw.get("raw_text_path"), str
@@ -725,7 +744,7 @@ class Merge:
                         raw = dict(raw)
                         self.raw_paths[raw["id"]] = raw.pop("raw_text_path")
                     record = self.add_new(coll, raw, where)
-                    self.origin[(coll, record["id"])] = name
+                    self.origin[(coll, record["id"])] = origin
                     if coll == "snapshots":
                         self.snapshot_sources.add(record["source_id"])
         self.load_illustration()
@@ -735,21 +754,52 @@ class Merge:
         if not self.layout.base_patches.is_file():
             return
         doc = load_json(self.layout.base_patches)
+        origin = self.layout.rel(self.layout.base_patches)
         if not isinstance(doc, dict) or set(doc) != {"patches"}:
-            fail("base-patches.json must be an object with only a 'patches' list")
+            self.fail_at(
+                origin,
+                "base-patches.json must be an object with only a 'patches' list",
+                "use an object containing only a patches list",
+            )
+        if not isinstance(doc["patches"], list):
+            self.fail_at(
+                origin,
+                "base-patches patches must be a list",
+                "use a list of patch objects",
+            )
         for index, patch in enumerate(doc["patches"]):
-            where = f"base-patches.json patches[{index}]"
+            where = f"{origin} patches[{index}]"
             if not isinstance(patch, dict):
-                fail(f"{where} is not an object")
+                self.fail_at(
+                    where,
+                    "patch is not an object",
+                    "use an object with op and reason fields",
+                )
             reason = patch.get("reason")
             if not isinstance(reason, str) or not reason.strip():
-                fail(f"{where} needs a reason")
+                self.fail_at(
+                    where,
+                    "patch needs a reason",
+                    "add a concise reason for the base-data change",
+                )
             op = patch.get("op")
             if op == "set_snapshot":
                 allowed = {"op", "snapshot_id", "content", "raw_text_path", "reason"}
                 sid = patch.get("snapshot_id")
                 if set(patch) != allowed or not isinstance(sid, str):
                     fail(f"{where} must have exactly {sorted(allowed)}")
+                if not isinstance(patch["content"], str):
+                    self.fail_at(
+                        where,
+                        "snapshot content must be text",
+                        "set content to the exact text captured from the cited source",
+                    )
+                if not isinstance(patch["raw_text_path"], str):
+                    self.fail_at(
+                        where,
+                        "raw_text_path must be text",
+                        "set it to the repository-relative path of the raw capture",
+                    )
                 if sid not in self.base_ids["snapshots"]:
                     fail(f"{where} patches {sid}, which is not a base snapshot")
                 snap = self.table("snapshots")[sid]
@@ -763,34 +813,64 @@ class Merge:
                 old = snap["content"]
                 snap["content"] = content
                 snap["sha256"] = probe["sha256"]
+                self.origin[("snapshots", sid)] = self.layout.rel(self.layout.base_patches)
                 self.ledger.note(
                     "PATCH snapshot",
                     f"{sid}: {old!r} -> {content!r}; {reason}",
                 )
             elif op == "set_citation":
-                allowed = {"op", "claim_id", "snapshot_id", "locator", "quote", "reason"}
+                allowed = {
+                    "op",
+                    "claim_id",
+                    "snapshot_id",
+                    "locator",
+                    "quote",
+                    "reason",
+                }
                 if set(patch) != allowed:
                     fail(f"{where} must have exactly {sorted(allowed)}")
-                claim = self.table("claims").get(patch["claim_id"])
-                if claim is None or patch["claim_id"] not in self.base_ids["claims"]:
-                    fail(f"{where} patches {patch['claim_id']}, which is not a base claim")
-                matches = [
-                    c for c in claim["citations"] if c["snapshot_id"] == patch["snapshot_id"]
-                ]
-                if len(matches) != 1:
-                    fail(
-                        f"{where}: claim {patch['claim_id']} has no single citation on "
-                        f"{patch['snapshot_id']}"
+                claim_id = patch["claim_id"]
+                snapshot_id = patch["snapshot_id"]
+                if not isinstance(claim_id, str):
+                    self.fail_at(
+                        where,
+                        "claim_id must be text",
+                        "set it to the ID of a claim in base.json",
                     )
-                found = self.table("snapshots").get(patch["snapshot_id"])
+                if not isinstance(snapshot_id, str):
+                    self.fail_at(
+                        where,
+                        "snapshot_id must be text",
+                        "set it to the ID of the base snapshot being cited",
+                    )
+                if not isinstance(patch["locator"], str):
+                    self.fail_at(
+                        where,
+                        "citation locator must be text",
+                        "identify the page section, table, or other location for the quote",
+                    )
+                if not isinstance(patch["quote"], str):
+                    self.fail_at(
+                        where,
+                        "citation quote must be text",
+                        "set quote to an exact passage from the selected snapshot",
+                    )
+                claim = self.table("claims").get(claim_id)
+                if claim is None or claim_id not in self.base_ids["claims"]:
+                    fail(f"{where} patches {claim_id}, which is not a base claim")
+                matches = [c for c in claim["citations"] if c["snapshot_id"] == snapshot_id]
+                if len(matches) != 1:
+                    fail(f"{where}: claim {claim_id} has no single citation on {snapshot_id}")
+                found = self.table("snapshots").get(snapshot_id)
                 if found is None:
-                    fail(f"{where}: snapshot {patch['snapshot_id']} does not exist")
+                    fail(f"{where}: snapshot {snapshot_id} does not exist")
                 if patch["quote"] not in found["content"]:
-                    fail(f"{where}: quote is not in the patched snapshot {patch['snapshot_id']}")
+                    fail(f"{where}: quote is not in the patched snapshot {snapshot_id}")
                 cit = matches[0]
+                self.origin[("claims", claim_id)] = self.layout.rel(self.layout.base_patches)
                 self.ledger.note(
                     "PATCH citation",
-                    f"{patch['claim_id']}: quote {cit['quote']!r} -> {patch['quote']!r}, "
+                    f"{claim_id}: quote {cit['quote']!r} -> {patch['quote']!r}, "
                     f"locator now {patch['locator']!r}; {reason}",
                 )
                 cit["quote"] = patch["quote"]
@@ -819,6 +899,7 @@ class Merge:
             if bad:
                 fail(f"{where} sets keys outside the contract for {coll} {rid}: {bad} (R18)")
             table[rid].update(changes)
+            self.origin[(coll, rid)] = self.layout.rel(self.layout.base_patches)
             self.ledger.note("PATCH " + coll, f"{rid}: {', '.join(sorted(changes))}; {reason}")
 
     def patch_remove(self, where: str, patch: dict[str, Any], reason: str) -> None:
@@ -828,6 +909,7 @@ class Merge:
         coll, rid = patch["collection"], patch["id"]
         if coll not in COLLECTIONS or rid not in self.base_ids[coll]:
             fail(f"{where} removes {coll} {rid}, which is not a base record")
+        self.origin[(coll, rid)] = self.layout.rel(self.layout.base_patches)
         self.drop(coll, rid, f"removed by base patch: {reason}")
 
     def patch_top(self, where: str, patch: dict[str, Any], reason: str) -> None:
@@ -876,7 +958,8 @@ class Merge:
                         )
                     )
                 self.ledger.note(
-                    "REGISTRY label", f"{node['id']}: {node['label']!r} -> {record['label']!r}"
+                    "REGISTRY label",
+                    f"{node['id']}: {node['label']!r} -> {record['label']!r}",
                 )
                 node["label"] = record["label"]
             place_rid = node.get("place_registry_id")
@@ -901,7 +984,14 @@ class Merge:
                     )
                 )
                 continue
-            for field in ("label", "country", "lat", "lon", "precision", "coordinate_note"):
+            for field in (
+                "label",
+                "country",
+                "lat",
+                "lon",
+                "precision",
+                "coordinate_note",
+            ):
                 if place.get(field) != record[field]:
                     self.ledger.note(
                         "REGISTRY place",
@@ -923,7 +1013,8 @@ class Merge:
             keep = kept[url]
             if source["id"] in self.base_ids["sources"] and keep in self.base_ids["sources"]:
                 self.ledger.note(
-                    "DEDUPE warning", f"base sources {keep} and {source['id']} share a url"
+                    "DEDUPE warning",
+                    f"base sources {keep} and {source['id']} share a url",
                 )
                 continue
             if source["id"] in self.base_ids["sources"]:
@@ -948,8 +1039,41 @@ class Merge:
 
     def load_illustration(self) -> None:
         doc = load_json(self.layout.illustration)
+        origin = self.layout.rel(self.layout.illustration)
         if not isinstance(doc, dict):
-            fail("illustration.json is not an object")
+            self.fail_at(
+                origin,
+                "illustration.json is not an object",
+                "use an object with asset, view_box, parts and hotspots",
+            )
+        parts = doc.get("parts")
+        if not isinstance(parts, list):
+            self.fail_at(
+                origin,
+                "illustration parts must be a list",
+                "list one object for each illustrated product or component",
+            )
+        for index, part in enumerate(parts):
+            if not isinstance(part, dict):
+                self.fail_at(
+                    origin,
+                    f"illustration parts[{index}] is not an object",
+                    "use an object with node_id, group_id and explode",
+                )
+        hotspots = doc.get("hotspots", {})
+        if not isinstance(hotspots, dict):
+            self.fail_at(
+                origin,
+                "illustration hotspots must be an object keyed by node id",
+                "use an object whose keys are node IDs and whose values give x and y",
+            )
+        for node_id, spot in hotspots.items():
+            if not isinstance(spot, dict) or "x" not in spot or "y" not in spot:
+                self.fail_at(
+                    origin,
+                    f"hotspot for {node_id!r} needs x and y coordinates",
+                    "add numeric x and y values from 0 to 100",
+                )
         self.illustration = doc
         extra = set(doc) - {"asset", "view_box", "parts", "hotspots"}
         self.ledger.strip("illustration", sorted(extra))
@@ -999,40 +1123,106 @@ class Merge:
         claim_ids = self.known_ids("claims")
         for claim in [c for c in self.items["claims"] if c["id"] in self.new_ids["claims"]]:
             cid = claim["id"]
-            if claim["subject_id"] not in self.known_ids("nodes"):
-                fail(f"claim {cid} has unknown subject {claim['subject_id']}")
+            if not isinstance(claim["subject_id"], str) or claim[
+                "subject_id"
+            ] not in self.known_ids("nodes"):
+                self.fail_record(
+                    "claims",
+                    cid,
+                    f"claim {cid} has unknown subject {claim['subject_id']!r}",
+                    "set subject_id to a node defined in the base bundle or a listed findings file",
+                )
             citations = claim["citations"]
             if not isinstance(citations, list):
-                fail(f"claim {cid} citations must be a list")
+                self.fail_record(
+                    "claims",
+                    cid,
+                    f"claim {cid} citations must be a list",
+                    "use a list of citation objects",
+                )
             if not citations and claim["status"] != "unknown":
-                fail(
-                    f"claim {cid} has no citations: every status except unknown needs at least one "
-                    "(CONTRACT.md, Evidence tiers). An unknown claim needs no citation"
+                self.fail_record(
+                    "claims",
+                    cid,
+                    f"claim {cid} has no citations: every status except unknown needs at least one",
+                    "add a source citation, or use status 'unknown' for a claim with no "
+                    "supporting source",
                 )
             reasons: list[str] = []
             for citation in citations:
                 if not isinstance(citation, dict) or any(
                     f not in citation for f in CITATION_FIELDS
                 ):
-                    fail(f"claim {cid} has a citation without {list(CITATION_FIELDS)}")
+                    self.fail_record(
+                        "claims",
+                        cid,
+                        f"claim {cid} has a citation without {list(CITATION_FIELDS)}",
+                        "add source_id, snapshot_id, locator and quote to the citation",
+                    )
                 extra = sorted(set(citation) - set(CITATION_FIELDS))
                 if extra:
-                    fail(f"claim {cid} citation has keys outside the contract: {extra} (R18)")
-                if citation["source_id"] not in self.known_ids("sources"):
-                    fail(f"claim {cid} cites unknown source {citation['source_id']}")
-                snap = snapshots.get(citation["snapshot_id"])
+                    self.fail_record(
+                        "claims",
+                        cid,
+                        f"claim {cid} citation has keys outside the contract: {extra} (R18)",
+                        "remove citation fields not defined by the contract",
+                    )
+                if not isinstance(citation["source_id"], str) or citation[
+                    "source_id"
+                ] not in self.known_ids("sources"):
+                    self.fail_record(
+                        "claims",
+                        cid,
+                        f"claim {cid} cites unknown source {citation['source_id']!r}",
+                        "define that source in a listed findings file or correct source_id",
+                    )
+                snapshot_id = citation["snapshot_id"]
+                snap = snapshots.get(snapshot_id) if isinstance(snapshot_id, str) else None
                 if snap is None:
-                    if citation["snapshot_id"] in self.dropped_snapshots:
-                        reasons.append(f"cites dropped snapshot {citation['snapshot_id']}")
+                    if isinstance(snapshot_id, str) and snapshot_id in self.dropped_snapshots:
+                        reasons.append(f"cites dropped snapshot {snapshot_id}")
                         continue
-                    fail(f"claim {cid} cites unknown snapshot {citation['snapshot_id']}")
+                    self.fail_record(
+                        "claims",
+                        cid,
+                        f"claim {cid} cites unknown snapshot {snapshot_id!r}",
+                        "define that snapshot in a listed findings file or correct snapshot_id",
+                    )
                 if snap["source_id"] != citation["source_id"]:
-                    fail(f"claim {cid} cites snapshot {snap['id']} under the wrong source")
+                    self.fail_record(
+                        "claims",
+                        cid,
+                        f"claim {cid} cites snapshot {snap['id']} under the wrong source",
+                        f"set source_id to {snap['source_id']!r}, the source that owns "
+                        "the snapshot",
+                    )
+                if not isinstance(citation["quote"], str):
+                    self.fail_record(
+                        "claims",
+                        cid,
+                        f"claim {cid} citation quote must be text",
+                        "set quote to an exact text passage from the snapshot",
+                    )
                 if citation["quote"] not in snap["content"]:
                     reasons.append(f"quote is not a substring of snapshot {snap['id']}")
-            for other in claim["premise_claim_ids"] + claim["conflicts_with"]:
-                if other not in claim_ids:
-                    fail(f"claim {cid} references unknown claim {other}")
+            for field in ("premise_claim_ids", "conflicts_with"):
+                refs = claim[field]
+                if not isinstance(refs, list):
+                    self.fail_record(
+                        "claims",
+                        cid,
+                        f"claim {cid} {field} must be a list",
+                        "use a list of claim IDs",
+                    )
+                for other in refs:
+                    if not isinstance(other, str) or other not in claim_ids:
+                        self.fail_record(
+                            "claims",
+                            cid,
+                            f"claim {cid} references unknown claim {other!r} in {field}",
+                            "define the referenced claim in the base bundle or a listed "
+                            "findings file, or remove the reference",
+                        )
             if reasons:
                 self.drop("claims", cid, "; ".join(reasons))
 
@@ -1064,8 +1254,14 @@ class Merge:
                 continue
             cid = claim["id"]
             for field in ("tier", "status", "scope"):
-                if claim[field] not in ENUMS[field]:
-                    fail(f"claim {cid} has invalid {field} {claim[field]!r}")
+                if not isinstance(claim[field], str) or claim[field] not in ENUMS[field]:
+                    allowed = ", ".join(sorted(ENUMS[field]))
+                    self.fail_record(
+                        "claims",
+                        cid,
+                        f"claim {cid} has invalid {field} {claim[field]!r}",
+                        f"set {field} to one of: {allowed}",
+                    )
             kinds = {sources[c["source_id"]]["kind"] for c in claim["citations"]}
             if claim["tier"] == "probable":
                 if claim["status"] != "industry_typical" or claim["scope"] != "industry_context":
@@ -1078,7 +1274,13 @@ class Merge:
                     claim["scope"] = "industry_context"
                 continue
             if claim["status"] == "industry_typical" or claim["scope"] == "industry_context":
-                fail(f"claim {cid} is cited but carries industry-level status or scope")
+                self.fail_record(
+                    "claims",
+                    cid,
+                    f"claim {cid} is cited but carries industry-level status or scope",
+                    "use tier 'probable' for industry evidence, or use a cited-compatible "
+                    "status and scope",
+                )
             if claim["status"] == "manufacturer_claim" and not kinds & MANUFACTURER_KINDS:
                 self.ledger.note(
                     "NORMALISE status",
@@ -1087,7 +1289,13 @@ class Merge:
                 )
                 claim["status"] = "documented"
             if claim["status"] == "documented" and kinds and kinds <= MANUFACTURER_OR_OWNER_KINDS:
-                fail(f"claim {cid} is documented only by manufacturer or owner sources")
+                self.fail_record(
+                    "claims",
+                    cid,
+                    f"claim {cid} is documented only by manufacturer or owner sources",
+                    "use manufacturer_claim for a manufacturer source or owner_reported "
+                    "for an owner source",
+                )
 
     def mirror_conflicts(self) -> None:
         """Add the reverse conflict link wherever a claim names another claim."""
@@ -1220,12 +1428,34 @@ class Merge:
             for key in keys:
                 values = record[key] if isinstance(record[key], list) else [record[key]]
                 for value in values:
-                    if value is not None and value not in live:
-                        fail(f"{kind} {record['id']} references a missing {key} {value}")
-        for claim_owner in self.items["processes"] + self.items["routes"] + self.items["edges"]:
+                    if value is not None and (not isinstance(value, str) or value not in live):
+                        coll = {
+                            "edge": "edges",
+                            "process": "processes",
+                            "route": "routes",
+                            "gap": "gaps",
+                            "chapter": "chapters",
+                        }[kind]
+                        self.fail_record(
+                            coll,
+                            record["id"],
+                            f"{kind} {record['id']} references a missing {key} {value!r}",
+                            f"correct {key} to an existing record ID or remove this {kind}",
+                        )
+        claim_owners = (
+            [("processes", owner) for owner in self.items["processes"]]
+            + [("routes", owner) for owner in self.items["routes"]]
+            + [("edges", owner) for owner in self.items["edges"]]
+        )
+        for coll, claim_owner in claim_owners:
             for cid in claim_owner["claim_ids"]:
-                if cid not in claims:
-                    fail(f"{claim_owner['id']} references a missing claim {cid}")
+                if not isinstance(cid, str) or cid not in claims:
+                    self.fail_record(
+                        coll,
+                        claim_owner["id"],
+                        f"{claim_owner['id']} references a missing claim {cid!r}",
+                        "attach an existing claim ID or remove the unsupported record",
+                    )
 
     def normalise_edges(self) -> None:
         nodes = self.table("nodes")
@@ -1276,8 +1506,14 @@ class Merge:
     def normalise_routes(self) -> None:
         claims = self.table("claims")
         for route in self.items["routes"]:
-            if route["mode"] not in ENUMS["mode"]:
-                fail(f"route {route['id']} has invalid mode {route['mode']!r}")
+            if not isinstance(route["mode"], str) or route["mode"] not in ENUMS["mode"]:
+                allowed = ", ".join(sorted(ENUMS["mode"]))
+                self.fail_record(
+                    "routes",
+                    route["id"],
+                    f"route {route['id']} has invalid mode {route['mode']!r}",
+                    f"set mode to one of: {allowed}, or remove the route if its mode is unknown",
+                )
             all_cited = all(claims[c]["tier"] == "cited" for c in route["claim_ids"])
             tier = "cited" if all_cited else "probable"
             if route["tier"] != tier:
@@ -1287,26 +1523,41 @@ class Merge:
     def normalise_places(self) -> None:
         claims = self.table("claims")
         for place in self.items["places"]:
-            if place["country"] not in COUNTRY_NAMES:
+            if not isinstance(place["country"], str) or place["country"] not in COUNTRY_NAMES:
                 self.violations.append(
-                    (
-                        self.origin_of("places", place["id"]),
+                    self.violation(
+                        "places",
+                        place["id"],
                         f"place {place['id']} has country {place['country']!r}, which is not an "
                         "ISO 3166-1 alpha-2 code in "
-                        "packages/validator/src/scv_validator/iso3166.json "
-                        "(rule R5); give the code of the country the place is in",
+                        "packages/validator/src/scv_validator/iso3166.json (rule R5)",
+                        "use the ISO country code for the country where the place is located",
                     )
                 )
-            if not (-90 <= place["lat"] <= 90 and -180 <= place["lon"] <= 180):
-                fail(f"place {place['id']} has coordinates outside the valid range")
+            if (
+                not isinstance(place["lat"], (int, float))
+                or isinstance(place["lat"], bool)
+                or not isinstance(place["lon"], (int, float))
+                or isinstance(place["lon"], bool)
+                or not (-90 <= place["lat"] <= 90 and -180 <= place["lon"] <= 180)
+            ):
+                self.fail_record(
+                    "places",
+                    place["id"],
+                    f"place {place['id']} has coordinates outside the valid range",
+                    "set latitude from -90 to 90 and longitude from -180 to 180 using "
+                    "the cited location",
+                )
             only_probable = all(claims[c]["tier"] == "probable" for c in place["claim_ids"])
             if only_probable and place["precision"] == "city" and place.get("registry_id"):
                 self.violations.append(
-                    (
-                        self.origin_of("places", place["id"]),
+                    self.violation(
+                        "places",
+                        place["id"],
                         f"R13 place {place['id']} is registry place {place['registry_id']} at city "
-                        "precision, but only probable claims reach it; its record must say "
-                        "country or region",
+                        "precision, but only probable claims reach it",
+                        "change precision to region or country unless a cited source "
+                        "supports the city",
                     )
                 )
             elif only_probable and place["precision"] == "city":
@@ -1323,9 +1574,19 @@ class Merge:
         for step in self.items["processes"]:
             key = (step["node_id"], step["order"])
             if not isinstance(step["order"], int) or step["order"] < 1:
-                fail(f"process {step['id']} has an invalid order")
+                self.fail_record(
+                    "processes",
+                    step["id"],
+                    f"process {step['id']} has an invalid order",
+                    "use a positive integer order unique among this node’s process steps",
+                )
             if key in seen:
-                fail(f"process order {step['order']} repeats for node {step['node_id']}")
+                self.fail_record(
+                    "processes",
+                    step["id"],
+                    f"process order {step['order']} repeats for node {step['node_id']}",
+                    "assign each process step for this node a different positive integer order",
+                )
             seen.add(key)
 
     def build_chapters(self) -> None:
@@ -1352,26 +1613,56 @@ class Merge:
     # ---- illustration and top level ------------------------------------------------------
 
     def apply_illustration(self) -> dict[str, Any]:
+        origin = self.layout.rel(self.layout.illustration)
         nodes = self.table("nodes")
-        svg = self.layout.svg.read_text(encoding="utf-8")
+        try:
+            svg = self.layout.svg.read_text(encoding="utf-8")
+        except OSError as exc:
+            self.fail_at(
+                origin,
+                f"cannot read illustration SVG {self.layout.rel(self.layout.svg)}: {exc}",
+                "restore the product SVG beside the bundle and ensure it is readable",
+            )
         parts: list[dict[str, Any]] = []
         groups: set[str] = set()
         for index, part in enumerate(self.illustration.get("parts", [])):
-            node = nodes.get(part.get("node_id"))
+            node_id = part.get("node_id")
+            node = nodes.get(node_id) if isinstance(node_id, str) else None
             if node is None or node["kind"] not in ("product", "component"):
-                fail(
-                    f"illustration part {index} references a node that is not product or component"
+                self.fail_at(
+                    origin,
+                    f"illustration part {index} references a node that is not product or component",
+                    "set node_id to an existing product or component node",
                 )
             group = part.get("group_id")
             if not isinstance(group, str) or group in groups:
-                fail(f"illustration part {index} has a missing or duplicate group_id")
+                self.fail_at(
+                    origin,
+                    f"illustration part {index} has a missing or duplicate group_id",
+                    "give each illustrated part a distinct group_id",
+                )
             if f'id="{group}"' not in svg:
-                fail(f"group_id {group} is not an id in {self.layout.svg.name}")
+                self.fail_at(
+                    origin,
+                    f"group_id {group} is not an id in {self.layout.rel(self.layout.svg)}",
+                    "use a group ID present in the product SVG, or update the SVG to "
+                    "include that group",
+                )
             explode = part.get("explode", {})
+            if not isinstance(explode, dict):
+                self.fail_at(
+                    origin,
+                    f"illustration part {index} explode must be an object",
+                    "set explode to an object with numeric dx and dy values",
+                )
             if not isinstance(explode.get("dx"), (int, float)) or not isinstance(
                 explode.get("dy"), (int, float)
             ):
-                fail(f"illustration part {index} has a non-numeric explode")
+                self.fail_at(
+                    origin,
+                    f"illustration part {index} has a non-numeric explode",
+                    "set both explode.dx and explode.dy to numbers",
+                )
             groups.add(group)
             parts.append(
                 {
@@ -1381,26 +1672,49 @@ class Merge:
                 }
             )
         hotspots = self.illustration.get("hotspots", {})
-        if not isinstance(hotspots, dict):
-            fail("illustration hotspots must be an object keyed by node id")
         for node_id, spot in hotspots.items():
             node = nodes.get(node_id)
             if node is None:
-                fail(f"hotspot for unknown node {node_id}")
+                self.fail_at(
+                    origin,
+                    f"hotspot for unknown node {node_id}",
+                    "use an existing node ID or remove the hotspot",
+                )
             x, y = spot["x"], spot["y"]
-            if not all(isinstance(v, (int, float)) and 0 <= v <= 100 for v in (x, y)):
-                fail(f"hotspot for {node_id} is outside 0 to 100")
+            if not all(
+                isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v <= 100
+                for v in (x, y)
+            ):
+                self.fail_at(
+                    origin,
+                    f"hotspot for {node_id} is outside 0 to 100",
+                    "set numeric x and y coordinates from 0 to 100",
+                )
             node["hotspot"] = {"x": x, "y": y}
         view_box = self.illustration.get("view_box")
         asset = self.illustration.get("asset")
-        if not isinstance(asset, str) or not asset or "/" in asset:
-            fail("illustration asset must be a bare file name")
+        if (
+            not isinstance(asset, str)
+            or not asset
+            or "/" in asset
+            or "\\" in asset
+            or asset in {".", ".."}
+        ):
+            self.fail_at(
+                origin,
+                "illustration asset must be a bare file name",
+                "set asset to the SVG file name beside bundle.json, without a path",
+            )
         if (
             not isinstance(view_box, list)
             or len(view_box) != 2
             or any(not isinstance(v, (int, float)) or v <= 0 for v in view_box)
         ):
-            fail("illustration view_box must be two positive numbers")
+            self.fail_at(
+                origin,
+                "illustration view_box must be two positive numbers",
+                "set view_box to [width, height] using two positive numbers",
+            )
         self.ledger.note("ILLUSTRATION", f"{len(parts)} parts, {len(hotspots)} hotspots applied")
         return {"asset": asset, "view_box": view_box, "parts": parts}
 
@@ -1412,7 +1726,10 @@ class Merge:
             node = nodes.get(node_id)
             if node is None:
                 self.violations.append(
-                    (origin, f"N5 meta names node {node_id}, which the bundle does not hold")
+                    (
+                        origin,
+                        f"N5 meta names node {node_id}, which the bundle does not hold",
+                    )
                 )
                 continue
             node["lead_claim_ids"] = list(entry["lead_claim_ids"])
@@ -1544,12 +1861,18 @@ class Merge:
             source = sources.get(sid)
             if source is None:
                 self.violations.append(
-                    (origin, f"V1 verification lists source {sid}, which the bundle does not hold")
+                    (
+                        origin,
+                        f"V1 verification lists source {sid}, which the bundle does not hold",
+                    )
                 )
                 continue
             if entry.get("url") != source["url"]:
                 self.violations.append(
-                    (origin, f"V1 verification of {sid} names a url the source does not hold")
+                    (
+                        origin,
+                        f"V1 verification of {sid} names a url the source does not hold",
+                    )
                 )
             if entry["verified"]:
                 continue
@@ -1572,6 +1895,17 @@ class Merge:
         out: list[tuple[str, str]] = list(self.violations)
 
         def add(coll: str, record_id: str, message: str) -> None:
+            fixes = {
+                "claims": "correct the statement, scope, status and citation so they agree",
+                "places": "correct the label, country, coordinates, precision or note using "
+                "the cited location",
+                "processes": "correct the step order, part link and cited description",
+                "routes": "correct the route mode, endpoints and cited claims, or remove "
+                "the unsupported route",
+            }
+            fix = fixes.get(coll)
+            if fix is not None and "Fix:" not in message:
+                message = f"{message}. Fix: {fix}"
             out.append((self.origin_of(coll, record_id), message))
 
         nodes = {n["id"]: n for n in bundle["nodes"]}
@@ -1599,7 +1933,10 @@ class Merge:
                 )
                 continue
             source_kinds, target_kinds = SUPPLY_VOCABULARY[rel]
-            src_kind, tgt_kind = nodes[edge["source"]]["kind"], nodes[edge["target"]]["kind"]
+            src_kind, tgt_kind = (
+                nodes[edge["source"]]["kind"],
+                nodes[edge["target"]]["kind"],
+            )
             if src_kind not in source_kinds or tgt_kind not in target_kinds:
                 add(
                     "edges",
@@ -1625,7 +1962,11 @@ class Merge:
             for key in ("node_ids", "claim_ids"):
                 lost = [ref for ref in spec[key] if ref not in chapter[key]]
                 if lost:
-                    add("chapters", chapter["id"], f"E5 chapter {chapter['id']} lost {key} {lost}")
+                    add(
+                        "chapters",
+                        chapter["id"],
+                        f"E5 chapter {chapter['id']} lost {key} {lost}",
+                    )
 
         # G1: gap titles are questions; hero parts come first in a gap's node list.
         heroes_set = set(bundle["hero_node_ids"])
@@ -1826,10 +2167,18 @@ class Merge:
         # R19: no self-edge, no cycle in the edge graph, no claim that conflicts with itself.
         for edge in edges:
             if edge["source"] == edge["target"]:
-                add("edges", edge["id"], f"R19 edge {edge['id']} links {edge['source']} to itself")
+                add(
+                    "edges",
+                    edge["id"],
+                    f"R19 edge {edge['id']} links {edge['source']} to itself",
+                )
         for claim in bundle["claims"]:
             if claim["id"] in claim["conflicts_with"]:
-                add("claims", claim["id"], f"R19 claim {claim['id']} conflicts with itself")
+                add(
+                    "claims",
+                    claim["id"],
+                    f"R19 claim {claim['id']} conflicts with itself",
+                )
         graph: dict[str, list[tuple[str, str]]] = defaultdict(list)
         for edge in edges:
             graph[edge["source"]].append((edge["target"], edge["id"]))
@@ -1864,8 +2213,14 @@ class Merge:
         for edge in edges:
             if is_context(edge):
                 continue
-            src_kind, tgt_kind = nodes[edge["source"]]["kind"], nodes[edge["target"]]["kind"]
-            if edge["relationship"] == SITE_RELATIONSHIP or "facility" in (src_kind, tgt_kind):
+            src_kind, tgt_kind = (
+                nodes[edge["source"]]["kind"],
+                nodes[edge["target"]]["kind"],
+            )
+            if edge["relationship"] == SITE_RELATIONSHIP or "facility" in (
+                src_kind,
+                tgt_kind,
+            ):
                 if (
                     edge["relationship"] != SITE_RELATIONSHIP
                     or src_kind != "facility"
@@ -1913,7 +2268,11 @@ class Merge:
                 )
         for route in bundle["routes"]:
             if route["tier"] not in ("cited", "probable"):
-                add("routes", route["id"], f"E2 route {route['id']} has tier {route['tier']}")
+                add(
+                    "routes",
+                    route["id"],
+                    f"E2 route {route['id']} has tier {route['tier']}",
+                )
 
         # E3: a base edge whose id says it is context must carry a context relationship. Context
         # edges are excluded from chains and arcs by upstream() and by the web app.
@@ -1996,7 +2355,10 @@ class Merge:
         # I2: an unknown or inferred claim supports no line (edge or route).
         for claim in bundle["claims"]:
             if claim["status"] in ("unknown", "inferred"):
-                for line_coll, lines in (("edges", edges), ("routes", bundle["routes"])):
+                for line_coll, lines in (
+                    ("edges", edges),
+                    ("routes", bundle["routes"]),
+                ):
                     for line in lines:
                         if claim["id"] in line["claim_ids"]:
                             add(
@@ -2121,7 +2483,12 @@ class Merge:
                 continue
             refs = node["lead_claim_ids"]
             if len(refs) > LEAD_CLAIMS_MAX:
-                out.append((origin, f"N5 node {node['id']} has {len(refs)} lead claims; at most 3"))
+                out.append(
+                    (
+                        origin,
+                        f"N5 node {node['id']} has {len(refs)} lead claims; at most 3",
+                    )
+                )
             if len(set(refs)) != len(refs):
                 out.append((origin, f"N5 node {node['id']} repeats a lead claim"))
             reach = set(upstream(node["id"], bundle["edges"])) | {node["id"]}
@@ -2191,7 +2558,10 @@ class Merge:
                         f"REG {node['id']} is local without a reason",
                     )
                 )
-            for key, pattern in (("registry_id", MAKER_ID), ("place_registry_id", PLACE_ID)):
+            for key, pattern in (
+                ("registry_id", MAKER_ID),
+                ("place_registry_id", PLACE_ID),
+            ):
                 if key in node and not (
                     isinstance(node[key], str) and pattern.fullmatch(node[key])
                 ):
@@ -2616,7 +2986,10 @@ def _record_summary(name: str, old: list[Any], new: list[Any]) -> str | None:
     groups = (
         ("only in the build", sorted(set(new_map) - set(old_map))),
         ("only in the committed file", sorted(set(old_map) - set(new_map))),
-        ("changed", sorted(k for k in set(old_map) & set(new_map) if old_map[k] != new_map[k])),
+        (
+            "changed",
+            sorted(k for k in set(old_map) & set(new_map) if old_map[k] != new_map[k]),
+        ),
     )
     parts = []
     for label, ids in groups:

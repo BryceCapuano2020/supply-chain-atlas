@@ -19,14 +19,13 @@ interface CatalogPlateProps {
   headingLevel?: 3 | 4;
 }
 
-/** The three parts a plate names in its chips, at most. */
-const CHIP_LIMIT = 3;
+/** Keep the plate compact, and state how many further parts are researched. */
+const CHIP_LIMIT = 4;
 
 /**
  * One study of the catalog, as a plate: its drawing, the eyebrow, the title, the summary, the counts, the
- * parts in depth and the revision date. The title is the one link, and the whole plate is its target (the
- * link is stretched over it). Its accessible name is "Read the study: {title}"; the summary and the counts
- * are its description. The drawing is decoration: the plate's text names the study.
+ * parts in depth and the revision date. One link covers the whole plate; its accessible name matches the
+ * visible Explore action. The summary and counts are its description. The drawing is decoration.
  */
 export function CatalogPlate({
   entry,
@@ -68,14 +67,20 @@ export function CatalogPlate({
           <InternalLink
             className={styles['link']}
             href={itemHref(base, entry.id)}
+            aria-label={`Explore ${entry.title}`}
             aria-describedby={`${summaryId} ${countsId}`}
           >
-            <span className="sr-only">Read the study:</span> {entry.title}
+            {entry.title}
           </InternalLink>
         </Heading>
         <p id={summaryId} className={styles['summary']}>
           {summaryOf(entry)}
         </p>
+        {featured && (
+          <span className={styles['cta']} aria-hidden="true">
+            Explore {entry.title} <span className={styles['arrow']}>→</span>
+          </span>
+        )}
         <p id={countsId} className={styles['counts']}>
           {counts.parts} parts · {counts.sources} sources · {counts.open_questions} open questions
         </p>
@@ -86,6 +91,9 @@ export function CatalogPlate({
                 {label}
               </li>
             ))}
+            {entry.hero_labels.length > CHIP_LIMIT && (
+              <li className={styles['chip']}>+{entry.hero_labels.length - CHIP_LIMIT} more</li>
+            )}
           </ul>
         )}
         <p className={styles['dates']}>

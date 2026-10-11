@@ -1,7 +1,7 @@
 {
   "number": 1,
   "category": "Road bicycle",
-  "summary": "A carbon road bike sold in San Francisco: five sites are on record for its derailleur's maker, and no source says which made it or names the frame's factory.",
+  "summary": "Shimano lists five company sites in its FY2022 record; the frame and derailleur factories remain unconfirmed.",
   "summary_facts": {
     "candidate_sites": {
       "part": "rear_derailleur",
@@ -10,8 +10,8 @@
   },
   "revised_at": "2026-10-10T23:36:57Z",
   "journey": {
-    "explode_title": "Sixteen parts, four traced in depth",
-    "overview_title": "What the sources add up to"
+    "explode_title": "Explore the parts behind the bike",
+    "overview_title": "Key findings"
   },
   "nodes": {
     "bike": {

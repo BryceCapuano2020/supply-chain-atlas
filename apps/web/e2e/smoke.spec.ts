@@ -21,7 +21,7 @@ test('the catalog lists the real item, and the item page loads without the error
     throw new Error('the first item is not in products/catalog.json');
   }
   await expect(
-    page.getByRole('link', { name: `Read the study: ${first.title}`, exact: true }),
+    page.getByRole('link', { name: `Explore ${first.title}`, exact: true }),
   ).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
 
@@ -133,13 +133,13 @@ test.describe('the pages carry their text before the script runs', () => {
   }
 });
 
-test('an old ?product= address moves to the study, and the page loads the external script that does it', async ({
+test('an old ?product= address moves to the study through the deferred external script', async ({
   page,
 }) => {
   const id = await firstItemId(page);
-  // The script is an external file in the head, so it runs before the first paint without inline code.
+  // The redirect is an external deferred script in the head, permitted by the site's CSP.
   const home = await (await page.request.get('./')).text();
-  expect(home).toMatch(/<script src="[^"]*legacy-route\.js"><\/script>/);
+  expect(home).toMatch(/<script defer src="[^"]*legacy-route\.js"><\/script>/);
 
   await page.goto(`./?product=${id}&record=0#step=intro`);
   await expect(page).toHaveURL(new RegExp(`items/${id}/\\?record=0#step=intro$`));

@@ -27,12 +27,9 @@ test('a keyboard-only reader can skip to the journey, step, play, open evidence,
   await gotoItem(page, await firstPartHash(page));
   const counter = page.getByRole('region', { name: 'Current step' }).getByText(COUNTER);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  // The stepper mounts with the stage: the count is read once its first step is on the page.
-  await expect(page.locator('ol[aria-label="Steps"] ol button').first()).toBeAttached();
-  const total = String(await page.locator('ol[aria-label="Steps"] ol button').count()).padStart(
-    2,
-    '0',
-  );
+  const currentCount = await counter.textContent();
+  const currentIndex = Number((currentCount ?? '').split('/')[0]?.trim());
+  const total = String(Number((currentCount ?? '').split('/')[1]?.trim())).padStart(2, '0');
 
   // The skip link is the first stop, and it lands on the controls.
   await page.keyboard.press('Tab');
@@ -42,11 +39,11 @@ test('a keyboard-only reader can skip to the journey, step, play, open evidence,
   await expect(page.locator('#journey-controls')).toBeFocused();
 
   // Arrow keys step through the journey from the controls.
-  await expect(counter).toHaveText(`03 / ${total}`);
+  await expect(counter).toHaveText(currentCount ?? '');
   await page.keyboard.press('ArrowRight');
-  await expect(counter).toHaveText(`04 / ${total}`);
+  await expect(counter).toHaveText(`${String(currentIndex + 1).padStart(2, '0')} / ${total}`);
   await page.keyboard.press('ArrowLeft');
-  await expect(counter).toHaveText(`03 / ${total}`);
+  await expect(counter).toHaveText(currentCount ?? '');
 
   // Play with the keyboard, then pause with Space on the same button.
   await tabTo(page, 'Play');
@@ -57,12 +54,12 @@ test('a keyboard-only reader can skip to the journey, step, play, open evidence,
   await expect(page.getByRole('button', { name: 'Play' })).toBeFocused();
 
   // Open the evidence from the caption, then close it with Escape.
-  await tabTo(page, 'See the evidence');
+  await tabTo(page, 'View evidence');
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('heading', { level: 2 })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'See the evidence' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'View evidence', exact: true })).toBeFocused();
 });

@@ -61,8 +61,8 @@ export const CHAIN_METRICS = {
 /** The mono label that names each row, one line per entry. Deeper rows share the last one. */
 const ROW_LABEL: readonly (readonly string[])[] = [
   ['THE PART'],
-  ['MADE FROM'],
-  ['WHICH IS', 'MADE FROM'],
+  ['MATERIALS'],
+  ['MATERIAL', 'INPUTS'],
   ['AND', 'BEFORE', 'THAT'],
 ];
 
@@ -121,9 +121,6 @@ export function moreLabel(count: number): string {
 }
 
 /** A plate's label in words: its tier, lower case, as the figure and the readout say it. */
-function tierWord(tier: Tier): string {
-  return tier === 'cited' ? 'cited' : 'probable';
-}
 
 export interface ChainChip {
   id: string;
@@ -420,11 +417,14 @@ function boxText(entry: Entry, width: number) {
   const inner = width - m.boxPadX * 2;
   const nameLines = wrapText(entry.label, Math.max(4, Math.floor(inner / m.nameChar)));
   const notes: string[] = [];
+  if (entry.kind === 'part' && entry.node.processScope !== null) {
+    notes.push(...wrapText(entry.node.processScope, Math.max(6, Math.floor(inner / m.monoChar))));
+  }
   if (entry.worldNote) {
     notes.push(...wrapText(WORLD_NOTE, Math.max(6, Math.floor(inner / m.monoChar))));
   }
   if (entry.kind === 'material' && entry.undrawn > 0) {
-    notes.push(`+${entry.undrawn} below, not drawn`);
+    notes.push(`${entry.undrawn} further ${entry.undrawn === 1 ? 'input' : 'inputs'}`);
   }
   const tierText =
     entry.kind === 'part'
@@ -433,7 +433,7 @@ function boxText(entry: Entry, width: number) {
         ? 'not drawn'
         : entry.tier === null
           ? 'probable'
-          : tierWord(entry.tier);
+          : entry.node.scopeLabel;
   return { nameLines, notes, tierText };
 }
 

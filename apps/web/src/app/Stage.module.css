@@ -1,29 +1,34 @@
 /*
- * The stage is one plate: the two figures on top, the caption band under them. Its height is set by CSS
- * alone, from the viewport and the reserved heights of the top bar and the masthead, so the figures are
- * the same size before the first paint and nothing moves when the page settles. The figures take what
- * the viewport leaves; the band is a fixed 180 px at desktop widths. Below 900 px the stage flows.
+ * The stage is one plate: the two figures on top, the caption band under them. The containing first screen
+ * measures the masthead and navigation, and gives this plate the exact remaining viewport space. Below
+ * 900 px the whole stage flows; unknown plates keep their question list in normal document flow.
  */
 .plate {
-  --band-height: 178px;
-  --stage-top: calc(var(--topbar-height, 41px) + var(--masthead-height, 220px));
-  --figures-height: clamp(300px, calc(100svh - var(--stage-top) - var(--band-height) - 3px), 820px);
   position: relative;
   display: grid;
   box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
   grid-template-areas:
     'figures'
     'band';
-  grid-template-rows: var(--figures-height) var(--band-height);
+  grid-template-rows: minmax(0, 1fr) auto;
   background: var(--color-panel);
   border: var(--rule);
+}
+
+/* Questions remain in normal flow when the gap plate is expanded, even if they exceed a screen. */
+.plate:has(.globeBox[data-mode='unknown']) {
+  height: auto;
+  min-height: 0;
+  grid-template-rows: minmax(300px, 1fr) auto;
 }
 
 .bandSlot {
   display: grid;
   grid-area: band;
   min-width: 0;
-  min-height: 0;
+  min-height: 180px;
   border-top: var(--rule);
 }
 
@@ -168,6 +173,39 @@
   width: 100%;
   height: 100%;
   aspect-ratio: auto;
+}
+
+/* Unknown plates are text, so let the figure and the stage take the text's full height. */
+.globeBox[data-mode='unknown'] {
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+}
+
+.globeBox[data-mode='unknown'] .stack,
+.globeBox[data-mode='unknown'] .layerIn {
+  position: relative;
+  inset: auto;
+}
+
+.globeBox[data-mode='unknown'] .layerIn {
+  container-type: normal;
+}
+
+.globeBox[data-mode='unknown'] .layerIn > figure {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: auto;
+}
+
+.globeFig:has(.globeBox[data-mode='unknown']) {
+  grid-template-rows: auto auto auto;
+  min-height: max-content;
+}
+
+.figures:has(.globeBox[data-mode='unknown']) {
+  min-height: max-content;
 }
 
 .chain {
@@ -334,7 +372,8 @@
  */
 @media (max-width: 899px) {
   .plate {
-    --stage-top: 0px;
+    height: auto;
+    min-height: 0;
     grid-template-areas:
       'art'
       'band'
@@ -359,7 +398,13 @@
 
   .bandSlot {
     grid-area: band;
+    min-height: 0;
     border-top: 0;
+  }
+
+  .plate:has(.globeBox[data-mode='unknown']) {
+    min-height: 0;
+    grid-template-rows: auto auto auto;
   }
 
   .globeFig {
@@ -389,6 +434,19 @@
   .globeBox[data-mode='unknown'] .layerIn {
     position: relative;
     inset: auto;
+  }
+
+  .globeBox[data-mode='chain'] .layerIn,
+  .globeBox[data-mode='unknown'] .layerIn {
+    container-type: normal;
+  }
+
+  .globeBox[data-mode='chain'] .layerIn > figure,
+  .globeBox[data-mode='unknown'] .layerIn > figure {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: auto;
   }
 
   .globeBox[data-mode='chain'] .chain {

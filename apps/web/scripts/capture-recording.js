@@ -5,7 +5,7 @@
  *                                     [--workers 4] [--encode]
  *
  * --url      the item's page on a running site, e.g. http://localhost:4173/items/xlab-rs7/ (required). The
- *            script adds ?record=1&aspect=...&loop=0&t=... to it, so every frame is the frozen frame at that time.
+ *            script adds ?record=1&aspect=...&loop=0&t=...&capture=1 to it, so every frame is clean and fixed.
  * --aspect   16x9 (1920 by 1080, the default) or 4x5 (1080 by 1350).
  * --fps      frames per second of the timeline. 30 by default. The timeline is read from the page, so a
  *            change to the beats needs no change here.
@@ -73,7 +73,7 @@ function parseArgs(argv) {
 /** The address of one frozen frame: the record view at `t` ms, held to the closing card. */
 function frameUrl(base, aspect, t) {
   const url = new URL(base);
-  url.search = `record=1&aspect=${aspect}&loop=0&t=${t}`;
+  url.search = `record=1&aspect=${aspect}&loop=0&t=${t}&capture=1`;
   return url.href;
 }
 

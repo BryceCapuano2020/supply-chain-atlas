@@ -64,7 +64,7 @@ const materialsSteps = steps.filter((step) => step.kind === 'materials');
 
 describe('the places a step highlights, on the shipped RS7 bundle', () => {
   it('finds a part step for every hero part', () => {
-    expect(partSteps.map((step) => step.nodeId)).toEqual(bundle.hero_node_ids);
+    expect(partSteps.map((step) => step.nodeId).sort()).toEqual([...bundle.hero_node_ids].sort());
   });
 
   it.each(bundle.hero_node_ids)(
@@ -90,7 +90,7 @@ describe('the places a step highlights, on the shipped RS7 bundle', () => {
   );
 
   it('has a materials step exactly for the parts with tier-3 materials', () => {
-    expect(materialsSteps.map((step) => step.nodeId)).toEqual(materialHeroes);
+    expect(materialsSteps.map((step) => step.nodeId).sort()).toEqual([...materialHeroes].sort());
   });
 
   it.each(materialHeroes)('highlights exactly the places of the materials of %s', (heroId) => {

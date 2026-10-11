@@ -47,30 +47,32 @@ describe('JourneyControls', () => {
     expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
   });
 
-  it('gives each step exactly one button, and names the part as text, not as a second button', () => {
+  it('makes each segment name a direct navigation button', () => {
     renderControls();
     const stepper = screen.getByRole('list', { name: 'Steps' });
-    expect(within(stepper).getAllByRole('button', { name: /, step \d+ of \d+: / })).toHaveLength(
-      steps.length,
+    expect(within(stepper).getAllByRole('button').length).toBeGreaterThan(1);
+    expect(within(stepper).getByRole('button', { name: 'Frame' })).toBeInTheDocument();
+  });
+
+  it('shows Maker and Materials as the active part switch', () => {
+    renderControls({ index: 2, playing: false });
+    const view = screen.getByRole('group', { name: 'Frame: view' });
+    expect(within(view).getByRole('button', { name: 'Maker' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
     );
-    expect(within(stepper).queryByRole('button', { name: 'Frame' })).not.toBeInTheDocument();
-    expect(within(stepper).getByText('Frame')).toBeInTheDocument();
+    expect(within(view).getByRole('button', { name: 'Materials' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
   });
 
-  it('labels each tick with its step number, its title and its beat', () => {
-    renderControls();
-    expect(
-      screen.getByRole('button', { name: `What it is made of, step 4 of ${steps.length}: Frame` }),
-    ).toBeInTheDocument();
-  });
-
-  it('marks only the step on show with aria-current', () => {
+  it('marks the selected part and active beat', () => {
     renderControls({ index: 3, playing: false });
-    const current = screen.getAllByRole('button', { current: 'step' });
-    expect(current.map((button) => button.getAttribute('aria-label'))).toContain(
-      `What it is made of, step 4 of ${steps.length}: Frame`,
-    );
-    expect(current.length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('button', { name: 'Frame' })).toHaveAttribute('aria-current', 'step');
+    expect(
+      screen.getByRole('group', { name: 'Frame: view' }).querySelector('[aria-pressed="true"]'),
+    ).toHaveTextContent('Materials');
   });
 
   it('dispatches the matching action for each transport button', async () => {
@@ -85,14 +87,16 @@ describe('JourneyControls', () => {
     ]);
   });
 
-  it('jumps to a step when its tick is pressed', async () => {
+  it('jumps to the start of a part when its name is pressed', async () => {
     const { dispatch, user } = renderControls();
-    await user.click(
-      screen.getByRole('button', {
-        name: `What no source says, step 5 of ${steps.length}: Wheelset`,
-      }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Wheelset' }));
     expect(dispatch).toHaveBeenCalledWith({ type: 'goto', index: 4 });
+  });
+
+  it('jumps between Maker and Materials for the active part', async () => {
+    const { dispatch, user } = renderControls({ index: 2, playing: false });
+    await user.click(screen.getByRole('button', { name: 'Materials' }));
+    expect(dispatch).toHaveBeenCalledWith({ type: 'goto', index: 3 });
   });
 
   it('toggles playback once with the space bar on the play button, which is the native activation', async () => {
@@ -115,8 +119,18 @@ describe('JourneyControls', () => {
     expect(last).toBeGreaterThan(0);
   });
 
-  it('shows the compact step line that stands in for the stepper on narrow screens', () => {
+  it('offers a Choose part control for narrow screens', () => {
     renderControls({ index: 3, playing: false });
-    expect(screen.getByText(`Step 4 of ${steps.length} · Frame`)).toBeInTheDocument();
+    const picker = screen.getByRole('combobox', { name: 'Choose a part' });
+    expect(picker).toHaveValue('part-frame');
+  });
+
+  it('jumps to the selected part from the phone picker', async () => {
+    const { dispatch, user } = renderControls();
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Choose a part' }),
+      'part-wheelset',
+    );
+    expect(dispatch).toHaveBeenCalledWith({ type: 'goto', index: 4 });
   });
 });

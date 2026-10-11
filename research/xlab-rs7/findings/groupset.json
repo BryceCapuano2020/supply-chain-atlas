@@ -876,26 +876,6 @@
       "conflicts_with": []
     },
     {
-      "id": "grp-c-sb-rd",
-      "subject_id": "rear_derailleur",
-      "predicate": "model_in_published_build",
-      "value": "The Sports Basement RS7 listing names Shimano 105 RD-R7100 as the rear derailleur",
-      "statement": "The Sports Basement RS7 listing names a Shimano 105 RD-R7100 rear derailleur. This describes a published build, not this bike's unit.",
-      "status": "documented",
-      "scope": "published_build",
-      "tier": "cited",
-      "citations": [
-        {
-          "source_id": "sb",
-          "snapshot_id": "grp-snap-sb-rd",
-          "locator": "Sports Basement RS7 components table, Rear Derailleur row",
-          "quote": "Shimano 105 RD-R7100"
-        }
-      ],
-      "premise_claim_ids": [],
-      "conflicts_with": []
-    },
-    {
       "id": "grp-c-rd-material-list",
       "subject_id": "rear_derailleur",
       "predicate": "material",

@@ -61,6 +61,10 @@ export interface ExplodedIllustrationProps {
   still?: boolean | undefined;
   /** Called once the drawing is in the page, so a capture can wait for it. */
   onReady?: (() => void) | undefined;
+  /** Called once the selected-part locator is mounted, so captures can wait for both figures. */
+  onLocatorReady?: (() => void) | undefined;
+  /** Isolate a selected component and show its position on a small whole-object locator. */
+  detail?: boolean;
 }
 
 function cx(...names: (string | false | null | undefined)[]): string {
@@ -137,7 +141,7 @@ function usePlateAspect(ref: RefObject<HTMLElement | null>): number | null {
  * and labels, and their positions are written with the parts.
  */
 export const ExplodedIllustration = forwardRef<IllustrationHandle, ExplodedIllustrationProps>(
-  function ExplodedIllustration(
+  function IllustrationView(
     {
       svgUrl,
       illustration,
@@ -152,6 +156,8 @@ export const ExplodedIllustration = forwardRef<IllustrationHandle, ExplodedIllus
       progress,
       still,
       onReady,
+      onLocatorReady,
+      detail = true,
     },
     ref,
   ) {
@@ -305,7 +311,7 @@ export const ExplodedIllustration = forwardRef<IllustrationHandle, ExplodedIllus
       }
       const full = exploded ? ready.exploded : ready.assembled;
       const all = boxesByNode(illustration.parts, ready.parts, exploded);
-      const focus = activeNodeId === null ? [] : (all.get(activeNodeId) ?? []);
+      const focus = activeNodeId === null || !detail ? [] : (all.get(activeNodeId) ?? []);
       const target = cameraFrame({
         full,
         focus,
@@ -323,7 +329,7 @@ export const ExplodedIllustration = forwardRef<IllustrationHandle, ExplodedIllus
       if (same) {
         return;
       }
-      const duration = reduced || current === null ? 0 : CAMERA_MS;
+      const duration = still || reduced || current === null ? 0 : CAMERA_MS;
       const tween: CameraTween = { from, to: target, start: now, duration };
       camera.current = tween;
       window.cancelAnimationFrame(cameraLoop.current);
@@ -337,7 +343,17 @@ export const ExplodedIllustration = forwardRef<IllustrationHandle, ExplodedIllus
         };
         cameraLoop.current = window.requestAnimationFrame(tick);
       }
-    }, [ready, exploded, activeNodeId, plateAspect, reduced, illustration.parts, repaint]);
+    }, [
+      ready,
+      exploded,
+      activeNodeId,
+      plateAspect,
+      reduced,
+      illustration.parts,
+      repaint,
+      detail,
+      still,
+    ]);
 
     useLayoutEffect(
       () => () => {
@@ -443,6 +459,11 @@ export const ExplodedIllustration = forwardRef<IllustrationHandle, ExplodedIllus
       }
       event.preventDefault();
       setRovingId(next);
+      if (detail && activeNodeId !== null) {
+        onSelectNode?.(next);
+        window.requestAnimationFrame(() => hotspotRefs.current.get(next)?.focus());
+        return;
+      }
       hotspotRefs.current.get(next)?.focus();
     };
 
@@ -450,6 +471,8 @@ export const ExplodedIllustration = forwardRef<IllustrationHandle, ExplodedIllus
       <figure
         aria-label={title ?? 'Exploded illustration'}
         className={cx(styles['figure'], className)}
+        data-detail={detail && activeNodeId !== null ? '' : undefined}
+        data-still={still ? '' : undefined}
       >
         <div ref={stageRef} className={styles['stage']} data-roving-group="">
           <div ref={hostRef} className={styles['host']} aria-hidden="true" />
@@ -472,50 +495,56 @@ export const ExplodedIllustration = forwardRef<IllustrationHandle, ExplodedIllus
 
           {ready && (
             <>
-              {structure.map((item) => {
-                const emphasis = emphasisFor(item.nodeId, emphasisState);
-                return (
-                  <button
-                    key={item.nodeId}
-                    ref={(element) => {
-                      if (element) {
-                        hotspotRefs.current.set(item.nodeId, element);
-                      } else {
-                        hotspotRefs.current.delete(item.nodeId);
-                      }
-                    }}
-                    type="button"
-                    tabIndex={item.nodeId === rovingTarget ? 0 : -1}
-                    aria-label={item.label}
-                    aria-pressed={item.nodeId === activeNodeId}
-                    onKeyDown={(event) => {
-                      onHotspotKey(event, item.nodeId);
-                    }}
-                    className={cx(
-                      styles['hotspot'],
-                      !item.hero && styles['hotspotQuiet'],
-                      emphasis === 'faded' && styles['hotspotFaded'],
-                      item.nodeId === activeNodeId && styles['hotspotActive'],
-                    )}
-                    onClick={() => onSelectNode?.(item.nodeId)}
-                    onPointerEnter={() => {
-                      hover(item.nodeId);
-                    }}
-                    onPointerLeave={() => {
-                      hover(null);
-                    }}
-                    onFocus={() => {
-                      setRovingId(item.nodeId);
-                      hover(item.nodeId);
-                    }}
-                    onBlur={() => {
-                      hover(null);
-                    }}
-                  />
-                );
-              })}
+              {structure
+                .filter(
+                  (item) =>
+                    onSelectNode !== undefined &&
+                    (!detail || activeNodeId === null || item.nodeId === activeNodeId),
+                )
+                .map((item) => {
+                  const emphasis = emphasisFor(item.nodeId, emphasisState);
+                  return (
+                    <button
+                      key={item.nodeId}
+                      ref={(element) => {
+                        if (element) {
+                          hotspotRefs.current.set(item.nodeId, element);
+                        } else {
+                          hotspotRefs.current.delete(item.nodeId);
+                        }
+                      }}
+                      type="button"
+                      tabIndex={item.nodeId === rovingTarget ? 0 : -1}
+                      aria-label={item.label}
+                      aria-pressed={item.nodeId === activeNodeId}
+                      onKeyDown={(event) => {
+                        onHotspotKey(event, item.nodeId);
+                      }}
+                      className={cx(
+                        styles['hotspot'],
+                        !item.hero && styles['hotspotQuiet'],
+                        emphasis === 'faded' && styles['hotspotFaded'],
+                        item.nodeId === activeNodeId && styles['hotspotActive'],
+                      )}
+                      onClick={() => onSelectNode?.(item.nodeId)}
+                      onPointerEnter={() => {
+                        hover(item.nodeId);
+                      }}
+                      onPointerLeave={() => {
+                        hover(null);
+                      }}
+                      onFocus={() => {
+                        setRovingId(item.nodeId);
+                        hover(item.nodeId);
+                      }}
+                      onBlur={() => {
+                        hover(null);
+                      }}
+                    />
+                  );
+                })}
 
-              {labelled.map((item) => (
+              {(detail ? labelled : []).map((item) => (
                 <span
                   key={item.nodeId}
                   ref={(element) => {
@@ -536,6 +565,22 @@ export const ExplodedIllustration = forwardRef<IllustrationHandle, ExplodedIllus
                 </span>
               ))}
             </>
+          )}
+          {detail && activeNodeId !== null && ready !== null && (
+            <div className={styles['locator']} data-record-locator aria-hidden="true">
+              <ExplodedIllustration
+                svgUrl={svgUrl}
+                illustration={illustration}
+                nodes={nodes}
+                heroNodeIds={heroNodeIds}
+                exploded={false}
+                activeNodeId={activeNodeId}
+                detail={false}
+                still
+                onReady={onLocatorReady}
+              />
+              <span>On {title ?? 'the object'}</span>
+            </div>
           )}
         </div>
       </figure>

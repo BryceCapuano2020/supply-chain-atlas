@@ -31,16 +31,15 @@ describe('eyebrowOf', () => {
 });
 
 describe('Masthead', () => {
-  it('is the page title with its subtitle, the standfirst, and the four facts in one row', () => {
+  it('leads with the product, a human question and compact build description', () => {
     render(<Masthead bundle={testKettleBundle} />);
     expect(
       screen.getByRole('heading', { level: 1, name: testKettleBundle.title }),
     ).toBeInTheDocument();
+    expect(screen.getByText('Who made its parts?')).toBeInTheDocument();
     expect(screen.getByText(testKettleBundle.subtitle)).toBeInTheDocument();
-    expect(screen.getByText(testKettleBundle.summary ?? '')).toBeInTheDocument();
-    for (const label of ['Parts', 'Sources', 'Statements', 'Open questions']) {
-      expect(screen.getByText(label, { selector: 'dt' })).toBeInTheDocument();
-    }
+    expect(screen.queryByText(testKettleBundle.summary ?? '')).not.toBeInTheDocument();
+    expect(screen.queryByText('Statements', { selector: 'dt' })).not.toBeInTheDocument();
   });
 
   it('shows no standfirst when a 2.0 bundle has no summary', () => {

@@ -112,5 +112,11 @@
 /* The recording's leaders are 2 px, whatever their kind, so they read at a phone's width. */
 .record path,
 .record circle {
-  stroke-width: 2px !important;
+  stroke-width: calc(2px * var(--record-composition-scale, 1)) !important;
+}
+
+.sitesTag {
+  padding: calc(2px * var(--record-composition-scale, 1))
+    calc(5px * var(--record-composition-scale, 1));
+  font-size: calc(10px * var(--record-composition-scale, 1));
 }

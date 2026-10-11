@@ -4,6 +4,7 @@ import {
   indexBundle,
   leadClaims,
   makerSites,
+  sourceKindCounts,
   SITE_RELATIONSHIP,
   supplyChainFor,
   supplyEdges,
@@ -12,8 +13,8 @@ import {
 
 import type { Bundle, Claim, Source } from '../../contract/types';
 
-/** The basis of a statement that rests on industry-level data, not on a source that names this object. */
-export const INDUSTRY_BASIS = 'Probable: industry-level sources';
+/** The basis of a statement supported by industry-level context, not evidence about this product. */
+export const INDUSTRY_BASIS = 'Context: industry sources';
 /** The basis of an unknown statement whose part has no named maker. */
 export const NO_MAKER_BASIS = 'No source names a maker';
 
@@ -21,7 +22,7 @@ export const NO_MAKER_BASIS = 'No source names a maker';
 export const BASIS_MAX_CHARS = 60;
 const CITED_PREFIX = 'Cited: ';
 /** The basis of a statement that rests on both kinds of source. */
-export const MIXED_BASIS = 'Cited and probable sources';
+export const MIXED_BASIS = 'Cited and context sources';
 
 /** The separator before "+N more", so a cut label ends in a word or a clause, never in an ellipsis. */
 const MORE_SEPARATOR = ', ';
@@ -116,9 +117,31 @@ export function sourceLabel(
   return `${head}${fitTo(whole, max - head.length)}`;
 }
 
+/** A short, recognizable source credit for a recording caption. */
+export function recordSourceLabel(source: Source, max: number): string {
+  const publisher = source.publisher.split(' (')[0]?.trim() ?? source.publisher;
+  const issuer = publisher
+    .replace(/\b(?:incorporated|inc\.?|company|co\.?|limited|ltd\.?|corporation|corp\.?)\b/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[.,]+$/, '')
+    .trim();
+  const title = tidy(source.title.replace(/\s*\([^()]*\)\s*/g, ' '));
+  const fiscalYear = /FY(\d{4})/i.exec(title)?.[1];
+  if (fiscalYear !== undefined && /annual securities report/i.test(title)) {
+    return fitTo(`${issuer || publisher} FY${fiscalYear} report`, max, false);
+  }
+  const subject =
+    issuer !== '' && title.toLowerCase().startsWith(issuer.toLowerCase())
+      ? title.slice(issuer.length).trim()
+      : title;
+  const credit = subject === '' ? publisher : `${publisher} ${subject}`;
+  return fitTo(credit, max, false);
+}
+
 /**
  * The basis line of the claims a sentence rests on. Cited claims name the source that most of them cite, with
- * "+N more" for the other sources they cite. Probable claims are industry-level. A mix of the two says so in
+ * "+N more" for the other sources they cite. Industry-level claims are context. A mix of the two says so in
  * one phrase, and the line stays within `BASIS_MAX_CHARS`.
  */
 export function basisFromClaims(bundle: Bundle, claims: readonly Claim[]): string {
@@ -189,7 +212,11 @@ export function siteClaimsFor(bundle: Bundle, nodeId: string): Claim[] {
  * The claims behind an unknown statement. A named maker rests on the claims that name it for this part; with no
  * maker named, the line says that no source names one.
  */
-export function unknownBasis(bundle: Bundle, nodeId: string): string {
+export function unknownBasis(
+  bundle: Bundle,
+  nodeId: string,
+  format: (bundle: Bundle, claims: readonly Claim[]) => string = basisFromClaims,
+): string {
   const makers = supplyChainFor(bundle, nodeId).makers.filter((node) => node.kind === 'actor');
   if (makers.length === 0) {
     // A brand on the listing is the only thing a reader can check, so the line names the listing that carries it.
@@ -199,7 +226,7 @@ export function unknownBasis(bundle: Bundle, nodeId: string): string {
     if (listed.length === 0) {
       return NO_MAKER_BASIS;
     }
-    return basisFromClaims(
+    return format(
       bundle,
       claimsWithIds(
         bundle,
@@ -215,7 +242,7 @@ export function unknownBasis(bundle: Bundle, nodeId: string): string {
     named.length > 0
       ? claimsWithIds(bundle, named)
       : makers.flatMap((maker) => leadClaims(bundle, maker.id));
-  return basisFromClaims(bundle, claims);
+  return format(bundle, claims);
 }
 
 /**
@@ -242,7 +269,7 @@ export function materialLinkClaims(bundle: Bundle, nodeId: string): Claim[] {
 
 /** The quiet line of a card with no basis: how much the study rests on, and when it was researched. */
 export function quietLine(bundle: Bundle): string {
-  const sources = bundle.sources.length;
+  const sources = sourceKindCounts(bundle).reduce((total, item) => total + item.count, 0);
   const statements = bundle.claims.length;
   return `${sources} ${sources === 1 ? 'source' : 'sources'} · ${statements} ${statements === 1 ? 'statement' : 'statements'} · researched ${formatDay(bundle.researched_at)}`;
 }

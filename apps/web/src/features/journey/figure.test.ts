@@ -3,7 +3,21 @@ import { describe, expect, it } from 'vitest';
 import { testBikeBundle } from '../../test/fixtures/bundle';
 import { testKettleBundle } from '../../test/fixtures/kettle';
 
-import { chainHasContent, figureModeFor, hasLocatedSources, unknownPlateFor } from './figure';
+import {
+  chainHasContent,
+  figureModeFor,
+  hasLocatedSources,
+  openQuestionsFor,
+  unknownPlateFor,
+} from './figure';
+
+function wheelsetNode() {
+  const node = testBikeBundle.nodes.find((candidate) => candidate.id === 'wheelset');
+  if (node === undefined) {
+    throw new Error('Test Bike wheelset node missing');
+  }
+  return node;
+}
 
 describe('figureModeFor', () => {
   it('shows the globe for a part with a located maker or site, and the plate without one', () => {
@@ -51,29 +65,59 @@ describe('located sources and chains', () => {
 });
 
 describe('unknownPlateFor', () => {
-  it('says nothing is recorded for a part with no maker, no place and no chain', () => {
+  it('states the maker and material boundary for a part with no chain', () => {
     const plate = unknownPlateFor(testBikeBundle, { kind: 'part', nodeId: 'wheelset' });
-    expect(plate.kicker).toBe('Nothing located, nothing recorded');
-    expect(plate.statement).toBe('No source names who makes this part, or what it is made of.');
+    expect(plate.kicker).toBe('Maker and material unconfirmed');
+    expect(plate.statement).toBe('Maker and material are unconfirmed in the reviewed sources.');
   });
 
-  it('names a maker a source names but no place is located for', () => {
+  it('names a maker while leaving the part factory unconfirmed', () => {
     const plate = unknownPlateFor(testKettleBundle, { kind: 'part', nodeId: 'body' });
-    expect(plate.kicker).toBe('No place is located');
+    expect(plate.kicker).toBe('Factory unconfirmed');
     expect(plate.statement).toBe(
-      'Test Body Moulders is named as the maker. No source gives a place for it.',
+      'Test Body Moulders is named as a maker. Factory for this part is unconfirmed.',
     );
+  });
+
+  it('keeps a company-wide maker claim separate from the listing brand and the unit maker', () => {
+    const baseClaim = testBikeBundle.claims.find((claim) => claim.id === 'c-company');
+    if (baseClaim === undefined) throw new Error('Test company claim missing');
+    const companyClaim = {
+      ...baseClaim,
+      id: 'c-frame-company-manufacturing',
+      predicate: 'manufacturing_claim',
+      statement: 'The company describes its manufacturing generally, not this frame.',
+      scope: 'company_context' as const,
+    };
+    const bundle = {
+      ...testBikeBundle,
+      claims: [...testBikeBundle.claims, companyClaim],
+      edges: [
+        ...testBikeBundle.edges,
+        {
+          id: 'e-company-makes-frame',
+          source: 'test_cycle',
+          target: 'frame',
+          relationship: 'makes',
+          claim_ids: [companyClaim.id],
+        },
+      ],
+    };
+    const plate = unknownPlateFor(bundle, { kind: 'part', nodeId: 'frame' });
+    expect(plate.statement).toContain('Company records name');
+    expect(plate.statement).toContain('maker and factory for this part are unconfirmed');
+    expect(plate.statement).not.toContain('named as a maker');
   });
 
   it('says only who is missing when the part has a chain to show', () => {
     const plate = unknownPlateFor(testBikeBundle, { kind: 'part', nodeId: 'frame' });
-    expect(plate.kicker).toBe('No place is located');
-    expect(plate.statement).toBe('No source names who makes this part.');
+    expect(plate.kicker).toBe('Factory unconfirmed');
+    expect(plate.statement).toBe('Maker is unconfirmed in the reviewed sources.');
   });
 
   it('states what is missing for a material beat', () => {
     const plate = unknownPlateFor(testKettleBundle, { kind: 'materials', nodeId: 'body' });
-    expect(plate.statement).toBe('No source says what this part is made of.');
+    expect(plate.statement).toBe('Material for this part is unconfirmed in the reviewed sources.');
   });
 
   it('lists the open questions filed under the part, in the bundle order', () => {
@@ -83,6 +127,42 @@ describe('unknownPlateFor', () => {
         .filter((gap) => gap.node_ids.includes('wheelset') || gap.node_ids.includes('branta'))
         .map((gap) => gap.title),
     );
+  });
+
+  it('keeps shared current-part questions and excludes questions about another component', () => {
+    const bundle = {
+      ...testBikeBundle,
+      nodes: [
+        ...testBikeBundle.nodes,
+        {
+          ...wheelsetNode(),
+          id: 'power_meter',
+          label: 'Power meter',
+        },
+      ],
+      gaps: [
+        {
+          id: 'factory-frame',
+          title: 'Frame factory unconfirmed',
+          description: '',
+          node_ids: ['frame', 'frame_plant'],
+        },
+        {
+          id: 'electronics',
+          title: 'Power-meter electronics supplier unknown',
+          description: '',
+          node_ids: ['power_meter', 'frame_plant'],
+        },
+        {
+          id: 'company-route',
+          title: 'Company assembly route unconfirmed',
+          description: '',
+          node_ids: ['frame_plant'],
+        },
+      ],
+    };
+    const titles = openQuestionsFor(bundle, 'frame').map((gap) => gap.title);
+    expect(titles).toEqual(['Frame factory unconfirmed', 'Company assembly route unconfirmed']);
   });
 
   it('never shows the plate on an intro, explode or overview step that has a located place', () => {
@@ -96,17 +176,17 @@ describe('unknownPlateFor', () => {
     const bare = { ...testBikeBundle, places: [] };
     expect(figureModeFor(bare, { kind: 'overview', nodeId: null })).toBe('unknown');
     const plate = unknownPlateFor(bare, { kind: 'overview', nodeId: null });
-    expect(plate.note.startsWith('Nothing is drawn.')).toBe(true);
+    expect(plate.note).toBe('Factory locations for traced parts are unconfirmed.');
     expect(plate.statement).toMatch(
-      /^(No source names who makes the traced parts\.|.+ (is named as a maker|are named as makers)\. No source gives a place for (it|them)\.)$/,
+      /^(Makers are unconfirmed in the reviewed sources\.|.+ (is named as a maker|are named as makers)\. Factory locations for traced parts are unconfirmed\.)$/,
     );
     expect(plate.questions.length).toBe(testBikeBundle.gaps.length);
   });
 
-  it('says no maker is named when no traced part names one', () => {
+  it('states that no traced-part maker is confirmed when none is named', () => {
     const bare = { ...testBikeBundle, places: [], edges: [] };
     const plate = unknownPlateFor(bare, { kind: 'intro', nodeId: null });
-    expect(plate.kicker).toBe('No maker is named');
-    expect(plate.statement).toBe('No source names who makes the traced parts.');
+    expect(plate.kicker).toBe('Maker unconfirmed');
+    expect(plate.statement).toBe('Makers are unconfirmed in the reviewed sources.');
   });
 });

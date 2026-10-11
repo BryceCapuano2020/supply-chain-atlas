@@ -64,11 +64,11 @@ def test_the_shipped_item_derives_the_counts_the_site_shows() -> None:
     entry = sync.catalog_entry(bundle)
     assert entry["counts"] == {
         "parts": 16,
-        "sources": 42,
-        "cited": 73,
+        "sources": 41,
+        "cited": 72,
         "probable": 31,
         "open_questions": 24,
-        "object_cited": 32,
+        "object_cited": 31,
         "object_probable": 31,
         "context_cited": 41,
         "context_probable": 0,
@@ -78,6 +78,14 @@ def test_the_shipped_item_derives_the_counts_the_site_shows() -> None:
     assert entry["illustration_path"] == "xlab-rs7/illustration.svg"
     assert entry["number"] == bundle["number"] == 1
     assert entry["schema_version"] == "2.2"
+
+
+def test_unused_source_records_do_not_inflate_catalog_counts() -> None:
+    bundle = read_json(SHIPPED)
+    before = sync.catalog_entry(bundle)["counts"]["sources"]
+    extra = {**bundle["sources"][0], "id": "unused-source"}
+    bundle["sources"].append(extra)
+    assert sync.catalog_entry(bundle)["counts"]["sources"] == before
 
 
 def test_a_2_0_bundle_has_no_catalog_number_or_category() -> None:

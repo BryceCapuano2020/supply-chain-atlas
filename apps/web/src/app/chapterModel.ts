@@ -1,22 +1,33 @@
 import {
   brandsNamedFor,
   chainTree,
-  gapsForNode,
+  coverageFor,
   indexBundle,
   kmFromPurchase,
   leadClaims,
   lineTier,
+  openQuestionsFor,
   placeRoles,
   primaryPlaceByNode,
   processesForNode,
   purchasePlace,
   unique,
   type ChainTree,
+  type ResearchCoverage,
 } from '../data';
 
 import { brandShortName } from './sections/parts';
 
-import type { Bundle, BundleNode, Claim, Gap, Place, ProcessStep, Tier } from '../contract/types';
+import type {
+  Bundle,
+  BundleNode,
+  Claim,
+  ClaimScope,
+  Gap,
+  Place,
+  ProcessStep,
+  Tier,
+} from '../contract/types';
 
 /** One row of the dossier: a maker, a company site, or a material, with where it is. */
 export interface DossierRow {
@@ -31,6 +42,8 @@ export interface DossierRow {
   km: number | null;
   /** A context place is a record about the company, not where this part was made (E3). */
   context: boolean;
+  /** Distinct applicability scopes in the direct relationship support, or the row support. */
+  scopes: ClaimScope[];
 }
 
 /** A maker upstream of the part, with the company sites it operates (E1). */
@@ -63,10 +76,11 @@ export interface DossierModel {
 export interface OverviewRow {
   node: BundleNode;
   makers: string[];
+  makerContext?: boolean;
   /** Brands named on the listing when no maker is named (see `makerCell`). Empty otherwise. */
   brands: string[];
   sites: number;
-  materials: number;
+  materials: ResearchCoverage['materials'];
   openQuestions: number;
   claimIds: string[];
 }
@@ -99,22 +113,54 @@ export function buildDossier(
   if (tree === null) {
     return null;
   }
+  const index = indexBundle(bundle);
   const place = primaryPlaceByNode(bundle);
   const roles = placeRoles(bundle);
   const purchase = purchasePlace(bundle);
 
   const rowFor = (child: ChainTree): DossierRow => {
     const claimIds = unique([...child.node.claim_ids, ...(child.viaEdge?.claim_ids ?? [])]);
+    const rowClaims = claimIds.flatMap((id) => {
+      const claim = index.claims.get(id);
+      return claim === undefined ? [] : [claim];
+    });
+    const relationshipClaims = (child.viaEdge?.claim_ids ?? []).flatMap((id) => {
+      const claim = index.claims.get(id);
+      return claim === undefined ? [] : [claim];
+    });
+    const scopeOrder: ClaimScope[] = [
+      'published_build',
+      'owner_unit',
+      'company_context',
+      'other_units',
+      'industry_context',
+    ];
+    const directScopes = scopeOrder.filter((candidate) =>
+      relationshipClaims.some((claim) => claim.scope === candidate),
+    );
+    const scopes =
+      directScopes.length > 0
+        ? directScopes
+        : scopeOrder.filter((candidate) => rowClaims.some((claim) => claim.scope === candidate));
     const located = place.get(child.node.id);
     return {
       node: child.node,
-      tier: lineTier(claimIds, claims),
+      // The relationship establishes how this item applies to the part. Node-level claims
+      // describe the material or maker in general and must not lower that relationship's tier.
+      tier: lineTier(
+        relationshipClaims.length > 0 ? relationshipClaims.map((claim) => claim.id) : claimIds,
+        claims,
+      ),
       claimIds,
       country: bundle.places.find((candidate) => candidate.node_ids.includes(child.node.id))
         ?.country,
       place: located,
-      km: located === undefined ? null : kmFromPurchase(purchase, located),
+      km:
+        located === undefined || !['site', 'place'].includes(roles.get(located.id) ?? '')
+          ? null
+          : kmFromPurchase(purchase, located),
       context: located !== undefined && roles.get(located.id) === 'context',
+      scopes,
     };
   };
 
@@ -134,7 +180,7 @@ export function buildDossier(
 
   const processes = processesForNode(bundle, nodeId);
   const claimIds = unique([
-    ...(indexBundle(bundle).nodes.get(nodeId)?.claim_ids ?? []),
+    ...(index.nodes.get(nodeId)?.claim_ids ?? []),
     ...makers.flatMap((row) => [...row.claimIds, ...row.sites.flatMap((site) => site.claimIds)]),
     ...sites.flatMap((row) => row.claimIds),
     ...materials.flatMap((row) => [
@@ -151,7 +197,7 @@ export function buildDossier(
     makers,
     sites,
     materials,
-    openQuestions: gapsForNode(bundle, nodeId),
+    openQuestions: openQuestionsFor(bundle, nodeId),
     processes,
     claimIds,
   };
@@ -169,18 +215,22 @@ export function overviewRows(bundle: Bundle): OverviewRow[] {
     const chain = flattenChain(tree);
     const makers = tree.children.filter((child) => child.kind === 'maker');
     const sites = chain.filter((member) => member.kind === 'site');
-    const materials = chain.filter((member) => member.kind === 'material');
     return [
       {
         node,
         makers: makers.map((maker) => maker.node.label),
+        makerContext: makers.some((maker) =>
+          (maker.viaEdge?.claim_ids ?? []).some(
+            (claimId) => index.claims.get(claimId)?.scope === 'company_context',
+          ),
+        ),
         brands:
           makers.length > 0
             ? []
             : brandsNamedFor(bundle, id).map((item) => brandShortName(item.label)),
         sites: sites.length,
-        materials: materials.length,
-        openQuestions: gapsForNode(bundle, id).length,
+        materials: coverageFor(bundle, id).materials,
+        openQuestions: openQuestionsFor(bundle, id).length,
         claimIds: unique([
           ...node.claim_ids,
           ...chain.flatMap((member) => [

@@ -55,19 +55,33 @@ function indexEntryOf(bundle: Bundle): IndexEntry {
 
 /**
  * Adds the fictional items to the catalog and the index that the page requests, and serves their bundles and
- * drawings. The real catalog is still read from the site, so the real item is the one the build made. Requests
+ * drawings. Real data is read from the site before routing, so navigation cannot dispose an in-flight fixture
+ * response while it is being decoded. The real item is still the one the build made. Requests
  * that a test makes with `page.request` are not routed; read a fictional bundle from `FIXTURE_ITEMS` instead.
  */
 export async function serveFixtureItems(page: Page): Promise<void> {
+  async function readSiteJson<T>(path: string): Promise<T> {
+    const response = await page.request.get(path);
+    try {
+      if (!response.ok()) throw new Error(`Fixture setup: ${path} returned ${response.status()}`);
+      return (await response.json()) as T;
+    } finally {
+      await response.dispose();
+    }
+  }
+  const [catalog, index] = await Promise.all([
+    readSiteJson<CatalogEntry[]>('products/catalog.json'),
+    readSiteJson<IndexEntry[]>('products/index.json'),
+  ]);
   await page.route(/\/products\/catalog\.json$/, async (route) => {
-    const real = (await (await route.fetch()).json()) as CatalogEntry[];
+    const real = catalog;
     const extra = FIXTURE_ITEMS.map((item) => catalogEntryOf(item.bundle)).filter(
       (entry) => !real.some((existing) => existing.id === entry.id),
     );
     await route.fulfill({ json: [...real, ...extra] });
   });
   await page.route(/\/products\/index\.json$/, async (route) => {
-    const real = (await (await route.fetch()).json()) as IndexEntry[];
+    const real = index;
     const extra = FIXTURE_ITEMS.map((item) => indexEntryOf(item.bundle)).filter(
       (entry) => !real.some((existing) => existing.id === entry.id),
     );

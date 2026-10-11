@@ -12,9 +12,16 @@ import {
   type JSX,
 } from 'react';
 
+import { supplyChainFor } from '../data';
 import { buildChainModel, chainTiers, ChainDiagram } from '../features/chain';
 import { LegendSwatch } from '../features/evidence';
-import { buildGlobeData, GlobeView, type GlobeData, type GlobeHandle } from '../features/globe';
+import {
+  buildGlobeData,
+  GlobeView,
+  precisionPhrase,
+  type GlobeData,
+  type GlobeHandle,
+} from '../features/globe';
 import { ExplodedIllustration, type IllustrationHandle } from '../features/illustration';
 import {
   glanceFor,
@@ -54,6 +61,8 @@ interface StageProps {
   globe: GlobeData;
   /** Motion of the globe and the flow of its lines: off while the reader has paused the journey. */
   motion: boolean;
+  /** Pauses the journey when its stage leaves the viewport or the tab is hidden. */
+  onActivityChange?: (active: boolean) => void;
   /** What the polite region announces after a reader's own step change. */
   announcement: string;
   onSelectNode: (nodeId: string) => void;
@@ -65,26 +74,82 @@ interface StageProps {
   controlsId: string;
 }
 
-const START_TOUR: TourState = { index: 0, requested: false };
+const START_TOUR: TourState = { index: 0 };
 /** The cross-fade between two figures, in ms. */
 const FADE_MS = 300;
 
 /** The figure's header: its name changes with what the plate shows. */
 const FIGURE_TITLE: Record<FigureMode, string> = {
-  globe: 'Where it comes from',
-  chain: 'What it is made of',
-  unknown: 'What no source says',
+  globe: 'Company sites on record',
+  chain: 'Materials and manufacturing evidence',
+  unknown: 'What remains unconfirmed',
 };
 
+/** Reporting dates come from the cited record's title, never from its later check date. */
+export function siteReportingPeriods(bundle: Bundle, globe: GlobeData): string[] {
+  const placeIds = new Set(globe.points.filter((point) => point.site).map((point) => point.id));
+  const claims = new Set(
+    bundle.places.filter((place) => placeIds.has(place.id)).flatMap((place) => place.claim_ids),
+  );
+  const sources = new Set(
+    bundle.claims
+      .filter((claim) => claims.has(claim.id))
+      .flatMap((claim) => claim.citations.map((citation) => citation.source_id)),
+  );
+  return [
+    ...new Set(
+      bundle.sources
+        .filter((source) => sources.has(source.id))
+        .flatMap((source) => source.title.match(/\bFY\s?\d{4}\b/g) ?? []),
+    ),
+  ];
+}
+
 export function buildStageGlobe(bundle: Bundle, view: StageView): GlobeData {
-  return buildGlobeData(bundle, {
+  const siteIds =
+    view.focusNodeId === null
+      ? new Set(
+          bundle.hero_node_ids.flatMap((id) =>
+            supplyChainFor(bundle, id).sites.map((site) => site.id),
+          ),
+        )
+      : null;
+  const sitePlaces =
+    siteIds === null
+      ? view.sitePlaceIds
+      : bundle.places
+          .filter((place) => place.node_ids.some((id) => siteIds.has(id)))
+          .map((place) => place.id);
+  const built = buildGlobeData(bundle, {
     activeNodeIds: view.nodeIds,
     activePlaceIds: view.placeIds,
     activeRouteIds: view.routeIds,
-    possibleFromPlaceIds: view.possibleFromPlaceIds,
-    sitePlaceIds: view.sitePlaceIds,
+    possibleFromPlaceIds: [],
+    sitePlaceIds: sitePlaces,
     view: view.globeView,
   });
+  const relevant = new Set(
+    view.focusNodeId === null ? sitePlaces : [...view.placeIds, ...sitePlaces],
+  );
+  return {
+    ...built,
+    points: built.points
+      .filter((point) => relevant.has(point.id))
+      .map((point) => {
+        if (point.site || point.role === 'company' || point.role === 'context') {
+          const detail = precisionPhrase(point.precision);
+          return {
+            ...point,
+            km: null,
+            detail,
+            caption: detail === null ? point.name : `${point.name} · ${detail}`,
+          };
+        }
+        return point;
+      }),
+    arcs: built.arcs.filter((arc) => arc.active && arc.kind !== 'possible'),
+    exit: null,
+  };
 }
 
 /**
@@ -208,51 +273,33 @@ function globeFallback(): JSX.Element {
   );
 }
 
-/**
- * The cluster indicator in the corner of the globe. With the tour running, or the reader able to
- * start it, it is one button that moves to the next cluster. Under reduced motion it is two
- * buttons, and the reader switches clusters by hand.
- */
+/** Cluster browsing moves one view at a time; only the journey's Play control starts a tour. */
 function TourIndicator({
   index,
   count,
-  manual,
   onNext,
   onPrevious,
 }: {
   index: number;
   count: number;
-  manual: boolean;
   onNext: () => void;
   onPrevious: () => void;
 }): JSX.Element {
   const position = `${index + 1} / ${count}`;
-  if (manual) {
-    return (
-      <div className={styles['tourIndicator']} role="group" aria-label="Clusters on the globe">
-        <button type="button" className={styles['tourStep']} onClick={onPrevious}>
-          <span aria-hidden="true">‹</span>
-          <span className={styles['srOnly']}>Previous cluster</span>
-        </button>
-        <span className={styles['tourPosition']} aria-live="polite">
-          {position}
-        </span>
-        <button type="button" className={styles['tourStep']} onClick={onNext}>
-          <span aria-hidden="true">›</span>
-          <span className={styles['srOnly']}>Next cluster</span>
-        </button>
-      </div>
-    );
-  }
   return (
-    <button
-      type="button"
-      className={`${styles['tourIndicator']} ${styles['tourButton']}`}
-      onClick={onNext}
-      aria-label={`${position}: show the next cluster`}
-    >
-      {position}
-    </button>
+    <div className={styles['tourIndicator']} role="group" aria-label="Clusters on the globe">
+      <button type="button" className={styles['tourStep']} onClick={onPrevious}>
+        <span aria-hidden="true">‹</span>
+        <span className={styles['srOnly']}>Previous cluster</span>
+      </button>
+      <span className={styles['tourPosition']} aria-live="polite">
+        {position}
+      </span>
+      <button type="button" className={styles['tourStep']} onClick={onNext}>
+        <span aria-hidden="true">›</span>
+        <span className={styles['srOnly']}>Next cluster</span>
+      </button>
+    </div>
   );
 }
 
@@ -318,6 +365,7 @@ export function Stage({
   view,
   globe,
   motion,
+  onActivityChange,
   announcement,
   onSelectNode,
   onSelectPlace,
@@ -330,6 +378,9 @@ export function Stage({
   const figuresRef = useRef<HTMLDivElement>(null);
   const globeBoxRef = useRef<HTMLDivElement>(null);
   const live = useActivity(plateRef);
+  useEffect(() => {
+    onActivityChange?.(live);
+  }, [live, onActivityChange]);
   const reduced = usePrefersReducedMotion();
   const mode = step.figure;
   const globeMode = mode === 'globe';
@@ -376,8 +427,7 @@ export function Stage({
     },
     [count, step.id],
   );
-  const runs = tourRuns({ count, playing: state.playing, requested: tour.requested }) && !reduced;
-  const manual = reduced && count > 1;
+  const runs = tourRuns({ count, playing: state.playing }) && live && !reduced;
   const cluster = count > 0 ? Math.min(tour.index, count - 1) : 0;
   const focus = count > 0 ? (globe.tour[cluster] ?? null) : globe.focus;
 
@@ -392,17 +442,6 @@ export function Stage({
       window.clearTimeout(timer);
     };
   }, [runs, cluster, moveTour]);
-
-  // Pausing the journey ends a tour the reader asked for, so the globe stops where it is.
-  const journeyDispatch = useCallback(
-    (action: JourneyAction) => {
-      if (action.type === 'pause' || (action.type === 'toggle' && state.playing)) {
-        moveTour({ type: 'pause' });
-      }
-      dispatch(action);
-    },
-    [dispatch, moveTour, state.playing],
-  );
 
   const [unlabelled, setUnlabelled] = useState(0);
   const focusLabel = bundle.nodes.find((node) => node.id === view.focusNodeId)?.label;
@@ -488,18 +527,19 @@ export function Stage({
           </SectionBoundary>
           {unlabelled > 0 && (
             <p className={styles['unlabelled']} role="note">
-              +{unlabelled} unlabelled; see the list below
+              {unlabelled} more places in the Sites list
             </p>
           )}
           {count > 1 && (
             <TourIndicator
               index={cluster}
               count={count}
-              manual={manual}
               onNext={() => {
-                moveTour({ type: manual ? 'advance' : 'request' });
+                dispatch({ type: 'pause' });
+                moveTour({ type: 'advance' });
               }}
               onPrevious={() => {
+                dispatch({ type: 'pause' });
                 moveTour({ type: 'retreat' });
               }}
             />
@@ -549,16 +589,11 @@ export function Stage({
               part="transport"
               steps={steps}
               state={state}
-              dispatch={journeyDispatch}
+              dispatch={dispatch}
             />
           }
           stepper={
-            <JourneyControls
-              steps={steps}
-              state={state}
-              dispatch={journeyDispatch}
-              part="stepper"
-            />
+            <JourneyControls steps={steps} state={state} dispatch={dispatch} part="stepper" />
           }
         />
       </div>
@@ -594,7 +629,12 @@ export function Stage({
         <figure className={styles['globeFig']} data-figure={mode}>
           <div className={styles['figHead']}>
             <span className={styles['figNumber']}>Fig. 2</span>
-            <span className={styles['figTitle']}>{FIGURE_TITLE[mode]}</span>
+            <span className={styles['figTitle']}>
+              {FIGURE_TITLE[mode]}
+              {mode === 'globe' && siteReportingPeriods(bundle, globe).length > 0
+                ? ` · ${siteReportingPeriods(bundle, globe).join(', ')}`
+                : ''}
+            </span>
           </div>
           <div ref={globeBoxRef} className={styles['globeBox']} data-mode={mode}>
             <CrossFade id={figureKey}>{figureBody}</CrossFade>

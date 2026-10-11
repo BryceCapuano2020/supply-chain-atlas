@@ -1,13 +1,11 @@
 /*
- * The caption band, 180 px at desktop widths: the stepper across the top, then the step's text on the
- * left and its controls on the right. Nothing in it grows past its line count, so it never moves the
- * figures above it.
+ * The caption band takes the height its copy and controls need: the stepper across the top, then the
+ * step's text on the left and its controls on the right.
  */
 .band {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  height: 100%;
-  min-height: 0;
+  grid-template-rows: auto auto;
+  min-width: 0;
   box-sizing: border-box;
 }
 
@@ -21,7 +19,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(340px, 0.78fr);
   gap: 0 var(--space-6);
   align-items: start;
-  min-height: 0;
+  min-width: 0;
   padding: 8px var(--space-4) 8px;
 }
 
@@ -65,10 +63,6 @@
 
 .hook {
   margin: 0;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
   font-family: var(--font-serif);
   font-size: 28px;
   line-height: 1.12;
@@ -158,11 +152,9 @@
 }
 
 .evidence {
-  min-height: 32px;
-  font-family: var(--font-mono);
-  font-size: var(--label-size);
-  letter-spacing: var(--label-tracking);
-  text-transform: uppercase;
+  min-height: 44px;
+  font-family: var(--font-sans);
+  font-size: 13px;
   color: var(--color-ink);
   background: var(--color-panel);
   border: var(--rule);

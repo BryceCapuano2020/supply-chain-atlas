@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { testKettleBundle } from '../../test/fixtures/kettle';
 import { must } from '../../test/helpers';
 
-import { evidenceText, PartsTable, splitShares } from './PartsTable';
+import { evidenceText, PartsTable } from './PartsTable';
 
 import type { Bundle } from '../../contract/types';
 
@@ -45,7 +45,7 @@ describe('PartsTable', () => {
     expect(within(heating).getByText('Test Element Works')).toBeInTheDocument();
     const lid = must(bodyRows()[2], 'row 2');
     expect(within(lid).queryByText('in depth')).not.toBeInTheDocument();
-    expect(within(lid).getAllByText('not named in any source').length).toBeGreaterThan(0);
+    expect(within(lid).getAllByText('Manufacturer not recorded').length).toBeGreaterThan(0);
   });
 
   it('selects a part from its name, and marks the active part for a screen reader', () => {
@@ -60,7 +60,7 @@ describe('PartsTable', () => {
     const { onOpenEvidence } = renderTable();
     fireEvent.click(
       within(must(bodyRows()[0], 'row 0')).getByRole('button', {
-        name: 'All evidence for Heating element',
+        name: 'View evidence for Heating element',
       }),
     );
     expect(onOpenEvidence).toHaveBeenCalledTimes(1);
@@ -115,12 +115,12 @@ describe('PartsTable', () => {
 
   it('filters by evidence with pressed chips', () => {
     renderTable();
-    const cited = screen.getByRole('button', { name: 'Cited only' });
+    const cited = screen.getByRole('button', { name: 'Examined in depth' });
     expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(cited);
     expect(cited).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'false');
-    fireEvent.click(screen.getByRole('button', { name: 'Has probable' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Factory unconfirmed' }));
     expect(screen.getByRole('status')).toHaveTextContent(/\d of 5 parts/);
   });
 
@@ -131,14 +131,9 @@ describe('PartsTable', () => {
   });
 });
 
-describe('evidence text and bar', () => {
-  it('states the split in words, and says when a part has no statements', () => {
-    expect(evidenceText({ cited: 9, probable: 4 })).toBe('9 cited · 4 probable');
-    expect(evidenceText({ cited: 0, probable: 0 })).toBe('No statements');
-  });
-
-  it('gives the cited share of the bar, with the two shares adding to one hundred', () => {
-    expect(splitShares({ cited: 1, probable: 3 })).toEqual({ cited: 25, probable: 75 });
-    expect(splitShares({ cited: 0, probable: 0 })).toEqual({ cited: 0, probable: 0 });
+describe('statement count wording', () => {
+  it('counts statements without presenting a confidence score', () => {
+    expect(evidenceText({ cited: 9, probable: 4 })).toBe('13 statements');
+    expect(evidenceText({ cited: 0, probable: 0 })).toBe('None recorded');
   });
 });

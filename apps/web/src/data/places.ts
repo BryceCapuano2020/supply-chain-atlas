@@ -36,7 +36,8 @@ export function purchasePlace(bundle: Bundle): Place | undefined {
 
 /** The role of every place in the bundle. Purchase wins, then context, then industry totals, then sites. */
 export function placeRoles(bundle: Bundle): Map<string, PlaceRole> {
-  const nodes = indexBundle(bundle).nodes;
+  const index = indexBundle(bundle);
+  const nodes = index.nodes;
   const products = new Set(
     bundle.nodes.filter((node) => node.kind === 'product').map((node) => node.id),
   );
@@ -68,6 +69,21 @@ export function placeRoles(bundle: Bundle): Map<string, PlaceRole> {
   function roleOf(place: Place): PlaceRole {
     if (place.node_ids.some((id) => products.has(id))) {
       return 'purchase';
+    }
+    // Place roles are editorial scope labels. Honor them before inferring a role from the node kind;
+    // a company address remains context even when the same actor is connected to a part.
+    if (place.role === 'company_context') {
+      return 'context';
+    }
+    if (place.role === 'world_context') {
+      return 'industry';
+    }
+    const scopes = place.claim_ids.flatMap((claimId) => {
+      const claim = index.claims.get(claimId);
+      return claim === undefined ? [] : [claim.scope];
+    });
+    if (scopes.includes('company_context') && !scopes.includes('published_build')) {
+      return 'context';
     }
     if (onlyContext(place.node_ids)) {
       return 'context';

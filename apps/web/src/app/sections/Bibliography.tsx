@@ -45,7 +45,7 @@ function statementsLabel(count: number): string {
   return count === 1 ? '1 statement' : `${count} statements`;
 }
 
-/** One source: its title as a link to the page, its publisher and the day it was checked, and the statements that cite it. */
+/** One source: its document, publisher, any exceptional checked date, and the statements that cite it. */
 function Entry({
   entry,
   onOpenEvidence,
@@ -83,9 +83,11 @@ function Entry({
       </div>
       <div className={styles['meta']}>
         <span>{source.publisher}</span>
-        <span>
-          Checked on <time dateTime={source.retrieved_at}>{formatDay(source.retrieved_at)}</time>
-        </span>
+        {entry.showCheckedDate && (
+          <span>
+            Checked <time dateTime={source.retrieved_at}>{formatDay(source.retrieved_at)}</time>
+          </span>
+        )}
         {entry.unverified && <span className={styles['tag']}>{UNVERIFIED_TAG}</span>}
         {href === null && <span>No public link</span>}
       </div>
@@ -116,6 +118,13 @@ function Group({
         </h3>
         <span className={styles['groupCount']}>{total}</span>
       </div>
+      {group.checkedDate !== null && (
+        <p className={styles['groupDate']}>
+          {group.checkedDateCoverage === 'all'
+            ? `Checked ${formatDay(group.checkedDate)}.`
+            : `Most sources checked ${formatDay(group.checkedDate)}; other dates are shown on those entries.`}
+        </p>
+      )}
       <ol id={listId} className={styles['list']}>
         {shown.map((entry) => (
           <Entry key={entry.source.id} entry={entry} onOpenEvidence={onOpenEvidence} />
@@ -139,8 +148,8 @@ function Group({
 }
 
 /**
- * Every source in the study, as a bibliography grouped by kind. Each entry links to the page it came
- * from, and its count opens the statements that cite it in the drawer.
+ * Every cited source, grouped by role. Each entry links to the page it came from, and its count opens
+ * the statements that cite it in the drawer.
  */
 export function Bibliography({
   bundle,
@@ -150,16 +159,17 @@ export function Bibliography({
   onOpenEvidence: OpenEvidence;
 }): JSX.Element {
   const groups = useMemo(() => bibliography(bundle), [bundle]);
+  const sourceCount = groups.reduce((count, group) => count + group.entries.length, 0);
   return (
     <Section
       id="sources"
       eyebrow="Bibliography"
       title="Sources"
-      lede={`${bundle.sources.length} sources, grouped by kind. Each lists the day it was checked and the statements that cite it. A source marked ${UNVERIFIED_TAG} could not be checked again to confirm its quote.`}
+      lede={`${sourceCount} cited sources, grouped by role. Each lists the statements that cite it. A source marked ${UNVERIFIED_TAG} could not be checked again to confirm its quote.`}
     >
       <div className={styles['groups']}>
         {groups.map((group) => (
-          <Group key={group.kind} group={group} onOpenEvidence={onOpenEvidence} />
+          <Group key={group.role} group={group} onOpenEvidence={onOpenEvidence} />
         ))}
       </div>
     </Section>

@@ -30,10 +30,8 @@ for (const id of ITEM_IDS) {
     }) => {
       const title = (await bundleOf(page, id)).title;
       await page.goto('./');
-      await expect(
-        page.getByRole('heading', { level: 1, name: 'Supply Chain Atlas' }),
-      ).toBeVisible();
-      await page.getByRole('link', { name: `Read the study: ${title}`, exact: true }).click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Object studies' })).toBeVisible();
+      await page.getByRole('link', { name: `Explore ${title}`, exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`items/${id}/(#step=intro)?$`));
       await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
       await expect(page.getByRole('alert')).toHaveCount(0);

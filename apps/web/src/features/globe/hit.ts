@@ -5,8 +5,8 @@ export interface HitCandidate {
   visible: boolean;
 }
 
-/** Pointer-to-mark tolerance, in px. */
-export const HIT_TOLERANCE_PX = 12;
+/** Pointer-to-mark radius, in px: a 44 px touch target. */
+export const HIT_TOLERANCE_PX = 22;
 
 /**
  * The visible candidate nearest to (x, y), within `tolerance` px, or null. Ties go to the smaller id,

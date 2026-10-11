@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { testBikeBundle } from '../../test/fixtures/bundle';
 import { makeBundle, makeClaim } from '../../test/helpers';
 
-import { bibliography, BIBLIOGRAPHY_PREVIEW_COUNT, SOURCE_KIND_ORDER } from './bibliographyModel';
+import { bibliography, BIBLIOGRAPHY_PREVIEW_COUNT, SOURCE_ROLE_ORDER } from './bibliographyModel';
 
 import type { Source } from '../../contract/types';
 
@@ -24,12 +24,15 @@ function source(
 }
 
 describe('bibliography', () => {
-  it('groups the fixture sources by kind, in the fixed kind order, with the existing labels', () => {
+  it('groups cited fixture sources by role in a concise fixed order', () => {
     const groups = bibliography(testBikeBundle);
-    expect(groups.map((group) => group.kind)).toEqual(['manufacturer', 'industry_data']);
-    expect(groups.map((group) => group.label)).toEqual(['Manufacturer', 'Industry data']);
-    expect(SOURCE_KIND_ORDER.indexOf('manufacturer')).toBeLessThan(
-      SOURCE_KIND_ORDER.indexOf('industry_data'),
+    expect(groups.map((group) => group.role)).toEqual(['product_specs', 'general_research']);
+    expect(groups.map((group) => group.label)).toEqual([
+      'Product specifications',
+      'General research',
+    ]);
+    expect(SOURCE_ROLE_ORDER.indexOf('product_specs')).toBeLessThan(
+      SOURCE_ROLE_ORDER.indexOf('general_research'),
     );
   });
 
@@ -50,6 +53,41 @@ describe('bibliography', () => {
     );
   });
 
+  it('groups sources by the scopes of what they support, regardless of source kind', () => {
+    const bundle = makeBundle({
+      sources: [
+        source('company', 'reportage', 'Company coverage'),
+        source('listing', 'reportage', 'Build listing'),
+      ],
+      claims: [
+        makeClaim({
+          id: 'company-context',
+          scope: 'company_context',
+          citations: [{ source_id: 'company', snapshot_id: 'x', locator: 'p', quote: 'quoted' }],
+        }),
+        makeClaim({
+          id: 'mixed-scope',
+          scope: 'published_build',
+          citations: [{ source_id: 'listing', snapshot_id: 'x', locator: 'p', quote: 'quoted' }],
+        }),
+        makeClaim({
+          id: 'mixed-context',
+          scope: 'company_context',
+          citations: [{ source_id: 'listing', snapshot_id: 'x', locator: 'p', quote: 'quoted' }],
+        }),
+      ],
+    });
+    expect(
+      bibliography(bundle).map((group) => [
+        group.role,
+        group.entries.map((entry) => entry.source.id),
+      ]),
+    ).toEqual([
+      ['product_specs', ['listing']],
+      ['company_records', ['company']],
+    ]);
+  });
+
   it('sorts each group by citations, most first, then by title', () => {
     const bundle = makeBundle({
       sources: [
@@ -63,11 +101,19 @@ describe('bibliography', () => {
           id: 'k1',
           citations: [{ source_id: 's-b', snapshot_id: 'x', locator: 'l', quote: 'quoted' }],
         }),
+        makeClaim({
+          id: 'k2',
+          citations: [{ source_id: 's-b', snapshot_id: 'x', locator: 'l', quote: 'quoted' }],
+        }),
+        makeClaim({
+          id: 'k3',
+          citations: [{ source_id: 's-a', snapshot_id: 'x', locator: 'l', quote: 'quoted' }],
+        }),
       ],
     });
-    const [group] = bibliography(bundle).filter((item) => item.kind === 'retailer');
-    expect(group?.entries.map((entry) => entry.source.id)).toEqual(['s-b', 's-c', 's-a']);
-    expect(group?.entries.map((entry) => entry.statements)).toEqual([1, 0, 0]);
+    const [group] = bibliography(bundle).filter((item) => item.role === 'product_specs');
+    expect(group?.entries.map((entry) => entry.source.id)).toEqual(['s-b', 's-a']);
+    expect(group?.entries.map((entry) => entry.statements)).toEqual([2, 1]);
   });
 
   it('marks a source as not re-verified when one of its captures could not be re-read', () => {
@@ -83,21 +129,29 @@ describe('bibliography', () => {
     expect(entries.find((entry) => entry.source.id === 'src-brand')?.unverified).toBe(false);
   });
 
-  it('keeps a source no statement cites, with a count of zero', () => {
+  it('omits a source that no statement cites', () => {
     const bundle = makeBundle({
       sources: [...testBikeBundle.sources, source('s-orphan', 'government', 'Orphan record')],
     });
-    const government = bibliography(bundle).find((group) => group.kind === 'government');
-    expect(government?.entries).toHaveLength(1);
-    expect(government?.entries[0]?.statements).toBe(0);
+    const ids = bibliography(bundle).flatMap((group) =>
+      group.entries.map((entry) => entry.source.id),
+    );
+    expect(ids).not.toContain('s-orphan');
   });
 
   it('holds a source with no public link as an entry with a null url', () => {
+    const ownerClaim = makeClaim({
+      id: 'owner-citation',
+      citations: [
+        { source_id: 's-owner', snapshot_id: 'snap-owner', locator: 'note', quote: 'owner note' },
+      ],
+    });
     const bundle = makeBundle({
       sources: [
         ...testBikeBundle.sources,
         { ...source('s-owner', 'owner_statement', 'Owner note'), url: null },
       ],
+      claims: [...testBikeBundle.claims, ownerClaim],
     });
     const owner = bibliography(bundle)
       .flatMap((group) => group.entries)
@@ -126,6 +180,19 @@ describe('source names that collide', () => {
         source('x-b', 'RS7', 'Sports Basement'),
         source('x-c', 'Unique title', 'Other Co'),
       ],
+      claims: ['x-a', 'x-b', 'x-c'].map((sourceId) =>
+        makeClaim({
+          id: `claim-${sourceId}`,
+          citations: [
+            {
+              source_id: sourceId,
+              snapshot_id: `snap-${sourceId}`,
+              locator: 'page',
+              quote: 'value',
+            },
+          ],
+        }),
+      ),
     });
     const titles = bibliography(bundle).flatMap((group) =>
       group.entries.map((entry) => entry.title),

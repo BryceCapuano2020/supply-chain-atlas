@@ -3,9 +3,11 @@ import {
   chainClaimIds,
   chainTree,
   countTierIds,
-  gapsForNode,
+  coverageFor,
   headlineClaim,
   indexBundle,
+  openQuestionsFor,
+  type ResearchCoverage,
   type TierCounts,
 } from '../../data';
 
@@ -22,6 +24,8 @@ export interface PartRow {
   listedAs: string | null;
   /** Makers upstream of the part, by label, in chain order. Empty when none is named. */
   makers: string[];
+  /** Company-level support stays visible beside a named manufacturer. */
+  makerContext?: boolean;
   /** Brands named on the part's listing when no maker is named: a brand is not a maker. Empty otherwise. */
   brands: string[];
   /** Statements behind the part's supply chain, by tier. */
@@ -29,16 +33,18 @@ export interface PartRow {
   /** Open questions filed under the part. */
   open: number;
   claimIds: string[];
+  factory: ResearchCoverage['factory'];
+  materials: ResearchCoverage['materials'];
   /** The text a search matches: the label, the listed value and the maker names. */
   search: string;
 }
 
-export type PartFilter = 'all' | 'cited' | 'probable';
+export type PartFilter = 'all' | 'examined' | 'factory';
 
 export const PART_FILTERS: readonly { id: PartFilter; label: string }[] = [
   { id: 'all', label: 'All' },
-  { id: 'cited', label: 'Cited only' },
-  { id: 'probable', label: 'Has probable' },
+  { id: 'examined', label: 'Examined in depth' },
+  { id: 'factory', label: 'Factory unconfirmed' },
 ];
 
 export type PartSortKey = 'number' | 'label' | 'open';
@@ -62,11 +68,19 @@ export function partRows(bundle: Bundle): PartRow[] {
       const makers = (tree?.children ?? [])
         .filter((child) => child.kind === 'maker')
         .map((child) => child.node.label);
+      const makerContext = (tree?.children ?? [])
+        .filter((child) => child.kind === 'maker')
+        .some((child) =>
+          (child.viaEdge?.claim_ids ?? []).some(
+            (id) => index.claims.get(id)?.scope === 'company_context',
+          ),
+        );
       const brands =
         makers.length > 0
           ? []
           : brandsNamedFor(bundle, node.id).map((item) => brandShortName(item.label));
       const claimIds = chainClaimIds(bundle, node.id);
+      const { factory, materials } = coverageFor(bundle, node.id);
       return {
         id: node.id,
         number: position + 1,
@@ -74,10 +88,13 @@ export function partRows(bundle: Bundle): PartRow[] {
         hero: bundle.hero_node_ids.includes(node.id),
         listedAs: headline?.value ?? null,
         makers,
+        makerContext,
         brands,
         counts: countTierIds(claimIds, index.claims),
-        open: gapsForNode(bundle, node.id).length,
+        open: openQuestionsFor(bundle, node.id).length,
         claimIds,
+        factory,
+        materials,
         search: [node.label, headline?.value ?? '', ...makers, ...brands].join(' ').toLowerCase(),
       };
     });
@@ -98,21 +115,24 @@ function listNames(names: readonly string[]): string {
 
 /**
  * The Maker cell of a part: the makers named upstream; otherwise the brand named on its listing, which is not a
- * maker, as "{Brand} (brand named on the listing)"; otherwise "not named in any source". `named` is false only
+ * maker, as "{Brand} (brand named on the listing)"; otherwise "Manufacturer not recorded". `named` is false only
  * for the last case.
  */
-export function makerCell(row: Pick<PartRow, 'makers' | 'brands'>): {
+export function makerCell(row: Pick<PartRow, 'makers' | 'brands' | 'makerContext'>): {
   text: string;
   named: boolean;
 } {
   if (row.makers.length > 0) {
-    return { text: listNames(row.makers), named: true };
+    return {
+      text: `${listNames(row.makers)}${row.makerContext ? ' (maker of this part unconfirmed)' : ''}`,
+      named: true,
+    };
   }
   if (row.brands.length > 0) {
     const noun = row.brands.length === 1 ? 'brand' : 'brands';
     return { text: `${listNames(row.brands)} (${noun} named on the listing)`, named: true };
   }
-  return { text: 'not named in any source', named: false };
+  return { text: 'Manufacturer not recorded', named: false };
 }
 
 /** The rows the filter and the search keep. The search is case-blind and every word must match. */
@@ -123,12 +143,8 @@ export function filterParts(
 ): PartRow[] {
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   return rows.filter((row) => {
-    if (filter === 'cited' && !(row.counts.cited > 0 && row.counts.probable === 0)) {
-      return false;
-    }
-    if (filter === 'probable' && row.counts.probable === 0) {
-      return false;
-    }
+    if (filter === 'examined' && !row.hero) return false;
+    if (filter === 'factory' && row.factory !== 'Unconfirmed') return false;
     return words.every((word) => row.search.includes(word));
   });
 }

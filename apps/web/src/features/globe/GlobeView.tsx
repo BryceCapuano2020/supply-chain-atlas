@@ -272,8 +272,11 @@ export const GlobeView = forwardRef<GlobeHandle, GlobeViewProps>(function GlobeV
     <PlaceList points={points} arcs={arcs} onSelectPoint={onSelectPoint} variant="visible" />
   );
   const showCanvas = supported && canvasReady && !canvasFailed;
-  const textList = (
-    <PlaceList points={points} arcs={arcs} onSelectPoint={onSelectPoint} variant="hidden" />
+  const textList = record ? null : (
+    <details className={styles['siteDisclosure']}>
+      <summary>Sites and places · {points.length}</summary>
+      <PlaceList points={points} arcs={arcs} onSelectPoint={onSelectPoint} variant="visible" />
+    </details>
   );
 
   return (

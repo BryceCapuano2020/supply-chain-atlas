@@ -124,12 +124,35 @@
   color: var(--color-muted);
 }
 
+.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: fit-content;
+  min-height: 44px;
+  margin-top: var(--space-1);
+  padding: 0 12px;
+  border: var(--rule);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-ink);
+  background: var(--color-panel);
+}
+
+.arrow {
+  color: var(--color-accent-text);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
 /* A short list: the drawing and the text side by side, with the title at display size. */
 .featured {
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   align-items: center;
-  column-gap: var(--space-10);
-  padding: var(--space-8) 0;
+  column-gap: var(--space-8);
+  padding: var(--space-6) 0;
 }
 
 .featured .title {
@@ -145,9 +168,36 @@
   padding: var(--space-6);
 }
 
+.featured .body {
+  gap: var(--space-3);
+}
+
 @media (max-width: 719px) {
   .featured {
     grid-template-columns: minmax(0, 1fr);
-    padding: var(--space-6) 0;
+    padding: var(--space-4) 0 var(--space-5);
+    gap: var(--space-3);
+  }
+
+  .featured .media {
+    padding: var(--space-3);
+  }
+
+  .featured .body {
+    gap: var(--space-2);
+  }
+
+  .featured .title {
+    font-size: clamp(2rem, 8vw, 2.5rem);
+  }
+
+  .featured .summary {
+    font-size: 1.0625rem;
+  }
+
+  .featured .counts,
+  .featured .chips,
+  .featured .dates {
+    display: none;
   }
 }

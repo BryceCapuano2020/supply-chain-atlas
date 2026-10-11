@@ -62,6 +62,17 @@ describe('SiteFrame', () => {
       'href',
       '/products/test-bike/bundle.json',
     );
+    const footerLinks = within(footer).getByRole('navigation', { name: 'Footer' });
+    expect(within(footerLinks).getByRole('link', { name: 'Method' })).toHaveAttribute(
+      'href',
+      '#method',
+    );
+    expect(
+      within(footerLinks)
+        .getByRole('link', { name: 'Data (JSON)' })
+        .compareDocumentPosition(within(footer).getByText('Researched')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     unmount();
 
     render(

@@ -15,8 +15,7 @@ export const SHARE_HEIGHT = 630;
 export const NOT_FOUND_TITLE = `Not found · ${SITE_NAME}`;
 export const NOT_FOUND_DESCRIPTION = 'This page is not in the atlas.';
 /** The catalog's standfirst, as the app prints it. The e2e suite checks the two copies agree. */
-export const HOME_STATEMENT =
-  'Each study traces where the parts of one everyday object come from, with the evidence for every line and a record of what no source could establish.';
+export const HOME_STATEMENT = 'Follow one object through its makers, materials and evidence.';
 /** The meta tag that lists the share images the build made, so a page reached inside the site can name them. */
 export const SHARE_META_NAME = 'scv-share-images';
 
@@ -84,6 +83,79 @@ export function fieldNoteOf(entry) {
 
 export function summaryOf(entry) {
   return entry.summary ?? entry.subtitle;
+}
+
+/** A safe image URL for one product illustration under the site's public products directory.
+ * @param {import('../src/contract/schema').CatalogEntry} entry
+ * @param {string} base
+ * @returns {string | null}
+ */
+function publicProductImageUrl(entry, base) {
+  const path = entry.illustration_path;
+  if (typeof path !== 'string' || typeof entry.id !== 'string') {
+    return null;
+  }
+  const segments = path.split('/');
+  if (
+    segments.length !== 2 ||
+    segments[0] !== entry.id ||
+    !/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(entry.id) ||
+    !/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(segments[1] ?? '')
+  ) {
+    return null;
+  }
+  if (typeof base !== 'string') {
+    return null;
+  }
+  const normalizedBase = base.startsWith('/') ? base : `/${base}`;
+  const baseSegments = normalizedBase.split('/').filter(Boolean);
+  if (
+    baseSegments.some(
+      (segment) => segment === '.' || segment === '..' || !/^[A-Za-z0-9._~-]+$/.test(segment),
+    )
+  ) {
+    return null;
+  }
+  const root = normalizedBase.endsWith('/') ? normalizedBase : `${normalizedBase}/`;
+  return `${root}products/${segments.map(encodeURIComponent).join('/')}`;
+}
+
+function illustrationHtml(entry, base, className) {
+  const src = publicProductImageUrl(entry, base);
+  if (src === null) {
+    return '';
+  }
+  const [width, height] = entry.illustration_view_box ?? [1400, 800];
+  return `<img class="${escapeHtml(className)}" src="${escapeHtml(src)}" width="${escapeHtml(width)}" height="${escapeHtml(height)}" alt="" decoding="async" />`;
+}
+
+function featuredStudyHtml(entry, base) {
+  const image = illustrationHtml(entry, base, 'scv-pre-image');
+  const note = fieldNoteOf(entry);
+  const eyebrow = [note, entry.category].filter(Boolean).join(' · ');
+  const href = siteUrl('', base, `items/${entry.id}/`);
+  const chips = entry.hero_labels.slice(0, 4);
+  const chipsHtml =
+    chips.length === 0
+      ? ''
+      : `<ul class="scv-pre-chips" aria-label="Parts in depth">${chips
+          .map((label) => `<li>${escapeHtml(label)}</li>`)
+          .join(
+            '',
+          )}${entry.hero_labels.length > 4 ? `<li>+${entry.hero_labels.length - 4} more</li>` : ''}</ul>`;
+  return `<li>
+<article class="scv-pre-featured">
+<div class="scv-pre-media">${image}</div>
+<div class="scv-pre-entry-body">
+<p class="scv-pre-entry-eyebrow">${escapeHtml(eyebrow)}</p>
+<h3 class="scv-pre-entry-title"><a href="${escapeHtml(href)}" aria-label="Explore ${escapeHtml(entry.title)}">${escapeHtml(entry.title)}</a></h3>
+<p class="scv-pre-entry-summary">${escapeHtml(summaryOf(entry))}</p>
+<a class="scv-pre-explore" href="${escapeHtml(href)}">Explore ${escapeHtml(entry.title)} <span aria-hidden="true">→</span></a>
+<p class="scv-pre-entry-counts">${escapeHtml(entry.counts.parts)} parts · ${escapeHtml(entry.counts.sources)} sources · ${escapeHtml(entry.counts.open_questions)} open questions</p>
+${chipsHtml}
+</div>
+</article>
+</li>`;
 }
 
 export function revisedOf(entry) {
@@ -249,39 +321,40 @@ export const PREBOOT_CSS = [
   '.scv-pre-eyebrow{color:var(--color-muted)}',
   '.scv-pre-kicker{line-height:1.5}',
   '.scv-pre-title{margin:0;font-family:var(--font-serif);font-size:clamp(2.5rem,1.5rem + 1.6vw,3rem);font-weight:500;line-height:1;letter-spacing:-.02em;overflow-wrap:anywhere}',
-  '.scv-pre-subtitle{margin:0;font-family:var(--font-serif);font-size:1.0625rem;line-height:1.3;color:var(--color-muted)}',
+  '.scv-pre-subtitle{margin:0;font-family:var(--font-sans);font-size:14px;line-height:1.4;color:var(--color-muted)}',
   '.scv-pre-statement{margin:0;max-width:34ch;font-family:var(--font-serif);font-size:clamp(1.375rem,1.1rem + .9vw,1.75rem);line-height:1.3}',
-  '.scv-pre-standfirst{margin:2px 0 0;max-width:60em;font-family:var(--font-serif);font-size:1.0625rem;line-height:1.45}',
-  '.scv-pre-masthead{display:grid;gap:2px;padding:var(--space-2) 0 0}',
-  '.scv-pre-identity{display:grid;gap:var(--space-1);min-width:0}',
-  '.scv-pre-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:var(--space-6)}',
-  '.scv-pre-facts{display:grid;grid-template-columns:repeat(4,auto);margin:0;border-top:var(--rule);border-bottom:var(--rule)}',
-  '.scv-pre-facts>div{display:grid;align-content:start;padding:var(--space-1) var(--space-4) var(--space-2)}',
-  '.scv-pre-facts>div+div{border-left:var(--rule)}',
-  '.scv-pre-facts dt{font-family:var(--font-mono);font-size:var(--label-size);letter-spacing:var(--label-tracking);text-transform:uppercase;line-height:1.6;color:var(--color-muted)}',
-  '.scv-pre-facts dd{margin:0;font-family:var(--font-serif);font-size:1.5rem;line-height:1.15;white-space:nowrap}',
-  '.scv-pre-home{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"kicker facts" "title facts" "statement facts";align-items:end;column-gap:var(--space-8);row-gap:var(--space-4);padding:var(--space-12) 0 var(--space-8)}',
-  '.scv-pre-home>.scv-pre-kicker{grid-area:kicker}',
-  '.scv-pre-home>.scv-pre-title{grid-area:title;white-space:nowrap;font-size:clamp(3.5rem,1.5rem + 4.6vw,6.5rem);line-height:.9;letter-spacing:-.035em;margin-left:-.04em}',
-  '.scv-pre-home>.scv-pre-statement{grid-area:statement}',
-  '.scv-pre-home>.scv-pre-facts{grid-area:facts;align-content:start;padding-top:var(--space-3);border-bottom:0;min-width:13rem;grid-template-columns:1fr}',
-  '.scv-pre-key{height:160px}',
-  '.scv-pre-entries{padding-top:var(--space-8)}',
-  '.scv-pre-entries ol{margin:0;padding:0;list-style:none}',
-  '.scv-pre-entries li{border-top:var(--rule);padding:var(--space-4) 0}',
-  '.scv-pre-entries a{font-family:var(--font-serif);font-size:1.75rem;line-height:1.1;color:var(--color-ink);text-decoration:none}',
-  '.scv-pre-entries p{margin:var(--space-1) 0 0;font-family:var(--font-serif);font-size:1.0625rem;line-height:1.45}',
+  '.scv-pre-masthead{display:grid;align-content:start;gap:0;padding:var(--space-2) 0 var(--space-6)}',
+  '.scv-pre-identity{display:grid;gap:var(--space-2);min-width:0;margin-top:4px}',
+  '.scv-pre-question{margin:0;font-family:var(--font-serif);font-size:1.5rem;line-height:1.12;color:var(--color-ink)}',
+  '.scv-pre-home{display:grid;gap:var(--space-2);padding:var(--space-6) 0 var(--space-4)}',
+  '.scv-pre-home>.scv-pre-title{font-size:clamp(3rem,2rem + 3vw,4.75rem);line-height:.96;letter-spacing:-.035em}',
+  '.scv-pre-home>.scv-pre-statement{max-width:42ch;font-size:clamp(1.0625rem,1rem + .3vw,1.25rem);line-height:1.4}',
+  '.scv-pre-studies{padding-top:var(--space-4);border-top:var(--rule)}',
+  '.scv-pre-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-4);padding-bottom:var(--space-1)}',
+  '.scv-pre-section-label,.scv-pre-section-count{margin:0;font-family:var(--font-mono);font-size:var(--label-size);font-weight:400;letter-spacing:var(--label-tracking);text-transform:uppercase;color:var(--color-muted)}',
+  '.scv-pre-entries{margin:var(--space-2) 0 0;padding:0;list-style:none}',
+  '.scv-pre-featured{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center;gap:var(--space-8);padding:var(--space-6) 0;border-top:var(--rule)}',
+  '.scv-pre-media{padding:var(--space-6);border:var(--rule);background:var(--color-paper)}',
+  '.scv-pre-image{display:block;width:100%;height:auto}',
+  '.scv-pre-entry-body{display:grid;align-content:start;gap:var(--space-3);min-width:0}',
+  '.scv-pre-entry-eyebrow,.scv-pre-entry-counts{margin:0;font-family:var(--font-mono);font-size:var(--label-size);letter-spacing:var(--label-tracking);text-transform:uppercase;color:var(--color-muted)}',
+  '.scv-pre-chips{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-2);margin:0;padding:0;list-style:none}',
+  '.scv-pre-chips li{padding:2px 8px;border:var(--rule);font-family:var(--font-mono);font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--color-ink)}',
+  '.scv-pre-entry-title{margin:0;font-family:var(--font-serif);font-size:clamp(2rem,1.6rem + 2.4vw,3.75rem);font-weight:500;line-height:1;letter-spacing:-.02em;overflow-wrap:anywhere}',
+  '.scv-pre-entry-title a{color:var(--color-ink);text-decoration:none}',
+  '.scv-pre-entry-summary{margin:0;font-family:var(--font-serif);font-size:clamp(1.0625rem,1rem + .4vw,1.5rem);line-height:1.4}',
+  '.scv-pre-explore{display:inline-flex;align-items:center;width:fit-content;min-height:44px;padding:0 12px;border:var(--rule);background:var(--color-panel);font-family:var(--font-mono);font-size:13px;letter-spacing:var(--label-tracking);text-transform:uppercase;color:var(--color-ink);text-decoration:none}',
+  '.scv-pre-object{margin:var(--space-6) 0 0;border:var(--rule);background:var(--color-panel)}',
+  '.scv-pre-object-head{display:flex;align-items:center;gap:var(--space-3);height:30px;padding:0 var(--space-4);border-bottom:var(--rule);font-family:var(--font-serif);font-size:1.0625rem}',
+  '.scv-pre-object-number{font-family:var(--font-mono);font-size:var(--label-size);letter-spacing:var(--label-tracking);text-transform:uppercase;color:var(--color-muted)}',
+  '.scv-pre-object-media{display:grid;place-items:center;min-height:320px;padding:var(--space-4);background:var(--color-paper)}',
+  '.scv-pre-object-image{display:block;width:100%;max-height:65vh;object-fit:contain}',
+  '.scv-pre-finding{margin:0;padding:var(--space-4) 0;border-bottom:var(--rule);font-family:var(--font-serif);font-size:clamp(1.125rem,1rem + .6vw,1.5rem);line-height:1.4}',
   `.scv-pre-item{max-width:var(--page-measure);margin:0 auto;padding:0 var(--page-inset) var(--space-12)}`,
-  '@media (max-width:899px){.scv-pre-row{grid-template-columns:minmax(0,1fr)}.scv-pre-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.scv-pre-facts>div{border-left:0;padding:var(--space-2) var(--space-3)}.scv-pre-facts>div:nth-child(even){border-left:var(--rule)}.scv-pre-facts>div:nth-child(n+3){border-top:var(--rule)}.scv-pre-standfirst{margin-top:var(--space-2);font-size:1rem}}',
-  '@media (max-width:1099px){.scv-pre-key{height:291px}}',
-  '@media (max-width:599px){.scv-pre-top{gap:8px 16px;padding-inline:var(--page-inset)}.scv-pre-crumbs{order:3;flex-basis:100%}.scv-pre-method{font-size:10px}.scv-pre-home{padding-top:var(--space-8);grid-template-columns:minmax(0,1fr);grid-template-areas:"kicker" "title" "statement" "facts"}.scv-pre-home>.scv-pre-facts{min-width:0}.scv-pre-home>.scv-pre-title{font-size:3.25rem;white-space:normal}.scv-pre-title{font-size:2.25rem}.scv-pre-facts dd{font-size:1.25rem}}',
+  '@media (max-width:899px){.scv-pre-masthead{padding-bottom:var(--space-4)}.scv-pre-question{font-size:1.25rem}}',
+  '@media (max-width:719px){.scv-pre-featured{grid-template-columns:minmax(0,1fr);gap:var(--space-3);padding:var(--space-4) 0 var(--space-5)}.scv-pre-media{padding:var(--space-3)}.scv-pre-entry-body{gap:var(--space-2)}.scv-pre-entry-title{font-size:clamp(2rem,8vw,2.5rem)}.scv-pre-entry-summary{font-size:1.0625rem}.scv-pre-object-media{min-height:220px}}',
+  '@media (max-width:599px){.scv-pre-top{gap:8px 16px;padding-inline:var(--page-inset)}.scv-pre-crumbs{order:3;flex-basis:100%}.scv-pre-method{font-size:10px}.scv-pre-home{padding-top:var(--space-6)}.scv-pre-home>.scv-pre-title{font-size:clamp(3rem,2rem + 3vw,4.75rem);white-space:normal}.scv-pre-title{font-size:2.25rem}}',
 ].join('');
-
-function factsHtml(facts) {
-  return `<dl class="scv-pre-facts" aria-hidden="true">${facts
-    .map(([label, value]) => `<div><dt>${label}</dt><dd>${escapeHtml(value)}</dd></div>`)
-    .join('')}</dl>`;
-}
 
 function wordmarkHtml(base) {
   return `<a class="scv-pre-wordmark" href="${escapeHtml(base)}">${SITE_NAME}</a>`;
@@ -289,65 +362,46 @@ function wordmarkHtml(base) {
 
 /**
  * The skeleton of an item's page: the top bar with its breadcrumb, and the masthead with the eyebrow,
- * the title, the subtitle, the four facts and the standfirst. Its text is the catalog entry's own.
+ * the title, question, build description and object's drawing. Its text is the catalog entry's own.
  */
 export function itemSkeleton(entry, base) {
   const note = fieldNoteOf(entry);
   const eyebrow = [note, entry.category].filter(
     (part) => part !== undefined && part !== null && part !== '',
   );
-  const counts = entry.counts;
-  const facts = [
-    ['Parts', counts.parts],
-    ['Sources', counts.sources],
-    ['Statements', `${counts.cited} cited · ${counts.probable} probable`],
-    ['Open questions', counts.open_questions],
-  ];
+  const image = illustrationHtml(entry, base, 'scv-pre-object-image');
   return `<div id="${PREBOOT_ID}" class="scv-pre">
 <a class="scv-pre-skip" href="#journey-controls">Skip to the journey controls</a><a class="scv-pre-skip" href="#parts">Skip to the parts table</a>
 <header class="scv-pre-top">${wordmarkHtml(base)}<nav class="scv-pre-crumbs" aria-label="Breadcrumb"><ol><li><a href="${escapeHtml(base)}">Atlas</a></li><li aria-current="page">${escapeHtml(note === null ? entry.title : `${note} · ${entry.title}`)}</li></ol></nav><span class="scv-pre-method">Method</span></header>
 <main id="main" class="scv-pre-page scv-pre-item">
 <header class="scv-pre-masthead">
 <p class="scv-pre-eyebrow">${escapeHtml(eyebrow.length > 0 ? eyebrow.join(' · ') : 'Object study')}</p>
-<div class="scv-pre-row"><div class="scv-pre-identity"><h1 class="scv-pre-title">${escapeHtml(entry.title)}</h1><p class="scv-pre-subtitle">${escapeHtml(entry.subtitle)}</p></div>${factsHtml(facts)}</div>
-<p class="scv-pre-standfirst">${escapeHtml(summaryOf(entry))}</p>
+<div class="scv-pre-identity"><h1 class="scv-pre-title">${escapeHtml(entry.title)}</h1><p class="scv-pre-question">Who made its parts?</p><p class="scv-pre-subtitle">${escapeHtml(entry.subtitle)}</p></div>
 </header>
+${image === '' ? '' : `<figure class="scv-pre-object"><figcaption class="scv-pre-object-head"><span class="scv-pre-object-number">Fig. 1</span><span>The object</span></figcaption><div class="scv-pre-object-media">${image}</div></figure>`}
+<p class="scv-pre-finding">${escapeHtml(summaryOf(entry))}</p>
 </main>
 </div>`;
 }
 
 /**
- * The skeleton of the catalog front page: the top bar, the masthead with its statement and facts, a
- * reserved band for the key (the app draws it there), and every study as a link with its summary.
+ * The catalog's compact masthead and first featured study, so the first object and its drawing are visible
+ * before the app loads. The app replaces this static content once its data is ready.
  */
 export function homeSkeleton(catalog, base) {
   const items = publishedItems(catalog);
-  const latest = items.reduce((newest, entry) => {
-    const revised = revisedOf(entry);
-    return newest === null || revised > newest ? revised : newest;
-  }, null);
-  const facts = [
-    ['Studies', items.length],
-    ['Latest revision', latest === null ? 'None yet' : formatDay(latest)],
-  ];
-  const rows = items
-    .map(
-      (entry) =>
-        `<li><a href="${escapeHtml(siteUrl('', base, `items/${entry.id}/`))}">${escapeHtml(entry.title)}</a><p>${escapeHtml(summaryOf(entry))}</p></li>`,
-    )
-    .join('');
+  const first = items[0];
+  const item = first === undefined ? '' : featuredStudyHtml(first, base);
   return `<div id="${PREBOOT_ID}" class="scv-pre">
 <a class="scv-pre-skip" href="#main">Skip to content</a>
 <header class="scv-pre-top">${wordmarkHtml(base)}<span class="scv-pre-method">Method</span></header>
 <main id="main" class="scv-pre-page">
 <header class="scv-pre-home">
-<p class="scv-pre-kicker">Catalog of object studies</p>
-<h1 class="scv-pre-title">Supply Chain Atlas</h1>
+<p class="scv-pre-kicker">The evidence behind everyday objects</p>
+<h1 class="scv-pre-title">Object studies</h1>
 <p class="scv-pre-statement">${escapeHtml(HOME_STATEMENT)}</p>
-${factsHtml(facts)}
 </header>
-<div class="scv-pre-key" aria-hidden="true"></div>
-<section class="scv-pre-entries" aria-label="Studies"><ol>${rows}</ol></section>
+<section class="scv-pre-studies" aria-label="Studies"><div class="scv-pre-section-head"><h2 class="scv-pre-section-label">Studies</h2><p class="scv-pre-section-count">${items.length} ${items.length === 1 ? 'study' : 'studies'}</p></div>${items.length === 0 ? '<p>No studies have been published yet.</p>' : `<ol class="scv-pre-entries">${item}</ol>`}</section>
 </main>
 </div>`;
 }

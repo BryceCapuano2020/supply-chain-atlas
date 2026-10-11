@@ -25,6 +25,9 @@ export interface ChainNode {
   id: string;
   label: string;
   tier: Tier;
+  /** Applicability of the link into this material, independent of source support. */
+  scopeLabel: string;
+  processScope: string | null;
   /** Every claim behind the plate: its own, its link, and its manufacturing steps. */
   claimIds: string[];
   /** A material that has a country-level world production marker: a note, never a pin. */
@@ -85,6 +88,19 @@ export function buildChainModel(bundle: Bundle, nodeId: string): ChainModel | nu
   const convert = (item: ChainTree, isRoot: boolean): ChainNode => {
     const own = item.node.claim_ids;
     const via = item.viaEdge?.claim_ids ?? [];
+    const linkClaims = (via.length > 0 ? via : own).flatMap((id) => {
+      const claim = claims.get(id);
+      return claim === undefined ? [] : [claim];
+    });
+    const scopeLabel =
+      linkClaims.length > 0 &&
+      linkClaims.every((claim) => claim.scope === 'published_build' || claim.scope === 'owner_unit')
+        ? 'Specified'
+        : linkClaims.some((claim) => claim.scope === 'company_context')
+          ? 'Company context'
+          : linkClaims.some((claim) => claim.scope === 'other_units')
+            ? 'Other model'
+            : 'General context';
     const steps: ChainStep[] = [...item.processes]
       .sort((a, b) => a.order - b.order)
       .map((step) => ({
@@ -96,10 +112,23 @@ export function buildChainModel(bundle: Bundle, nodeId: string): ChainModel | nu
         claimIds: [...step.claim_ids],
       }));
     const stepClaims = steps.flatMap((step) => step.claimIds);
+    const processScopes = new Set(stepClaims.map((id) => claims.get(id)?.scope));
+    const processScope =
+      steps.length === 0
+        ? null
+        : processScopes.has('industry_context')
+          ? 'General process context'
+          : processScopes.has('company_context')
+            ? 'Company process context'
+            : processScopes.has('other_units')
+              ? 'Process of another model'
+              : null;
     return {
       id: item.node.id,
       label: item.node.label,
       tier: lineTier([...own, ...via], claims),
+      scopeLabel,
+      processScope,
       claimIds: [...new Set([...own, ...via, ...stepClaims])],
       worldNote: !isRoot && worldNodes.has(item.node.id),
       steps,

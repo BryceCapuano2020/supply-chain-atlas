@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { testBikeBundle } from '../../test/fixtures/bundle';
 import { testKettleBundle } from '../../test/fixtures/kettle';
-import { makeBundle } from '../../test/helpers';
+import { makeBundle, makeClaim } from '../../test/helpers';
 
 import { Bibliography } from './Bibliography';
 
@@ -30,8 +30,10 @@ describe('Bibliography', () => {
   it('is a region with a heading, and groups every source by its kind label', () => {
     renderBibliography(testBikeBundle);
     expect(screen.getByRole('region', { name: 'Sources' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 3, name: 'Manufacturer' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 3, name: 'Industry data' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'Product specifications' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'General research' })).toBeInTheDocument();
   });
 
   it('links each title to its page in a new tab, with a hidden notice', () => {
@@ -48,6 +50,20 @@ describe('Bibliography', () => {
       sources: [
         ...testBikeBundle.sources,
         { ...retailer(9), id: 'owner', kind: 'owner_statement', url: null, title: 'Owner note' },
+      ],
+      claims: [
+        ...testBikeBundle.claims,
+        makeClaim({
+          id: 'owner-citation',
+          citations: [
+            {
+              source_id: 'owner',
+              snapshot_id: 'owner-snapshot',
+              locator: 'note',
+              quote: 'owner note',
+            },
+          ],
+        }),
       ],
     });
     renderBibliography(bundle);
@@ -69,16 +85,33 @@ describe('Bibliography', () => {
   });
 
   it('shows the top five of a kind, and the rest behind "Show all"', () => {
+    const retailerSources = Array.from({ length: 6 }, (_, i) => retailer(i));
     const bundle = makeBundle({
-      sources: [...testBikeBundle.sources, ...Array.from({ length: 6 }, (_, i) => retailer(i))],
+      sources: [...testBikeBundle.sources, ...retailerSources],
+      claims: [
+        ...testBikeBundle.claims,
+        ...retailerSources.map((source) =>
+          makeClaim({
+            id: `claim-${source.id}`,
+            citations: [
+              {
+                source_id: source.id,
+                snapshot_id: `snap-${source.id}`,
+                locator: 'page',
+                quote: 'listing',
+              },
+            ],
+          }),
+        ),
+      ],
     });
     renderBibliography(bundle);
-    const group = screen.getByRole('region', { name: 'Retailer' });
+    const group = screen.getByRole('region', { name: 'Product specifications' });
     expect(within(group).getAllByRole('listitem')).toHaveLength(5);
-    const toggle = within(group).getByRole('button', { name: 'Show all 6 sources' });
+    const toggle = within(group).getByRole('button', { name: 'Show all 7 sources' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(toggle);
-    expect(within(group).getAllByRole('listitem')).toHaveLength(6);
+    expect(within(group).getAllByRole('listitem')).toHaveLength(7);
     expect(within(group).getByRole('button', { name: 'Show fewer' })).toHaveAttribute(
       'aria-expanded',
       'true',

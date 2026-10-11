@@ -18,15 +18,22 @@ const INITIAL: JourneyState = { index: 0, playing: false };
  */
 export function useJourney(
   steps: readonly JourneyStep[],
-  opts: { intervalMs?: number } = {},
+  opts: { intervalMs?: number; active?: boolean } = {},
 ): { state: JourneyState; step: JourneyStep; dispatch: (action: JourneyAction) => void } {
   const intervalMs = opts.intervalMs ?? DEFAULT_INTERVAL_MS;
   const reducer = useMemo(() => journeyReducer(steps), [steps]);
   const [state, dispatch] = useReducer(reducer, INITIAL);
   const { index, playing } = state;
+  const active = opts.active ?? true;
 
   useEffect(() => {
-    if (!playing) {
+    if (!active) {
+      dispatch({ type: 'pause' });
+    }
+  }, [active]);
+
+  useEffect(() => {
+    if (!playing || !active) {
       return;
     }
     const timer = window.setTimeout(() => {
@@ -35,7 +42,7 @@ export function useJourney(
     return () => {
       window.clearTimeout(timer);
     };
-  }, [playing, index, intervalMs]);
+  }, [playing, index, intervalMs, active]);
 
   const reduced = usePrefersReducedMotion();
   useEffect(() => {

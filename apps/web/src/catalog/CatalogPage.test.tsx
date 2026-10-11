@@ -21,11 +21,6 @@ function renderPage(entries: CatalogEntry[]) {
   return render(<CatalogPage entries={entries} base="/" />);
 }
 
-/** The masthead's facts in order: the number of studies, then the latest revision. */
-function factValues(): (string | null)[] {
-  return screen.getAllByRole('definition').map((definition) => definition.textContent);
-}
-
 /**
  * Synthetic studies for the scale tests, built from the two fixtures with their own ids, numbers, titles and
  * categories. Every fifth study is revised later, so the revision order differs from the number order.
@@ -51,19 +46,18 @@ function syntheticEntries(
 }
 
 describe('CatalogPage, a few studies', () => {
-  it('shows one study as a featured plate whose link reads "Read the study: {title}", with the rest as its description', () => {
+  it('shows one featured study with an Explore link whose description gives the finding and counts', () => {
     renderPage([testBikeEntry]);
 
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Supply Chain Atlas' }),
-    ).toBeInTheDocument();
-    const link = screen.getByRole('link', { name: `Read the study: ${testBikeEntry.title}` });
+    expect(screen.getByRole('heading', { level: 1, name: 'Object studies' })).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: `Explore ${testBikeEntry.title}` });
     expect(link).toHaveAttribute('href', '/items/test-bike/');
+    expect(screen.getAllByRole('link', { name: `Explore ${testBikeEntry.title}` })).toHaveLength(1);
     expect(link).toHaveAccessibleDescription(
       `${summaryOf(testBikeEntry)} ${testBikeEntry.counts.parts} parts · ${testBikeEntry.counts.sources} sources · ${testBikeEntry.counts.open_questions} open questions`,
     );
     expect(screen.getByText('Field note 099 · Fictional test object')).toBeInTheDocument();
-    expect(factValues()[0]).toBe('1');
+    expect(screen.getByText('Explore Test Bike')).toBeInTheDocument();
   });
 
   it('draws the thumbnail as a plain image with its size and lazy loading, and no alt text', () => {
@@ -83,11 +77,13 @@ describe('CatalogPage, a few studies', () => {
     expect(image).toHaveAttribute('alt', '');
   });
 
-  it('shows the masthead facts: the number of studies and the latest revision, and no site-wide parts count', () => {
+  it('keeps the front-page masthead focused on the featured study', () => {
     renderPage([testBikeEntry, testKettleEntry]);
-    expect(screen.queryByText('Parts traced')).not.toBeInTheDocument();
-    expect(screen.getByText('Latest revision')).toBeInTheDocument();
-    expect(factValues()).toEqual(['2', 'Jan 23, 2026']);
+    expect(
+      screen.getByText('Follow one object through its makers, materials and evidence.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Latest revision')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Explore Test Bike' })).toBeInTheDocument();
   });
 
   it('shows the parts in depth as chips, at most three', () => {
@@ -101,12 +97,11 @@ describe('CatalogPage, a few studies', () => {
 
   it('lists two studies in catalog-number order, whatever order they arrive in', () => {
     renderPage([testBikeEntry, testKettleEntry]);
-    const links = screen.getAllByRole('link', { name: /^Read the study: / });
+    const links = screen.getAllByRole('link', { name: /^Explore / });
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/items/test-kettle/',
       '/items/test-bike/',
     ]);
-    expect(factValues()[0]).toBe('2');
   });
 
   it('shows an unnumbered study from schema 2.0 without a number, and still links it', () => {
@@ -121,7 +116,7 @@ describe('CatalogPage, a few studies', () => {
       revised_at: undefined,
     };
     renderPage([legacy]);
-    const link = screen.getByRole('link', { name: 'Read the study: Legacy Kettle' });
+    const link = screen.getByRole('link', { name: 'Explore Legacy Kettle' });
     expect(link).toHaveAttribute('href', '/items/legacy-kettle/');
     expect(screen.queryByText(/Field note/)).not.toBeInTheDocument();
   });
@@ -136,9 +131,10 @@ describe('CatalogPage, a few studies', () => {
   it('puts the legend below the studies, each mark in words', () => {
     renderPage([testBikeEntry]);
     const key = screen.getByRole('region', { name: 'How to read a study' });
-    for (const term of ['Cited:', 'Probable:', 'Company site:', 'Possible path:']) {
+    for (const term of ['Cited:', 'Context:', 'Company site:']) {
       expect(within(key).getByText(term)).toBeInTheDocument();
     }
+    expect(within(key).queryByText('Possible path:')).not.toBeInTheDocument();
     const studies = screen.getByRole('heading', { name: 'Studies' });
     const legend = screen.getByRole('heading', { name: 'How to read a study' });
     expect(studies.compareDocumentPosition(legend) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -157,25 +153,21 @@ describe('CatalogPage, a few studies', () => {
     fireEvent.click(within(chips).getByRole('button', { name: /Electric kettle/ }));
     expect(window.location.search).toBe('?category=Electric+kettle');
     expect(screen.getByRole('status')).toHaveTextContent('Showing 1 of 2 studies');
-    expect(
-      screen.queryByRole('link', { name: 'Read the study: Test Bike' }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Explore Test Bike' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Electric kettle/ })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
     expect(window.location.search).toBe('');
-    expect(screen.getByRole('link', { name: 'Read the study: Test Bike' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Explore Test Bike' })).toBeInTheDocument();
   });
 
   it('reads the filter from the address on load', () => {
     window.history.replaceState(null, '', '/?category=Fictional+test+object');
     renderPage([testBikeEntry, testKettleEntry]);
-    expect(screen.getByRole('link', { name: 'Read the study: Test Bike' })).toBeInTheDocument();
-    expect(
-      screen.queryByRole('link', { name: 'Read the study: Test Kettle' }),
-    ).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Explore Test Bike' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Explore Test Kettle' })).not.toBeInTheDocument();
   });
 
   it('shows an empty result with a button that clears the filters', () => {
@@ -204,11 +196,11 @@ describe('CatalogPage, a few studies', () => {
       target: { value: 'revised' },
     });
     expect(window.location.search).toBe('?sort=revised');
-    const first = screen.getAllByRole('link', { name: /^Read the study: / })[0];
+    const first = screen.getAllByRole('link', { name: /^Explore / })[0];
     const newest = [...entries].sort((a, b) =>
       (b.revised_at ?? '').localeCompare(a.revised_at ?? ''),
     )[0];
-    expect(first).toHaveAccessibleName(`Read the study: ${newest?.title ?? ''}`);
+    expect(first).toHaveAccessibleName(`Explore ${newest?.title ?? ''}`);
   });
 });
 

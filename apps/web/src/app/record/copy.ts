@@ -1,21 +1,21 @@
-import { chainTree, indexBundle, leadClaims, lineTier, unique, type ChainTree } from '../../data';
 import {
-  bundleCounts,
-  candidateSiteCount,
-  categoryNoun,
-  countWords,
-  joinNames,
-  overviewLeadSentence,
-  prose,
-  unknownStatement,
-  whoSentenceFor,
-  type JourneyStep,
-} from '../../features/journey';
+  chainTree,
+  coverageFor,
+  indexBundle,
+  leadClaims,
+  makerSites,
+  unique,
+  type ChainTree,
+} from '../../data';
+import { unknownStatement, whoSentenceFor, type JourneyStep } from '../../features/journey';
+import { buildJourney } from '../../features/journey';
 
 import {
+  BASIS_MAX_CHARS,
   basisFromClaims,
-  materialLinkClaims,
+  INDUSTRY_BASIS,
   quietLine,
+  recordSourceLabel,
   siteClaimsFor,
   unknownBasis,
 } from './basis';
@@ -46,7 +46,7 @@ export interface RecordBeat {
   listLabel: string | null;
   /**
    * The basis of the statement, in one mono line: the source of the claims the statement rests on ("Cited: ..."),
-   * "Probable: industry-level sources", or "No source ...". Null for a card that names no basis.
+   * "Context: industry sources", or "No source ...". Null for a card that names no basis.
    */
   basis: string | null;
   /** A quiet line for a card with no basis: how much the study rests on. Null when the beat has a basis. */
@@ -56,55 +56,123 @@ export interface RecordBeat {
   textLength: number;
 }
 
-/** The depth of a chain: its longest path of materials below the part. */
-function depthOf(tree: ChainTree): number {
-  return 1 + Math.max(0, ...tree.children.map((child) => depthOf(child)));
-}
-
 /**
- * What a part is made of, in one short line for the chain beat. The part's own steps and the steps of its
- * materials are counted apart, as the caption counts them, so a material's production is never the part's.
+ * The chain beat uses the journey's scope-aware materials summary, keeping the recording and study copy aligned.
  */
 export function chainLine(bundle: Bundle, nodeId: string): string {
-  const index = indexBundle(bundle);
+  const step = buildJourney(bundle).find(
+    (item) => item.kind === 'materials' && item.nodeId === nodeId,
+  );
+  return (
+    step?.body[0] ??
+    'The reviewed sources do not establish this part’s materials or manufacturing process.'
+  );
+}
+
+/** Claims whose scopes or process counts feed the materials summary shown in the chain beat. */
+export function materialSummaryClaims(bundle: Bundle, nodeId: string): Claim[] {
   const tree = chainTree(bundle, nodeId);
-  const chainIds = new Set<string>();
-  const collect = (node: ChainTree) => {
-    chainIds.add(node.node.id);
-    node.children.forEach(collect);
-  };
-  if (tree !== null) {
-    collect(tree);
+  const materials = (tree?.children ?? []).filter((child) => child.kind === 'material');
+  const allMaterialIds = new Set(materials.flatMap((material) => treeNodeIds(material)));
+  const claims = indexBundle(bundle).claims;
+  const scopeOf = (id: string) => claims.get(id)?.scope;
+  const ownProcesses = bundle.processes.filter(
+    (process) =>
+      process.node_id === nodeId &&
+      process.claim_ids.some((id) => scopeOf(id) === 'published_build'),
+  );
+  const materialProcesses = bundle.processes.filter((process) =>
+    allMaterialIds.has(process.node_id),
+  );
+  const materialLinkIds = materials.flatMap((material) => {
+    const edgeIds = material.viaEdge?.claim_ids ?? [];
+    const publishedLink = edgeIds.some((id) => scopeOf(id) === 'published_build');
+    return publishedLink ? edgeIds : [...edgeIds, ...material.node.claim_ids];
+  });
+  const relevantIds = unique([
+    ...materialLinkIds,
+    ...ownProcesses.flatMap((process) => process.claim_ids),
+    ...materialProcesses.flatMap((process) => process.claim_ids),
+  ]);
+  return relevantIds.flatMap((id) => {
+    const claim = claims.get(id);
+    return claim === undefined ? [] : [claim];
+  });
+}
+
+function treeNodeIds(tree: ChainTree): string[] {
+  return [tree.node.id, ...tree.children.flatMap((child) => treeNodeIds(child))];
+}
+
+/** Short source credit for video: keep the evidence label and add the recorded check year. */
+function recordBasis(bundle: Bundle, claims: readonly Claim[]): string {
+  if (claims.length === 0) return basisFromClaims(bundle, claims);
+  const cited = claims.filter((claim) => claim.tier === 'cited');
+  const sourceIds = new Set(
+    claims.flatMap((claim) => claim.citations.map((citation) => citation.source_id)),
+  );
+  const years = [
+    ...new Set(
+      bundle.sources
+        .filter((source) => sourceIds.has(source.id))
+        .map((source) => source.retrieved_at.slice(0, 4))
+        .filter((year) => /^\d{4}$/.test(year)),
+    ),
+  ].sort();
+  const retrieved = years.length === 0 ? '' : ` · retrieved ${years.join('/')}`;
+  if (cited.length === 0) {
+    return `${INDUSTRY_BASIS}${retrieved}`;
   }
-  const processes = bundle.processes.filter((step) => chainIds.has(step.node_id));
-  const own = processes.filter((step) => step.node_id === nodeId);
-  const inputs = processes.filter((step) => step.node_id !== nodeId);
-  const isProbable = (claimIds: readonly string[]) =>
-    lineTier(claimIds, index.claims) === 'probable';
-  const materials = (tree?.children ?? [])
-    .filter((child) => child.kind === 'material')
-    .map((child) => child.node.label);
-  const made =
-    materials.length === 0
-      ? 'No material is named for this part.'
-      : `Made from ${joinNames(materials.map(prose))}.`;
-  const ownLine =
-    own.length === 0
-      ? "No step is described for the part's own process."
-      : `The part's own process: ${countWords(own.length, false)} ${own.length === 1 ? 'step' : 'steps'}.`;
-  if (inputs.length === 0) {
-    return `${made} ${ownLine}`.trim();
+
+  const counts = new Map<string, number>();
+  for (const claim of cited) {
+    for (const sourceId of unique(claim.citations.map((citation) => citation.source_id))) {
+      counts.set(sourceId, (counts.get(sourceId) ?? 0) + 1);
+    }
   }
-  const only = materials.length === 1 ? materials[0] : undefined;
-  const noun = only === undefined ? 'Materials' : `${only.charAt(0).toUpperCase()}${only.slice(1)}`;
-  const probable = inputs.filter((step) => isProbable(step.claim_ids)).length;
-  const tail =
-    probable === 0
-      ? ''
-      : probable === inputs.length
-        ? ', from industry-level sources'
-        : `, ${countWords(probable, false)} from industry-level sources`;
-  return `${made} ${ownLine} ${noun}: ${countWords(inputs.length, false)} ${inputs.length === 1 ? 'step' : 'steps'}${tail}.`;
+  const top = bundle.sources.reduce<(typeof bundle.sources)[number] | null>((best, source) => {
+    const count = counts.get(source.id) ?? 0;
+    return count > 0 && (best === null || count > (counts.get(best.id) ?? 0)) ? source : best;
+  }, null);
+  if (top === null) return 'No source';
+
+  const context = cited.length < claims.length ? ' + industry' : '';
+  const room = BASIS_MAX_CHARS - 'Cited: '.length - context.length - retrieved.length;
+  return `Cited: ${recordSourceLabel(top, room)}${context}${retrieved}`;
+}
+
+function relevantQuestions(bundle: Bundle, heroIds: readonly string[]): string[] {
+  const traced = new Set(heroIds);
+  const specific = heroIds.flatMap((heroId) => {
+    const question = bundle.gaps.find(
+      (gap) =>
+        gap.node_ids.includes(heroId) && gap.node_ids.filter((id) => traced.has(id)).length <= 2,
+    );
+    return question === undefined ? [] : [question.title];
+  });
+  return specific.filter((title, index) => specific.indexOf(title) === index).slice(0, 3);
+}
+
+/** Closing takeaway from the traced parts' actual, scope-aware coverage. */
+function closingTakeaway(bundle: Bundle, heroIds: readonly string[]): string {
+  if (heroIds.length === 0) {
+    return 'The reviewed sources do not establish factory or material coverage for a traced part.';
+  }
+  const coverage = heroIds.map((id) => coverageFor(bundle, id));
+  const confirmedFactories = coverage.filter((item) => item.factory === 'Confirmed').length;
+  if (confirmedFactories === heroIds.length) {
+    return 'The evidence identifies factories for every traced part.';
+  }
+  if (confirmedFactories > 0) {
+    return 'The evidence identifies some factories; others remain unconfirmed.';
+  }
+  if (coverage.some((item) => item.materials === 'Specified')) {
+    return 'The evidence identifies components and some materials; the factories remain unconfirmed.';
+  }
+  if (coverage.some((item) => item.materials === 'General context')) {
+    return 'Material evidence is general context, and the factories remain unconfirmed.';
+  }
+  return 'The reviewed sources do not identify materials or factories for the traced parts.';
 }
 
 /** The claims a part's beats lean on: its lead claims, in the order the editor chose. */
@@ -119,9 +187,11 @@ function leadsOf(bundle: Bundle, nodeId: string): Claim[] {
  */
 export function recordBeats(bundle: Bundle, steps: readonly JourneyStep[]): RecordBeat[] {
   const index = indexBundle(bundle);
-  const counts = bundleCounts(bundle);
-  const noun = categoryNoun(bundle.category);
-  const heroes = unique(bundle.hero_node_ids).flatMap((id) => {
+  const orderedHeroIds = unique([
+    ...steps.flatMap((step) => (step.kind === 'part' && step.nodeId !== null ? [step.nodeId] : [])),
+    ...bundle.hero_node_ids,
+  ]);
+  const heroes = orderedHeroIds.flatMap((id) => {
     const node = index.nodes.get(id);
     return node === undefined ? [] : [node];
   });
@@ -155,7 +225,7 @@ export function recordBeats(bundle: Bundle, steps: readonly JourneyStep[]): Reco
     deck: null,
     list: [],
     listLabel: null,
-    basis: basisFromClaims(bundle, heroClaims),
+    basis: recordBasis(bundle, heroClaims),
     note: null,
     figure: 'art',
     textLength: explodeStatement.length,
@@ -166,9 +236,15 @@ export function recordBeats(bundle: Bundle, steps: readonly JourneyStep[]): Reco
     steps.filter((step) => step.kind === 'part').map((step) => [step.nodeId, step]),
   );
   heroes.forEach((hero, position) => {
-    const sites = candidateSiteCount(bundle, [hero.id]);
+    const siteGroups = makerSites(bundle, hero.id);
+    const sites = siteGroups.flatMap(({ maker, sites: makerSites }) =>
+      makerSites.map((site) =>
+        siteGroups.length > 1 ? `${maker.label} · ${site.label}` : site.label,
+      ),
+    );
+    const siteCount = sites.length;
     const statement =
-      sites > 0
+      siteCount > 0
         ? (whoSentenceFor(bundle, hero.id) ?? '')
         : unknownStatement(bundle, hero.id, 'who');
     const step = partSteps.get(hero.id);
@@ -177,32 +253,27 @@ export function recordBeats(bundle: Bundle, steps: readonly JourneyStep[]): Reco
       kind: 'who',
       partNodeId: hero.id,
       stepId: step?.id ?? null,
-      eyebrow: `Part ${position + 1} of ${heroes.length} · Who makes it`,
+      eyebrow: `${hero.label} · Part ${position + 1} of ${heroes.length} · Who makes it`,
       statement,
       deck: null,
-      list: [],
-      listLabel: null,
+      list: sites.length > 0 ? [sites.join(' · ')] : [],
+      listLabel: sites.length > 0 ? 'Candidate sites on record · none confirmed' : null,
       basis:
-        sites > 0
-          ? basisFromClaims(bundle, siteClaimsFor(bundle, hero.id))
-          : unknownBasis(bundle, hero.id),
+        siteCount > 0
+          ? recordBasis(bundle, siteClaimsFor(bundle, hero.id))
+          : unknownBasis(bundle, hero.id, recordBasis),
       note: null,
-      figure: sites > 0 ? 'globe' : 'art',
-      textLength: statement.length,
+      figure: siteCount > 0 ? 'globe' : 'art',
+      textLength: statement.length + sites.join(' ').length,
     });
   });
 
-  // The chain beat: the traced part with the deepest chain of materials. None when no part has one.
-  let deepest: { node: (typeof heroes)[number]; depth: number } | null = null;
-  for (const hero of heroes) {
-    const tree = chainTree(bundle, hero.id);
-    const depth = tree === null ? 0 : depthOf(tree);
-    if (depth > 1 && (deepest === null || depth > deepest.depth)) {
-      deepest = { node: hero, depth };
-    }
-  }
-  if (deepest !== null) {
-    const hero = deepest.node;
+  // The chain beat follows the study's first traced part with a materials beat.
+  const firstMaterialsHero = heroes.find((hero) =>
+    steps.some((item) => item.kind === 'materials' && item.nodeId === hero.id),
+  );
+  if (firstMaterialsHero !== undefined) {
+    const hero = firstMaterialsHero;
     const statement = chainLine(bundle, hero.id);
     const step = steps.find((item) => item.kind === 'materials' && item.nodeId === hero.id);
     beats.push({
@@ -215,20 +286,24 @@ export function recordBeats(bundle: Bundle, steps: readonly JourneyStep[]): Reco
       deck: null,
       list: [],
       listLabel: null,
-      basis: basisFromClaims(bundle, materialLinkClaims(bundle, hero.id)),
+      basis: recordBasis(bundle, materialSummaryClaims(bundle, hero.id)),
       note: null,
       figure: 'chain',
       textLength: statement.length,
     });
   }
 
-  const overviewStatement = overviewLeadSentence({
-    traced: counts.traced,
-    sites: candidateSiteCount(bundle, bundle.hero_node_ids),
-    questions: counts.openQuestions,
-    noun,
-  });
-  const list = bundle.gaps.slice(0, 3).map((gap) => gap.title);
+  // Give viewers questions tied to the traced parts, in the same order as the journey. Broad questions that
+  // mention nearly every hero do not displace the part-specific questions at the end.
+  const list = relevantQuestions(
+    bundle,
+    heroes.map((hero) => hero.id),
+  );
+  const overviewStatement = closingTakeaway(
+    bundle,
+    heroes.map((hero) => hero.id),
+  );
+  const centralFinding = 'Explore the evidence for each part.';
   beats.push({
     id: 'closing',
     kind: 'closing',
@@ -236,13 +311,13 @@ export function recordBeats(bundle: Bundle, steps: readonly JourneyStep[]): Reco
     stepId: steps.find((item) => item.kind === 'overview')?.id ?? null,
     eyebrow: 'The study',
     statement: overviewStatement,
-    deck: null,
+    deck: centralFinding,
     list,
-    listLabel: list.length > 0 ? 'Open questions' : null,
+    listLabel: list.length > 0 ? 'Questions tied to traced parts' : null,
     basis: null,
     note: quiet,
     figure: 'overview',
-    textLength: overviewStatement.length + list.join(' ').length,
+    textLength: overviewStatement.length + centralFinding.length + list.join(' ').length,
   });
   return beats;
 }

@@ -82,18 +82,23 @@ describe('PartDossier', () => {
   it('names the part as the heading, with its lead statements numbered and each with its evidence', () => {
     renderDossier(testKettleBundle, 'heating_element');
     expect(screen.getByRole('heading', { level: 2, name: 'Heating element' })).toBeInTheDocument();
-    expect(screen.getByText('What the sources say first')).toBeInTheDocument();
+    expect(screen.getByText('Key findings')).toBeInTheDocument();
     const leadId =
       testKettleBundle.nodes.find((node) => node.id === 'heating_element')?.lead_claim_ids?.[0] ??
       '';
     const statement = testKettleBundle.claims.find((claim) => claim.id === leadId)?.statement ?? '';
     expect(statement).not.toBe('');
     expect(screen.getByText(statement)).toBeInTheDocument();
+    expect(
+      screen.getByRole('group', { name: 'Key facts for Heating element' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Factory', { exact: true })).toBeInTheDocument();
+    expect(screen.getByText('Unconfirmed for this part')).toBeInTheDocument();
   });
 
   it('outlines the chain: the maker, its site under it with the E1 note, and the materials with their inputs', () => {
     renderDossier(testKettleBundle, 'heating_element');
-    const makers = screen.getByRole('list', { name: 'Makers of Heating element' });
+    const makers = screen.getByRole('list', { name: 'Companies named for Heating element' });
     expect(within(makers).getByText('Test Element Works')).toBeInTheDocument();
     expect(within(makers).getByText(SITES_NOTE)).toBeInTheDocument();
     const sites = within(makers).getByRole('list', { name: 'Sites of Test Element Works' });
@@ -105,16 +110,18 @@ describe('PartDossier', () => {
     expect(within(inputs).getByText('Nickel')).toBeInTheDocument();
   });
 
-  it('says in one line when a part has no maker, and lets the materials take the space', () => {
+  it('shows recorded makers and omits an empty material section', () => {
     renderDossier(testKettleBundle, 'body');
-    expect(screen.getByRole('list', { name: 'Makers of Body' })).toBeInTheDocument();
-    expect(screen.getByText('No material chain is recorded for this part.')).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Companies named for Body' })).toBeInTheDocument();
+    expect(
+      screen.queryByText('No material chain is recorded for this part.'),
+    ).not.toBeInTheDocument();
   });
 
   it('says that nothing upstream is recorded for a part with no chain at all', () => {
     renderDossier(testKettleBundle, 'lid');
     expect(
-      screen.getByText('No maker or material is recorded upstream of this part.'),
+      screen.getByText('Specification recorded; upstream research not completed.'),
     ).toBeInTheDocument();
   });
 
@@ -145,11 +152,13 @@ describe('PartDossier', () => {
     expect(screen.getByText('Test Review Desk')).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole('button', {
-        name: "View evidence: Body's listed value in Test Review Desk",
+        name: 'View evidence: Body, listed value, Test Review Desk',
       }),
     );
     renderDossier(testKettleBundle, 'lid');
-    expect(screen.getByText('No two sources disagree about this part.')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('complementary', { name: 'Questions and disputes for Lid' }),
+    ).not.toBeInTheDocument();
   });
 
   it('opens all the evidence for the part from its header button', () => {
@@ -160,7 +169,9 @@ describe('PartDossier', () => {
 
   it('shows how each step of manufacture is described: by the source it cites', () => {
     renderDossier(testBikeBundle, 'frame');
-    expect(screen.getByRole('heading', { level: 3, name: 'How it is made' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'Manufacturing evidence' }),
+    ).toBeInTheDocument();
     expect(screen.getByText('Described by')).toBeInTheDocument();
     expect(screen.getByText('Test Cycle Co.')).toBeInTheDocument();
   });
@@ -182,7 +193,14 @@ describe('OverviewDossier', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: 'Heating element' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: 'Body' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Open the part: Body' }));
+    expect(screen.getAllByText('Brand / manufacturer')).toHaveLength(2);
+    expect(screen.getAllByText('Material coverage')).toHaveLength(2);
+    expect(screen.getAllByText('General context').length).toBeGreaterThan(0);
+    expect(
+      screen.getByText(/“Specified” materials are linked to the part by a source/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Open a part to read its chain/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Explore part: Body' }));
     expect(onSelectNode).toHaveBeenCalledWith('body');
   });
 });

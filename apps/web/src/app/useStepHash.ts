@@ -57,6 +57,10 @@ export function useStepHash({ stepIds, currentId, dispatch, enabled }: StepHashI
     if (!enabled) {
       return;
     }
+    // Section anchors and shared findings belong to the reader, not the playback clock.
+    if (window.location.hash !== '' && readStepHash(window.location.hash, stepIds) === null) {
+      return;
+    }
     const next = stepHash(currentId);
     if (window.location.hash !== next) {
       window.history.replaceState(
@@ -65,7 +69,7 @@ export function useStepHash({ stepIds, currentId, dispatch, enabled }: StepHashI
         `${window.location.pathname}${window.location.search}${next}`,
       );
     }
-  }, [enabled, currentId]);
+  }, [enabled, currentId, stepIds]);
 }
 
 /**

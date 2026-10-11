@@ -60,9 +60,9 @@ test('the catalog lists every item in number order, and each row links to its it
   expect(rows.length).toBeGreaterThan(0);
 
   await page.goto('./');
-  await expect(page.getByRole('heading', { level: 1, name: 'Supply Chain Atlas' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Object studies' })).toBeVisible();
   for (const row of rows) {
-    const link = page.getByRole('link', { name: `Read the study: ${row.title}`, exact: true });
+    const link = page.getByRole('link', { name: `Explore ${row.title}`, exact: true });
     await expect(link).toHaveAttribute('href', `${rootPath()}items/${row.id}/`);
   }
   const hrefs = await page
@@ -75,22 +75,38 @@ test('the catalog lists every item in number order, and each row links to its it
   expect(hrefs).toEqual(rows.map((row) => `${rootPath()}items/${row.id}/`));
 });
 
+test('the featured study and its Explore action fit on the first phone screen', async ({
+  page,
+}) => {
+  const id = await firstItemId(page);
+  const entry = (await catalogRows(page)).find((row) => row.id === id);
+  if (entry === undefined) {
+    throw new Error(`catalog has no row for ${id}`);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./');
+  await expect(page.getByRole('heading', { level: 1, name: 'Object studies' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: entry.title })).toBeInViewport();
+  const cta = page.getByRole('link', { name: `Explore ${entry.title}`, exact: true });
+  await expect(cta).toBeInViewport();
+  const bottom = await cta.evaluate((element) => element.getBoundingClientRect().bottom);
+  expect(bottom).toBeLessThanOrEqual(844);
+});
+
 test('an item opens from the catalog, and the browser back button returns to the catalog', async ({
   page,
 }) => {
   const id = await firstItemId(page);
   const [row] = (await catalogRows(page)).filter((candidate) => candidate.id === id);
   await page.goto('./');
-  await page
-    .getByRole('link', { name: `Read the study: ${row?.title ?? id}`, exact: true })
-    .click();
+  await page.getByRole('link', { name: `Explore ${row?.title ?? id}`, exact: true }).click();
 
   // The journey writes its step into the hash once it has started, so the address may end with one.
   await expect(page).toHaveURL(new RegExp(`items/${id}/(#.*)?$`));
   await expect(page.getByRole('heading', { level: 1, name: row?.title ?? id })).toBeVisible();
 
   await page.goBack();
-  await expect(page.getByRole('heading', { level: 1, name: 'Supply Chain Atlas' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Object studies' })).toBeVisible();
   await expect(page).toHaveURL(new URL(rootPath(), page.url()).href);
 });
 
@@ -156,7 +172,7 @@ test('an unknown item shows the not-found page with a way back to the catalog', 
     page.getByRole('heading', { level: 1, name: 'This page is not in the atlas.' }),
   ).toBeVisible();
   await page.getByRole('link', { name: 'Back to the catalog' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Supply Chain Atlas' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Object studies' })).toBeVisible();
 });
 
 test('the old ?product= address moves to the item address', async ({ page }) => {
@@ -188,7 +204,7 @@ test('the sitemap lists the catalog and every item, and robots.txt points to it'
 
 test('the catalog has no accessibility violations', async ({ page }) => {
   await page.goto('./');
-  await expect(page.getByRole('heading', { level: 1, name: 'Supply Chain Atlas' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Object studies' })).toBeVisible();
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   expect(results.violations.map((violation) => `${violation.id}: ${violation.help}`)).toEqual([]);
 });
@@ -257,8 +273,8 @@ test('the catalog and an item show other fictional objects, with no change to th
   page.on('pageerror', (error) => errors.push(error.message));
 
   await page.goto('./');
-  await expect(page.getByRole('heading', { level: 1, name: 'Supply Chain Atlas' })).toBeVisible();
-  const links = page.getByRole('link', { name: /^Read the study: Test (Bike|Kettle)$/ });
+  await expect(page.getByRole('heading', { level: 1, name: 'Object studies' })).toBeVisible();
+  const links = page.getByRole('link', { name: /^Explore Test (Bike|Kettle)$/ });
   await expect(links).toHaveCount(2);
   expect(await links.evaluateAll((items) => items.map((item) => item.textContent.trim()))).toEqual([
     expect.stringContaining('Test Kettle'),
@@ -324,7 +340,7 @@ test('sixty studies: the list loads few drawings before scrolling, and search, c
   });
 
   await page.goto('./');
-  await expect(page.getByRole('heading', { level: 1, name: 'Supply Chain Atlas' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Object studies' })).toBeVisible();
   // Lazy loading: only the drawings near the first screen are asked for, not all sixty.
   await page.waitForLoadState('networkidle');
   expect(drawings.length).toBeLessThanOrEqual(8);
@@ -345,7 +361,7 @@ test('sixty studies: the list loads few drawings before scrolling, and search, c
     'aria-pressed',
     'true',
   );
-  await expect(page.getByRole('link', { name: /^Read the study:/ })).toHaveCount(6);
+  await expect(page.getByRole('link', { name: /^Explore / })).toHaveCount(6);
 
   // Back returns to the view before the filter, and the address and the chips follow.
   await page.goBack();
@@ -371,7 +387,7 @@ test('sixty studies: the controls work from the keyboard, and the page has no ac
   await page.setViewportSize({ width: 1440, height: 900 });
   await sixtyCatalog(page);
   await page.goto('./');
-  await expect(page.getByRole('heading', { level: 1, name: 'Supply Chain Atlas' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Object studies' })).toBeVisible();
 
   const chip = page.getByRole('button', { name: /^Electric kettle \d+$/ });
   await chip.focus();

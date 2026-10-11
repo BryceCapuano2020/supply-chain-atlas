@@ -29,7 +29,9 @@ describe('ProcessStrip', () => {
 
   it('lists the steps of a part under a heading', () => {
     renderStrip(testBikeBundle);
-    expect(screen.getByRole('heading', { level: 3, name: 'How it is made' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'Manufacturing evidence' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 4, name: 'Frame welding' })).toBeInTheDocument();
     expect(screen.getByText('Frame tubes are welded at the frame plant.')).toBeInTheDocument();
   });
@@ -78,7 +80,7 @@ describe('ProcessStrip', () => {
     });
     renderStrip(bundle);
     const item = must(stepItems()[0], 'a step');
-    expect(within(item).getByText('Probable')).toBeInTheDocument();
+    expect(within(item).getByText('Context')).toBeInTheDocument();
     expect(within(item).queryByText('Cited')).not.toBeInTheDocument();
   });
 
@@ -87,7 +89,7 @@ describe('ProcessStrip', () => {
       processes: [makeStep({ id: 'orphan', title: 'Orphan step', claim_ids: ['missing'] })],
     });
     renderStrip(bundle);
-    expect(within(must(stepItems()[0], 'a step')).getByText('Probable')).toBeInTheDocument();
+    expect(within(must(stepItems()[0], 'a step')).getByText('Context')).toBeInTheDocument();
   });
 
   it('opens the evidence for a step with its claims and title', async () => {

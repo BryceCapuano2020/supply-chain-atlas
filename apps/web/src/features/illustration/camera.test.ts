@@ -24,7 +24,7 @@ describe('cameraFrame', () => {
     expect(cameraFrame({ full, focus: [], aspect: 1.5 })).toEqual(full);
   });
 
-  it('moves in on a small part, and never shows less than 40 percent of the object width', () => {
+  it('moves in on a small part, and never shows less than 10 percent of the object width', () => {
     const frame = cameraFrame({ full, focus: [box(600, 300, 60, 80)], aspect: 1.5 });
     expect(frame.width).toBeGreaterThanOrEqual(CAMERA_MIN_WIDTH_SHARE * full.width - 1e-6);
     expect(frame.width).toBeLessThan(full.width);

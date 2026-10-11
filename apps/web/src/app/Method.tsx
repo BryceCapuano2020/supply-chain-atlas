@@ -38,7 +38,7 @@ function MethodView({ bundle, bundleUrl }: MethodProps): JSX.Element {
     >
       <div className={styles['columns']}>
         <div className={styles['reading']}>
-          <p className={styles['kicker']}>The four kinds of line</p>
+          <p className={styles['kicker']}>How to read the marks</p>
           <ol className={styles['points']}>
             {LEGEND_ITEMS.map((item) => (
               <li key={item.kind} className={styles['point']}>
@@ -77,7 +77,7 @@ function MethodView({ bundle, bundleUrl }: MethodProps): JSX.Element {
               <tr>
                 <th scope="row">Statements</th>
                 <td>
-                  {counts.cited} cited, {counts.probable} probable
+                  {counts.cited} cited, {counts.probable} context
                 </td>
               </tr>
               <tr>

@@ -5,13 +5,13 @@
   "subtitle": "Mechanical build, sold by Sports Basement in San Francisco",
   "number": 1,
   "category": "Road bicycle",
-  "summary": "A carbon road bike sold in San Francisco: five sites are on record for its derailleur's maker, and no source says which made it or names the frame's factory.",
+  "summary": "Shimano lists five company sites in its FY2022 record; the frame and derailleur factories remain unconfirmed.",
   "researched_at": "2026-10-10T08:48:36.730551Z",
   "revised_at": "2026-10-10T23:36:57Z",
-  "product_scope": "This study follows the published Sports Basement mechanical RS7 build, cross-checked with X-LAB's US specification and a 2026 Japan-market catalog; the owner's own parts have not been inspected. Probable items are industry-level figures for materials and processes, not confirmed for this bike.",
+  "product_scope": "This study follows the published Sports Basement mechanical RS7 build, cross-checked with X-LAB's US specification and a 2026 Japan-market catalog; the owner's own parts have not been inspected. Context statements describe company or industry practices; they do not establish this bike’s factories or production methods.",
   "journey": {
-    "explode_title": "Sixteen parts, four traced in depth",
-    "overview_title": "What the sources add up to"
+    "explode_title": "Explore the parts behind the bike",
+    "overview_title": "Key findings"
   },
   "hero_node_ids": [
     "frame",
@@ -1753,7 +1753,6 @@
       "claim_ids": [
         "sb-rear_derailleur",
         "grp-c-xlab-rd",
-        "grp-c-sb-rd",
         "grp-c-rd-material-list",
         "grp-c-rd-manufacturer",
         "grp-p-overseas-components"
@@ -3796,26 +3795,6 @@
       "conflicts_with": []
     },
     {
-      "id": "grp-c-sb-rd",
-      "subject_id": "rear_derailleur",
-      "predicate": "model_in_published_build",
-      "value": "The Sports Basement RS7 listing names Shimano 105 RD-R7100 as the rear derailleur",
-      "statement": "The Sports Basement RS7 listing names a Shimano 105 RD-R7100 rear derailleur. This describes a published build, not this bike's unit.",
-      "status": "documented",
-      "scope": "published_build",
-      "tier": "cited",
-      "citations": [
-        {
-          "source_id": "sb",
-          "snapshot_id": "grp-snap-sb-rd",
-          "locator": "Sports Basement RS7 components table, Rear Derailleur row",
-          "quote": "Shimano 105 RD-R7100"
-        }
-      ],
-      "premise_claim_ids": [],
-      "conflicts_with": []
-    },
-    {
       "id": "grp-c-rd-material-list",
       "subject_id": "rear_derailleur",
       "predicate": "material",
@@ -5686,7 +5665,7 @@
       ],
       "claim_ids": [
         "grp-c-xlab-rd",
-        "grp-c-sb-rd",
+        "sb-rear_derailleur",
         "grp-c-rd-manufacturer",
         "grp-c-filing-mfg",
         "grp-c-filing-105-orders",

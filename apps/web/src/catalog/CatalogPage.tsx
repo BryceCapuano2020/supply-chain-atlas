@@ -1,6 +1,6 @@
 import { useId, useMemo, useState, type JSX } from 'react';
 
-import { formatDay, LEGEND_ITEMS } from '../data';
+import { LEGEND_ITEMS } from '../data';
 import { LegendSwatch } from '../features/evidence';
 import { updateLocation, useLocationHref } from '../shell/navigation';
 import { catalogHref } from '../shell/route';
@@ -18,7 +18,6 @@ import {
   publishedEntries,
   queryHref,
   readQuery,
-  revisedOf,
   type CatalogQuery,
   type StudyGroup,
 } from './model';
@@ -34,10 +33,13 @@ interface CatalogPageProps {
 /** The method, in plain words. Each sentence is a rule the study pages follow. */
 const METHOD_POINTS: readonly string[] = [
   'Each study starts from published sources: manufacturers, retailers, government records and industry data.',
-  'Every line on a study is backed by a statement. Each statement quotes its source, names where the quote sits, and records the day that page was checked.',
-  'A cited statement is one a source makes about the object or its makers. A probable statement is typical for the industry and is labelled as not confirmed for the object.',
-  "A company's sites are shown as candidate sites. A site is named as the maker of a part only when a source says so. What no source could establish is listed as an open question, not filled in.",
+  'For each sourced statement, the study records the exact quote, its location in the source, and the date checked.',
 ];
+
+/** Introduce the core evidence marks; route and purchase details belong to the study that uses them. */
+const CATALOG_LEGEND = LEGEND_ITEMS.filter(
+  (item) => item.kind === 'cited' || item.kind === 'probable' || item.kind === 'site',
+);
 
 /**
  * The front page of the atlas: the masthead, the studies with the controls that help at their number, the
@@ -66,11 +68,6 @@ export function CatalogPage({ entries, base }: CatalogPageProps): JSX.Element {
   const studiesHeading = useId();
   const keyHeading = useId();
   const methodHeading = useId();
-  const latest = published.reduce<string | null>((newest, entry) => {
-    const revised = revisedOf(entry);
-    return newest === null || revised > newest ? revised : newest;
-  }, null);
-
   const change = (next: Partial<CatalogQuery>, mode: 'push' | 'replace') => {
     updateLocation(queryHref(path, search, { ...query, ...next }), mode);
   };
@@ -92,22 +89,11 @@ export function CatalogPage({ entries, base }: CatalogPageProps): JSX.Element {
   return (
     <main id="main" tabIndex={-1} className={styles['page']}>
       <header className={styles['masthead']}>
-        <p className={styles['kicker']}>Catalog of object studies</p>
-        <h1 className={styles['title']}>Supply Chain Atlas</h1>
+        <p className={styles['kicker']}>The evidence behind everyday objects</p>
+        <h1 className={styles['title']}>Object studies</h1>
         <p className={styles['statement']}>
-          Each study traces where the parts of one everyday object come from, with the evidence for
-          every line and a record of what no source could establish.
+          Follow one object through its makers, materials and evidence.
         </p>
-        <dl className={styles['facts']}>
-          <div>
-            <dt>Studies</dt>
-            <dd>{published.length}</dd>
-          </div>
-          <div>
-            <dt>Latest revision</dt>
-            <dd>{latest === null ? 'None yet' : formatDay(latest)}</dd>
-          </div>
-        </dl>
       </header>
 
       <section className={styles['studies']} aria-labelledby={studiesHeading}>
@@ -160,7 +146,7 @@ export function CatalogPage({ entries, base }: CatalogPageProps): JSX.Element {
           How to read a study
         </h2>
         <ul className={styles['keyList']}>
-          {LEGEND_ITEMS.map((item) => (
+          {CATALOG_LEGEND.map((item) => (
             <li key={item.kind} className={styles['keyItem']}>
               <LegendSwatch kind={item.kind} />
               <span>

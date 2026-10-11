@@ -3,16 +3,16 @@ import type { ClaimScope, ClaimStatus, SourceKind, Tier } from '../contract/type
 /** The one definition of each word the atlas uses for a tier, a status, a scope and a source kind. */
 export const TIER_LABEL: Record<Tier, string> = {
   cited: 'Cited',
-  probable: 'Probable',
+  probable: 'Context',
 };
 
 /** The tier of a statement, in words, for the drawer groups. */
 export const TIER_NOTE: Record<Tier, string> = {
-  cited: 'A source says this about this product.',
-  probable: 'Typical for the industry, not confirmed for this product.',
+  cited: 'A quoted source supports this statement. Check its scope to see what it applies to.',
+  probable: 'Context or inference; the scope shows what the statement applies to.',
 };
 
-/** The four kinds of mark the atlas draws, defined once for the stage, the method and the tier legend (E2). */
+/** The marks the atlas draws, defined once for the stage, the method and the tier legend (E2). */
 export type LegendKind = 'cited' | 'probable' | 'site' | 'possible' | 'purchase';
 
 export interface LegendItem {
@@ -22,11 +22,15 @@ export interface LegendItem {
 }
 
 export const LEGEND_ITEMS: readonly LegendItem[] = [
-  { kind: 'cited', term: 'Cited', meaning: 'a source says this about this product.' },
+  {
+    kind: 'cited',
+    term: 'Cited',
+    meaning: 'a quoted source supports the statement; its scope shows what it applies to.',
+  },
   {
     kind: 'probable',
-    term: 'Probable',
-    meaning: 'typical for the industry, not confirmed for this product.',
+    term: 'Context',
+    meaning: 'background information or inference; the scope shows what the statement applies to.',
   },
   {
     kind: 'site',
@@ -57,10 +61,10 @@ export const STATUS_LABEL: Record<ClaimStatus, string> = {
 
 export const SCOPE_LABEL: Record<ClaimScope, string> = {
   published_build: "This product's published build",
-  company_context: 'The company behind it',
+  company_context: 'Company context',
   owner_unit: "The owner's own unit",
   other_units: 'About a different model',
-  industry_context: 'Industry-wide, not this product',
+  industry_context: 'Industry context',
 };
 
 export const SOURCE_KIND_LABEL: Record<SourceKind, string> = {

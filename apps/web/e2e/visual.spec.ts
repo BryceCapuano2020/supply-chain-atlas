@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-import { firstItemId } from './helpers';
+import { firstItemId, walkSteps } from './helpers';
 
 // Visual regression. Runs only in the `visual` project (SCV_VISUAL=1, `make visual`), in the pinned
 // Playwright image, so the baselines are one platform's pixels. See docs/CONTRIBUTING.md for how they are
@@ -104,7 +104,7 @@ test.describe('catalog', () => {
   test('the catalog home, full page, at desktop width', async ({ page }) => {
     await page.setViewportSize(DESKTOP);
     await page.goto('./');
-    await expect(page.getByRole('heading', { level: 1, name: 'Supply Chain Atlas' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Object studies' })).toBeVisible();
     await settle(page);
     await expect(page).toHaveScreenshot('catalog-home-desktop.png', {
       fullPage: true,
@@ -116,7 +116,7 @@ test.describe('catalog', () => {
   test('the catalog home at the top, at phone width', async ({ page }) => {
     await page.setViewportSize(MOBILE);
     await page.goto('./');
-    await expect(page.getByRole('heading', { level: 1, name: 'Supply Chain Atlas' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Object studies' })).toBeVisible();
     await settle(page);
     await expect(page).toHaveScreenshot('catalog-home-mobile.png', {
       caret: 'hide',
@@ -198,10 +198,13 @@ test.describe('item', () => {
 
   test('the evidence drawer open on a part', async ({ page }) => {
     await goToStep(page, 3);
-    await page
-      .locator('#dossier')
-      .getByRole('button', { name: /^All evidence for/ })
-      .click();
+    const caption = page.getByRole('region', { name: 'Current step' });
+    const evidence = caption.getByRole('button', { name: 'View evidence' });
+    for (let attempt = 0; attempt < 8 && !(await evidence.isEnabled()); attempt += 1) {
+      await page.getByRole('button', { name: 'Next step', exact: true }).click();
+    }
+    await expect(evidence).toBeEnabled();
+    await evidence.click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await settle(page);
@@ -216,5 +219,63 @@ test.describe('item', () => {
       caret: 'hide',
       animations: 'disabled',
     });
+  });
+});
+
+test.describe('mobile study states', () => {
+  test.beforeEach(async ({ page }) => {
+    await openItem(page, MOBILE);
+  });
+
+  test('the materials chain fits on a phone', async ({ page }) => {
+    const id = await firstItemId(page);
+    const steps = await walkSteps(page, id);
+    const chain = steps.find((step) => step.figure === 'chain');
+    test.skip(chain === undefined, 'the study has no materials chain');
+    await page.goto(`items/${id}/#step=${chain?.id ?? 'intro'}`);
+    await settle(page);
+    await expectLocator(page.locator('[data-figure="chain"]').first(), 'chain-step-mobile.png');
+  });
+
+  test('an unknown plate and its expanded questions fit on a phone', async ({ page }) => {
+    const id = await firstItemId(page);
+    const steps = await walkSteps(page, id);
+    const unknownStep = steps.find((step) => step.figure === 'unknown');
+    test.skip(unknownStep === undefined, 'the study has no unknown plate');
+    await page.goto(`items/${id}/#step=${unknownStep?.id ?? 'intro'}`);
+    await settle(page);
+    const unknown = page.locator('[data-mode="unknown"]');
+    await expectLocator(unknown, 'unknown-step-mobile.png');
+    const showAll = unknown.getByRole('button', { name: /^Show all \d+ open questions$/ });
+    test.skip((await showAll.count()) === 0, 'the unknown plate has no expandable question list');
+    await showAll.click();
+    await settle(page);
+    await expectLocator(unknown, 'unknown-expanded-mobile.png');
+  });
+
+  test('a selected small part and its evidence drawer fit on a phone', async ({ page }) => {
+    const id = await firstItemId(page);
+    const steps = await walkSteps(page, id);
+    const part = steps.find((step) => step.id.startsWith('part-'));
+    test.skip(part === undefined, 'the study has no traced part');
+    await page.goto(`items/${id}/#step=${part?.id ?? 'intro'}`);
+    await settle(page);
+    await expectLocator(
+      page.getByRole('region', { name: 'The stage' }),
+      'selected-part-mobile.png',
+    );
+    const evidence = page.getByRole('region', { name: 'Current step' }).getByRole('button', {
+      name: 'View evidence',
+    });
+    if (!(await evidence.isEnabled())) {
+      const next = page.getByRole('button', { name: 'Next step', exact: true });
+      await next.click();
+    }
+    await expect(evidence).toBeEnabled();
+    await evidence.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await settle(page);
+    await expectLocator(dialog, 'drawer-mobile.png');
   });
 });

@@ -38,6 +38,13 @@
   color: color-mix(in srgb, var(--color-muted) 80%, var(--color-ink));
 }
 
+.groupDate {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--color-muted);
+}
+
 .list {
   display: grid;
   gap: 0;

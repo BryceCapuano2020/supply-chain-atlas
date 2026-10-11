@@ -48,10 +48,8 @@ export function EvidenceDrawer({
     () => partitionByTier(resolve(unique(claimIds ?? []), indexBundle(bundle).claims)),
     [claimIds, bundle],
   );
-  const listed = useMemo(
-    () => new Set([...groups.cited, ...groups.probable].map((claim) => claim.id)),
-    [groups],
-  );
+  const allClaims = useMemo(() => [...groups.cited, ...groups.probable], [groups]);
+  const listed = useMemo(() => new Set(allClaims.map((claim) => claim.id)), [allClaims]);
 
   /** Scrolls the drawer to a listed statement and moves focus to it, so a reader hears where it is. */
   const jumpTo = useCallback((claimId: string) => {
@@ -160,9 +158,9 @@ export function EvidenceDrawer({
       >
         <div className={styles['header']}>
           <div className={styles['heading']}>
-            <p className={shared['kicker']}>Sources for this step</p>
+            <p className={shared['kicker']}>Evidence for</p>
             <h2 id={titleId} ref={titleRef} tabIndex={-1} className={styles['title']}>
-              {title ?? 'Selected statements'}
+              {title ?? 'Selected evidence'}
             </h2>
           </div>
           <button
@@ -181,6 +179,7 @@ export function EvidenceDrawer({
             <p className={styles['empty']}>No source establishes this yet.</p>
           ) : (
             <>
+              {total >= 10 && <EvidenceContents claims={allClaims} onJump={jumpTo} />}
               <ClaimGroup
                 bundle={bundle}
                 tier="cited"
@@ -201,6 +200,35 @@ export function EvidenceDrawer({
       </div>
     </>,
     document.body,
+  );
+}
+
+function EvidenceContents({
+  claims,
+  onJump,
+}: {
+  claims: readonly Claim[];
+  onJump: (claimId: string) => void;
+}): JSX.Element {
+  return (
+    <details className={styles['contents']}>
+      <summary className={styles['contentsSummary']}>Contents · {claims.length} statements</summary>
+      <ol className={styles['contentsList']}>
+        {claims.map((claim, index) => (
+          <li key={claim.id}>
+            <button
+              type="button"
+              className={styles['contentsButton']}
+              onClick={() => {
+                onJump(claim.id);
+              }}
+            >
+              {index + 1}. {claim.statement}
+            </button>
+          </li>
+        ))}
+      </ol>
+    </details>
   );
 }
 

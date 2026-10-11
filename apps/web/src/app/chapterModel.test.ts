@@ -108,12 +108,38 @@ describe('buildDossier', () => {
     expect(dossier?.materials[0]?.inputs.map((input) => input.node.id)).toEqual(['material_input']);
   });
 
-  it('gives a site its country and its distance from the shop, from its located place', () => {
+  it('uses relationship evidence for a chain row tier instead of general material claims', () => {
+    const bundle = withSupplyChain();
+    const baseClaim = bundle.claims[0];
+    if (baseClaim === undefined) throw new Error('Test claim missing');
+    const edgeClaim: Claim = {
+      ...baseClaim,
+      id: 'c-material-link-cited',
+      subject_id: 'material_aluminium',
+      predicate: 'material_for',
+      scope: 'published_build',
+      tier: 'cited',
+      status: 'documented',
+    };
+    const linked = {
+      ...bundle,
+      claims: [...bundle.claims, edgeClaim],
+      edges: bundle.edges.map((edge) =>
+        edge.id === 'e-material' ? { ...edge, claim_ids: [edgeClaim.id] } : edge,
+      ),
+    };
+    const dossier = buildDossier(linked, 'frame', claimMap(linked));
+    expect(dossier?.materials[0]?.tier).toBe('cited');
+    expect(dossier?.materials[0]?.scopes).toEqual(['published_build']);
+  });
+
+  it('keeps a company-context address separate from production distance', () => {
     const bundle = withSupplyChain();
     const dossier = buildDossier(bundle, 'frame', claimMap(bundle));
     const site = dossier?.makers[0]?.sites[0];
     expect(site?.country).toBe(bundle.places.find((place) => place.id === 'pl-plant')?.country);
-    expect(typeof site?.km).toBe('number');
+    expect(site?.context).toBe(true);
+    expect(site?.km).toBeNull();
   });
 
   it('reads the kettle fixture: a maker with a site, and a two-level material chain', () => {
@@ -149,7 +175,7 @@ describe('overviewRows', () => {
     const rows = overviewRows(testBikeBundle);
     expect(rows.map((row) => row.node.id)).toEqual(['frame', 'wheelset']);
     expect(rows[0]?.makers).toEqual([]);
-    expect(rows[0]?.materials).toBe(0);
+    expect(rows[0]?.materials).toBe('Not recorded');
     expect(rows[1]?.openQuestions).toBe(1);
   });
 
@@ -158,13 +184,13 @@ describe('overviewRows', () => {
     const frame = rows.find((row) => row.node.id === 'frame');
     expect(frame?.makers).toEqual(['Test Cycle Co.']);
     expect(frame?.sites).toBe(1);
-    expect(frame?.materials).toBe(2);
+    expect(frame?.materials).toBe('General context');
   });
 
   it('covers the kettle fixture: two hero parts, one with no material chain', () => {
     const rows = overviewRows(testKettleBundle);
     expect(rows.map((row) => row.node.label)).toEqual(['Heating element', 'Body']);
-    expect(rows[0]?.materials).toBe(2);
-    expect(rows[1]?.materials).toBe(0);
+    expect(rows[0]?.materials).toBe('General context');
+    expect(rows[1]?.materials).toBe('Not recorded');
   });
 });

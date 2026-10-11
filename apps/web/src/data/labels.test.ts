@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { SCOPE_LABEL, STATUS_LABEL, TIER_LABEL } from './labels';
+import { LEGEND_ITEMS, SCOPE_LABEL, STATUS_LABEL, TIER_LABEL, TIER_NOTE } from './labels';
 
 import type { ClaimScope, ClaimStatus } from '../contract/types';
 
@@ -52,6 +52,11 @@ describe('status and scope labels', () => {
   });
 
   it('spells out both tiers in words', () => {
-    expect(TIER_LABEL).toEqual({ cited: 'Cited', probable: 'Probable' });
+    expect(TIER_LABEL).toEqual({ cited: 'Cited', probable: 'Context' });
+    expect(TIER_NOTE.cited).toContain('quoted source');
+    expect(TIER_NOTE.cited).toContain('scope');
+    const context = LEGEND_ITEMS.find((item) => item.kind === 'probable');
+    expect(context?.term).toBe('Context');
+    expect(context?.meaning).toContain('scope');
   });
 });

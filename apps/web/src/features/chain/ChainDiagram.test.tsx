@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -27,6 +27,27 @@ describe('ChainDiagram', () => {
     expect(material).toHaveAccessibleDescription(/^Material\./);
   });
 
+  it('reports capture readiness after the diagram has mounted', async () => {
+    const onReady = vi.fn();
+    render(
+      <ChainDiagram
+        bundle={testKettleBundle}
+        nodeId="heating_element"
+        onOpenEvidence={vi.fn()}
+        onReady={onReady}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(onReady).toHaveBeenCalledOnce();
+      expect(
+        screen.getByRole('group', {
+          name: 'Materials evidence and manufacturing context for Heating element',
+        }),
+      ).toBeInTheDocument();
+    });
+  });
+
   it('opens the evidence of a plate when it is pressed, with its claims and its label', async () => {
     const onOpen = vi.fn();
     render(<ChainDiagram bundle={testBikeBundle} nodeId="frame" onOpenEvidence={onOpen} />);
@@ -52,7 +73,7 @@ describe('ChainDiagram', () => {
       <ChainDiagram bundle={testKettleBundle} nodeId="heating_element" onOpenEvidence={vi.fn()} />,
     );
     const material = screen.getByRole('button', { name: /Nichrome/ });
-    expect(material).toHaveAccessibleDescription(/Material\. (Cited|Probable)\./);
+    expect(material).toHaveAccessibleDescription(/Material\. (Cited|Context)\./);
   });
 
   it('draws each manufacturing step as a chip on the rail, named in full, and names the part with its steps', () => {
@@ -68,7 +89,9 @@ describe('ChainDiagram', () => {
   it('is one tab stop: the arrow keys move between its boxes and chips', async () => {
     const user = userEvent.setup();
     render(<ChainDiagram bundle={testBikeBundle} nodeId="frame" onOpenEvidence={vi.fn()} />);
-    const group = screen.getByRole('group', { name: /is made of, and how/ });
+    const group = screen.getByRole('group', {
+      name: /Materials evidence and manufacturing context/,
+    });
     const plate = partPlate();
     plate.focus();
     await user.keyboard('{ArrowDown}');
@@ -83,7 +106,9 @@ describe('ChainDiagram', () => {
     render(
       <ChainDiagram bundle={testKettleBundle} nodeId="heating_element" onOpenEvidence={vi.fn()} />,
     );
-    const group = screen.getByRole('group', { name: 'What Heating element is made of, and how' });
+    const group = screen.getByRole('group', {
+      name: 'Materials evidence and manufacturing context for Heating element',
+    });
     expect(within(group).getAllByRole('button').length).toBeGreaterThanOrEqual(2);
   });
 

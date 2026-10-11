@@ -181,11 +181,12 @@ describe('the skeletons and the date', () => {
     }
   });
 
-  it('gives the catalog skeleton the studies and the latest revision, and no site-wide parts count', () => {
+  it('gives the catalog skeleton the first object and exploration action without obsolete statistics', () => {
     const html = homeSkeleton([testBikeEntry, testKettleEntry], '/');
     expect(html).toContain('Studies');
-    expect(html).toContain('Latest revision');
-    expect(html).toContain('Jan 23, 2026');
+    expect(html).toContain('Explore Test Kettle');
+    expect(html).toContain('scv-pre-image');
+    expect(html).not.toContain('Latest revision');
     expect(html).not.toContain('Parts traced');
     expect(html).toContain('>Method</span>');
   });

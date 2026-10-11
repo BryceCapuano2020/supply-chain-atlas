@@ -22,7 +22,6 @@ import {
 } from './figure';
 import {
   categoryNoun,
-  introStandfirst,
   materialsSentence,
   overviewLeadSentence,
   partSitesSentence,
@@ -39,6 +38,7 @@ import type {
   Bundle,
   BundleNode,
   Claim,
+  ClaimScope,
   Edge,
   Place,
   ProcessStep,
@@ -76,7 +76,7 @@ export const NO_SOURCE_LINE = 'No source in this bundle covers this step.';
 
 /** Statements a caption shows, at most. Each beat leads with its own two. */
 const MAX_STATEMENTS = 2;
-const GAP_EYEBROW = 'What no source says';
+const GAP_EYEBROW = 'Maker and material unconfirmed';
 const WHO_EYEBROW = 'Who makes it';
 const WHAT_EYEBROW = 'What it is made of';
 
@@ -279,14 +279,83 @@ function whatStep(
 ): JourneyStep {
   const chainIds = new Set<string>(treeIds(tree));
   const processes = bundle.processes.filter((step) => chainIds.has(step.node_id));
-  const ownSteps = processes.filter((step) => step.node_id === hero.id);
-  const materialSteps = processes.filter((step) => step.node_id !== hero.id);
+  const claimsById = new Map(index.claims);
+  const materialNodeIds = new Set(
+    (tree?.children ?? [])
+      .filter((child) => child.kind === 'material')
+      .flatMap((child) => treeIds(child)),
+  );
+  const scopesFor = (claimIds: readonly string[]): ClaimScope[] =>
+    unique(claimIds).flatMap((id) => {
+      const claim = claimsById.get(id);
+      return claim === undefined ? [] : [claim.scope];
+    });
+  const scopeRank: ClaimScope[] = [
+    'published_build',
+    'company_context',
+    'other_units',
+    'industry_context',
+    'owner_unit',
+  ];
+  const applicableScope = (scopes: readonly ClaimScope[]): ClaimScope | undefined =>
+    scopeRank.find((scope) => scopes.includes(scope));
+  const ownSteps = processes.filter(
+    (step) => step.node_id === hero.id && scopesFor(step.claim_ids).includes('published_build'),
+  );
+  const materialSteps = processes.filter((step) => materialNodeIds.has(step.node_id));
   const isProbable = (step: ProcessStep) => lineTier(step.claim_ids, index.claims) === 'probable';
   const direct = (tree?.children ?? [])
     .filter((child) => child.kind === 'material')
     .map((child) => child.node);
+  const contextualMaterials = (tree?.children ?? [])
+    .filter((child) => child.kind === 'material')
+    .flatMap((child) => {
+      const edgeScopes = scopesFor(child.viaEdge?.claim_ids ?? []);
+      if (edgeScopes.includes('published_build')) return [];
+      const scopes = scopesFor([...child.node.claim_ids, ...(child.viaEdge?.claim_ids ?? [])]);
+      const contextScope = applicableScope(scopes.filter((scope) => scope !== 'published_build'));
+      const sourceClaims = [...(child.viaEdge?.claim_ids ?? []), ...child.node.claim_ids].flatMap(
+        (id) => {
+          const claim = index.claims.get(id);
+          return claim === undefined ? [] : [claim.statement.toLowerCase()];
+        },
+      );
+      const carTireContext =
+        contextScope === 'industry_context' &&
+        sourceClaims.some((statement) => /car[- ]tire|automotive tire/.test(statement));
+      const context =
+        contextScope === 'company_context'
+          ? 'Company records'
+          : contextScope === 'other_units'
+            ? 'Sources for another model'
+            : contextScope === 'industry_context'
+              ? carTireContext
+                ? 'Car-tire industry sources'
+                : 'Industry sources'
+              : contextScope === 'owner_unit'
+                ? 'The owner’s account'
+                : scopes.includes('published_build')
+                  ? 'Published sources that do not establish the material link'
+                  : 'Contextual sources';
+      return [{ label: child.node.label, context }];
+    });
+  const publishedMaterials = (tree?.children ?? [])
+    .filter((child) => child.kind === 'material')
+    .filter((child) => scopesFor(child.viaEdge?.claim_ids ?? []).includes('published_build'))
+    .map((child) => child.node.label);
+  const groupedContextualMaterials = [
+    ...new Set(contextualMaterials.map(({ context }) => context)),
+  ].map((context) => ({
+    context,
+    labels: contextualMaterials
+      .filter((item) => item.context === context)
+      .map((item) => item.label),
+  }));
   const summary = materialsSentence({
-    materials: direct.map((node) => node.label),
+    materials: publishedMaterials,
+    materialApplicability: 'published_build',
+    contextualMaterials: groupedContextualMaterials,
+    partName: hero.label,
     partSteps: ownSteps.length,
     partProbable: ownSteps.filter(isProbable).length,
     materialSteps: materialSteps.length,
@@ -306,7 +375,10 @@ function whatStep(
   const processClaims = citedFirst(
     resolve(unique(processes.flatMap((step) => step.claim_ids)), index.claims),
   );
-  const claimLines = statementLines([...materialClaims, ...processClaims], summary.length, 1);
+  const captionClaims = [...materialClaims, ...processClaims].filter(
+    (claim) => claim.scope === 'published_build' || claim.scope === 'owner_unit',
+  );
+  const claimLines = statementLines(captionClaims, summary.length, 1);
   const lines: CaptionLine[] = [{ text: summary, tier: null }, ...claimLines];
   return buildStep(
     bundle,
@@ -389,11 +461,18 @@ function overviewStep(
  */
 export function buildJourney(bundle: Bundle): JourneyStep[] {
   const index = indexBundle(bundle);
-  const heroes = unique(bundle.hero_node_ids).flatMap((id) => {
-    const node = index.nodes.get(id);
-    return node ? [node] : [];
-  });
-  const introText = introStandfirst(bundleCounts(bundle));
+  const heroes = unique(bundle.hero_node_ids)
+    .flatMap((id) => {
+      const node = index.nodes.get(id);
+      return node ? [node] : [];
+    })
+    .map((node, order) => ({ node, order, sites: candidateSiteCount(bundle, [node.id]) }))
+    .sort((a, b) => b.sites - a.sites || a.order - b.order)
+    .map(({ node }) => node);
+  const introText =
+    completeSentences(bundle.summary ?? '', STANDFIRST_CHARS) ??
+    heroes.flatMap((hero) => leadClaims(bundle, hero.id))[0]?.statement ??
+    `The reviewed sources document ${bundle.title}.`;
   const scope = completeSentences(bundle.product_scope, STANDFIRST_CHARS) ?? NO_SOURCE_LINE;
   const explodeTitle = bundle.journey?.explode_title ?? heroes.map((node) => node.label).join(', ');
   const overviewTitle = bundle.journey?.overview_title ?? bundle.title;

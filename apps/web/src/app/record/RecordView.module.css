@@ -13,6 +13,17 @@
   color: var(--color-ink);
 }
 
+/* Native composition size is scaled by changing its layout box and base font-size together. This keeps layout
+ * measurements in real CSS pixels, which the globe, illustration and connector layers use for drawing. */
+.composition {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  overflow: hidden;
+  transform: translate(-50%, -50%);
+  font-size: 1px;
+}
+
 .record::before {
   content: '';
   position: absolute;
@@ -31,23 +42,90 @@
   white-space: nowrap;
 }
 
+.transcript {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: normal;
+}
+
+.toolbar {
+  position: absolute;
+  z-index: 5;
+  top: 38px;
+  right: 64px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px;
+  border: 1px solid var(--color-line);
+  background: var(--color-paper);
+}
+
+.toolbar button,
+.toolbar select,
+.toolbar a {
+  min-height: 44px;
+  padding: 7px 10px;
+  border: 1px solid var(--color-line);
+  border-radius: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font: 14px/1.2 var(--font-mono);
+  text-decoration: none;
+}
+
+.toolbar button,
+.toolbar a {
+  cursor: pointer;
+}
+
+.toolbar button:hover,
+.toolbar a:hover,
+.toolbar select:hover {
+  border-color: var(--color-accent);
+}
+
+.toolbar :focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.scrub {
+  display: flex;
+  align-items: center;
+  width: clamp(120px, 20vw, 300px);
+  min-height: 44px;
+  padding: 0 4px;
+}
+
+.scrub input {
+  width: 100%;
+  height: 44px;
+  accent-color: var(--color-accent);
+}
+
 .mark {
   position: absolute;
-  top: 56px;
-  left: 64px;
+  top: calc(56px * var(--record-composition-scale, 1));
+  left: calc(64px * var(--record-composition-scale, 1));
   display: grid;
-  gap: 6px;
+  gap: calc(6px * var(--record-composition-scale, 1));
 }
 
 .wordmark {
   font-family: var(--font-serif);
-  font-size: 32px;
+  font-size: calc(32px * var(--record-composition-scale, 1));
   line-height: 1;
 }
 
 .field {
   font-family: var(--font-mono);
-  font-size: 19px;
+  font-size: calc(19px * var(--record-composition-scale, 1));
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-muted);
@@ -55,13 +133,13 @@
 
 .stage {
   position: absolute;
-  top: 150px;
-  right: 64px;
-  bottom: 96px;
-  left: 64px;
+  top: calc(150px * var(--record-composition-scale, 1));
+  right: calc(64px * var(--record-composition-scale, 1));
+  bottom: calc(96px * var(--record-composition-scale, 1));
+  left: calc(64px * var(--record-composition-scale, 1));
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
-  gap: 28px;
+  gap: calc(28px * var(--record-composition-scale, 1));
   min-height: 0;
 }
 
@@ -69,7 +147,7 @@
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-  gap: 40px;
+  gap: calc(40px * var(--record-composition-scale, 1));
   min-height: 0;
 }
 
@@ -135,14 +213,14 @@
 .caption {
   display: grid;
   align-content: end;
-  gap: 12px;
+  gap: calc(12px * var(--record-composition-scale, 1));
   min-height: 0;
 }
 
 .eyebrow {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 21px;
+  font-size: calc(21px * var(--record-composition-scale, 1));
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-muted);
@@ -151,26 +229,26 @@
 .statement {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: 68px;
+  font-size: calc(68px * var(--record-composition-scale, 1));
   line-height: 1.08;
   letter-spacing: -0.005em;
-  max-width: 1560px;
+  max-width: calc(1560px * var(--record-composition-scale, 1));
   text-wrap: balance;
 }
 
 .deck {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: 44px;
+  font-size: calc(44px * var(--record-composition-scale, 1));
   line-height: 1.22;
   color: var(--color-ink);
-  max-width: 1400px;
+  max-width: calc(1400px * var(--record-composition-scale, 1));
 }
 
 .listLabel {
-  margin: 8px 0 0;
+  margin: calc(8px * var(--record-composition-scale, 1)) 0 0;
   font-family: var(--font-mono);
-  font-size: 19px;
+  font-size: calc(19px * var(--record-composition-scale, 1));
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-muted);
@@ -180,14 +258,14 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  max-width: 1200px;
+  max-width: calc(1200px * var(--record-composition-scale, 1));
 }
 
 .item {
-  padding: 8px 0;
+  padding: calc(8px * var(--record-composition-scale, 1)) 0;
   border-top: 1px solid var(--color-line);
   font-family: var(--font-serif);
-  font-size: 30px;
+  font-size: calc(30px * var(--record-composition-scale, 1));
   line-height: 1.2;
 }
 
@@ -196,9 +274,9 @@
 }
 
 .basis {
-  margin: 4px 0 0;
+  margin: calc(4px * var(--record-composition-scale, 1)) 0 0;
   font-family: var(--font-mono);
-  font-size: 21px;
+  font-size: calc(21px * var(--record-composition-scale, 1));
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-ink);
@@ -207,7 +285,7 @@
 .note {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 19px;
+  font-size: calc(19px * var(--record-composition-scale, 1));
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-muted);
@@ -215,13 +293,15 @@
 
 /* The title card: the title large, and the summary under it in the display serif, so the frame reads at a glance. */
 .stage[data-kind='title'] .statement {
-  font-size: 120px;
+  font-size: calc(120px * var(--record-composition-scale, 1));
+  max-width: calc(1560px * var(--record-composition-scale, 1));
   line-height: 1;
 }
 
 /* The closing card: the statement, then its open questions as a list beneath a label. */
 .stage[data-kind='closing'] .statement {
-  font-size: 54px;
+  font-size: calc(54px * var(--record-composition-scale, 1));
+  max-width: calc(1560px * var(--record-composition-scale, 1));
 }
 
 /*
@@ -230,7 +310,7 @@
  */
 .record[data-aspect='16x9'] .stage[data-kind='closing'] {
   grid-template-columns: minmax(0, 1fr) minmax(0, 46%);
-  column-gap: 56px;
+  column-gap: calc(56px * var(--record-composition-scale, 1));
 }
 
 .record[data-aspect='16x9'] .stage[data-kind='closing'] .figures {
@@ -254,10 +334,10 @@
 
 .progress {
   position: absolute;
-  left: 64px;
-  bottom: 52px;
-  width: 360px;
-  height: 2px;
+  left: calc(64px * var(--record-composition-scale, 1));
+  bottom: calc(52px * var(--record-composition-scale, 1));
+  width: calc(360px * var(--record-composition-scale, 1));
+  height: calc(2px * var(--record-composition-scale, 1));
   background: var(--color-line);
 }
 
@@ -269,15 +349,18 @@
 
 /* 4 by 5: the illustration on top, the globe or chain as a tall plate in the middle, the caption below. */
 .record[data-aspect='4x5'] .stage {
-  top: 136px;
-  bottom: 100px;
-  gap: 26px;
+  top: calc(136px * var(--record-composition-scale, 1));
+  bottom: calc(100px * var(--record-composition-scale, 1));
+  gap: calc(26px * var(--record-composition-scale, 1));
 }
 
 .record[data-aspect='4x5'] .figures {
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 0.9fr) minmax(440px, 1.3fr);
-  gap: 16px;
+  grid-template-rows: minmax(calc(180px * var(--record-composition-scale, 1)), 0.9fr) minmax(
+      0,
+      1.3fr
+    );
+  gap: calc(16px * var(--record-composition-scale, 1));
 }
 
 .record[data-aspect='4x5'] .figures[data-figure='art'],
@@ -293,32 +376,34 @@
 .record[data-aspect='4x5'] .figures[data-figure='globe'] .art,
 .record[data-aspect='4x5'] .figures[data-figure='overview'] .art {
   justify-self: center;
-  width: min(100%, 720px);
+  width: min(100%, calc(720px * var(--record-composition-scale, 1)));
 }
 
 .record[data-aspect='4x5'] .statement {
-  font-size: 60px;
+  font-size: calc(60px * var(--record-composition-scale, 1));
 }
 
 .record[data-aspect='4x5'] .stage[data-kind='title'] .statement {
-  font-size: 104px;
+  font-size: calc(104px * var(--record-composition-scale, 1));
+  max-width: calc(1560px * var(--record-composition-scale, 1));
 }
 
 .record[data-aspect='4x5'] .stage[data-kind='title'] .deck {
-  font-size: 40px;
+  font-size: calc(40px * var(--record-composition-scale, 1));
 }
 
 .record[data-aspect='4x5'] .stage[data-kind='closing'] .statement {
-  font-size: 50px;
+  font-size: calc(50px * var(--record-composition-scale, 1));
+  max-width: calc(1560px * var(--record-composition-scale, 1));
 }
 
 .record[data-aspect='4x5'] .stage[data-kind='closing'] .item {
-  font-size: 26px;
+  font-size: calc(26px * var(--record-composition-scale, 1));
 }
 
 .record[data-aspect='4x5'] .stage[data-kind='closing'] .figures {
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) minmax(0, 360px);
+  grid-template-rows: minmax(0, 1fr) minmax(0, calc(360px * var(--record-composition-scale, 1)));
 }
 
 /* The whole sphere sits under the illustration, centred, so the figures form one column. */
@@ -327,5 +412,52 @@
 }
 
 .record[data-aspect='4x5'] .progress {
-  width: 280px;
+  width: calc(280px * var(--record-composition-scale, 1));
+}
+
+@media (max-width: 720px) {
+  .toolbar {
+    top: 12px;
+    right: 16px;
+    left: 16px;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .toolbar button,
+  .toolbar select,
+  .toolbar a {
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+
+  .scrub {
+    width: min(22vw, 160px);
+    min-width: 96px;
+  }
+}
+
+@media (max-width: 480px) {
+  .toolbar {
+    display: grid;
+    grid-template-columns: minmax(56px, auto) minmax(0, 1fr);
+    justify-content: stretch;
+  }
+
+  .toolbar button,
+  .toolbar select,
+  .toolbar a {
+    min-width: 0;
+    min-height: 44px;
+    padding-inline: 8px;
+  }
+
+  .toolbar select {
+    width: 100%;
+  }
+
+  .scrub {
+    width: 100%;
+    min-width: 0;
+  }
 }

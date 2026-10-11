@@ -1,5 +1,5 @@
-// Moves an old `?product=<id>` address to the study's own address before the page is painted. It is an
-// external file in the head, so the content security policy allows it without `unsafe-inline`.
+// Moves an old `?product=<id>` address to the study's own address before the app starts. The deferred
+// external script avoids blocking HTML parsing and complies with the site's content security policy.
 (function () {
   var params = new URLSearchParams(location.search);
   var id = params.get('product');

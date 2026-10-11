@@ -29,7 +29,7 @@ test('an old ?product= address moves to the study under the sub-path, through a 
 }) => {
   const id = await firstItemId(page);
   const home = await (await page.request.get('./')).text();
-  expect(home).toMatch(/<script src="\/atlas-test\/legacy-route\.js"><\/script>/);
+  expect(home).toMatch(/<script defer src="\/atlas-test\/legacy-route\.js"><\/script>/);
 
   await page.goto(`./?product=${id}#step=intro`);
   await expect(page).toHaveURL(new RegExp(`/atlas-test/items/${id}/#step=intro$`));

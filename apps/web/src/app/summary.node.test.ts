@@ -35,12 +35,13 @@ describe('the summary of the study against the page it stands above', () => {
     expect(sentence).toContain('sites are on record');
   });
 
-  it('uses the same number word and the same words as the page for that count', () => {
+  it('states the verified company-site count and reporting year', () => {
     if (facts === undefined) {
       throw new Error('meta.json names no summary_facts');
     }
-    const phrase = `${siteCountWords(facts.count).toLowerCase()} sites are on record`;
+    const phrase = `${siteCountWords(facts.count).toLowerCase()} company sites`;
     expect(summary.toLowerCase()).toContain(phrase);
+    expect(summary).toContain('FY2022');
   });
 
   it('keeps the summary to one sentence of at most 160 characters', () => {

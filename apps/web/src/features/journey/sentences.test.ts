@@ -101,7 +101,7 @@ describe('joinNames and prose', () => {
 });
 
 describe('materialsSentence', () => {
-  it('separates the part own steps from the material steps', () => {
+  it('names product material support and keeps material production separate', () => {
     expect(
       materialsSentence({
         materials: ['Carbon fiber'],
@@ -111,11 +111,11 @@ describe('materialsSentence', () => {
         materialProbable: 4,
       }),
     ).toBe(
-      "Made from carbon fiber. The part's own process is described in two steps; the carbon fiber's production in four steps, from industry-level sources.",
+      'The published build specifies carbon fiber. The published build records two manufacturing processes; Production of carbon fiber is described in four steps, from industry-level sources.',
     );
   });
 
-  it('says when the part has no own step, and does not give the material steps to the part', () => {
+  it('does not invent an unrecorded process for the part', () => {
     expect(
       materialsSentence({
         materials: ['Carbon fiber'],
@@ -125,7 +125,7 @@ describe('materialsSentence', () => {
         materialProbable: 1,
       }),
     ).toBe(
-      "Made from carbon fiber. No step is described for the part's own process; the carbon fiber's production in three steps, one of them from industry-level sources.",
+      'The published build specifies carbon fiber. The reviewed sources do not establish this part’s manufacturing process; Production of carbon fiber is described in three steps, one of them from industry-level sources.',
     );
   });
 
@@ -138,7 +138,9 @@ describe('materialsSentence', () => {
         materialSteps: 0,
         materialProbable: 0,
       }),
-    ).toBe('No material is named for this part. No manufacturing step is described.');
+    ).toBe(
+      'The reviewed sources do not specify what this part is made from. The reviewed sources do not establish this part’s manufacturing process.',
+    );
   });
 
   it('handles materials with no step, and a part with steps and no named material', () => {
@@ -150,21 +152,23 @@ describe('materialsSentence', () => {
         materialSteps: 0,
         materialProbable: 0,
       }),
-    ).toBe('Made from steel. No manufacturing step is described.');
+    ).toBe(
+      'The published build specifies steel. The reviewed sources do not establish this part’s manufacturing process.',
+    );
     expect(
       materialsSentence({
         materials: [],
-        partSteps: 1,
-        partProbable: 1,
+        partSteps: 0,
+        partProbable: 0,
         materialSteps: 0,
         materialProbable: 0,
       }),
     ).toBe(
-      "No material is named for this part. The part's own process is described in one step, from industry-level sources.",
+      'The reviewed sources do not specify what this part is made from. The reviewed sources do not establish this part’s manufacturing process.',
     );
   });
 
-  it('uses the materials, not the material, for several materials', () => {
+  it('lists several materials without attributing their production steps to the part', () => {
     expect(
       materialsSentence({
         materials: ['Steel', 'Aluminum'],
@@ -174,7 +178,24 @@ describe('materialsSentence', () => {
         materialProbable: 0,
       }),
     ).toBe(
-      "Made from steel and aluminum. No step is described for the part's own process; the materials' production in two steps.",
+      'The published build specifies steel and aluminum. The reviewed sources do not establish this part’s manufacturing process; Production of these materials is described in two steps.',
+    );
+  });
+
+  it('qualifies materials that appear only in industry context', () => {
+    expect(
+      materialsSentence({
+        materials: [],
+        contextualMaterials: [{ labels: ['Natural rubber', 'SBR'], context: 'Industry sources' }],
+        materialApplicability: 'published_build',
+        partName: 'tire',
+        partSteps: 0,
+        partProbable: 0,
+        materialSteps: 0,
+        materialProbable: 0,
+      }),
+    ).toBe(
+      'The reviewed sources do not specify what tire is made from. Industry sources describe natural rubber and SBR. The reviewed sources do not establish this part’s manufacturing process.',
     );
   });
 });

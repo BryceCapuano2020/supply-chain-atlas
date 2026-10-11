@@ -65,7 +65,7 @@ export interface RendererInput {
    * ease is applied here). It replaces the animator, so a frozen frame is a pure function of its progress.
    */
   tween?: GlobeTween | null | undefined;
-  /** The recording's labels: a merged mark reads "+1", and no globe fills from the 50m countries. */
+  /** The recording names every merged place, and no globe fills from the 50m countries. */
   record?: boolean | undefined;
 }
 
@@ -125,6 +125,7 @@ export class GlobeRenderer {
   private press: Press | null = null;
   private cursor = '';
   private unlabelled: number | null = null;
+  private labelHits: { rect: Rect; id: string }[] = [];
   private detail: Atlas | null = null;
   private detailLoading = false;
   private detailAttempts = 0;
@@ -271,6 +272,15 @@ export class GlobeRenderer {
     this.press = null;
   }
 
+  /** Returns to the selected cluster after a reader drags the map. */
+  resetView(): void {
+    this.press = null;
+    if (this.input !== null && this.size !== null) {
+      this.animator.settle(viewForFocus(this.input.focus, this.size));
+      this.request();
+    }
+  }
+
   dispose(): void {
     this.disposed = true;
     this.cancel();
@@ -340,6 +350,10 @@ export class GlobeRenderer {
     if (this.size === null || this.input === null) {
       return null;
     }
+    const label = this.labelHits.find(
+      ({ rect }) => x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom,
+    );
+    if (label !== undefined) return label.id;
     const view = this.viewNow(this.options.clock());
     const size = this.size;
     return hitTest(
@@ -518,6 +532,7 @@ export class GlobeRenderer {
     const shown = new Set<string>();
     const leaders = new Set<string>();
     const avoid: Rect[] = [];
+    this.labelHits = [];
     let missing = 0;
     for (const group of groups) {
       const spot = placed.get(group.key);
@@ -532,6 +547,8 @@ export class GlobeRenderer {
       const rect = labels.rectOf(group.key, spot.left, spot.top);
       if (rect !== null) {
         avoid.push(rect);
+        const id = group.members[0];
+        if (id !== undefined) this.labelHits.push({ rect, id });
       }
       if (spot.leader !== null) {
         labels.leader(group.key, { x: group.x, y: group.y }, spot.leader);
@@ -573,7 +590,7 @@ export class GlobeRenderer {
         company: point.role === 'company',
       });
     }
-    return groupLabels(items);
+    return groupLabels(items, undefined, input.record === true);
   }
 
   /** One label per cluster of candidate sites in view: its country, and how many sites it holds. */

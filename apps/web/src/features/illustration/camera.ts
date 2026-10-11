@@ -8,7 +8,7 @@ export const CAMERA_MS = 700;
  */
 export const CAMERA_MARGIN_SHARE = 0.12;
 /** The camera never zooms past the point where less than this share of the object's width is visible. */
-export const CAMERA_MIN_WIDTH_SHARE = 0.4;
+export const CAMERA_MIN_WIDTH_SHARE = 0.1;
 /**
  * A part whose groups together cover more than this many times the largest of them is spread wide
  * (a front and a rear wheel, far apart): the camera frames one group, not the union.

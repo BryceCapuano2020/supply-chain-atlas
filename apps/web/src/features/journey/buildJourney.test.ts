@@ -23,6 +23,64 @@ describe('buildJourney on the test bike', () => {
     ]);
   });
 
+  it('uses a relevant lead finding when a bundle has no summary, rather than a count standfirst', () => {
+    const bundle = { ...testBikeBundle, summary: undefined };
+    const intro = buildJourney(bundle)[0];
+    const lead = bundle.claims.find((claim) => claim.id === 'c-frame-spec');
+    expect(intro?.lines[0]?.text).toBe(lead?.statement);
+    expect(intro?.lines[0]?.text).not.toMatch(/\bparts?\b.*\btraced in depth\b/i);
+  });
+
+  it('orders traced parts by candidate sites, keeping the editor order for ties', () => {
+    const reordered = buildJourney({
+      ...testBikeBundle,
+      hero_node_ids: ['wheelset', 'frame'],
+      nodes: [
+        ...testBikeBundle.nodes,
+        {
+          id: 'test_maker',
+          label: 'Test Maker',
+          kind: 'actor',
+          category: 'manufacturer',
+          chain_tier: 1,
+          claim_ids: [],
+        },
+        {
+          id: 'test_site',
+          label: 'Test Site',
+          kind: 'facility',
+          category: 'manufacturing',
+          chain_tier: 2,
+          claim_ids: [],
+        },
+      ],
+      edges: [
+        ...testBikeBundle.edges,
+        {
+          id: 'maker-frame',
+          source: 'test_maker',
+          target: 'frame',
+          relationship: 'makes',
+          claim_ids: [],
+        },
+        {
+          id: 'maker-site',
+          source: 'test_maker',
+          target: 'test_site',
+          relationship: 'operates_site',
+          claim_ids: [],
+        },
+      ],
+    });
+    expect(reordered.slice(2, 5).map((step) => step.nodeId)).toEqual([
+      'frame',
+      'frame',
+      'wheelset',
+    ]);
+    const tied = buildJourney({ ...testBikeBundle, hero_node_ids: ['wheelset', 'frame'] });
+    expect(tied.slice(2, 5).map((step) => step.nodeId)).toEqual(['wheelset', 'frame', 'frame']);
+  });
+
   it('names each beat in words, with its position', () => {
     expect(bike[2]?.eyebrow).toBe('Part 1 of 2 · Who makes it');
     expect(bike[3]?.eyebrow).toBe('Part 1 of 2 · What it is made of');
@@ -90,9 +148,11 @@ describe('buildJourney on the test kettle, a different kind of item', () => {
 
   it('opens the "what it is made of" beat with the plain summary of its materials and steps', () => {
     const materials = kettle.find((step) => step.id === 'materials-heating_element');
-    expect(materials?.lines[0]?.text).toMatch(
-      /^Made from nichrome\. (The part's own process|No step is described for the part's own process)/,
+    expect(materials?.lines[0]?.text).toContain('Industry sources describe nichrome.');
+    expect(materials?.lines[0]?.text).toContain(
+      'The published build records one manufacturing process',
     );
+    expect(materials?.lines[0]?.text).not.toContain("part's own process");
     expect(materials?.lines[0]?.tier).toBeNull();
   });
 
@@ -114,7 +174,7 @@ describe('buildJourney for a part with neither beat', () => {
     const frame = steps.filter((step) => step.nodeId === 'frame');
     expect(frame).toHaveLength(1);
     expect(frame[0]).toMatchObject({ kind: 'part', figure: 'unknown' });
-    expect(frame[0]?.eyebrow).toBe('Part 1 of 2 · What no source says');
+    expect(frame[0]?.eyebrow).toBe('Part 1 of 2 · Maker and material unconfirmed');
   });
 
   it('draws no globe when the bundle places nothing, and still builds the rest', () => {

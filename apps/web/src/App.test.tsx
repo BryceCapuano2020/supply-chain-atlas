@@ -165,6 +165,13 @@ describe('App', () => {
     stateReset();
   });
 
+  it('restores component evidence coherently when a stale link names a different part', async () => {
+    const stage = await mountLoaded(`${ITEM_URL}?part=wheelset&claim=c-frame-spec`);
+    const dialog = await screen.findByRole('dialog', { name: 'Frame' });
+    expect(dialog).toHaveTextContent('The Test Bike frame is a 6061 aluminium alloy frame.');
+    expect(captionTitle(stage)).toBe('Frame');
+  });
+
   it('shows the wordmark while loading, then the masthead facts from the bundle', async () => {
     window.history.replaceState(null, '', ITEM_URL);
     render(<App />);
@@ -172,21 +179,8 @@ describe('App', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Opening the atlas');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Test Bike' })).toBeInTheDocument();
-    const components = testBikeBundle.nodes.filter((node) => node.kind === 'component').length;
-    const cited = testBikeBundle.claims.filter((claim) => claim.tier === 'cited').length;
-    const probable = testBikeBundle.claims.filter((claim) => claim.tier === 'probable').length;
-    expect(screen.getByText('Parts', { selector: 'dt' }).closest('div')).toHaveTextContent(
-      String(components),
-    );
-    expect(screen.getByText('Sources', { selector: 'dt' }).closest('div')).toHaveTextContent(
-      String(testBikeBundle.sources.length),
-    );
-    const statements = screen.getByText('Statements', { selector: 'dt' }).closest('div');
-    expect(statements).toHaveTextContent(`${cited} cited`);
-    expect(statements).toHaveTextContent(`${probable} probable`);
-    expect(
-      screen.getAllByText('Open questions', { selector: 'dt' })[0]?.closest('div'),
-    ).toHaveTextContent(String(testBikeBundle.gaps.length));
+    expect(screen.getByRole('main')).toHaveTextContent('Who made its parts?');
+    expect(screen.getByRole('main')).toHaveTextContent(testBikeBundle.summary ?? '');
     // The product scope is in the method section, which is a lazy chunk after the stage.
     expect((await screen.findAllByText(testBikeBundle.product_scope)).length).toBeGreaterThan(0);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -230,7 +224,7 @@ describe('App', () => {
 
   it('opens the evidence drawer from the caption and closes it with Escape', async () => {
     const stage = await mountLoaded(`${ITEM_URL}#step=part-frame`);
-    fireEvent.click(within(stage).getByRole('button', { name: 'See the evidence' }));
+    fireEvent.click(within(stage).getByRole('button', { name: 'View evidence' }));
 
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('heading', { name: 'Frame' })).toBeInTheDocument();
@@ -258,7 +252,7 @@ describe('App', () => {
   });
 
   it('record mode is its own composition: one main with the title, and no site chrome or stage', async () => {
-    window.history.replaceState(null, '', `${ITEM_URL}?record=1`);
+    window.history.replaceState(null, '', `${ITEM_URL}?record=1&capture=1`);
     render(<App />);
 
     // The loading shell has a main too, so the record's own heading is awaited first.
@@ -308,9 +302,9 @@ describe('App', () => {
   it('shows the catalog at the site root, with both entries in number order and no item chrome', async () => {
     render(<App />);
 
-    const heading = await screen.findByRole('heading', { level: 1, name: 'Supply Chain Atlas' });
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Object studies' });
     expect(heading).toBeInTheDocument();
-    const links = screen.getAllByRole('link', { name: /^Read the study: Test (Bike|Kettle)$/ });
+    const links = screen.getAllByRole('link', { name: /^Explore Test (Bike|Kettle)$/ });
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/items/test-kettle/',
       '/items/test-bike/',
@@ -360,7 +354,7 @@ describe('App', () => {
   it('moves between the catalog and an item without a reload, and back again', async () => {
     window.history.replaceState(null, '', '/');
     render(<App />);
-    fireEvent.click(await screen.findByRole('link', { name: 'Read the study: Test Kettle' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Explore Test Kettle' }));
 
     expect(window.location.pathname).toBe('/items/test-kettle/');
     expect(
@@ -371,7 +365,7 @@ describe('App', () => {
     window.history.replaceState(null, '', '/');
     window.dispatchEvent(new PopStateEvent('popstate'));
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Supply Chain Atlas' }),
+      await screen.findByRole('heading', { level: 1, name: 'Object studies' }),
     ).toBeInTheDocument();
   });
 

@@ -12,12 +12,14 @@ import {
 } from '../features/journey';
 
 import { buildDossier, overviewRows } from './chapterModel';
+import { stepHash } from './hash';
 import { Masthead } from './Masthead';
 import styles from './Page.module.css';
 import { disputeMatrix, disputesForPart } from './sections/disputes';
 import { buildStageGlobe, Stage } from './Stage';
 import { chapterNodeId, stageView } from './stageView';
-import { pushStepHash, useStepHash } from './useStepHash';
+import { pushFindingLink, useFindingLink } from './useFindingLink';
+import { useStepHash } from './useStepHash';
 
 /** The recording composition is its own chunk: a reader who never records does not download it. */
 const RecordView = lazy(() =>
@@ -107,12 +109,14 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
   const steps = useMemo(() => buildJourney(bundle), [bundle]);
   const stepIds = useMemo(() => steps.map((item) => item.id), [steps]);
   const reducer = useMemo(() => journeyReducer(steps), [steps]);
+  const [stageActive, setStageActive] = useState(true);
   const {
     state,
     step,
     dispatch: dispatchJourney,
   } = useJourney(steps, {
     intervalMs: DEFAULT_INTERVAL_MS,
+    active: stageActive,
   });
   const claims = useMemo(
     () => new Map<string, Claim>(bundle.claims.map((claim) => [claim.id, claim])),
@@ -122,11 +126,19 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
   const illustrationRef = useRef<IllustrationHandle>(null);
   useStepHash({ stepIds, currentId: step.id, dispatch: dispatchJourney, enabled: !record });
 
-  const [pick, setPick] = useState<{ nodeId: string; index: number } | null>(null);
+  const [pick, setPick] = useState<string | null>(null);
+  const [linkFeedback, setLinkFeedback] = useState('');
+  const [returnTarget, setReturnTarget] = useState<{ offset: number; section: string } | null>(
+    null,
+  );
+  const partIds = useMemo(
+    () => bundle.nodes.filter((node) => node.kind === 'component').map((node) => node.id),
+    [bundle],
+  );
+  const claimIds = useMemo(() => bundle.claims.map((claim) => claim.id), [bundle]);
   const [evidence, setEvidence] = useState<EvidenceRequest | null>(null);
   // The drawer is mounted on the first open, so its chunk loads then, and stays mounted after that.
   const [drawerMounted, setDrawerMounted] = useState(false);
-  const [userPaused, setUserPaused] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   // The control that opened the evidence drawer, so closing it returns focus there (WCAG 2.4.3).
   const openerRef = useRef<HTMLElement | null>(null);
@@ -135,8 +147,8 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
   // Set by a selection made from the parts table or the matrix, and read once the dossier is in the page.
   const revealPending = useRef(false);
 
-  // A reader's pick applies to the step it was made on. Moving on clears it.
-  const pickedNodeId = pick !== null && pick.index === state.index ? pick.nodeId : null;
+  // A manual part selection stays put until the reader moves on or explicitly starts playback.
+  const pickedNodeId = pick;
   const view = useMemo(() => stageView(bundle, step, pickedNodeId), [bundle, step, pickedNodeId]);
   const globe = useMemo(() => buildStageGlobe(bundle, view), [bundle, view]);
   const chapterId = view.focusNodeId ?? chapterNodeId(steps, state.index);
@@ -165,20 +177,21 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
   const readerDispatch = useCallback(
     (action: JourneyAction) => {
       const next = reducer(state, action);
+      const starting = action.type === 'play' || (action.type === 'toggle' && !state.playing);
+      if (next.index !== state.index || starting) {
+        setPick(null);
+        if (starting && !record) pushFindingLink(null);
+      }
       dispatchJourney(action);
-      if (action.type === 'toggle') {
-        setUserPaused(state.playing);
-      } else if (action.type === 'play') {
-        setUserPaused(false);
-      } else if (action.type === 'pause') {
-        setUserPaused(true);
+      if (action.type === 'goto' || action.type === 'next' || action.type === 'prev') {
+        dispatchJourney({ type: 'pause' });
       }
       if (next.index !== state.index) {
         setAnnouncement(stepAnnouncement(steps, next.index));
         if (!record) {
           const target = steps[next.index];
           if (target !== undefined) {
-            pushStepHash(target.id);
+            pushFindingLink(null, null, stepHash(target.id));
           }
         }
       }
@@ -218,12 +231,15 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
       const index = steps.findIndex((item) => item.kind === 'part' && item.nodeId === nodeId);
       if (index >= 0) {
         setPick(null);
-        readerDispatch({ type: 'goto', index });
+        dispatchJourney({ type: 'goto', index });
+        setAnnouncement(stepAnnouncement(steps, index));
+        pushFindingLink(nodeId, null, stepHash(steps[index]?.id ?? step.id));
         return;
       }
-      setPick({ nodeId, index: state.index });
+      setPick(nodeId);
+      pushFindingLink(nodeId);
     },
-    [dispatchJourney, readerDispatch, steps, state.index],
+    [dispatchJourney, steps, step.id],
   );
 
   /**
@@ -242,21 +258,60 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
         return;
       }
       dispatchJourney({ type: 'pause' });
-      setPick({ nodeId, index: state.index });
+      setPick(nodeId);
+      pushFindingLink(nodeId);
       openEvidence(node.claim_ids, node.label);
     },
-    [bundle, dispatchJourney, openEvidence, selectNode, state.index, steps],
+    [bundle, dispatchJourney, openEvidence, selectNode, steps],
   );
 
   /** A part chosen from the page (the table or the matrix): its dossier opens and is scrolled to. */
   const selectPart = useCallback(
     (nodeId: string) => {
+      const section =
+        document.activeElement?.closest('section') ?? document.getElementById('parts');
+      setReturnTarget({
+        offset: -(section?.getBoundingClientRect().top ?? 0),
+        section: section?.id ?? 'parts',
+      });
       revealPending.current = true;
       selectNode(nodeId);
       setDossierRequest((count) => count + 1);
     },
     [selectNode],
   );
+
+  useFindingLink({
+    parts: partIds,
+    claims: claimIds,
+    enabled: !record,
+    onRestore: ({ part, claim }) => {
+      dispatchJourney({ type: 'pause' });
+      const subject = bundle.nodes.find((node) => node.id === claims.get(claim ?? '')?.subject_id);
+      // Component evidence determines the selected component when a stale URL pairs different IDs.
+      const restoredPart = subject?.kind === 'component' ? subject.id : part;
+      const index =
+        restoredPart === null
+          ? -1
+          : steps.findIndex((item) => item.kind === 'part' && item.nodeId === restoredPart);
+      if (index >= 0) {
+        setPick(null);
+        dispatchJourney({ type: 'goto', index });
+      } else {
+        setPick(restoredPart);
+      }
+      if (claim !== null) {
+        setDrawerMounted(true);
+        const title =
+          bundle.nodes.find((node) => node.id === restoredPart)?.label ??
+          subject?.label ??
+          'Finding';
+        setEvidence({ claimIds: [claim], title });
+      } else {
+        setEvidence(null);
+      }
+    },
+  });
 
   /** A place on the globe: its part's step opens, and the place's own statements open as evidence. */
   const selectPlace = useCallback(
@@ -285,7 +340,7 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
 
   const bundleUrl = `${productBase(baseUrl, bundle.id)}bundle.json`;
   const svgUrl = `${productBase(baseUrl, bundle.id)}${bundle.illustration.asset}`;
-  const motion = !userPaused;
+  const motion = state.playing && stageActive;
 
   if (record) {
     // The recording is a composition of its own, not this page with its chrome hidden.
@@ -299,26 +354,84 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
   return (
     <>
       <main id="main" tabIndex={-1} className={styles['page']}>
-        <Masthead bundle={bundle} />
+        <div className={styles['firstScreen']}>
+          <Masthead bundle={bundle} />
 
-        <Stage
-          bundle={bundle}
-          svgUrl={svgUrl}
-          steps={steps}
-          step={step}
-          state={state}
-          dispatch={readerDispatch}
-          view={view}
-          globe={globe}
-          motion={motion}
-          announcement={announcement}
-          onSelectNode={selectIllustrationPart}
-          onSelectPlace={selectPlace}
-          onOpenEvidence={openEvidence}
-          illustrationRef={illustrationRef}
-          globeRef={globeRef}
-          controlsId={CONTROLS_ID}
-        />
+          <nav className={styles['sectionNav']} aria-label="Study sections">
+            <a href="#explore">Explore</a>
+            <a href="#dossier">Part details</a>
+            <a href="#disagreements">Build differences</a>
+            <a href="#parts">Parts</a>
+            <a href="#sources">Sources</a>
+          </nav>
+
+          <div id="explore">
+            <Stage
+              bundle={bundle}
+              svgUrl={svgUrl}
+              steps={steps}
+              step={step}
+              state={state}
+              dispatch={readerDispatch}
+              view={view}
+              globe={globe}
+              motion={motion}
+              onActivityChange={setStageActive}
+              announcement={announcement}
+              onSelectNode={selectIllustrationPart}
+              onSelectPlace={selectPlace}
+              onOpenEvidence={openEvidence}
+              illustrationRef={illustrationRef}
+              globeRef={globeRef}
+              controlsId={CONTROLS_ID}
+            />
+          </div>
+        </div>
+
+        <div className={styles['findingActions']}>
+          <button
+            type="button"
+            onClick={() => {
+              const url = new URL(window.location.href);
+              if (chapterId !== null) url.searchParams.set('part', chapterId);
+              url.searchParams.delete('claim');
+              const clipboard = (navigator as Partial<Navigator>).clipboard;
+              if (clipboard === undefined) {
+                setLinkFeedback('Copy the address from your browser');
+                return;
+              }
+              void clipboard.writeText(url.href).then(
+                () => {
+                  setLinkFeedback('Link copied');
+                },
+                () => {
+                  setLinkFeedback('Copy the address from your browser');
+                },
+              );
+            }}
+          >
+            Copy link to this finding
+          </button>
+          {returnTarget !== null && (
+            <button
+              type="button"
+              onClick={() => {
+                const section = document.getElementById(returnTarget.section);
+                if (section === null) return;
+                window.scrollTo({
+                  top: section.getBoundingClientRect().top + window.scrollY + returnTarget.offset,
+                  behavior: 'auto',
+                });
+                section.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+              }}
+            >
+              {returnTarget.section === 'disagreements'
+                ? 'Back to build differences'
+                : 'Back to parts'}
+            </button>
+          )}
+          <span role="status">{linkFeedback}</span>
+        </div>
 
         <Suspense fallback={null}>
           {dossier !== null && (

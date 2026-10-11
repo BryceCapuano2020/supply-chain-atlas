@@ -33,8 +33,23 @@ interface ClaimCardProps {
 export function ClaimCard({ bundle, claim, listed, onJump }: ClaimCardProps): JSX.Element {
   const index = indexBundle(bundle);
   const statementId = useId();
+  const [linkCopied, setLinkCopied] = useState(false);
+  const subject = index.nodes.get(claim.subject_id);
   const conflicts = resolve(unique(claim.conflicts_with), index.claims);
   const premises = resolve(unique(claim.premise_claim_ids), index.claims);
+  const copyFindingLink = async (): Promise<void> => {
+    const url = new URL(window.location.href);
+    // A stale selection must not make a global finding appear to belong to a part.
+    url.searchParams.delete('part');
+    if (subject?.kind === 'component') url.searchParams.set('part', subject.id);
+    url.searchParams.set('claim', claim.id);
+    try {
+      await navigator.clipboard.writeText(url.toString());
+      setLinkCopied(true);
+    } catch {
+      setLinkCopied(false);
+    }
+  };
 
   return (
     <article
@@ -45,16 +60,16 @@ export function ClaimCard({ bundle, claim, listed, onJump }: ClaimCardProps): JS
     >
       <header className={styles['header']}>
         <TierBadge tier={claim.tier} />
-        <dl className={styles['facts']}>
-          <div>
-            <dt className={shared['kicker']}>Status</dt>
-            <dd>{STATUS_LABEL[claim.status]}</dd>
-          </div>
-          <div>
-            <dt className={shared['kicker']}>Scope</dt>
-            <dd>{SCOPE_LABEL[claim.scope]}</dd>
-          </div>
-        </dl>
+        <span className={styles['applicability']}>Applies to: {SCOPE_LABEL[claim.scope]}</span>
+        <button
+          type="button"
+          className={shared['textButton']}
+          onClick={() => {
+            void copyFindingLink();
+          }}
+        >
+          {linkCopied ? 'Link copied' : 'Copy link to this finding'}
+        </button>
       </header>
 
       <p id={statementId} className={styles['statement']}>
@@ -72,6 +87,7 @@ export function ClaimCard({ bundle, claim, listed, onJump }: ClaimCardProps): JS
               position={position + 1}
               total={claim.citations.length}
               index={index}
+              status={STATUS_LABEL[claim.status]}
             />
           ))}
         </ol>
@@ -104,9 +120,16 @@ interface CitationItemProps {
   position: number;
   total: number;
   index: BundleIndex;
+  status: string;
 }
 
-function CitationItem({ citation, position, total, index }: CitationItemProps): JSX.Element {
+function CitationItem({
+  citation,
+  position,
+  total,
+  index,
+  status,
+}: CitationItemProps): JSX.Element {
   const source = index.sources.get(citation.source_id);
   const snapshot = index.snapshots.get(citation.snapshot_id);
   const captured = snapshot?.retrieved_at ?? source?.retrieved_at;
@@ -118,6 +141,10 @@ function CitationItem({ citation, position, total, index }: CitationItemProps): 
 
       <blockquote className={styles['quote']}>{citation.quote}</blockquote>
 
+      <p className={styles['sourceLine']}>
+        <SourceName source={source} sourceId={citation.source_id} />
+      </p>
+
       {unverified && (
         <p className={styles['unverified']}>
           <span className={styles['unverifiedTag']}>{UNVERIFIED_TAG}</span>
@@ -125,36 +152,37 @@ function CitationItem({ citation, position, total, index }: CitationItemProps): 
         </p>
       )}
 
-      <dl className={styles['meta']}>
-        <div>
-          <dt className={shared['kicker']}>Source</dt>
-          <dd>
-            <SourceName source={source} sourceId={citation.source_id} />
-          </dd>
-        </div>
-        <div>
-          <dt className={shared['kicker']}>Where in the source</dt>
-          <dd>{citation.locator}</dd>
-        </div>
-        {captured !== undefined && (
+      <details className={styles['excerpt']}>
+        <summary className={styles['excerptSummary']}>Capture details</summary>
+        <dl className={styles['meta']}>
           <div>
-            <dt className={shared['kicker']}>Checked on</dt>
+            <dt className={shared['kicker']}>Claim status</dt>
+            <dd>{status}</dd>
+          </div>
+          <div>
+            <dt className={shared['kicker']}>Where in the source</dt>
+            <dd>{citation.locator}</dd>
+          </div>
+          {captured !== undefined && (
+            <div>
+              <dt className={shared['kicker']}>Checked on</dt>
+              <dd>
+                <time dateTime={captured}>{formatUtc(captured)}</time>
+              </dd>
+            </div>
+          )}
+          <div>
+            <dt className={shared['kicker']}>Record ID</dt>
             <dd>
-              <time dateTime={captured}>{formatUtc(captured)}</time>
+              <RecordId snapshot={snapshot} snapshotId={citation.snapshot_id} />
             </dd>
           </div>
-        )}
-        <div>
-          <dt className={shared['kicker']}>Record ID</dt>
-          <dd>
-            <RecordId snapshot={snapshot} snapshotId={citation.snapshot_id} />
-          </dd>
-        </div>
-      </dl>
+        </dl>
+      </details>
 
       {snapshot !== undefined && (
         <details className={styles['excerpt']}>
-          <summary className={styles['excerptSummary']}>Show the quoted passage</summary>
+          <summary className={styles['excerptSummary']}>Read surrounding text</summary>
           <p className={styles['excerptText']}>
             {highlightQuote(snapshot.content, citation.quote)}
           </p>

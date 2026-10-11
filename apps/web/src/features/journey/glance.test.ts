@@ -7,6 +7,14 @@ import { buildJourney } from './buildJourney';
 import { bundleCounts, candidateSiteCount } from './counts';
 import { glanceFor } from './glance';
 
+function wheelsetNode() {
+  const node = testBikeBundle.nodes.find((candidate) => candidate.id === 'wheelset');
+  if (node === undefined) {
+    throw new Error('Test Bike wheelset node missing');
+  }
+  return node;
+}
+
 const steps = buildJourney(testBikeBundle);
 
 describe('glanceFor', () => {
@@ -48,6 +56,39 @@ describe('glanceFor', () => {
       b.materials,
       b.openQuestions,
     ]);
+  });
+
+  it('counts only questions relevant to the selected part', () => {
+    const bundle = {
+      ...testBikeBundle,
+      nodes: [
+        ...testBikeBundle.nodes,
+        {
+          ...wheelsetNode(),
+          id: 'power_meter',
+          label: 'Power meter',
+        },
+      ],
+      gaps: [
+        {
+          id: 'frame-factory',
+          title: 'Frame factory unconfirmed',
+          description: '',
+          node_ids: ['frame', 'frame_plant'],
+        },
+        {
+          id: 'meter-electronics',
+          title: 'Power meter electronics source unknown',
+          description: '',
+          node_ids: ['power_meter', 'frame_plant'],
+        },
+      ],
+    };
+    const frame = buildJourney(bundle).find(
+      (step) => step.kind === 'part' && step.nodeId === 'frame',
+    );
+    if (frame === undefined) throw new Error('frame step missing');
+    expect(glanceFor(bundle, frame).openQuestions).toBe(1);
   });
 });
 

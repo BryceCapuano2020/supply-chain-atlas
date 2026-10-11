@@ -37,20 +37,21 @@ describe('JourneyCaption', () => {
     expect(band).toHaveTextContent('The Test Bike frame is a 6061 aluminium alloy frame.');
   });
 
-  it('opens the "what it is made of" beat with the plain summary, and labels its statement by tier in words', () => {
+  it('states the part-specific gaps plainly without promoting company context into the caption', () => {
     renderAt(3);
     const band = screen.getByRole('region', { name: 'Current step' });
     expect(band).toHaveTextContent(
-      /(Made from .+\.|No material is named for this part\.) .*(own process|No step is described|No manufacturing step is described)/,
+      /The reviewed sources do not specify what frame is made from\. The reviewed sources do not establish this part’s manufacturing process\./,
     );
-    expect(band).toHaveTextContent(/Cited|Probable/);
+    expect(band).not.toHaveTextContent('Company context');
+    expect(band).toHaveTextContent('1 cited · 1 context');
   });
 
-  it('shows the evidence line: cited, probable and open questions, in digits', () => {
+  it('shows the evidence line: cited, context and open questions, in digits', () => {
     renderAt(2);
     const band = screen.getByRole('region', { name: 'Current step' });
     expect(band).toHaveTextContent(/\d+ cited/);
-    expect(band).toHaveTextContent(/\d+ probable/);
+    expect(band).toHaveTextContent(/\d+ context/);
     expect(band).toHaveTextContent(/\d+ open questions?/);
   });
 
@@ -59,21 +60,22 @@ describe('JourneyCaption', () => {
     expect(screen.queryByRole('region', { name: 'At a glance' })).not.toBeInTheDocument();
   });
 
-  it('shows the intro standfirst as the large line, with the product name as the eyebrow', () => {
+  it('leads with the bundle finding and keeps the product name as the eyebrow', () => {
     renderAt(0);
-    expect(screen.getByText(/traced in depth\./)).toBeInTheDocument();
+    expect(screen.getByText(testBikeBundle.summary ?? '')).toBeInTheDocument();
   });
 
   it('opens the evidence for the step claims', async () => {
     const onOpen = vi.fn();
     renderAt(2, { onOpenEvidence: onOpen });
-    await userEvent.setup().click(screen.getByRole('button', { name: 'See the evidence' }));
+    await userEvent.setup().click(screen.getByRole('button', { name: 'View evidence' }));
     expect(onOpen).toHaveBeenCalledWith(steps[2]?.claimIds);
   });
 
-  it('disables the evidence button and names the next step when the step has no claims', () => {
+  it('omits the evidence action and names the next step when the step has no claims', () => {
     renderAt(0);
-    expect(screen.getByRole('button', { name: 'See the evidence' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'View evidence' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/\d+ cited · \d+ context/)).not.toBeInTheDocument();
     expect(screen.getByText('Next: Two parts, one test plant')).toBeInTheDocument();
   });
 
@@ -93,6 +95,6 @@ describe('JourneyCaption', () => {
       <JourneyCaption step={wheel} index={4} total={steps.length} onOpenEvidence={vi.fn()} />,
     );
     expect(screen.getByText('Wheelset')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'See the evidence' }));
+    fireEvent.click(screen.getByRole('button', { name: 'View evidence' }));
   });
 });

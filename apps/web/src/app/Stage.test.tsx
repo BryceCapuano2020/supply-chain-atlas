@@ -214,10 +214,12 @@ describe('Stage: Fig. 2 adapts to the step', () => {
   it('shows the chain diagram for a materials beat, under its own heading, with no globe', async () => {
     const { container } = renderStage({}, 'materials-frame');
     expect(screen.queryByTestId('globe-stub')).not.toBeInTheDocument();
-    expect(screen.getAllByText('What it is made of').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Materials and manufacturing evidence').length).toBeGreaterThan(0);
     // The chain diagram is its own chunk, so it arrives after the stage.
     expect(
-      await screen.findByRole('group', { name: /What Frame is made of, and how/ }),
+      await screen.findByRole('group', {
+        name: 'Materials evidence and manufacturing context for Frame',
+      }),
     ).toBeInTheDocument();
     expect(container.querySelector('figure[data-figure="chain"]')).toBeInTheDocument();
   });
@@ -225,10 +227,8 @@ describe('Stage: Fig. 2 adapts to the step', () => {
   it('shows the unknown plate for a part no source places, and lists its questions', () => {
     const { container } = renderStage({}, 'part-wheelset');
     expect(screen.queryByTestId('globe-stub')).not.toBeInTheDocument();
-    expect(screen.getAllByText('What no source says').length).toBeGreaterThan(0);
-    expect(
-      screen.getByText('Nothing is drawn. No source names a maker of this part to locate.'),
-    ).toBeInTheDocument();
+    expect(screen.getAllByText('Maker and material unconfirmed').length).toBeGreaterThan(0);
+    expect(screen.getByText('Maker is unconfirmed in the reviewed sources.')).toBeInTheDocument();
     expect(container.querySelector('figure[data-figure="unknown"]')).toBeInTheDocument();
   });
 

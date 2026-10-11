@@ -33,7 +33,7 @@ describe('the Maker cell', () => {
       named: true,
     });
     expect(makerCell({ makers: [], brands: [] })).toEqual({
-      text: 'not named in any source',
+      text: 'Manufacturer not recorded',
       named: false,
     });
   });
@@ -44,10 +44,10 @@ describe.each([
   ['the test bike fixture', testBikeBundle],
   ['the test kettle fixture', testKettleBundle],
 ])('the Maker column of %s', (_name, bundle) => {
-  it('says "not named in any source" only where no actor is linked to the part by any edge', () => {
+  it('says "Manufacturer not recorded" only where no actor is linked to the part by any edge', () => {
     const index = indexBundle(bundle);
     const offenders = partRows(bundle)
-      .filter((row) => makerCell(row).text === 'not named in any source')
+      .filter((row) => makerCell(row).text === 'Manufacturer not recorded')
       .filter((row) =>
         bundle.edges.some(
           (edge) =>
@@ -71,7 +71,7 @@ describe('the Maker column of the real study', () => {
     expect(cells.brakes).toBe('Shimano (brand named on the listing)');
   });
 
-  it('names the frame maker as a maker, not as a brand', () => {
-    expect(cells.frame).toBe('XDS (Xidesheng)');
+  it('qualifies the frame manufacturer’s company-wide claim', () => {
+    expect(cells.frame).toBe('XDS (Xidesheng) (maker of this part unconfirmed)');
   });
 });

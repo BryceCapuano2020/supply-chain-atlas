@@ -10,8 +10,17 @@ describe('Method', () => {
   it('explains the four marks in one sentence each, in the words of the legend', () => {
     render(<Method bundle={testBikeBundle} bundleUrl="/bundle.json" />);
     expect(screen.getByText('Cited:')).toBeInTheDocument();
-    expect(screen.getByText(/a source says this about this product\./)).toBeInTheDocument();
-    expect(screen.getByText('Probable:')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /quoted source supports the statement; its scope shows what it applies to\./,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Context:')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /background information or inference; the scope shows what the statement applies to\./,
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText('Company site:')).toBeInTheDocument();
     expect(screen.getByText('Possible path:')).toBeInTheDocument();
     expect(

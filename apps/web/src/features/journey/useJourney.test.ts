@@ -160,6 +160,23 @@ describe('useJourney', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it('pauses when the stage leaves view and waits for Play when it returns', () => {
+    const { result, rerender } = renderHook(({ active }) => useJourney(steps, { active }), {
+      initialProps: { active: true },
+    });
+    act(() => {
+      result.current.dispatch({ type: 'play' });
+    });
+    advance(2000);
+    rerender({ active: false });
+    expect(result.current.state.playing).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+    advance(60_000, 60_000);
+    expect(indexOf(result)).toBe(0);
+    rerender({ active: true });
+    expect(result.current.state.playing).toBe(false);
+  });
+
   it('exposes the step for the current index', () => {
     const { result } = renderHook(() => useJourney(steps, { intervalMs: 50 }));
     act(() => {

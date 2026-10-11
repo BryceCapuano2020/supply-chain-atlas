@@ -25,7 +25,7 @@ on:
   workflow_dispatch:
     inputs:
       update_snapshots:
-        description: "Visual job: write new baselines instead of comparing. The images are uploaded as the visual-snapshots artifact, for review and commit."
+        description: 'Visual job: also generate baseline artifacts for review. The existing baselines are still compared and required to pass.'
         type: boolean
         default: false
 
@@ -53,8 +53,8 @@ jobs:
           cache: npm
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
         with:
-          version: "0.9.28"
-          python-version: "3.14"
+          version: '0.9.28'
+          python-version: '3.14'
           enable-cache: true
           cache-dependency-glob: packages/validator/uv.lock
       - run: make install-web install-py
@@ -62,7 +62,7 @@ jobs:
       - name: actionlint
         uses: raven-actions/actionlint@205b530c5d9fa8f44ae9ed59f341a0db994aa6f8 # v2.1.2
         with:
-          version: "1.7.12"
+          version: '1.7.12'
 
   typecheck:
     name: typecheck
@@ -78,8 +78,8 @@ jobs:
           cache: npm
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
         with:
-          version: "0.9.28"
-          python-version: "3.14"
+          version: '0.9.28'
+          python-version: '3.14'
           enable-cache: true
           cache-dependency-glob: packages/validator/uv.lock
       - run: make install-web install-py
@@ -118,8 +118,8 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
         with:
-          version: "0.9.28"
-          python-version: "3.14"
+          version: '0.9.28'
+          python-version: '3.14'
           enable-cache: true
           cache-dependency-glob: packages/validator/uv.lock
       - run: make install-py
@@ -135,8 +135,8 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
         with:
-          version: "0.9.28"
-          python-version: "3.14"
+          version: '0.9.28'
+          python-version: '3.14'
           enable-cache: true
           cache-dependency-glob: packages/validator/uv.lock
       - run: make install-py
@@ -267,24 +267,15 @@ jobs:
           retention-days: 14
 
   visual:
-    # Screenshots of the catalog, an item and its sections, compared with the Linux baselines in
-    # apps/web/e2e/visual.spec.ts-snapshots/. It runs in the Playwright image that the project's Playwright
-    # version names, so the pixels are the same on every run. The image tag below must match the installed
-    # Playwright version: the check step below fails when it does not.
-    #
-    # ONLY ON MANUAL DISPATCH, and NOT REQUIRED. It is not on pull requests or pushes, and it is not in `needs` of
-    # `ci-ok`, because no Linux baselines are committed yet. To make the baselines: run this workflow from the
-    # Actions tab with update_snapshots set to true, download the visual-snapshots artifact, review each image,
-    # commit the *-visual-linux.png files, and then add `visual` to `needs` of `ci-ok` in the same change. The
-    # steps are in docs/CONTRIBUTING.md (Visual regression). A dispatch without update_snapshots fails here,
-    # with a message, until the baselines are committed.
+    # Screenshots of the catalog, an item, mobile study states and its sections, compared with the Linux
+    # baselines in apps/web/e2e/visual.spec.ts-snapshots/. It runs in the pinned Playwright Noble image so
+    # its pixels are stable. The image tag must match the installed Playwright version.
     name: visual
-    if: github.event_name == 'workflow_dispatch'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 30
     container:
-      image: mcr.microsoft.com/playwright:v1.64.0-jammy
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
       options: --ipc=host
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -303,17 +294,15 @@ jobs:
             exit 1
           fi
       - name: Check that the Linux baselines are committed
-        if: ${{ !inputs.update_snapshots }}
         run: |
           if ! ls apps/web/e2e/visual.spec.ts-snapshots/*-visual-linux.png >/dev/null 2>&1; then
-            echo "::error::No Linux baselines are committed in apps/web/e2e/visual.spec.ts-snapshots/. This job cannot pass without them. Run it again with update_snapshots set to true, review the images in the visual-snapshots artifact, and commit them (docs/CONTRIBUTING.md, Visual regression)."
+            echo "::error::No Linux baselines are committed in apps/web/e2e/visual.spec.ts-snapshots/. Run this job with update_snapshots set to true, review the images in the visual-snapshots artifact, and commit them (docs/CONTRIBUTING.md, Visual regression)."
             exit 1
           fi
       - name: Run the visual suite
-        if: ${{ !inputs.update_snapshots }}
         run: make visual
       - name: Write the baselines
-        if: ${{ inputs.update_snapshots }}
+        if: ${{ always() && inputs.update_snapshots }}
         run: make visual-update
       - name: Upload the baselines
         if: ${{ always() && inputs.update_snapshots }}
@@ -352,7 +341,19 @@ jobs:
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [lint, typecheck, test-web, test-validator, data, build, e2e, lighthouse, dependency-review]
+    needs:
+      [
+        lint,
+        typecheck,
+        test-web,
+        test-validator,
+        data,
+        build,
+        e2e,
+        visual,
+        lighthouse,
+        dependency-review,
+      ]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}

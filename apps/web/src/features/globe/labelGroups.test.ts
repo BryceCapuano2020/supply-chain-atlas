@@ -91,6 +91,24 @@ describe('groupLabels', () => {
     });
   });
 
+  it('names every recording member in screen order while keeping the interactive count form', () => {
+    const sites = [
+      item('singapore', 106, 100, {
+        name: 'Singapore',
+        priority: 1,
+        site: true,
+      }),
+      item('pekan-nanas', 100, 100, {
+        name: 'Pekan Nanas',
+        priority: 0,
+        site: true,
+      }),
+    ];
+
+    expect(groupLabels(sites)[0]?.name).toBe('Pekan Nanas +1');
+    expect(groupLabels(sites, MERGE_PX, true)[0]?.name).toBe('Pekan Nanas / Singapore');
+  });
+
   it('names a company address merged into a site by the count of places, never as a site', () => {
     const [label] = groupLabels([
       item('site', 0, 0, { site: true, name: 'Sakai', km: null, detail: null, priority: 1 }),

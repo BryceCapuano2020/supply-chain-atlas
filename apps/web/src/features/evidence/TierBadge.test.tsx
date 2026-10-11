@@ -10,9 +10,9 @@ describe('TierBadge', () => {
     expect(container.firstElementChild).toHaveAttribute('data-tier', 'cited');
   });
 
-  it('labels a probable line with the word Probable and a dashed rule', () => {
+  it('labels contextual evidence with the word Context and a dashed rule', () => {
     const { container } = render(<TierBadge tier="probable" />);
-    expect(screen.getByText('Probable')).toBeInTheDocument();
+    expect(screen.getByText('Context')).toBeInTheDocument();
     expect(container.firstElementChild).toHaveAttribute('data-tier', 'probable');
   });
 

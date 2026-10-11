@@ -10,7 +10,7 @@ describe('overviewRows', () => {
     expect(rows.map((row) => row.node.id)).toEqual(testBikeBundle.hero_node_ids);
   });
 
-  it('counts materials and open questions from the part and its chain', () => {
+  it('reports material coverage and open questions for each traced part', () => {
     const rows = overviewRows(testBikeBundle);
     expect(
       rows.map((row) => ({
@@ -21,8 +21,8 @@ describe('overviewRows', () => {
         openQuestions: row.openQuestions,
       })),
     ).toEqual([
-      { id: 'frame', makers: [], sites: 0, materials: 0, openQuestions: 0 },
-      { id: 'wheelset', makers: [], sites: 0, materials: 0, openQuestions: 1 },
+      { id: 'frame', makers: [], sites: 0, materials: 'Not recorded', openQuestions: 0 },
+      { id: 'wheelset', makers: [], sites: 0, materials: 'Not recorded', openQuestions: 1 },
     ]);
   });
 });

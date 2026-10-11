@@ -4,7 +4,7 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
-  touch-action: none;
+  touch-action: pan-y pinch-zoom;
 }
 
 .canvas,
@@ -19,11 +19,11 @@
 
 /* The mini-globe in the bottom-left corner: a 56 px locator, shown only while the plate is zoomed in. */
 .inset {
-  left: var(--space-3);
+  left: calc(var(--space-3) * var(--record-composition-scale, 1));
   top: auto;
-  bottom: var(--space-3);
-  width: 56px;
-  height: 56px;
+  bottom: calc(var(--space-3) * var(--record-composition-scale, 1));
+  width: calc(56px * var(--record-composition-scale, 1));
+  height: calc(56px * var(--record-composition-scale, 1));
   background: var(--color-paper);
   border: var(--rule);
   border-radius: 50%;
@@ -115,9 +115,31 @@
 /* The recording's globe: each label is one and a half times its size, so it reads at a phone's width. */
 .record .label,
 .record .labelActive {
-  font-size: 15.75px;
+  gap: calc(1px * var(--record-composition-scale, 1));
+  padding: calc(2px * var(--record-composition-scale, 1))
+    calc(4px * var(--record-composition-scale, 1));
+  font-size: calc(15.75px * var(--record-composition-scale, 1));
 }
 
 .record .detail {
-  font-size: 14.25px;
+  font-size: calc(14.25px * var(--record-composition-scale, 1));
+}
+
+.reset {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: var(--rule);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font: 14px var(--font-sans);
+  cursor: pointer;
+}
+
+.reset:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }

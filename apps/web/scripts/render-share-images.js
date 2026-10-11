@@ -144,7 +144,7 @@ export function catalogHtml(entries) {
   <main class="catalog">
     <h1 class="title catalogTitle">Supply Chain Atlas</h1>
     <div class="catalogRow">
-      <p class="summary">Each study traces where the parts of one everyday object come from, with the evidence for every line.</p>
+      <p class="summary">Follow one object through its makers, materials and evidence.</p>
       <ol class="list">${rows}</ol>
     </div>
   </main>

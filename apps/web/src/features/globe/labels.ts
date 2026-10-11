@@ -287,7 +287,11 @@ export interface GroupedLabel {
  * the count of the others ("Harbor Town +1"), and its second line is the distance range of the places it holds,
  * shown only while the spot is active. A merged label shows the distances of its nearest and farthest places.
  */
-export function groupLabels(items: readonly PointLabel[], threshold = MERGE_PX): GroupedLabel[] {
+export function groupLabels(
+  items: readonly PointLabel[],
+  threshold = MERGE_PX,
+  nameEveryMember = false,
+): GroupedLabel[] {
   // A company address on the spot of a candidate site is not named: the site is the place the reader needs,
   // and the address is still drawn as its own square.
   const sites = items.filter((item) => item.site === true);
@@ -318,7 +322,12 @@ export function groupLabels(items: readonly PointLabel[], threshold = MERGE_PX):
     return {
       ...base,
       key: base.members.join('+'),
-      name: `${first.name} +${members.length - 1}`,
+      name: nameEveryMember
+        ? [...members]
+            .sort((a, b) => a.x - b.x || a.y - b.y || compareIds(a.id, b.id))
+            .map((member) => member.name)
+            .join(' / ')
+        : `${first.name} +${members.length - 1}`,
       detail:
         base.active && measured.length > 0
           ? kmRange(Math.min(...measured), Math.max(...measured))

@@ -95,6 +95,7 @@ function bike(props: Partial<ExplodedIllustrationProps> = {}) {
     exploded: false,
     activeNodeId: null,
     title: 'Test Bike',
+    onSelectNode: vi.fn(),
     ...props,
   };
 }
@@ -149,6 +150,19 @@ describe('ExplodedIllustration', () => {
       render(<ExplodedIllustration {...bike()} />);
       await loaded();
       expect(screen.getByRole('figure', { name: 'Test Bike' })).toBeInTheDocument();
+    });
+
+    it('reports readiness for the selected-part drawing and its locator separately', async () => {
+      const onReady = vi.fn();
+      const onLocatorReady = vi.fn();
+      render(
+        <ExplodedIllustration {...bike({ activeNodeId: 'frame', onReady, onLocatorReady })} />,
+      );
+
+      await waitFor(() => {
+        expect(onReady).toHaveBeenCalledOnce();
+        expect(onLocatorReady).toHaveBeenCalledOnce();
+      });
     });
 
     it("names the figure from the title prop, and never from the asset's own title", async () => {
@@ -226,10 +240,8 @@ describe('ExplodedIllustration', () => {
       const { container } = render(<ExplodedIllustration {...bike({ activeNodeId: 'frame' })} />);
       await loaded();
       expect(screen.getByRole('button', { name: 'Frame' })).toHaveAttribute('aria-pressed', 'true');
-      expect(screen.getByRole('button', { name: 'Cockpit' })).toHaveAttribute(
-        'aria-pressed',
-        'false',
-      );
+      expect(screen.queryByRole('button', { name: 'Cockpit' })).not.toBeInTheDocument();
+      expect(container.querySelector('[data-detail]')).not.toBeNull();
       expect(group(container, 'frame')).toHaveAttribute('data-emphasis', 'active');
       expect(group(container, 'wheelset-front')).toHaveAttribute('data-emphasis', 'faded');
       expect(group(container, 'cockpit')).toHaveAttribute('data-emphasis', 'faded');

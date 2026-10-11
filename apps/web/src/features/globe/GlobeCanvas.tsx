@@ -197,6 +197,9 @@ const GlobeCanvas = forwardRef<GlobeHandle, GlobeCanvasProps>(function GlobeCanv
   );
 
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
+    if (event.target instanceof Element && event.target.closest('button') !== null) {
+      return;
+    }
     const plate = plateRef.current;
     if (!plate) {
       return;
@@ -257,6 +260,17 @@ const GlobeCanvas = forwardRef<GlobeHandle, GlobeCanvasProps>(function GlobeCanv
         aria-hidden="true"
         style={{ display: 'none' }}
       />
+      {!record && (
+        <button
+          type="button"
+          className={styles['reset']}
+          onClick={() => {
+            rendererRef.current?.resetView();
+          }}
+        >
+          Reset view
+        </button>
+      )}
     </div>
   );
 });
