@@ -15,6 +15,22 @@
   border-top: 1px dotted var(--color-ink);
 }
 
+/* The purchase place is a diamond, and no line joins it. */
+.swatch[data-kind='purchase'] {
+  border-top: 0;
+}
+
+.swatch[data-kind='purchase']::after {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: -4px;
+  width: 7px;
+  height: 7px;
+  background: var(--color-ink);
+  transform: rotate(45deg);
+}
+
 /* A candidate site is a hollow ring at the end of a dotted orange rule, the same stroke as the leader. */
 .swatch[data-kind='site'] {
   border-top: 1.25px dotted var(--color-accent);

@@ -145,6 +145,23 @@
   margin: 0;
 }
 
+/*
+ * A whole sphere is drawn in a square, centred in its layer, so the sphere's limb meets the plate's sides and not
+ * the edges of a wider box (see globe/framing.ts: fit "sphere"). A map fill takes the whole layer.
+ */
+.layerIn {
+  container-type: size;
+}
+
+.layerIn > figure[data-fit='sphere'] {
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+  transform: translate(-50%, -50%);
+}
+
 .layerIn > figure > div {
   position: absolute;
   inset: 0;

@@ -1,4 +1,4 @@
-import { countWords } from './counts';
+import { countWords, siteCountWords } from '../../data';
 
 /** "part" or "parts", by count. */
 function plural(count: number, singular: string, plurals = `${singular}s`): string {
@@ -31,8 +31,8 @@ export function categoryNoun(category: string | undefined): string {
 }
 
 /**
- * The overview's lead line: the count of parts in depth, the candidate sites, and the open questions. The
- * site clause is written for zero, one and more sites.
+ * The overview's lead line: the count of parts in depth, the candidate sites on record, and the open
+ * questions. The site clause is written for zero, one and more sites, and says none is confirmed.
  */
 export function overviewLeadSentence(counts: {
   traced: number;
@@ -42,10 +42,10 @@ export function overviewLeadSentence(counts: {
 }): string {
   const sites =
     counts.sites === 0
-      ? `No candidate site is named for this ${counts.noun}.`
+      ? `No candidate site is on record for this ${counts.noun}.`
       : counts.sites === 1
-        ? `One candidate site, not confirmed for this ${counts.noun}.`
-        : `${countWords(counts.sites)} candidate sites, none confirmed for this ${counts.noun}.`;
+        ? `One candidate site on record, not confirmed for this ${counts.noun}.`
+        : `${siteCountWords(counts.sites)} candidate sites on record, none confirmed for this ${counts.noun}.`;
   return [
     `${countWords(counts.traced)} ${plural(counts.traced, 'part')} in depth.`,
     sites,
@@ -54,19 +54,18 @@ export function overviewLeadSentence(counts: {
 }
 
 /**
- * The sentence for a maker that operates candidate sites (E1). No source says which site made the part, so
- * the sentence says so, in the part's own words. One site is said as one site, and no source says that it
- * made the part.
+ * The sentence for a maker's candidate sites (E1): how many are on record, and that no source says which one
+ * made the part. It states no date; the claims behind it carry their own. One site is said as one site.
  */
 export function candidateSentence(makerLabel: string, siteCount: number, partName: string): string {
   if (siteCount === 1) {
-    return `${makerLabel} operates one plant. No source says whether it made this ${partName}.`;
+    return `One ${makerLabel} site is on record. No source says whether it made this ${partName}.`;
   }
-  return `${makerLabel} operates ${countWords(siteCount, false)} plants. No source says which one made this ${partName}.`;
+  return `${siteCountWords(siteCount)} ${makerLabel} sites are on record. No source says which one made this ${partName}.`;
 }
 
 /**
- * One sentence for all the makers of a part that operate candidate sites (E1). A single maker reads as
+ * One sentence for all the makers of a part that have candidate sites (E1). A single maker reads as
  * `candidateSentence`; several are named together, so the caption keeps to one line.
  */
 export function partSitesSentence(
@@ -79,7 +78,7 @@ export function partSitesSentence(
   }
   const sites = makers.reduce((total, maker) => total + maker.sites, 0);
   const names = makers.map((maker) => maker.label);
-  return `${joinNames(names)} operate ${countWords(sites, false)} candidate sites. No source says which one made this ${partName}.`;
+  return `${siteCountWords(sites)} sites are on record for ${joinNames(names)}. No source says which one made this ${partName}.`;
 }
 
 /** Names in a list, as "A", "A and B", or "A, B and C". Empty for no names. */

@@ -37,24 +37,10 @@
     "country": "JP"
   },
   {
-    "id": "mk-sumc",
-    "label": "SUMC",
-    "kind": "company",
-    "aliases": [],
-    "country": null
-  },
-  {
     "id": "mk-sports-basement",
     "label": "Sports Basement",
     "kind": "retailer",
     "aliases": [],
     "country": "US"
-  },
-  {
-    "id": "mk-xds-cambodia",
-    "label": "XDS Bicycle (Cambodia)",
-    "kind": "company",
-    "aliases": [],
-    "country": "KH"
   }
 ]

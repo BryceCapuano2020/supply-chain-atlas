@@ -158,6 +158,13 @@ test.describe('item', () => {
     });
   });
 
+  test('the stage at a part, with the stepper naming the part and its two beats', async ({
+    page,
+  }) => {
+    await goToStep(page, 3);
+    await expectLocator(page.getByRole('region', { name: 'The stage' }), 'stage-part-desktop.png');
+  });
+
   test('a globe step: the first step that places a part on the globe', async ({ page }) => {
     await firstStepShowing(page, 'globe');
     await expect(page.locator('[data-figure="globe"]').first()).toBeVisible();

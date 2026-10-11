@@ -90,18 +90,20 @@ describe('supply chain rules', () => {
 });
 
 describe('legend', () => {
-  it('has the four marks, each defined once and in words', () => {
+  it('has the marks, each defined once and in words, and the purchase place as its own mark', () => {
     expect(LEGEND_ITEMS.map((item) => item.kind)).toEqual([
       'cited',
       'probable',
       'site',
       'possible',
+      'purchase',
     ]);
     expect(LEGEND_ITEMS.map((item) => item.term)).toEqual([
       'Cited',
       'Probable',
       'Company site',
       'Possible path',
+      "Sold here (owner's account)",
     ]);
     for (const item of LEGEND_ITEMS) {
       expect(item.meaning.endsWith('.')).toBe(true);

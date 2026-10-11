@@ -73,14 +73,6 @@
       "retrieved_at": "2026-10-10T07:32:47.572829Z"
     },
     {
-      "id": "frm-cdc",
-      "title": "Project Approved by CDC November 2023",
-      "publisher": "Council for the Development of Cambodia (list hosted by IBC Cambodia)",
-      "url": "https://ibccambodia.com/wp-content/uploads/2023/11/Projects-approved-by-CDC_November-2023.pdf",
-      "kind": "regulatory_mirror",
-      "retrieved_at": "2026-10-10T07:33:52.619558Z"
-    },
-    {
       "id": "frm-atsdr",
       "title": "Toxicological Profile for Acrylonitrile, chapter 5 (production and use)",
       "publisher": "ATSDR, US CDC",
@@ -287,16 +279,6 @@
       "raw_text_path": "research/xlab-rs7/raw/frm-catalog-2026-0b304c32bbcec49e.txt"
     },
     {
-      "id": "frm-snap-cdc-xds",
-      "source_id": "frm-cdc",
-      "original_url": "https://ibccambodia.com/wp-content/uploads/2023/11/Projects-approved-by-CDC_November-2023.pdf",
-      "capture_method": "direct_http_capture_pypdf_text",
-      "retrieved_at": "2026-10-10T07:33:52.619558Z",
-      "content": "15 XDS Bicycle (Cambodia)",
-      "sha256": "83bef4c9f9e74a5e7098b2643aaf034d72473abf9c3799cf43309f4bd3cdfdb2",
-      "raw_text_path": "research/xlab-rs7/raw/frm-cdc-nov2023-6fdd4b1baae2338b.txt"
-    },
-    {
       "id": "frm-snap-atsdr-ammox",
       "source_id": "frm-atsdr",
       "original_url": "https://www.atsdr.cdc.gov/toxprofiles/tp125-c5.pdf",
@@ -375,6 +357,16 @@
       "content": "2202 Moore-Duncan Highway, Moore, SC 29369",
       "sha256": "f87ecd679e24f33783f36e559b91a2c10bca41c12e3c8286cab1665a462eccf9",
       "raw_text_path": "research/xlab-rs7/raw/frm-torayca-manual-a15b10c2b0514107.txt"
+    },
+    {
+      "id": "frm-snap-toray-ehime-header",
+      "source_id": "frm-toray-capacity",
+      "original_url": "https://www.toray.com/ir/management/man_010.html",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:32:44.096938Z",
+      "content": "As of end of March 2026\n(Tons/Year)",
+      "sha256": "dfcea905ff1066eddd020e5e6740757b8d2ca5fc956b17e6600415ceaa592dba",
+      "raw_text_path": "research/xlab-rs7/raw/frm-toray-capacity-1047f50dad6ec9ef.txt"
     }
   ],
   "nodes": [
@@ -451,7 +443,7 @@
     },
     {
       "id": "frm-xds-guangming",
-      "label": "XDS (Xidesheng), Guangming",
+      "label": "Guangming district",
       "kind": "facility",
       "category": "bicycle_manufacturing_district",
       "chain_tier": 2,
@@ -715,8 +707,8 @@
       "id": "frm-ehime-capacity",
       "subject_id": "frm-toray-ehime",
       "predicate": "production_capacity_listing",
-      "value": "Toray's capacity table (as of end of March 2026) lists 8,970 t/yr of TORAYCA regular-tow fiber at Ehime, Japan",
-      "statement": "Toray's production capacity table, as at end of March 2026, lists 8,970 metric tons a year of TORAYCA regular-tow fiber at Ehime, Japan. It does not show that Ehime supplied this frame.",
+      "value": "Toray's capacity table (as of end of March 2026) lists 8,970 tons a year of regular-tow carbon fiber at Ehime, Japan",
+      "statement": "Toray's production capacity table, as at end of March 2026, lists 8,970 tons a year of regular-tow carbon fiber at Ehime, Japan. It does not show that Ehime supplied this frame.",
       "status": "manufacturer_claim",
       "scope": "company_context",
       "tier": "cited",
@@ -726,6 +718,12 @@
           "snapshot_id": "frm-snap-toray-ehime",
           "locator": "Carbon Fibers capacity table, Regular Tow row",
           "quote": "Regular Tow Carbon Fiber\nJapan\nEhime\n8,970"
+        },
+        {
+          "source_id": "frm-toray-capacity",
+          "snapshot_id": "frm-snap-toray-ehime-header",
+          "locator": "Production Capacity table, heading",
+          "quote": "As of end of March 2026\n(Tons/Year)"
         }
       ],
       "premise_claim_ids": [],
@@ -776,7 +774,7 @@
       "subject_id": "xds",
       "predicate": "manufacturing_claim",
       "value": "XDS says it controls frame manufacture from carbon fiber to paint and inspection, and molds, cures, aligns and tests in-house",
-      "statement": "XDS's technology page says it controls frame making from carbon fiber to final paint and inspection. The page covers all XDS frames, names no factory or resin, and does not describe the RS7.",
+      "statement": "XDS's technology page says it molds, cures, aligns and tests its frames in-house. The page covers the company's frames in general, names no factory or resin, and says nothing about this unit.",
       "status": "manufacturer_claim",
       "scope": "company_context",
       "tier": "cited",
@@ -807,8 +805,8 @@
       "id": "frm-sznews-guangming",
       "subject_id": "frm-xds-guangming",
       "predicate": "district_presence",
-      "value": "Guangming district has Xidesheng, a leading domestic bicycle maker, which an FCC filing names as XDS's applicant",
-      "statement": "A 2024 Shenzhen News report places Xidesheng, a leading bicycle maker, in Guangming district. An FCC filing links that name to XDS's power meter. This is district level only, not this frame's factory.",
+      "value": "Guangming district has Xidesheng, a leading domestic bicycle maker",
+      "statement": "A 2024 Shenzhen News report places Xidesheng, a leading bicycle maker, in Guangming district. It names no plant. This is district level only, not this frame's factory.",
       "status": "documented",
       "scope": "company_context",
       "tier": "cited",
@@ -830,31 +828,11 @@
       "conflicts_with": []
     },
     {
-      "id": "frm-cdc-cambodia",
-      "subject_id": "xds_cambodia",
-      "predicate": "investment_approval",
-      "value": "Nov 2023 CDC list approves an XDS Bicycle (Cambodia) bicycle-installation project in Svay Rieng",
-      "statement": "A November 2023 Cambodian approval list names XDS Bicycle (Cambodia) for a bicycle-installation project in Savay Rieng, as the list spells it. It does not say frames are made there.",
-      "status": "documented",
-      "scope": "company_context",
-      "tier": "cited",
-      "citations": [
-        {
-          "source_id": "frm-cdc",
-          "snapshot_id": "frm-snap-cdc-xds",
-          "locator": "Approval list, row 15",
-          "quote": "XDS Bicycle (Cambodia)"
-        }
-      ],
-      "premise_claim_ids": [],
-      "conflicts_with": []
-    },
-    {
       "id": "frm-catalog-t1100",
       "subject_id": "xds",
       "predicate": "catalog_frame_variant",
       "value": "The 2026 X-LAB catalog lists an XDS carbon frameset with Toray T1100 on its AD9 page",
-      "statement": "The 2026 X-LAB catalog lists an XDS carbon frameset with Toray T1100 on its AD9 page. AD9 is a different model, so this shows XDS's range, not the RS7 frame.",
+      "statement": "The 2026 X-LAB catalog lists an XDS carbon frameset with Toray T1100. The entry does not say which model it describes, so it shows XDS's range, not this frame.",
       "status": "manufacturer_claim",
       "scope": "other_units",
       "tier": "cited",
@@ -982,7 +960,7 @@
       "id": "frm-e-xds-guangming",
       "source": "frm-xds-guangming",
       "target": "xds",
-      "relationship": "operates_site",
+      "relationship": "district_lead_context",
       "claim_ids": [
         "frm-sznews-guangming"
       ]
@@ -1031,8 +1009,8 @@
       "target": "frame",
       "relationship": "makes",
       "claim_ids": [
-        "sb-frame",
-        "frm-xds-process-merged"
+        "frm-xds-process-merged",
+        "sb-frame"
       ]
     }
   ],
@@ -1156,8 +1134,8 @@
       "id": "frm-proc-layup-cure",
       "node_id": "frame",
       "order": 1,
-      "title": "XDS in-house frame process (company-wide)",
-      "summary": "XDS says every frame is laid up, molded, cured and aligned in-house. No factory or line is named for this RS7.",
+      "title": "Mold, cure, align and test in-house (company-wide)",
+      "summary": "XDS's technology page says it molds, cures, aligns and tests its frames in-house. The page covers all XDS frames and names no factory or line for this RS7.",
       "place_id": null,
       "claim_ids": [
         "frm-xds-process-merged"
@@ -1167,8 +1145,8 @@
       "id": "frm-proc-finish",
       "node_id": "frame",
       "order": 2,
-      "title": "Torque check, paint and inspection (company-wide)",
-      "summary": "XDS says frames get a final torque check, then paint and inspection. No factory or line is named.",
+      "title": "Final torque check, paint and inspection (company-wide)",
+      "summary": "XDS's technology page describes a process from carbon layup to a final torque check, and to final paint and inspection. It names no factory or line for this RS7.",
       "place_id": null,
       "claim_ids": [
         "frm-xds-process-merged"

@@ -6,6 +6,7 @@ export { JourneyCaption } from './JourneyCaption';
 export { glanceFor } from './glance';
 export { unknownPlateFor, unknownStatement, type FigureMode } from './figure';
 export { beatOf } from './JourneyControls';
-export { bundleCounts, candidateSiteCount, countWords } from './counts';
+export { bundleCounts, candidateSiteCount } from './counts';
+export { countWords } from '../../data';
 export { categoryNoun, joinNames, overviewLeadSentence, prose } from './sentences';
 export { whoSentenceFor } from './buildJourney';

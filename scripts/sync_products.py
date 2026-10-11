@@ -23,6 +23,10 @@ import sys
 from pathlib import Path
 from typing import Any
 
+# The catalogue check lives beside this script; search its folder with or without -I.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_products  # noqa: E402
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SOURCE = REPO_ROOT / "data" / "products"
 TARGET = REPO_ROOT / "apps" / "web" / "public" / "products"
@@ -38,10 +42,13 @@ CONTEXT_SUFFIXES = ("_context", "_context_only")
 
 
 def product_folders(source: Path) -> list[Path]:
+    """Folders with a bundle. A folder with no bundle.json is pending and is not built."""
     if not source.is_dir():
         return []
     return sorted(
-        child for child in source.iterdir() if child.is_dir() and not child.name.startswith(".")
+        child
+        for child in source.iterdir()
+        if child.is_dir() and not child.name.startswith(".") and (child / "bundle.json").is_file()
     )
 
 
@@ -191,6 +198,18 @@ def _registry_ids(path: Path) -> list[str]:
 
 
 def sync(source: Path, target: Path, require_products: bool) -> int:
+    """Copy the catalogue. The catalogue check runs first, so an index that disagrees with the
+    folders (a bundle copied in without its index row, or a row with no folder) stops the build."""
+    errors = check_products.check(source) if product_folders(source) else []
+    if errors:
+        for error in errors:
+            print(f"sync_products: {error}", file=sys.stderr)
+        print(
+            "sync_products: fix the catalogue (scripts/check_products.py lists each problem), "
+            "then build again",
+            file=sys.stderr,
+        )
+        return 1
     if target.exists():
         shutil.rmtree(target)
     target.mkdir(parents=True)

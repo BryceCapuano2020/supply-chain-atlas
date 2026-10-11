@@ -321,24 +321,51 @@ The app must stay product-agnostic. Nothing in `apps/web/src` may name a product
 
 Code owners are in `.github/CODEOWNERS`. Workflows, product data, research, docs, scripts, the changelog and the validator all have an owner line.
 
-## Adding a product
+## Adding a study
 
-An item is a product in the code and the scripts, and this section adds one to the catalog. The app needs no change. The standard that the study must meet is [CATALOG.md](CATALOG.md).
+This is the walk-through for a new item (a study). Each step names the command to run, from the repository root, and what it should print. A newcomer can follow it without reading the code. The standard the study must meet is [CATALOG.md](CATALOG.md). [CATALOG.md](CATALOG.md#the-quality-bar) lists what a finished study looks like.
 
-1. **Scaffold.** From the repository root, run `make new-product ID=<id> NUMBER=<n> TITLE="<title>" CATEGORY="<category>"`. The id matches `[A-Za-z0-9][A-Za-z0-9_-]{0,127}`, and it is also the folder name. The number is chosen by a person, unique across the catalog, and the script refuses an existing folder. The scaffold writes `research/<id>/` with `meta.json` (the number and category, and an empty summary), `base.json`, `chapters.json`, `findings/` and a README. It writes nothing under `data/products/`.
-2. **Meta.** Write `summary` in `meta.json`: one sentence of 20 to 160 characters. Set `journey` if the two steps without a part need titles. Choose each hero part's lead claims once the claims exist, and set `revised_at` when a revision is made.
-3. **Research and findings.** Capture each source, write the findings, and merge them. [research/README.md](../research/README.md) describes each file, and the "Adding a claim, end to end" section below describes the steps for one claim. Start with the maker and the selling retailer. Where sources disagree, keep each claim and link the two with `conflicts_with`. Chapters are 6 to 8, and each names the nodes and claims it keeps.
-4. **Illustration.** Draw an SVG by hand, from `scripts/illustrations/template.svg`, or write a generator in `scripts/illustrations/` that writes the same file. [ILLUSTRATIONS.md](ILLUSTRATIONS.md) is the standard: one group per part, the palette tokens, the three stroke weights, and no text, scripts or external references. `python3 scripts/illustrations/check_illustration.py --write <id>` proposes the hotspots and explode offsets, and `scripts/merge_findings.py` copies them into the bundle. `make illustration-check ID=<id>` must pass. The item 001 generator, `scripts/illustrations/xlab_rs7.py`, keeps its own `--check`, which `make data-check` runs.
-5. **Merge.** Run `python3 scripts/merge_findings.py --product <id>`. The script writes `data/products/<id>/bundle.json` and rebuilds `data/products/index.json`, which then lists the product. It fails with every violation it finds, and writes nothing.
-6. **Check.** Run `make data-check` and `make validate-data`. Fix every finding, and run `make validate-data VALIDATOR_FLAGS=--strict` before the study is published. Run `make dev` and read the study in the browser at a desktop width and at 390 pixels.
-7. **Gate.** Run `make ci`.
-8. **Preview.** Run `SCV_SHARE_IMAGES=1 make build` with `SCV_BASE` and `SCV_SITE_ORIGIN` unset, so the build is the local one. Serve the folder with `python3 -m http.server 8000 --directory apps/web/dist`, then open `http://localhost:8000/items/<id>/`. The page's own title, description and share image are in its head.
-9. **Share image.** `share/<id>.png` is 1200 by 630 and is made only with `SCV_SHARE_IMAGES=1`. Open it and check that the title, the summary and the numbers fit. The deploy makes it on the Pages build.
-10. **Review.** Open the PR with the catalog checklist in the PR template, and let the review checklist below decide.
+Choose an id (letters, digits, `_` or `-`, which is also the folder name) and a catalog number, unique across the catalogue, that a person picks.
 
-The index is written by the merge script, so there is no entry to add by hand. `scripts/check_products.py` fails if the index is out of step with the folders, and it fails when two items share a catalog number.
+1. **Scaffold.** Run `make new-product ID=<id> NUMBER=<n> TITLE="<title>" CATEGORY="<category>"`. It writes `research/<id>/` with `meta.json`, `base.json`, `chapters.json`, `CHANGELOG.md`, `research/<id>/findings/base-patches.json` (empty), `research/<id>/findings/example.json.txt` (a complete example, not merged) and `research/<id>/findings/README.md` (what each file is). It also copies the illustration template to `data/products/<id>/illustration.svg`. A folder with no `bundle.json` is pending, so the catalogue checks skip it until the merge writes its bundle. It prints `scaffolded research/<id>`. It never overwrites a folder.
 
-Use the actual evidence you have. Where origin or manufacturer information is unknown, add a gap, a question of at most 60 characters, and an `unknown` claim that says so. Do not fill gaps with plausible text.
+2. **Registry.** For each maker, retailer and place the study names, search `data/registry/makers.json` and `data/registry/places.json`. If a record exists, name it by its id (`registry_id`). If none exists, add one first, with the next free `mk-` or `pl-` id, a label, a country (an ISO 3166-1 alpha-2 code from `packages/validator/src/scv_validator/iso3166.json`) and, for a place, coordinates and precision. Use `"registry": "local"` with a `registry_reason` only for a one-off entity that has no public record. Run `python3 scripts/check_products.py` after a registry change.
+
+3. **Sources and captures.** For each source, run `python3 scripts/capture_source.py "<url>" --product <id> --source <source-id>`. It stores the bytes and the extracted text under `research/<id>/raw/` (git ignores that folder) and appends one row to `research/<id>/captures.jsonl`. Open the extracted text file it wrote (its name ends in .txt) and find the exact words you will quote. If a capture fails, record the failure in `verification.json`, and do not quote text you have not found in a capture. A host that does not resolve (a fictional study, for example) is refused by the tool and nothing is stored under `raw/`. The merge then checks each snapshot's hash, quote and URL only, and prints that raw verification was skipped; `--require-raw` makes that an error.
+
+4. **Base, findings and meta.** In `research/<id>/base.json`, write the subtitle and the product scope (what was checked and what was not), add the product's node (`kind` `product`, `chain_tier` 0, and an empty `claim_ids`), and set `hero_node_ids` to the hero parts, each a `component` that the findings define. Then write each findings file in `research/<id>/findings/` (for example `frame.json`), using the record keys in [CONTRACT.md](CONTRACT.md). Each snapshot names its capture in `raw_text_path`. Each claim has `premise_claim_ids` and `conflicts_with`, which may be empty lists. Hash each excerpt with `printf '%s' "<excerpt>" | shasum -a 256 | cut -d' ' -f1`, with no trailing newline. List each findings file, in merge order, in `chapters.json` (`findings_files`), and write 6 to 8 chapters there. Write `meta.json`: the summary (one sentence, 20 to 160 characters), the lead claims of each hero part, and `revised_at` when it is set. A part with no known maker needs no claim beyond its listing: its listing claim supports a `part_of` edge to the product, and an `unknown` claim whose statement begins `Unverified:` may sit on the node. An unknown claim needs no citation and draws no line.
+
+5. **Illustration.** Edit `data/products/<id>/illustration.svg` so that each part is one group whose `data-node-id` names a node in your findings, and its id starts with `part-` (see [ILLUSTRATIONS.md](ILLUSTRATIONS.md)). Then run `python3 scripts/illustrations/check_illustration.py --write <id>`. It writes `research/<id>/findings/illustration.json`, the proposed parts, explode offsets and hotspots. The checker writes this file, so do not write it by hand. The first item, `xlab-rs7`, is the one exception: its own generator, `scripts/illustrations/xlab_rs7.py`, writes its findings.
+
+6. **Merge.** Run `python3 -I scripts/merge_findings.py --product <id>`. It writes `data/products/<id>/bundle.json` and rebuilds `data/products/index.json`. It prints every violation with the file it came from, and writes nothing if there is any.
+
+7. **Illustration check.** Run `make illustration-check ID=<id>`. It compares the drawing with the merged bundle, so it needs step 6 first. It must print `ok`.
+
+8. **Gate.** Run `make validate-data`, then `make validate-data VALIDATOR_FLAGS=--strict` before the study is published. Both must exit 0.
+
+9. **Data check.** Run `make data-check`. It rebuilds the bundle and the index in memory, compares them with the committed files, and checks that the study's changelog covers its `revised_at`.
+
+10. **Preview.** Run `make dev` and open the study at a desktop width and at 390 pixels, or build with `SCV_SHARE_IMAGES=1 make build` and serve `apps/web/dist` with `python3 -m http.server 8000 --directory apps/web/dist`, then open `http://localhost:8000/items/<id>/`. Check the keyboard, the journey steps and that no text overflows.
+
+11. **Share image.** `SCV_SHARE_IMAGES=1 make build` writes `apps/web/dist/share/<id>.png`, 1200 by 630. Open it and check that the title, the summary and the numbers fit. The deploy makes the same image.
+
+12. **Changelog.** The scaffold wrote `research/<id>/CHANGELOG.md` with a heading for the day it was made. Replace its line with the entry for this revision: what each source, claim or gap adds, changes or removes, and why. Each heading is a date, and `make data-check` fails when the newest heading is earlier than the day of `revised_at`. Run `make data-check` again.
+
+13. **Gate.** Run `make ci` before the pull request. It is the full gate, in CI's order.
+
+**The three most common failures, and their fixes**
+
+- `orphan: node <id> is not connected to a hero part or the product`. A component has no edge into the study. Add a `part_of` edge from the component to the product, supported by the listing claim that names it. A part with no upstream chain is valid.
+- `place <id> has country '<code>', which is not an ISO 3166-1 alpha-2 code` or `L1 place ... label ... must read 'City, Country'`. Use the two-letter code of the country the place is in (`DE`, not `Germany`), and write the label as the country name from `iso3166.json`.
+- `id collision in snapshots: <id> is already defined in <file>`. Snapshot ids are unique across `base.json` and every findings file. Rename one of them, and its citations, to a new id.
+
+**Decisions this walk-through relies on**
+
+- **Who writes `illustration.json`.** `check_illustration.py --write` writes it, for every item except `xlab-rs7`, whose generator writes it. Nobody types it.
+- **Registry first, or `local`.** Registry first. A `local` entity is a one-off with no public record, and it needs a reason.
+- **When the changelog is written.** The scaffold creates it, and step 12 writes the revision's entry. The gate needs the heading to exist, so `make data-check` passes from step 1 onwards, and the entry is written before the study is published.
+- **Unknown claims.** CONTRACT.md says every status except `unknown` has a citation, so an `unknown` claim needs none. Its statement begins `Unverified:` (H1), it supports no edge or route (I2), and a part that is unknown is a gap, not a line.
+- **The quality bar and acknowledged warnings.** A study is published with no warning from `make validate-data VALIDATOR_FLAGS=--strict`. A warning that cannot be cleared is acknowledged in `verification.json` with its reason, and the owner's decision to publish with it is written into the study's changelog. `xlab-rs7` has no warning now.
 
 ## Adding a claim, end to end
 

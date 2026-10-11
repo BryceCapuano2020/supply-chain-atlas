@@ -13,7 +13,7 @@ export const TIER_NOTE: Record<Tier, string> = {
 };
 
 /** The four kinds of mark the atlas draws, defined once for the stage, the method and the tier legend (E2). */
-export type LegendKind = 'cited' | 'probable' | 'site' | 'possible';
+export type LegendKind = 'cited' | 'probable' | 'site' | 'possible' | 'purchase';
 
 export interface LegendItem {
   kind: LegendKind;
@@ -31,12 +31,17 @@ export const LEGEND_ITEMS: readonly LegendItem[] = [
   {
     kind: 'site',
     term: 'Company site',
-    meaning: 'a site the maker operates; not confirmed for this part.',
+    meaning: 'a site on record for its maker; not confirmed for this part.',
   },
   {
     kind: 'possible',
     term: 'Possible path',
     meaning: 'not a recorded shipment; drawn to show distance.',
+  },
+  {
+    kind: 'purchase',
+    term: "Sold here (owner's account)",
+    meaning: "where the owner bought it, from the owner's own account. No line joins it to a part.",
   },
 ];
 

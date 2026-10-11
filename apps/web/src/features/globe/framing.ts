@@ -1,5 +1,9 @@
 import { DEG, greatCircleAngle, sphereCentroid, type GeoPosition } from '../../data';
 
+import type { CameraView } from './camera';
+import type { GlobeFocus } from './data';
+import type { PlateSize } from './projection';
+
 /** The sphere's diameter as a share of the shorter side of the plate, at the least zoom. */
 export const DISC_SHARE = 0.985;
 /** The least a view zooms: the whole sphere in view, with a margin. This is the default. */
@@ -68,4 +72,54 @@ export function frameView(points: readonly GeoPosition[]): FramedView | null {
   const capDeg = points.reduce((max, point) => Math.max(max, greatCircleAngle(centre, point)), 0);
   const zoom = zoomForCap(capDeg + FRAME_MARGIN_DEG);
   return { ...centre, zoom, capDeg, fill: fillFor(capDeg, zoom) };
+}
+
+/** How a globe is framed. `sphere`: the whole disc, with a margin, in a plate whose sides meet it. `fill`: the sphere covers the plate edge to edge. */
+export type GlobeFit = 'sphere' | 'fill';
+
+/** The view with nothing focused: Asia, with the north-south span of the supply chains in view. */
+export const DEFAULT_VIEW: CameraView = { lat: 12, lon: 100, zoom: MIN_ZOOM };
+
+/** Margin on the fill zoom, so the plate's corners sit just inside the limb, not on it. */
+const FILL_EDGE = 1.02;
+
+/**
+ * The zoom at which the sphere covers a plate edge to edge: each corner of the plate lies inside the limb,
+ * so no limb is visible. At this zoom the sphere's radius is the plate's half diagonal, times FILL_EDGE.
+ */
+export function fillZoom(size: PlateSize): number {
+  const corner = Math.hypot(size.width, size.height) / 2;
+  const radiusAtOne = (Math.min(size.width, size.height) / 2) * DISC_SHARE;
+  return (corner / radiusAtOne) * FILL_EDGE;
+}
+
+/**
+ * The view of a focus on a plate of this size. No focus is the default view. `sphere` is the whole disc at
+ * zoom 1, centred on the focus. `fill` is the focus's own zoom, raised to the fill zoom where it is lower, so the
+ * sphere covers the plate. Nothing between the two is drawn.
+ */
+export function viewForFocus(focus: GlobeFocus | null, size: PlateSize): CameraView {
+  if (focus === null) {
+    return DEFAULT_VIEW;
+  }
+  if (focus.fit === 'sphere') {
+    return { lat: focus.lat, lon: focus.lon, zoom: MIN_ZOOM };
+  }
+  return {
+    lat: focus.lat,
+    lon: focus.lon,
+    zoom: Math.max(focus.zoom ?? MIN_ZOOM, fillZoom(size)),
+  };
+}
+
+/**
+ * The whole-sphere focus for a set of places: centred on their centroid, latitude clamped, at zoom 1. The
+ * recording's closing card uses it, so the globe is drawn whole.
+ */
+export function sphereFocus(points: readonly GeoPosition[]): GlobeFocus | null {
+  const centroid = sphereCentroid(points);
+  if (centroid === null) {
+    return null;
+  }
+  return { lat: clampCentreLat(centroid.lat), lon: centroid.lon, zoom: MIN_ZOOM, fit: 'sphere' };
 }

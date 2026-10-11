@@ -147,7 +147,7 @@ def template_bundle() -> dict[str, Any]:
             "chain_tier": 1,
             "claim_ids": [],
         }
-        for node in ("frame", "fork", "wheel")
+        for node in ("body", "base", "cap")
     ]
     nodes.append({"id": "demo", "label": "Demo", "kind": "product", "category": "fixture", "chain_tier": 0, "claim_ids": []})  # fmt: skip
     return {
@@ -211,11 +211,11 @@ def test_the_template_has_three_parts_for_three_nodes(tmp_path: Path) -> None:
         (root / "research" / ITEM / "findings" / "illustration.json").read_text(encoding="utf-8")
     )
     assert [part["group_id"] for part in findings["parts"]] == [
-        "part-frame",
-        "part-fork",
-        "part-wheel",
+        "part-body",
+        "part-base",
+        "part-cap",
     ]
-    assert set(findings["hotspots"]) == {"frame", "fork", "wheel"}
+    assert set(findings["hotspots"]) == {"body", "base", "cap"}
 
 
 def test_writing_the_findings_twice_gives_the_same_file(tmp_path: Path) -> None:
@@ -257,14 +257,14 @@ MUTATIONS = [
     ("the wrong view box", mutate('viewBox="0 0 600 400"', 'viewBox="0 0 600 300"'), "view_box_mismatch"),
     ("a view box that does not start at zero", mutate('viewBox="0 0 600 400"', 'viewBox="10 0 600 400"'), "view_box"),
     ("a shape at the root", TEMPLATE.replace("</svg>", '<rect x="0" y="0" width="5" height="5" fill="#24221e"/></svg>'), "root_child"),  # noqa: E501
-    ("a part with no node", mutate('<g id="part-fork" data-node-id="fork">', '<g id="part-fork">'), "group_id"),
-    ("a part whose id names another node", mutate('<g id="part-fork" data-node-id="fork">', '<g id="part-fork" data-node-id="frame">'), "part_node"),  # noqa: E501
-    ("a part with no group in the drawing", re_drop(TEMPLATE, '<g id="part-wheel"'), "bundle_part_missing"),
-    ("a drawn part the bundle does not list", TEMPLATE.replace("</svg>", '<g id="part-hub" data-node-id="frame"><circle cx="50" cy="50" r="5" fill="#24221e"/></g></svg>'), "drawn_part_not_in_bundle"),  # noqa: E501
-    ("a duplicate id", mutate('id="part-fork"', 'id="part-frame"'), "duplicate_id"),
-    ("the ground with a node", mutate('<g id="ground">', '<g id="ground" data-node-id="frame">'), "group_id"),
+    ("a part with no node", mutate('<g id="part-base" data-node-id="base">', '<g id="part-base">'), "group_id"),
+    ("a part whose id names another node", mutate('<g id="part-base" data-node-id="base">', '<g id="part-base" data-node-id="body">'), "part_node"),  # noqa: E501
+    ("a part with no group in the drawing", re_drop(TEMPLATE, '<g id="part-cap"'), "bundle_part_missing"),
+    ("a drawn part the bundle does not list", TEMPLATE.replace("</svg>", '<g id="part-hub" data-node-id="body"><circle cx="50" cy="50" r="5" fill="#24221e"/></g></svg>'), "drawn_part_not_in_bundle"),  # noqa: E501
+    ("a duplicate id", mutate('id="part-base"', 'id="part-body"'), "duplicate_id"),
+    ("the ground with a node", mutate('<g id="ground">', '<g id="ground" data-node-id="body">'), "group_id"),
     ("a part outside the view box", mutate('M130 280 L270 150 L390 280 Z', 'M930 280 L970 150 L990 280 Z'), "outside_view_box"),  # noqa: E501
-    ("an unknown attribute", mutate('<g id="part-wheel" data-node-id="wheel">', '<g id="part-wheel" data-node-id="wheel" class="x">'), "forbidden_attribute"),
+    ("an unknown attribute", mutate('<g id="part-cap" data-node-id="cap">', '<g id="part-cap" data-node-id="cap" class="x">'), "forbidden_attribute"),
 ]  # fmt: skip
 
 
@@ -302,7 +302,7 @@ def test_a_hand_edited_hotspot_fails_the_bundle_comparison(tmp_path: Path) -> No
     root = build_item(tmp_path)
     path = root / "research" / ITEM / "findings" / "illustration.json"
     findings = json.loads(path.read_text(encoding="utf-8"))
-    findings["hotspots"]["wheel"]["x"] = 5.0
+    findings["hotspots"]["cap"]["x"] = 5.0
     path.write_text(json.dumps(findings), encoding="utf-8")
     assert "findings_mismatch" in error_codes(root)
 
@@ -311,7 +311,7 @@ def test_a_part_without_a_hotspot_is_an_error(tmp_path: Path) -> None:
     root = build_item(tmp_path)
     path = root / "research" / ITEM / "findings" / "illustration.json"
     findings = json.loads(path.read_text(encoding="utf-8"))
-    del findings["hotspots"]["fork"]
+    del findings["hotspots"]["base"]
     path.write_text(json.dumps(findings), encoding="utf-8")
     assert "findings_mismatch" in error_codes(root)
 
@@ -321,8 +321,8 @@ def test_an_undeclared_overlap_when_exploded_is_a_warning(tmp_path: Path) -> Non
     path = root / "data" / "products" / ITEM / "bundle.json"
     bundle = json.loads(path.read_text(encoding="utf-8"))
     # Put the fork's explode on top of the frame, so their exploded boxes overlap, and no pair is declared.
-    fork = next(p for p in bundle["illustration"]["parts"] if p["group_id"] == "part-fork")
-    frame = next(p for p in bundle["illustration"]["parts"] if p["group_id"] == "part-frame")
+    fork = next(p for p in bundle["illustration"]["parts"] if p["group_id"] == "part-base")
+    frame = next(p for p in bundle["illustration"]["parts"] if p["group_id"] == "part-body")
     frame["explode"] = {"dx": 0.0, "dy": 0.0}
     fork["explode"] = {"dx": -150.0, "dy": -0.0}
     path.write_text(json.dumps(bundle), encoding="utf-8")
@@ -331,8 +331,8 @@ def test_an_undeclared_overlap_when_exploded_is_a_warning(tmp_path: Path) -> Non
 
 def test_a_declared_overlap_is_not_reported(tmp_path: Path) -> None:
     svg = mutate(
-        '<g id="part-fork" data-node-id="fork">',
-        '<g id="part-fork" data-node-id="fork" data-allow-overlap="part-frame">',
+        '<g id="part-base" data-node-id="base">',
+        '<g id="part-base" data-node-id="base" data-allow-overlap="part-body">',
     )  # noqa: E501
     root = build_item(tmp_path, svg)
     assert codes(root)["warning"] == []
@@ -340,8 +340,8 @@ def test_a_declared_overlap_is_not_reported(tmp_path: Path) -> None:
 
 def test_the_proposal_moves_concentric_parts_apart(tmp_path: Path) -> None:
     svg = TEMPLATE.replace(
-        '<g id="part-wheel" data-node-id="wheel">',
-        '<g id="part-wheel-hub" data-node-id="wheel"><circle cx="170" cy="300" r="20" fill="none" stroke="#24221e" stroke-width="2.4"/></g><g id="part-wheel" data-node-id="wheel">',  # noqa: E501
+        '<g id="part-cap" data-node-id="cap">',
+        '<g id="part-cap-hub" data-node-id="cap"><circle cx="170" cy="300" r="20" fill="none" stroke="#24221e" stroke-width="2.4"/></g><g id="part-cap" data-node-id="cap">',  # noqa: E501
     )
     write(tmp_path / "apps" / "web" / "src" / "styles" / "tokens.css", TOKENS)
     write(tmp_path / "data" / "products" / ITEM / "illustration.svg", svg)
@@ -357,7 +357,7 @@ def test_the_proposal_moves_concentric_parts_apart(tmp_path: Path) -> None:
         part["group_id"]: (part["explode"]["dx"], part["explode"]["dy"])
         for part in findings["parts"]
     }
-    assert offsets["part-wheel-hub"] != offsets["part-wheel"]
+    assert offsets["part-cap-hub"] != offsets["part-cap"]
 
 
 def test_the_checker_runs_from_the_command_line(

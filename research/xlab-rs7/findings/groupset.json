@@ -212,8 +212,8 @@
       "original_url": "https://theiskandarian.com/paragon-bizhub-ink-deal-with-shimano-components/",
       "capture_method": "direct_http_capture",
       "retrieved_at": "2026-10-10T07:34:15.456216Z",
-      "content": "establishing its manufacturing plant in Pekan Nenas, Johor, Malaysia in 1990",
-      "sha256": "93994cbb6146eceec873b75c6143e97932ba05e0e45cfddda5fe60e8bdc96c10",
+      "content": "Shimano Components (Malaysia) Sdn Bhd (Shimano Components) has been investing in Malaysia since establishing its manufacturing plant in Pekan Nenas, Johor, Malaysia in 1990",
+      "sha256": "916c819792939a28c024d58fde256cde1fdee0dd84797faa19d373b370efde64",
       "raw_text_path": "research/xlab-rs7/raw/grp-iskandarian-malaysia-72d3793b196c5d89.txt"
     },
     {
@@ -582,7 +582,7 @@
       "subject_id": "grp-fac-sakai",
       "predicate": "production_site",
       "value": "FY2022 report (as at 31 December 2022): Sakai head office and main plant has bicycle-component equipment",
-      "statement": "Shimano's FY2022 report, property table as at 31 December 2022, lists a Sakai head office and main plant with bicycle-component equipment. It does not say which models are made there.",
+      "statement": "Listed in the maker's FY2022 securities report as holding bicycle-component equipment, as at 31 December 2022: the Sakai head office and main plant. The same row lists fishing-tackle equipment.",
       "status": "documented",
       "scope": "company_context",
       "tier": "cited",
@@ -602,7 +602,7 @@
       "subject_id": "grp-fac-shimonoseki",
       "predicate": "production_site",
       "value": "FY2022 report (as at 31 December 2022): Shimonoseki plant has bicycle-component manufacturing equipment",
-      "statement": "Shimano's FY2022 report, property table as at 31 December 2022, lists a Shimonoseki plant in Yamaguchi with bicycle-component equipment. It does not say which models are made there.",
+      "statement": "Listed in the maker's FY2022 securities report as holding bicycle-component equipment, as at 31 December 2022: the Shimonoseki plant in Yamaguchi.",
       "status": "documented",
       "scope": "company_context",
       "tier": "cited",
@@ -622,7 +622,7 @@
       "subject_id": "grp-fac-singapore",
       "predicate": "production_site",
       "value": "FY2022 report (as at 31 December 2022): Singapore site has bicycle-component equipment, run by a consolidated subsidiary",
-      "statement": "Shimano's FY2022 report, as at 31 December 2022, lists bicycle-component equipment at Singapore. The same report names Shimano (Singapore) among subsidiaries that make bicycle components.",
+      "statement": "Listed in the maker's FY2022 securities report as holding bicycle-component equipment, as at 31 December 2022 at Singapore. The report's bicycle-component segment names Shimano (Singapore) Pte. Ltd.",
       "status": "documented",
       "scope": "company_context",
       "tier": "cited",
@@ -648,7 +648,7 @@
       "subject_id": "grp-fac-johor",
       "predicate": "production_site",
       "value": "FY2022 report (as at 31 December 2022): Johor, Malaysia site has bicycle-component equipment, run by a consolidated subsidiary",
-      "statement": "Shimano's FY2022 report lists bicycle-component equipment at Johor, Malaysia, as at 31 December 2022. It names Shimano Components (Malaysia) among subsidiaries that make such components.",
+      "statement": "Listed in the maker's FY2022 securities report as holding bicycle-component equipment, as at 31 December 2022 at Johor, Malaysia. The report's bicycle-component segment names Shimano Components (Malaysia) Sdn. Bhd.",
       "status": "documented",
       "scope": "company_context",
       "tier": "cited",
@@ -674,7 +674,7 @@
       "subject_id": "grp-fac-kunshan",
       "predicate": "production_site",
       "value": "FY2022 report (as at 31 December 2022): Kunshan, China site has bicycle-component equipment, run by a consolidated subsidiary",
-      "statement": "Shimano's FY2022 report, as at 31 December 2022, lists bicycle-component equipment at Kunshan, China. The report names Shimano (Kunshan) among subsidiaries that make bicycle components.",
+      "statement": "Listed in the maker's FY2022 securities report as holding bicycle-component equipment, as at 31 December 2022 at Kunshan, China. The report's bicycle-component segment names Shimano (Kunshan) Bicycle Components Co., Ltd.",
       "status": "documented",
       "scope": "company_context",
       "tier": "cited",
@@ -700,7 +700,7 @@
       "subject_id": "grp-fac-tianjin",
       "predicate": "production_site",
       "value": "FY2022 report (as at 31 December 2022): Tianjin, China site has bicycle-component equipment",
-      "statement": "Shimano's FY2022 overseas property table, as at 31 December 2022, lists bicycle-component equipment at Tianjin, China. It does not name the operating company.",
+      "statement": "Shimano's FY2022 overseas property table, as at 31 December 2022, lists bicycle-component equipment at Tianjin, China. It does not name the operating company, so this is context, not a candidate site.",
       "status": "documented",
       "scope": "company_context",
       "tier": "cited",
@@ -720,7 +720,7 @@
       "subject_id": "grp-fac-batangas",
       "predicate": "production_site",
       "value": "FY2022 report (as at 31 December 2022): Batangas, Philippines site has bicycle-component equipment",
-      "statement": "Shimano's FY2022 overseas property table, as at 31 December 2022, lists bicycle-component equipment at Batangas, Philippines. It does not name the operating company.",
+      "statement": "Shimano's FY2022 overseas property table, as at 31 December 2022, lists bicycle-component equipment at Batangas, Philippines. It does not name the operating company, so this is context, not a candidate site.",
       "status": "documented",
       "scope": "company_context",
       "tier": "cited",
@@ -840,7 +840,7 @@
       "subject_id": "grp-fac-johor",
       "predicate": "plant_establishment",
       "value": "Shimano Components (Malaysia) set up its manufacturing plant in Pekan Nenas, Johor, in 1990",
-      "statement": "A Malaysian business article dated 14 October 2022 says Shimano Components (Malaysia) set up its plant in Pekan Nenas, Johor, in 1990.",
+      "statement": "A Malaysian business article says Shimano Components (Malaysia) has invested in Malaysia since establishing its manufacturing plant in Pekan Nenas, Johor, in 1990.",
       "status": "documented",
       "scope": "company_context",
       "tier": "cited",
@@ -849,7 +849,7 @@
           "source_id": "grp-iskandarian-malaysia",
           "snapshot_id": "grp-snap-iskandar-1990",
           "locator": "Article body, first paragraph",
-          "quote": "establishing its manufacturing plant in Pekan Nenas, Johor, Malaysia in 1990"
+          "quote": "Shimano Components (Malaysia) Sdn Bhd (Shimano Components) has been investing in Malaysia since establishing its manufacturing plant in Pekan Nenas, Johor, Malaysia in 1990"
         }
       ],
       "premise_claim_ids": [],
@@ -939,8 +939,8 @@
       "id": "grp-p-overseas-components",
       "subject_id": "rear_derailleur",
       "predicate": "industry_sourcing",
-      "value": "Almost all bicycle component manufacturing, including derailleurs, is overseas; imported parts mostly come from China, Taiwan, Vietnam and Cambodia",
-      "statement": "A 2025 Spectrum News article says manufacturing for almost all bicycle components is overseas, and that imports mostly come from China, Taiwan, Vietnam and Cambodia. It names no derailleur plant.",
+      "value": "Almost all bicycle components are made overseas; of the Asian goods it lists, almost all come from four countries",
+      "statement": "A 2025 Spectrum News article says manufacturing for almost all bicycle components is overseas. It also says that almost all of the Asian goods it lists, which include complete bicycles and component parts, come from China, Taiwan, Vietnam and Cambodia. It names no derailleur plant.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -966,7 +966,7 @@
       "subject_id": "grp-mat-aluminium",
       "predicate": "world_production_share",
       "value": "China 45,000 of 74,000 thousand metric tons, 2025e smelter production (about 61%, calculated from these two figures)",
-      "statement": "USGS's table gives China's aluminum smelter production in 2025 as an estimate (2025e) of 45,000 thousand metric tons, against a world total of 74,000 thousand metric tons (2025e). China's share is about 61%, calculated from these two figures.",
+      "statement": "USGS's World Smelter Production and Capacity table gives China's aluminum smelter production for 2025e, the source's estimate, as 45,000 thousand metric tons, against a world total of 74,000 thousand metric tons. The 61% share is this study's calculation.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -1004,7 +1004,7 @@
       "subject_id": "grp-mat-bauxite",
       "predicate": "world_production_share",
       "value": "Guinea 150,000 of 440,000 thousand dry metric tons, 2025e bauxite mine production (about 34%, calculated from these two figures)",
-      "statement": "USGS's table gives Guinea's bauxite production in 2025 as an estimate (2025e) of 150,000 thousand metric dry tons, against a world total of 440,000 thousand metric dry tons (2025e). Guinea's share is about 34%, calculated from these two figures.",
+      "statement": "USGS's table gives Guinea's bauxite production for 2025e, the source's estimate, as 150,000 thousand metric dry tons, against a world total of 440,000 thousand metric dry tons. The 34% share is this study's calculation.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -1082,7 +1082,7 @@
       "subject_id": "grp-mat-steel",
       "predicate": "world_production_share",
       "value": "China 980 of 1,900 million metric tons, 2025e raw steel production (about 52%, calculated from these two figures)",
-      "statement": "USGS's table gives China's raw steel production in 2025 as an estimate (2025e) of 980 million metric tons, against a world total of 1,900 million metric tons (2025e). China's share is about 52%, calculated from these two figures.",
+      "statement": "USGS's World Production table gives China's raw steel production for 2025e, the source's estimate, as 980 million metric tons, against a world total of 1,900 million metric tons. The 52% share is this study's calculation.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -1168,7 +1168,7 @@
       "id": "grp-e-fac-tianjin",
       "source": "grp-fac-tianjin",
       "target": "shimano",
-      "relationship": "operates_site",
+      "relationship": "site_listing_context",
       "claim_ids": [
         "grp-c-filing-tianjin"
       ]
@@ -1177,7 +1177,7 @@
       "id": "grp-e-fac-batangas",
       "source": "grp-fac-batangas",
       "target": "shimano",
-      "relationship": "operates_site",
+      "relationship": "site_listing_context",
       "claim_ids": [
         "grp-c-filing-batangas"
       ]
@@ -1450,6 +1450,14 @@
       "description": "The FCC filing names an XDS T901 power meter, and a retailer lists a Branta T901-B spider. Neither names this bike's unit. The Sports Basement listing names no spider model. A teardown or build record would settle it.",
       "node_ids": [
         "crankset"
+      ]
+    },
+    {
+      "id": "chain-maker",
+      "title": "Who makes the chain?",
+      "description": "The Sports Basement listing names a SUMC SX12 chain. That is a brand mention only: no source names the company that makes this chain.",
+      "node_ids": [
+        "chain"
       ]
     }
   ]

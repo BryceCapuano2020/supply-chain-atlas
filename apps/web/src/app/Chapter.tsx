@@ -5,6 +5,7 @@ import { ProcessStrip, SiteBadge, TierBadge } from '../features/evidence';
 
 import styles from './Chapter.module.css';
 import { EvidenceButton, Kicker } from './sections/Controls';
+import { makerCell } from './sections/parts';
 import { Section } from './sections/Section';
 
 import type { DossierModel, DossierRow, OverviewRow } from './chapterModel';
@@ -14,7 +15,8 @@ import type { Bundle, Claim, Gap } from '../contract/types';
 type OpenEvidence = (claimIds: string[], title: string) => void;
 
 /** The E1 note: a company's sites are listed, and no source says which one made the part. */
-export const SITES_NOTE = 'Sites this maker operates. No source says which one made this part.';
+export const SITES_NOTE =
+  'Sites on record for this maker. No source says which one made this part.';
 
 /** The first few open questions are shown; the rest sit behind a disclosure. */
 export const DOSSIER_QUESTION_PREVIEW = 3;
@@ -28,7 +30,7 @@ function whereLine(row: DossierRow): string | null {
   if (row.km === null || row.km === 0) {
     return name;
   }
-  return `${name} · ${formatKm(row.km)} from the shop, straight line`;
+  return `${name} · ${formatKm(row.km)} from the shop`;
 }
 
 /**
@@ -334,7 +336,7 @@ export function PartDossier({
                               <ChainLine
                                 row={site}
                                 site
-                                subject={`${site.node.label}, a candidate site of ${maker.node.label}`}
+                                subject={`${site.node.label}, a site on record for ${maker.node.label}`}
                                 onOpenEvidence={onOpenEvidence}
                               />
                             </li>
@@ -353,7 +355,7 @@ export function PartDossier({
                     <ChainLine
                       row={site}
                       site
-                      subject={`${site.node.label}, a candidate site for the ${node.label}`}
+                      subject={`${site.node.label}, a site on record for the ${node.label}`}
                       onOpenEvidence={onOpenEvidence}
                     />
                   </li>
@@ -440,7 +442,7 @@ export function OverviewDossier({
       id="dossier"
       eyebrow="Overview"
       title="The parts in depth, side by side"
-      lede="Each part in depth, with its maker, the sites that maker operates, the materials that go in, and the open questions. Open a part to read its chain."
+      lede="Each part in depth, with its maker, the sites on record for that maker, the materials that go in, and the open questions. Open a part to read its chain."
     >
       <ul className={styles['overview']}>
         {rows.map((row) => (
@@ -449,7 +451,7 @@ export function OverviewDossier({
             <dl className={styles['overviewFacts']}>
               <div>
                 <dt>Maker</dt>
-                <dd>{row.makers.length > 0 ? row.makers.join(', ') : 'not named in any source'}</dd>
+                <dd>{makerCell(row).text}</dd>
               </div>
               <div>
                 <dt>Candidate sites</dt>

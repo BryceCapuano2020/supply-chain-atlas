@@ -35,8 +35,9 @@ describe('formatUtc', () => {
 
 describe('formatKm', () => {
   it('writes kilometres with separators and a unit', () => {
-    expect(formatKm(8650.4)).toBe('8,650 km');
-    expect(formatKm(42)).toBe('42 km');
+    expect(formatKm(8650.4)).toBe('about 8,700 km');
+    expect(formatKm(8649.9)).toBe('about 8,600 km');
+    expect(formatKm(42)).toBe('under 100 km');
   });
 });
 

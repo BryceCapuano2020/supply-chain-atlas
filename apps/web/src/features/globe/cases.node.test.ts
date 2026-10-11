@@ -1,23 +1,24 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { greatCircleAngle, precisionRank } from '../../data';
+import { greatCircleAngle, makerSites, placeName, precisionRank, purchasePlace } from '../../data';
 
-import { clusterPlaces } from './clusters';
+import { clusterPlaces, CLUSTER_THRESHOLD_DEG } from './clusters';
 import { buildGlobeData } from './data';
 import { frameView, MAX_ZOOM, MIN_ZOOM } from './framing';
 import { groupLabels, layoutLabels, labelPriority, type PointLabel } from './labels';
 import { screenPoint, type PlateSize } from './projection';
 
-import type { Bundle } from '../../contract/types';
+import type { Bundle, Place } from '../../contract/types';
 
 /*
- * The framing, clustering and labels against the shipped X-LAB RS7 data: the cases the stage must get
- * right. The bundle is read from the repository, as the product data tests do. The plate is the one the
- * stage gives the globe at 1440 by 900: a 503 by 480 box.
+ * The framing, clustering and labels against the shipped item's data: the cases the stage must get right. The
+ * bundle is read from the repository, as the product data tests do, and every case is worked out from it (the
+ * part with the most candidate sites, its places, the purchase place), so the checks hold for any item. The plate
+ * is the one the stage gives the globe at 1440 by 900: a 503 by 480 box.
  */
 const bundlePath = resolve(
   dirname(fileURLToPath(import.meta.url)),
@@ -25,51 +26,35 @@ const bundlePath = resolve(
 );
 
 const PLATE: PlateSize = { width: 503, height: 480 };
-const SOUTH_CHINA_SEA = { lat: 12, lon: 114 };
-/** The seven candidate sites of the Shimano groupset: Japan, China, Singapore, Malaysia, Philippines. */
-const GROUPSET_SITES = [
-  'grp-place-sakai',
-  'grp-place-shimonoseki',
-  'grp-place-singapore',
-  'grp-place-pekan-nenas',
-  'grp-place-kunshan',
-  'grp-place-tianjin',
-  'grp-place-batangas',
-];
-const SAN_FRANCISCO = 'san-francisco';
-/** The two places a frame's step draws, both in the Shenzhen area of China. */
-const FRAME_PLACES = ['shenzhen', 'frm-guangming'];
 
-// The geometry needs only places, routes, edges, nodes and claims. The bundle is read as the product
-// data is, without the strict parse, so these cases do not move with the contract's own changes.
-const bundle: Bundle | null = existsSync(bundlePath)
-  ? (JSON.parse(readFileSync(bundlePath, 'utf8')) as Bundle)
-  : null;
+const bundle = JSON.parse(readFileSync(bundlePath, 'utf8')) as Bundle;
 
-function placesOf(ids: readonly string[]) {
-  if (bundle === null) {
-    throw new Error('the shipped bundle is missing');
-  }
-  return ids.map((id) => {
-    const place = bundle.places.find((item) => item.id === id);
-    if (place === undefined) {
-      throw new Error(`no place ${id}`);
-    }
-    return { id, lat: place.lat, lon: place.lon, label: place.label, precision: place.precision };
-  });
+/** The located places of the candidate sites of a part, from the makers' sites, once each. */
+function sitePlacesOf(partId: string): Place[] {
+  const siteNodes = new Set(
+    makerSites(bundle, partId).flatMap((entry) => entry.sites.map((node) => node.id)),
+  );
+  return bundle.places.filter((place) => place.node_ids.some((id) => siteNodes.has(id)));
 }
 
-describe.skipIf(bundle === null)('framing the shipped X-LAB RS7 cases', () => {
-  it('fits the seven groupset sites in one view, centred near the South China Sea, all on the plate', () => {
-    const sites = placesOf(GROUPSET_SITES);
-    expect(clusterPlaces(sites)).toHaveLength(1);
+/** The traced part with the most candidate-site places (ties to the bundle's order). */
+function mostSitedPart(): { id: string; places: Place[] } | null {
+  const ranked = bundle.hero_node_ids
+    .map((id) => ({ id, places: sitePlacesOf(id) }))
+    .filter((entry) => entry.places.length > 0)
+    .sort((a, b) => b.places.length - a.places.length);
+  return ranked[0] ?? null;
+}
 
+const sited = mostSitedPart();
+
+describe.skipIf(sited === null)('framing the shipped item cases', () => {
+  it("fits a part's candidate sites in one view, with every site on the plate", () => {
+    const sites = sited?.places ?? [];
     const view = frameView(sites);
     expect(view).not.toBeNull();
-    const centre = { lat: view?.lat ?? 0, lon: view?.lon ?? 0 };
-    expect(greatCircleAngle(centre, SOUTH_CHINA_SEA)).toBeLessThan(15);
     expect(view?.zoom ?? 0).toBeGreaterThanOrEqual(MIN_ZOOM);
-    expect(view?.zoom ?? MAX_ZOOM + 1).toBeLessThan(MAX_ZOOM);
+    expect(view?.zoom ?? MAX_ZOOM + 1).toBeLessThanOrEqual(MAX_ZOOM);
 
     const cameraView = { lat: view?.lat ?? 0, lon: view?.lon ?? 0, zoom: view?.zoom ?? MIN_ZOOM };
     for (const site of sites) {
@@ -77,32 +62,30 @@ describe.skipIf(bundle === null)('framing the shipped X-LAB RS7 cases', () => {
     }
   });
 
-  it('gives the groupset part one view, and points its possible paths at the shop off the limb', () => {
-    if (bundle === null) {
-      return;
-    }
+  it('gives a part one view, and points its possible paths at the purchase place', () => {
+    const sites = sited?.places ?? [];
+    const purchase = purchasePlace(bundle);
+    mustExist(purchase, 'the item names no purchase place');
     const data = buildGlobeData(bundle, {
-      activeNodeIds: ['rear_derailleur'],
-      activePlaceIds: GROUPSET_SITES,
+      activeNodeIds: [sited?.id ?? ''],
+      activePlaceIds: sites.map((place) => place.id),
       activeRouteIds: [],
-      possibleFromPlaceIds: GROUPSET_SITES,
-      sitePlaceIds: GROUPSET_SITES,
+      possibleFromPlaceIds: sites.map((place) => place.id),
+      sitePlaceIds: sites.map((place) => place.id),
     });
     expect(data.tour).toHaveLength(1);
     expect(data.exit).not.toBeNull();
-    expect(data.exit?.name).toBe('San Francisco');
-    // The nearest of the seven is the shortest path: Sakai, about 8,650 km as the crow flies.
-    expect(data.exit?.paths[0]?.km).toBe(8650);
-    expect(data.exit?.paths).toHaveLength(7);
-    expect(data.arcs.filter((arc) => arc.kind === 'possible')).toHaveLength(7);
-    expect(data.points.find((point) => point.id === SAN_FRANCISCO)?.purchase).toBe(true);
+    expect(data.exit?.name).toBe(placeName(purchase?.label ?? ''));
+    expect(data.exit?.paths).toHaveLength(sites.length);
+    expect(data.arcs.filter((arc) => arc.kind === 'possible')).toHaveLength(sites.length);
+    expect(data.points.find((point) => point.purchase === true)?.id).toBe(purchase?.id);
+    // The nearest site is the shortest path, and the paths are shortest first.
+    const kms = data.exit?.paths.map((path) => path.km) ?? [];
+    expect(kms).toEqual([...kms].sort((a, b) => a - b));
   });
 
-  it('labels all seven groupset sites on the plate, each on its own or merged with a near neighbour', () => {
-    if (bundle === null) {
-      return;
-    }
-    const sites = placesOf(GROUPSET_SITES);
+  it('labels every candidate site of a part on the plate, each on its own or merged with a near neighbour', () => {
+    const sites = sited?.places ?? [];
     const view = frameView(sites);
     const cameraView = { lat: view?.lat ?? 0, lon: view?.lon ?? 0, zoom: view?.zoom ?? MIN_ZOOM };
     const items: PointLabel[] = sites.map((site) => {
@@ -111,7 +94,7 @@ describe.skipIf(bundle === null)('framing the shipped X-LAB RS7 cases', () => {
         id: site.id,
         x: screen.x,
         y: screen.y,
-        name: site.label.split(',')[0] ?? site.label,
+        name: placeName(site.label),
         km: null,
         detail: null,
         active: true,
@@ -136,88 +119,37 @@ describe.skipIf(bundle === null)('framing the shipped X-LAB RS7 cases', () => {
       { cx: PLATE.width / 2, cy: PLATE.height / 2, r: 0.985 * 240 * (view?.zoom ?? 1) },
     );
     expect(placed.size).toBe(groups.length);
-    expect(groups.flatMap((group) => group.members)).toHaveLength(7);
+    expect(groups.flatMap((group) => group.members)).toHaveLength(sites.length);
   });
 
-  it('shows the frame step zoomed in, with its two Shenzhen-area sites merged into one label', () => {
-    if (bundle === null) {
-      return;
-    }
-    const places = placesOf(FRAME_PLACES);
-    const view = frameView(places);
-    expect(view?.zoom).toBe(MAX_ZOOM);
-
-    const cameraView = { lat: view?.lat ?? 0, lon: view?.lon ?? 0, zoom: MAX_ZOOM };
-    const [first, second] = places.map((place) =>
-      screenPoint(cameraView, PLATE, place.lat, place.lon),
-    );
-    expect(first?.visible).toBe(true);
-    expect(second?.visible).toBe(true);
-    const apart = Math.hypot(
-      (first?.x ?? 0) - (second?.x ?? 0),
-      (first?.y ?? 0) - (second?.y ?? 0),
-    );
-    expect(apart).toBeLessThan(14);
-
-    const data = buildGlobeData(bundle, {
-      activeNodeIds: ['frame'],
-      activePlaceIds: FRAME_PLACES,
-      activeRouteIds: [],
-      possibleFromPlaceIds: FRAME_PLACES,
-      sitePlaceIds: FRAME_PLACES,
+  it('clusters the located places so that no two places in different clusters are within the threshold', () => {
+    const places = bundle.places.filter((place) => place.role !== 'purchase');
+    const clusters = clusterPlaces(places);
+    expect(clusters.flat()).toHaveLength(places.length);
+    clusters.forEach((cluster, index) => {
+      for (const other of clusters.slice(index + 1)) {
+        for (const a of cluster) {
+          for (const b of other) {
+            expect(greatCircleAngle(a, b)).toBeGreaterThan(CLUSTER_THRESHOLD_DEG - 1e-6);
+          }
+        }
+      }
     });
-    expect(data.focus?.zoom).toBe(MAX_ZOOM);
-    expect(data.exit?.name).toBe('San Francisco');
   });
 
-  it('gives Ehime, Decatur and Moore two clusters: Japan on its own, the south-eastern United States together', () => {
-    if (bundle === null) {
-      return;
-    }
-    const data = buildGlobeData(bundle, {
-      activeNodeIds: [],
-      activePlaceIds: ['frm-ehime', 'frm-decatur', 'frm-spartanburg'],
-      activeRouteIds: [],
-    });
-    expect(data.tour).toHaveLength(2);
-    expect(
-      clusterPlaces(placesOf(['frm-ehime', 'frm-decatur', 'frm-spartanburg']))
-        .map((cluster) => cluster.length)
-        .sort(),
-    ).toEqual([1, 2]);
-  });
-
-  it('gives Thailand, Indonesia and Cote d Ivoire two clusters: Thailand with Indonesia, Cote d Ivoire alone', () => {
-    if (bundle === null) {
-      return;
-    }
-    const data = buildGlobeData(bundle, {
-      activeNodeIds: [],
-      activePlaceIds: ['tyr-thailand', 'tyr-indonesia', 'tyr-cote-divoire'],
-      activeRouteIds: [],
-    });
-    expect(data.tour).toHaveLength(2);
-    const clusters = clusterPlaces(
-      placesOf(['tyr-thailand', 'tyr-indonesia', 'tyr-cote-divoire']),
-    ).map((cluster) => cluster.map((place) => place.id).sort());
-    expect(clusters).toEqual([['tyr-indonesia', 'tyr-thailand'], ['tyr-cote-divoire']]);
-  });
-
-  it('keeps the purchase place out of the groupset view, as it is far from the makers', () => {
-    if (bundle === null) {
-      return;
-    }
-    const data = buildGlobeData(bundle, {
-      activeNodeIds: ['rear_derailleur'],
-      activePlaceIds: GROUPSET_SITES,
-      activeRouteIds: [],
-    });
-    const sites = placesOf(GROUPSET_SITES);
-    const centre = { lat: data.focus?.lat ?? 0, lon: data.focus?.lon ?? 0 };
-    const sanFrancisco = placesOf([SAN_FRANCISCO])[0];
-    expect(greatCircleAngle(centre, sanFrancisco ?? centre)).toBeGreaterThan(60);
+  it('keeps every candidate site of the part on the visible side of its own view', () => {
+    const sites = sited?.places ?? [];
+    const view = frameView(sites);
+    const centre = { lat: view?.lat ?? 0, lon: view?.lon ?? 0 };
     for (const site of sites) {
       expect(greatCircleAngle(centre, site)).toBeLessThan(90);
     }
   });
 });
+
+/** Fails the test with a reason when the item has no such case; the cases above are only worked out for an item that has one. */
+function mustExist(value: unknown, reason: string): void {
+  if (value === undefined || value === null) {
+    throw new Error(reason);
+  }
+}

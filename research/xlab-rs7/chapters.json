@@ -36,7 +36,7 @@
     },
     {
       "id": "frame-makers",
-      "title": "Frame: XDS is the named maker, but no factory is named",
+      "title": "Frame: XDS says it makes its frames in-house; no factory is named",
       "node_ids": [
         "frame",
         "xds",
@@ -51,8 +51,6 @@
         "sb-frame",
         "frm-xds-process-merged",
         "frm-sznews-guangming",
-        "frm-cdc-cambodia",
-        "customs-context",
         "frm-toray-fibre-brand",
         "frm-cma-grades",
         "frm-surface-sizing",
@@ -134,8 +132,7 @@
         "grp-mat-alumina",
         "grp-mat-bauxite",
         "wheelset",
-        "whl-carbon-rim",
-        "whl-stainless-spoke-wire"
+        "whl-carbon-rim"
       ],
       "claim_ids": [
         "grp-c-rd-material-list",
@@ -145,7 +142,6 @@
         "grp-p-bauxite-guinea-share",
         "grp-p-bauxite-alumina-ratio",
         "grp-p-alumina-to-smelters",
-        "whl-c-stainless-china-share",
         "whl-c-step-finish",
         "whl-c-step-lacing",
         "whl-c-step-truing"
@@ -205,7 +201,6 @@
       "title": "Other parts and company context: makers named in listings",
       "node_ids": [
         "chain",
-        "sumc",
         "crankset",
         "fork",
         "seatpost",
@@ -213,14 +208,10 @@
         "saddle",
         "branta",
         "xlab",
-        "xds",
-        "xds_cambodia"
+        "xds"
       ],
       "claim_ids": [
         "sb-chain",
-        "sumc-maker",
-        "sumc-sx12",
-        "sumc-address",
         "sb-crankset",
         "power-dual",
         "power-ant",

@@ -51,7 +51,7 @@ export function Connectors({
   const tag = useRef<HTMLSpanElement>(null);
   const maskPrefix = useId().replace(/[^a-zA-Z0-9]/g, '');
 
-  useConnectorLayer({ svg, tag, sources, originNodeId, targets, siteCount, active });
+  useConnectorLayer({ svg, tag, sources, originNodeId, targets, siteCount, active, record });
 
   return (
     <>

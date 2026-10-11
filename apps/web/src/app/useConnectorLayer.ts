@@ -13,6 +13,7 @@ import {
   type ConnectorCandidate,
   type Point,
 } from './geometry';
+import { candidateSitesPhrase } from './stageCopy';
 
 import type { ConnectorKind, ConnectorTarget } from './Connectors';
 import type { GlobeHandle } from '../features/globe';
@@ -42,6 +43,8 @@ export interface ConnectorLayerInput {
   siteCount: number;
   /** False when the stage is off screen or the tab is hidden: no frames are scheduled. */
   active: boolean;
+  /** The recording's curve: the leaders bow further (see connectorPath). */
+  record?: boolean | undefined;
 }
 
 interface PartGroup {
@@ -119,6 +122,7 @@ export function useConnectorLayer({
   targets,
   siteCount,
   active,
+  record = false,
 }: ConnectorLayerInput): void {
   useEffect(() => {
     const svgElement = svg.current;
@@ -208,7 +212,7 @@ export function useConnectorLayer({
       const from = originPoint(groups, chosen, first, stageRect);
 
       // Writes: only what changed since the last frame.
-      const tagText = chosen.length > 0 && siteCount > 1 ? `${siteCount} candidate sites` : '';
+      const tagText = chosen.length > 0 && siteCount > 1 ? candidateSitesPhrase(siteCount) : '';
       const signature = [
         Math.round(stageRect.width),
         Math.round(stageRect.height),
@@ -258,7 +262,7 @@ export function useConnectorLayer({
         const radius = ringRadius(target.kind);
         const start = leaderFrom(groups, from, { x: target.x, y: target.y });
         const end = leaderEnd({ x: target.x, y: target.y }, start, radius);
-        const d = connectorPath(start, end);
+        const d = connectorPath(start, end, record);
         slot.querySelector('[data-role="reveal"]')?.setAttribute('d', d);
         const line = slot.querySelector('[data-role="line"]');
         line?.setAttribute('d', d);
@@ -284,5 +288,5 @@ export function useConnectorLayer({
     return () => {
       cancelAnimationFrame(frame);
     };
-  }, [svg, tag, sources, originNodeId, targets, siteCount, active]);
+  }, [svg, tag, sources, originNodeId, targets, siteCount, active, record]);
 }

@@ -4,7 +4,7 @@ import { TIER_LABEL } from '../../data';
 
 import styles from './ChainDiagram.module.css';
 import { layoutChain, type ChainBox, type ChainChip, type ChainLayout } from './layout';
-import { buildChainModel } from './model';
+import { buildChainModel, limitChain } from './model';
 import { useElementSize } from './useElementSize';
 
 import type { Bundle, Tier } from '../../contract/types';
@@ -26,6 +26,10 @@ export interface ChainDiagramProps {
    * the drawing is scaled as a whole. Below MIN_CHIP_PX the step chips are not drawn.
    */
   scale?: number | undefined;
+  /** Levels drawn below the part: the part is level 0. Undefined draws every level the layout allows. */
+  depth?: number | undefined;
+  /** False draws the materials without their manufacturing steps, for the recording. Defaults to true. */
+  chips?: boolean | undefined;
 }
 
 /**
@@ -92,11 +96,18 @@ export function ChainDiagram({
   onOpenEvidence,
   className,
   scale = 1,
+  depth,
+  chips = true,
 }: ChainDiagramProps) {
   const host = useRef<HTMLDivElement>(null);
   const measured = useElementSize(host, FALLBACK_SIZE);
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
-  const model = useMemo(() => buildChainModel(bundle, nodeId), [bundle, nodeId]);
+  const model = useMemo(() => {
+    const full = buildChainModel(bundle, nodeId);
+    return full === null || (depth === undefined && chips)
+      ? full
+      : limitChain(full, depth ?? Infinity, chips);
+  }, [bundle, nodeId, depth, chips]);
   // The page draws its chips at their own size. Only an enlarged or reduced plate hides chips too small to read.
   const chipsDrawn = scale === 1 || CHIP_PX * scale >= MIN_CHIP_PX;
   const laid: ChainLayout | null = useMemo(

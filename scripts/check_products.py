@@ -7,8 +7,10 @@ foreignObject, event-handler attributes or an href that points outside the file.
 index.json must list each product folder exactly once and nothing else. Across the catalogue each
 bundle's number is a positive integer used by one item only, and each index entry repeats its
 bundle's mirrored fields (title, subtitle, number, category, summary, researched_at, revised_at)
-exactly. A research folder with no data/products folder yet (a scaffold) is not checked here: the
-catalogue lists only what has been built. JSON is read with a loader that rejects duplicate keys.
+exactly. A research folder with no data/products folder yet (a scaffold) is not checked here, and a
+data/products folder with no bundle.json is pending (a scaffold holds its illustration template
+only): the catalogue lists only what has been built. JSON is read with a loader that rejects
+duplicate keys.
 
 The shared registry (data/registry, contract 2.2) is checked across the catalogue by
 scv_validator.registry: every registry id a bundle names exists, and its label, country,
@@ -312,7 +314,9 @@ def check_with_warnings(products: Path) -> tuple[list[str], list[Any]]:
         return [f"{rel(products)} is missing"], []
 
     folders = sorted(
-        path.name for path in products.iterdir() if path.is_dir() and not path.name.startswith(".")
+        path.name
+        for path in products.iterdir()
+        if path.is_dir() and not path.name.startswith(".") and (path / "bundle.json").is_file()
     )
     if not folders:
         errors.append(f"{rel(products)} contains no product folders")

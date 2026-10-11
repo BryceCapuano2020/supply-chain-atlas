@@ -22,8 +22,8 @@ import re
 from typing import Any
 
 from scv_validator.common import (
-    COUNTRY_PATTERN,
     check_text,
+    is_country,
     is_id,
     is_int,
     is_member,
@@ -119,11 +119,12 @@ def check_countries(ctx: Context) -> None:
     """R5."""
     for i, place in ctx.dict_items("places"):
         country = place.get("country")
-        if not (isinstance(country, str) and COUNTRY_PATTERN.fullmatch(country)):
+        if not is_country(country):
             ctx.findings.add(
                 "bad_country",
                 f"$.places[{i}].country",
-                "Place country must be an ISO 3166-1 alpha-2 code: two uppercase letters.",
+                f"Place country {country!r} is not an ISO 3166-1 alpha-2 code in "
+                "iso3166.json (R5). Use the code of the country the place is in, such as US.",
             )
 
 

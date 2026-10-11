@@ -428,7 +428,7 @@ Context relationships end in `_context` or `_context_only` (E3). Any other relat
 
 **Catalogue fields (P1, N2 to N7 on `meta.json`).** The catalogue fields and the lead claims come from `research/<id>/meta.json`, never from a findings file. The merge refuses a meta file whose keys are not the ones it names, and it checks the same limits as N2, N3, N4, N5, N6 and N7 before it writes anything. The summary, the category and both journey titles are prose, so P1 applies to them.
 
-**Labels (L1, C1).** A place label is `City, Country` or `Region, Country`, using the country name from the merge script's table. A place at country precision carries the bare country name. A coordinate note is one sentence ending in a full stop.
+**Labels (L1, C1).** A place label is `City, Country` or `Region, Country`, using the country name from `packages/validator/src/scv_validator/iso3166.json`, the ISO 3166-1 alpha-2 table that R5 checks membership against. A place at country precision carries the bare country name. A coordinate note is one sentence ending in a full stop.
 
 **Gaps (G1).** A gap title is a question of at most 60 characters. Its description is at most 220 characters. A gap lists its hero parts first.
 
@@ -440,7 +440,7 @@ Context relationships end in `_context` or `_context_only` (E3). Any other relat
 
 **Chapters (E5).** A product has 6 to 8 study chapters, and each keeps the nodes and claims it lists.
 
-**Orphans.** Every node the merge adds must be upstream of a hero part.
+**Orphans.** Every node must be connected, by any edge in either direction, to a hero part or to the product. A component joins the product with a `part_of` edge supported by the listing claim that names it. A part with no upstream chain is valid, and its open question is a gap.
 
 **Scaffolds.** A research folder with no findings is never built into a bundle. `scripts/new_product.py` writes an empty scaffold with an empty summary, and the merge refuses it until its findings exist.
 

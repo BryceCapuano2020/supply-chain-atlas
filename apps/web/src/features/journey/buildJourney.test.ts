@@ -46,7 +46,7 @@ describe('buildJourney on the test bike', () => {
 
   it('writes the overview lead from the counts, in plain words', () => {
     expect(bike[5]?.lines[0]?.text).toBe(
-      'Two parts in depth. No candidate site is named for this fictional test object. One open question.',
+      'Two parts in depth. No candidate site is on record for this fictional test object. One open question.',
     );
   });
 
@@ -84,7 +84,7 @@ describe('buildJourney on the test kettle, a different kind of item', () => {
     expect(heating?.lines[0]?.text).toBe(leads[0]?.statement.replace(/\s+/g, ' ').trim());
     expect(heating?.lines[1]).toMatchObject({ site: true, tier: null });
     expect(heating?.lines[1]?.text).toBe(
-      'Test Element Works operates one plant. No source says whether it made this heating element.',
+      'One Test Element Works site is on record. No source says whether it made this heating element.',
     );
   });
 

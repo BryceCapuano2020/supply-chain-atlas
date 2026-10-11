@@ -41,7 +41,8 @@ describe('recordBeats', () => {
   it('states the first sites beat with the maker and the site count, from the data', () => {
     const who = beatsOf(realBundle).find((beat) => beat.kind === 'who' && beat.figure === 'globe');
     expect(who).toBeDefined();
-    expect(who?.statement).toMatch(/operates (one|[a-z]+) plants?\./);
+    expect(who?.statement).toMatch(/^(One|[A-Z][a-z]+|\d+) .+ sites? (is|are) on record\./);
+    expect(who?.statement).not.toMatch(/operat/);
     expect(who?.statement).toContain('No source says');
     expect(who?.statement).toContain('this ');
   });
@@ -59,10 +60,23 @@ describe('recordBeats', () => {
     expect(closing?.list).toEqual(realBundle.gaps.slice(0, 3).map((gap) => gap.title));
   });
 
-  it('gives every beat a basis in one of the three forms', () => {
-    for (const beat of beatsOf(realBundle)) {
-      expect(beat.basis).toMatch(/^(Cited: .+|Probable: industry-level sources|No source)$/);
-    }
+  it('gives every statement a basis line, and the title and closing cards a quiet line instead', () => {
+    const beats = beatsOf(realBundle);
+    const quiet = beats.filter((beat) => beat.kind === 'title' || beat.kind === 'closing');
+    const stated = beats.filter((beat) => beat.kind !== 'title' && beat.kind !== 'closing');
+    expect(quiet.map((beat) => beat.basis)).toEqual(quiet.map(() => null));
+    const unquiet = quiet.filter(
+      (beat) => !/^\d+ sources · \d+ statements · researched .+$/.test(beat.note ?? ''),
+    );
+    expect(unquiet.map((beat) => beat.note)).toEqual([]);
+    expect(stated.map((beat) => beat.note)).toEqual(stated.map(() => null));
+    const unfit = stated.filter(
+      (beat) =>
+        !/^(Cited: .+|Cited and probable sources|Probable: industry-level sources.*|No source.*)$/.test(
+          beat.basis ?? '',
+        ),
+    );
+    expect(unfit.map((beat) => beat.basis)).toEqual([]);
   });
 
   it('works for the test bike and the test kettle, with the same beats', () => {

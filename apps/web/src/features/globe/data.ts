@@ -14,7 +14,7 @@ import {
 } from '../../data';
 
 import { clusterPlaces } from './clusters';
-import { FILL_LIMIT, frameView } from './framing';
+import { FILL_LIMIT, frameView, type GlobeFit } from './framing';
 import { companyLabelOf, globeRoles, type GlobeRole } from './roles';
 
 import type { Bundle, Place, Tier } from '../../contract/types';
@@ -71,6 +71,8 @@ export interface GlobeFocus {
   lon: number;
   /** How far the sphere is zoomed: 1 is the whole globe, and framing.ts caps the closest zoom. Defaults to 1. */
   zoom?: number;
+  /** `fill` covers the plate edge to edge (the default); `sphere` draws the whole disc (see framing.ts). */
+  fit?: GlobeFit;
 }
 
 /**
@@ -195,7 +197,7 @@ function viewsFor(
         view = withPlace;
       }
     }
-    return [{ lat: view.lat, lon: view.lon, zoom: view.zoom }];
+    return [{ lat: view.lat, lon: view.lon, zoom: view.zoom, fit: 'fill' }];
   });
 }
 
@@ -285,10 +287,15 @@ export function buildGlobeData(bundle: Bundle, opts: GlobeOptions): GlobeData {
       active: activeNodes.has(edge.source) || activeNodes.has(edge.target),
     });
   }
+  // The purchase place is where the owner bought the object, from the owner's account. No solid supply line
+  // touches it: only the dotted possible paths do (E2).
   const supplyArcs = dedupeArcs(
     candidates.filter(
       (candidate) =>
-        roles.get(candidate.from.id) !== 'context' && roles.get(candidate.to.id) !== 'context',
+        roles.get(candidate.from.id) !== 'context' &&
+        roles.get(candidate.to.id) !== 'context' &&
+        candidate.from.id !== purchase?.id &&
+        candidate.to.id !== purchase?.id,
     ),
   );
 
@@ -305,11 +312,13 @@ export function buildGlobeData(bundle: Bundle, opts: GlobeOptions): GlobeData {
   const sites = new Set(opts.sitePlaceIds ?? []);
   const provisional: GlobePoint[] = [];
   for (const place of bundle.places) {
-    const role = roles.get(place.id) ?? 'place';
     const active =
       activePlaces.has(place.id) ||
       place.node_ids.some((id) => activeNodes.has(id)) ||
       endpointIds.has(place.id);
+    // A maker's address is a square only while its company is part of the step. Otherwise it is a quiet place.
+    const listed = roles.get(place.id) ?? 'place';
+    const role: GlobeRole = listed === 'company' && !active ? 'place' : listed;
     if (role === 'industry' && !active) {
       continue;
     }

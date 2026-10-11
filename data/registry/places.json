@@ -18,24 +18,6 @@
     "coordinate_note": "Schematic city-center marker, not a factory coordinate; the company's link to Shenzhen is source-backed."
   },
   {
-    "id": "pl-dongguan",
-    "label": "Dongguan, China",
-    "lat": 23.0207,
-    "lon": 113.7518,
-    "country": "CN",
-    "precision": "city",
-    "coordinate_note": "Schematic city-center marker, not a supplier gate; the locality comes from SUMC's listed address."
-  },
-  {
-    "id": "pl-svay-rieng",
-    "label": "Svay Rieng, Cambodia",
-    "lat": 11.0877,
-    "lon": 105.7993,
-    "country": "KH",
-    "precision": "city",
-    "coordinate_note": "Schematic city-center marker, not a factory coordinate; the customs entry names the consignee and destination city only."
-  },
-  {
     "id": "pl-frm-ehime",
     "label": "Ehime, Japan",
     "lat": 33.84,
@@ -133,15 +115,6 @@
     "country": "PH",
     "precision": "city",
     "coordinate_note": "Approximate city-center marker for Batangas City, from general geography; not a factory gate."
-  },
-  {
-    "id": "pl-whl-china",
-    "label": "China",
-    "lat": 35.8617,
-    "lon": 104.1954,
-    "country": "CN",
-    "precision": "country",
-    "coordinate_note": "Country marker at the approximate center of China; it marks national stainless output (industry context), not the origin of this wheelset's spokes."
   },
   {
     "id": "pl-tyr-thailand",

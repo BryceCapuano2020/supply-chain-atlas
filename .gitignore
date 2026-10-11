@@ -31,6 +31,8 @@ coverage/
 .vite/
 playwright-report/
 test-results/
+# The recording's frames and MP4s, written by make recording.
+recording/
 # Lighthouse CI: the reports `make lighthouse` writes, and its local cache.
 lighthouse-report/
 .lighthouseci/

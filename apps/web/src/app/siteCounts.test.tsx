@@ -21,7 +21,9 @@ describe('the intro and the overview, as a reader sees them', () => {
       />,
     );
     const band = screen.getByRole('region', { name: 'Current step' });
-    expect(band).toHaveTextContent(/No candidate site is named for this fictional test object\./);
+    expect(band).toHaveTextContent(
+      /No candidate site is on record for this fictional test object\./,
+    );
     unmount();
 
     const intro = steps[0];
@@ -43,6 +45,7 @@ describe('the intro and the overview, as a reader sees them', () => {
       'no source would tell us',
       'most in',
       'may come from',
+      'operates',
     ]) {
       expect(introBand).not.toHaveTextContent(phrase);
     }

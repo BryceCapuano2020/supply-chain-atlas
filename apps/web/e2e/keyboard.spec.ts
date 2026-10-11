@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { gotoItem } from './helpers';
+import { firstPartHash, gotoItem } from './helpers';
 
 const COUNTER = /^\d{2} \/ \d{2}$/;
 
@@ -24,9 +24,11 @@ async function tabTo(
 test('a keyboard-only reader can skip to the journey, step, play, open evidence, close it and come back', async ({
   page,
 }) => {
-  await gotoItem(page, '#step=part-frame');
+  await gotoItem(page, await firstPartHash(page));
   const counter = page.getByRole('region', { name: 'Current step' }).getByText(COUNTER);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  // The stepper mounts with the stage: the count is read once its first step is on the page.
+  await expect(page.locator('ol[aria-label="Steps"] ol button').first()).toBeAttached();
   const total = String(await page.locator('ol[aria-label="Steps"] ol button').count()).padStart(
     2,
     '0',

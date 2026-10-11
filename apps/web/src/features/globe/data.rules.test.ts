@@ -112,7 +112,7 @@ describe('buildGlobeData honesty rules', () => {
     });
     const plant = data.points.find((point) => point.id === 'pl-plant');
     expect(plant?.km).not.toBeNull();
-    expect(plant?.caption).toMatch(/· [\d,]+ km$/);
+    expect(plant?.caption).toMatch(/· about [\d,]+ km$/);
   });
 
   it('draws a possible path only when both ends sit inside the visible cap of the focus', () => {
@@ -136,8 +136,8 @@ describe('buildGlobeData honesty rules', () => {
     const focus = data.focus;
     expect(focus).not.toBeNull();
     const possible = data.arcs.filter((arc) => arc.kind === 'possible');
-    // The plant already has a recorded route to the shop, so no possible path repeats that line.
-    expect(possible.map((arc) => arc.id)).not.toContain('possible:pl-plant');
+    // No solid line joins the shop, so the plant's path to it is dotted as well.
+    expect(possible.map((arc) => arc.id)).toContain('possible:pl-plant');
     expect(possible.map((arc) => arc.id)).toContain('possible:pl-mill');
 
     const centre = { lat: focus?.lat ?? 0, lon: focus?.lon ?? 0 };

@@ -1,4 +1,4 @@
-import { formatKm } from '../../data';
+import { formatKmRange, siteCountWords } from '../../data';
 
 export interface LabelCandidate {
   id: string;
@@ -49,8 +49,11 @@ export const MERGE_PX = 14;
 const LABEL_PADDING_PX = 3;
 /** Space kept between a label and the frame edge or the limb, in px. */
 const EDGE_MARGIN_PX = 3;
-/** Space kept between a label and any mark on the globe (ring, dot or diamond), in px. */
-export const MARK_CLEARANCE_PX = 1;
+/**
+ * Space kept between a label and any mark on the globe (ring, dot or diamond), in px. Every label keeps it, in
+ * the recording and on the page, so no label touches a ring.
+ */
+export const MARK_CLEARANCE_PX = 6;
 /** A label drawn further than this from its dot gets a leader; nearer ones sit beside it unjoined. */
 export const LEADER_AFTER_PX = 18;
 
@@ -150,6 +153,7 @@ export function layoutLabels(
   frame: LabelBox,
   limb: LabelCircle | null,
   marks: readonly LabelCircle[] = [],
+  markClearance: number = MARK_CLEARANCE_PX,
 ): Map<string, PlacedLabel> {
   const ordered = [...candidates].sort((a, b) => a.priority - b.priority || compareIds(a.id, b.id));
   const placed = new Map<string, PlacedLabel>();
@@ -173,7 +177,7 @@ export function layoutLabels(
       if (rects.some((other) => overlaps(rect, other, LABEL_PADDING_PX))) {
         continue;
       }
-      if (marks.some((mark) => rectNearCircle(rect, mark, MARK_CLEARANCE_PX))) {
+      if (marks.some((mark) => rectNearCircle(rect, mark, markClearance))) {
         continue;
       }
       rects.push(rect);
@@ -279,8 +283,9 @@ export interface GroupedLabel {
 }
 
 /**
- * One label per spot. Places closer than MERGE_PX share a label: its name is the place that ranks
- * first, with the count ("Harbor Town · 2 sites"), and its second line is the range of distances.
+ * One label per spot. Places closer than MERGE_PX share a label: its name is the place that ranks first, with
+ * the count of the others ("Harbor Town +1"), and its second line is the distance range of the places it holds,
+ * shown only while the spot is active. A merged label shows the distances of its nearest and farthest places.
  */
 export function groupLabels(items: readonly PointLabel[], threshold = MERGE_PX): GroupedLabel[] {
   // A company address on the spot of a candidate site is not named: the site is the place the reader needs,
@@ -309,26 +314,22 @@ export function groupLabels(items: readonly PointLabel[], threshold = MERGE_PX):
     if (members.length === 1) {
       return { ...base, key: first.id, name: first.name, detail: first.detail };
     }
-    const kms = members.map((member) => member.km);
-    const known = kms.every((km): km is number => km !== null);
-    const sites = members.filter((member) => member.site === true).length;
-    const counted =
-      sites === members.length ? `${sites} candidate sites` : `${members.length} places`;
+    const measured = members.map((member) => member.km).filter((km): km is number => km !== null);
     return {
       ...base,
       key: base.members.join('+'),
-      name: `${first.name} · ${counted}`,
-      detail: known && base.active ? kmRange(Math.min(...kms), Math.max(...kms)) : null,
+      name: `${first.name} +${members.length - 1}`,
+      detail:
+        base.active && measured.length > 0
+          ? kmRange(Math.min(...measured), Math.max(...measured))
+          : null,
     };
   });
 }
 
-/** A distance range, in km: "11,080–11,090 km", or one distance when the two are equal. */
+/** A distance range, in km: "about 11,100–11,200 km", or one distance when the two round alike. */
 export function kmRange(low: number, high: number): string {
-  if (Math.round(low) === Math.round(high)) {
-    return formatKm(low);
-  }
-  return `${Math.round(low).toLocaleString('en-US')}–${formatKm(high)}`;
+  return formatKmRange(low, high);
 }
 
 /**
@@ -345,16 +346,16 @@ export function countryOf(label: string): string {
 }
 
 /**
- * The label of a cluster of candidate sites, from the country of each of its sites: "7 candidate sites in
- * China", or "10 candidate sites in 5 countries". The count is the number of sites, and nothing else is
+ * The label of a cluster of sites on record, from the country of each of its sites: "Seven sites on record
+ * in China", or "10 sites on record in five countries". The count is the number of sites, and nothing else is
  * said about the cluster, so the label never implies that a country is the origin of the part.
  */
 export function clusterCaption(countries: readonly string[]): string {
   const counts = new Set(countries);
   const total = countries.length;
-  const sites = total === 1 ? '1 candidate site' : `${total} candidate sites`;
+  const sites = total === 1 ? 'One site on record' : `${siteCountWords(total)} sites on record`;
   if (counts.size === 1) {
     return `${sites} in ${[...counts][0] ?? ''}`;
   }
-  return `${sites} in ${counts.size} countries`;
+  return `${sites} in ${siteCountWords(counts.size, false)} countries`;
 }

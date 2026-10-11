@@ -27,7 +27,7 @@ import {
   resolveRoute,
   type Route,
 } from './shell/route';
-import { scrollToSection } from './shell/sections';
+import { focusLandmark } from './shell/sections';
 import { SiteFrame, type ItemChrome, type SkipLink } from './shell/SiteFrame';
 import { StatusPanel } from './shell/StatusPanel';
 
@@ -177,7 +177,7 @@ export default function App(): JSX.Element {
     }
     const pending = takePendingFocus();
     if (url.hash === '#method' && entry !== undefined) {
-      scrollToSection('method');
+      void focusLandmark('method');
     } else if (pending) {
       document.getElementById('main')?.focus({ preventScroll: true });
     }

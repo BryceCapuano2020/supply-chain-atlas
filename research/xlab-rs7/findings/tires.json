@@ -227,6 +227,16 @@
       "content": "Branta R332, 700x32C, 60TPI",
       "sha256": "21e3e099addc1dec15e1cef16fb1faecb287cad4763c1008b40ec6d2fd8e338e",
       "raw_text_path": "research/xlab-rs7/raw/whl-catalog-2026-0b304c32bbcec49e.txt"
+    },
+    {
+      "id": "tyr-snap-jatma-reinforcing",
+      "source_id": "tyr-src-jatma",
+      "original_url": "https://www.jatma.or.jp/english/tyre_industry/rawmaterials.html",
+      "capture_method": "direct_http",
+      "retrieved_at": "2026-10-10T07:32:58.145977Z",
+      "content": "Reinforcing agent\nCarbon black, Silica",
+      "sha256": "3f7db5ef4051fd336d939d1bc83cddde34e6e0fd105643c8e1eaabc406482a38",
+      "raw_text_path": "research/xlab-rs7/raw/tyr-jatma-materials-78b1af0b6691770d.txt"
     }
   ],
   "nodes": [
@@ -521,6 +531,12 @@
           "snapshot_id": "tyr-snap-jatma-table",
           "locator": "JATMA basic composition table, Reinforcing agent row",
           "quote": "Carbon black, Silica"
+        },
+        {
+          "source_id": "tyr-src-jatma",
+          "snapshot_id": "tyr-snap-jatma-reinforcing",
+          "locator": "JATMA basic composition table, Reinforcing agent row",
+          "quote": "Reinforcing agent\nCarbon black, Silica"
         }
       ],
       "premise_claim_ids": [],

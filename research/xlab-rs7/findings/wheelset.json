@@ -113,46 +113,6 @@
       "raw_text_path": "research/xlab-rs7/raw/whl-xlab-rs7-us-8d5955ebad3560d5.txt"
     },
     {
-      "id": "whl-s-wss-press",
-      "source_id": "whl-src-worldstainless",
-      "original_url": "https://worldstainless.org/media/press-releases/stainless-steel-melt-shop-production-increases-by-2-1-in-2025/",
-      "capture_method": "direct_http",
-      "retrieved_at": "2026-10-10T07:35:07.711775Z",
-      "content": "The world stainless association has released figures for the year 2025, showing the total stainless steel melt shop production was 64.2 million tonnes, an increase of 2.1% compared to 2024.",
-      "sha256": "2fad6cf12729c5182a40b460439d218958b9ea6a57c596b5a3a47e2410a138fa",
-      "raw_text_path": "research/xlab-rs7/raw/whl-worldstainless-2025-2eb61f37198b3a3e.txt"
-    },
-    {
-      "id": "whl-s-wss-china-row",
-      "source_id": "whl-src-worldstainless",
-      "original_url": "https://worldstainless.org/media/press-releases/stainless-steel-melt-shop-production-increases-by-2-1-in-2025/",
-      "capture_method": "direct_http",
-      "retrieved_at": "2026-10-10T07:35:07.711775Z",
-      "content": "China10 36610 60139 44140 8682.33.6",
-      "sha256": "eeeb6cf5bc85f2eb5e5d3bfa2eecd6202ebc0c0da55006fc32176c3d3eaf62a6",
-      "raw_text_path": "research/xlab-rs7/raw/whl-worldstainless-2025-2eb61f37198b3a3e.txt"
-    },
-    {
-      "id": "whl-s-wss-head",
-      "source_id": "whl-src-worldstainless",
-      "original_url": "https://worldstainless.org/media/press-releases/stainless-steel-melt-shop-production-increases-by-2-1-in-2025/",
-      "capture_method": "direct_http",
-      "retrieved_at": "2026-10-10T07:35:07.711775Z",
-      "content": "Stainless steel melt shop production [000 metric tonnes]\nQ4 2024Q4 202520242025% change\nQ4 '25/ Q4 '24% change\n2025/ 2024",
-      "sha256": "8fab71bf27b4f7cb10632540fdc12bc0460edc436a44a55cc2fa861963df1d54",
-      "raw_text_path": "research/xlab-rs7/raw/whl-worldstainless-2025-2eb61f37198b3a3e.txt"
-    },
-    {
-      "id": "whl-s-wss-total-row",
-      "source_id": "whl-src-worldstainless",
-      "original_url": "https://worldstainless.org/media/press-releases/stainless-steel-melt-shop-production-increases-by-2-1-in-2025/",
-      "capture_method": "direct_http",
-      "retrieved_at": "2026-10-10T07:35:07.711775Z",
-      "content": "Total16 19816 33062 82164 1570.82.1",
-      "sha256": "7b7491774bacfabe817da99fd8bda52c84127f1360a29380f94d326cbba6accc",
-      "raw_text_path": "research/xlab-rs7/raw/whl-worldstainless-2025-2eb61f37198b3a3e.txt"
-    },
-    {
       "id": "whl-s-enve-sanding",
       "source_id": "whl-src-enve",
       "original_url": "https://www.slowtwitch.com/industry/touring-enve-the-factory/",
@@ -220,9 +180,7 @@
       "kind": "material",
       "category": "spoke_material",
       "chain_tier": 3,
-      "claim_ids": [
-        "whl-c-stainless-china-share"
-      ]
+      "claim_ids": []
     }
   ],
   "claims": [
@@ -355,44 +313,6 @@
       "conflicts_with": []
     },
     {
-      "id": "whl-c-stainless-china-share",
-      "subject_id": "whl-stainless-spoke-wire",
-      "predicate": "production_share",
-      "value": "China produced about 64% of 2025 stainless melt-shop output (calculated from the table)",
-      "statement": "World Stainless's melt-shop table, in thousand metric tons, gives China 40,868 and the world total 64,157 for 2025. China's share is about 64%, calculated from these two figures. The world total matches the 64.2 million metric tons in its press release. This covers all stainless steel, not spoke wire.",
-      "status": "industry_typical",
-      "scope": "industry_context",
-      "tier": "probable",
-      "citations": [
-        {
-          "source_id": "whl-src-worldstainless",
-          "snapshot_id": "whl-s-wss-press",
-          "locator": "World Stainless press release, 27 February 2026, first body paragraph",
-          "quote": "the total stainless steel melt shop production was 64.2 million tonnes"
-        },
-        {
-          "source_id": "whl-src-worldstainless",
-          "snapshot_id": "whl-s-wss-head",
-          "locator": "Stainless steel melt shop production table, column headings",
-          "quote": "Stainless steel melt shop production [000 metric tonnes]\nQ4 2024Q4 202520242025% change\nQ4 '25/ Q4 '24% change\n2025/ 2024"
-        },
-        {
-          "source_id": "whl-src-worldstainless",
-          "snapshot_id": "whl-s-wss-china-row",
-          "locator": "Stainless steel melt shop production table, China row",
-          "quote": "China10 36610 60139 44140 8682.33.6"
-        },
-        {
-          "source_id": "whl-src-worldstainless",
-          "snapshot_id": "whl-s-wss-total-row",
-          "locator": "Stainless steel melt shop production table, Total row",
-          "quote": "Total16 19816 33062 82164 1570.82.1"
-        }
-      ],
-      "premise_claim_ids": [],
-      "conflicts_with": []
-    },
-    {
       "id": "whl-c-step-finish",
       "subject_id": "wheelset",
       "predicate": "process_step_finish",
@@ -496,25 +416,7 @@
       ]
     }
   ],
-  "places": [
-    {
-      "id": "whl-china",
-      "label": "China",
-      "lat": 35.8617,
-      "lon": 104.1954,
-      "country": "CN",
-      "precision": "country",
-      "role": "industry_context",
-      "claim_ids": [
-        "whl-c-stainless-china-share"
-      ],
-      "node_ids": [
-        "whl-stainless-spoke-wire"
-      ],
-      "coordinate_note": "Country marker at the approximate center of China; it marks national stainless output (industry context), not the origin of this wheelset's spokes.",
-      "registry_id": "pl-whl-china"
-    }
-  ],
+  "places": [],
   "processes": [
     {
       "id": "whl-proc-1-finish",

@@ -28,16 +28,16 @@ describe('introStandfirst', () => {
 describe('overviewLeadSentence', () => {
   it('names the noun, the site count and the question count', () => {
     expect(overviewLeadSentence({ traced: 4, sites: 8, questions: 23, noun: 'road bicycle' })).toBe(
-      'Four parts in depth. Eight candidate sites, none confirmed for this road bicycle. Twenty-three open questions.',
+      'Four parts in depth. Eight candidate sites on record, none confirmed for this road bicycle. Twenty-three open questions.',
     );
   });
 
   it('writes zero and one site without a plural', () => {
     expect(overviewLeadSentence({ traced: 2, sites: 0, questions: 3, noun: 'kettle' })).toBe(
-      'Two parts in depth. No candidate site is named for this kettle. Three open questions.',
+      'Two parts in depth. No candidate site is on record for this kettle. Three open questions.',
     );
     expect(overviewLeadSentence({ traced: 1, sites: 1, questions: 1, noun: 'kettle' })).toBe(
-      'One part in depth. One candidate site, not confirmed for this kettle. One open question.',
+      'One part in depth. One candidate site on record, not confirmed for this kettle. One open question.',
     );
   });
 });
@@ -51,16 +51,23 @@ describe('categoryNoun', () => {
 });
 
 describe('candidateSentence and partSitesSentence', () => {
-  it('names the maker, the plant count and that no source says which one', () => {
+  it('names the maker, the site count in words, and that no source says which one', () => {
     expect(candidateSentence('Shimano', 7, 'rear derailleur')).toBe(
-      'Shimano operates seven plants. No source says which one made this rear derailleur.',
+      'Seven Shimano sites are on record. No source says which one made this rear derailleur.',
     );
   });
 
-  it('says one plant without claiming that it made the part', () => {
+  it('says one site without claiming that it made the part', () => {
     expect(candidateSentence('XDS', 1, 'frame')).toBe(
-      'XDS operates one plant. No source says whether it made this frame.',
+      'One XDS site is on record. No source says whether it made this frame.',
     );
+  });
+
+  it('keeps a figure for ten sites and more, and never says "operates"', () => {
+    expect(candidateSentence('Shimano', 12, 'chain')).toBe(
+      '12 Shimano sites are on record. No source says which one made this chain.',
+    );
+    expect(candidateSentence('Shimano', 9, 'chain')).not.toContain('operate');
   });
 
   it('names several makers together, with their combined sites', () => {
@@ -73,7 +80,7 @@ describe('candidateSentence and partSitesSentence', () => {
         'chain',
       ),
     ).toBe(
-      'Shimano and SRAM operate three candidate sites. No source says which one made this chain.',
+      'Three sites are on record for Shimano and SRAM. No source says which one made this chain.',
     );
   });
 });

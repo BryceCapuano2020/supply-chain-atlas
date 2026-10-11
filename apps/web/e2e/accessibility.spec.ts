@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
-import { gotoItem } from './helpers';
+import { bundleOf, firstItemId, firstPartHash, gotoItem, tracedParts } from './helpers';
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -20,6 +20,9 @@ test.describe('the first focus stops of an item page', () => {
     // The skeleton has the same skip links, but the app replaces it once it has loaded, so the first Tab
     // waits for the app: a focus on the skeleton's link would be lost when the skeleton is removed.
     await expect(page.getByRole('region', { name: 'The stage' })).toBeVisible();
+    // The sections below are lazy chunks. A chunk that lands after the skip link is used moves the layout under
+    // the scroll, so the test waits for the page to go quiet before it uses the link.
+    await page.waitForLoadState('networkidle');
     await page.keyboard.press('Tab');
     const first = page.getByRole('link', { name: 'Skip to the journey controls' });
     await expect(first).toBeFocused();
@@ -38,7 +41,7 @@ test.describe('axe scan of the product page', () => {
   });
 
   test('a mid-journey part step has no violations', async ({ page }) => {
-    await gotoItem(page, '#step=part-frame');
+    await gotoItem(page, await firstPartHash(page));
     await expect(page.getByRole('region', { name: 'Current step' })).toBeVisible();
     await expectNoViolations(page, 'mid-journey');
   });
@@ -47,15 +50,21 @@ test.describe('axe scan of the product page', () => {
     page,
   }) => {
     await gotoItem(page, '#step=intro');
+    const traced = tracedParts(await bundleOf(page, await firstItemId(page)));
+    const part = traced[traced.length - 1];
+    test.skip(part === undefined, 'the item traces no part');
     const parts = page.getByRole('region', { name: 'Parts', exact: true });
-    await parts.getByRole('button', { name: 'Wheelset' }).first().click();
-    await expect(page.locator('#dossier h2')).toHaveText('Wheelset');
+    await parts
+      .getByRole('button', { name: part?.label ?? '' })
+      .first()
+      .click();
+    await expect(page.locator('#dossier h2')).toHaveText(part?.label ?? '');
     await expect(page.locator('#dossier h2')).toBeInViewport();
     await expectNoViolations(page, 'part selected');
   });
 
   test('the open evidence drawer has no violations', async ({ page }) => {
-    await gotoItem(page, '#step=part-frame');
+    await gotoItem(page, await firstPartHash(page));
     await page
       .getByRole('region', { name: 'The stage' })
       .getByRole('button', { name: 'See the evidence' })

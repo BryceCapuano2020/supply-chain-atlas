@@ -1295,7 +1295,7 @@ def test_a_new_node_linked_to_no_hero_is_still_an_orphan(
     )
     with pytest.raises(SystemExit, match="integrity failure"):
         run(repo)
-    assert "orphan: node brand is not connected to any hero's chain or context" in (
+    assert "orphan: node brand is not connected to a hero part or the product" in (
         capsys.readouterr().out
     )
 

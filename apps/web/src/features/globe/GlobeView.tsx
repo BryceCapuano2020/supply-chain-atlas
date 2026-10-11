@@ -15,6 +15,7 @@ import { whenIdle } from './idle';
 import { retryLoad } from './retry';
 
 import type { GlobeArc, GlobeExit, GlobeFocus, GlobePoint } from './data';
+import type { GlobeTween } from './renderer';
 import type { GlobeHandle } from './types';
 
 /**
@@ -87,6 +88,8 @@ export interface GlobeViewProps {
   onReady?: (() => void) | undefined;
   /** The recording's larger, simpler globe: larger labels, and the canvas's marks as in the record. */
   record?: boolean | undefined;
+  /** The recording's camera: the view travels from `from` to the focus, a pure function of its progress. */
+  tween?: GlobeTween | null | undefined;
   className?: string | undefined;
 }
 
@@ -105,7 +108,7 @@ const TIER_WORD = { cited: 'Cited', probable: 'Probable' } as const;
 export function placeKindWords(point: GlobePoint): string {
   switch (point.role) {
     case 'purchase':
-      return 'Where it was sold';
+      return "Sold here (owner's account)";
     case 'company':
       return 'Company address, not a site';
     case 'industry':
@@ -232,6 +235,7 @@ export const GlobeView = forwardRef<GlobeHandle, GlobeViewProps>(function GlobeV
     eager = false,
     onReady,
     record = false,
+    tween = null,
     className,
   },
   ref,
@@ -276,6 +280,7 @@ export const GlobeView = forwardRef<GlobeHandle, GlobeViewProps>(function GlobeV
     <figure
       className={className ? `${styles['plate']} ${className}` : styles['plate']}
       aria-label={label}
+      data-fit={focus === null ? 'sphere' : (focus.fit ?? 'fill')}
     >
       {supported && canvasWanted && !canvasFailed && (
         <CanvasBoundary
@@ -303,6 +308,7 @@ export const GlobeView = forwardRef<GlobeHandle, GlobeViewProps>(function GlobeV
                   readyRef.current?.();
                 }}
                 record={record}
+                tween={tween}
                 className={undefined}
               />
             </div>

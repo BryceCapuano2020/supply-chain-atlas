@@ -1,12 +1,4 @@
-import {
-  chainTree,
-  indexBundle,
-  leadClaims,
-  lineTier,
-  supplyChainFor,
-  unique,
-  type ChainTree,
-} from '../../data';
+import { chainTree, indexBundle, leadClaims, lineTier, unique, type ChainTree } from '../../data';
 import {
   bundleCounts,
   candidateSiteCount,
@@ -19,6 +11,14 @@ import {
   whoSentenceFor,
   type JourneyStep,
 } from '../../features/journey';
+
+import {
+  basisFromClaims,
+  materialLinkClaims,
+  quietLine,
+  siteClaimsFor,
+  unknownBasis,
+} from './basis';
 
 import type { BeatKind } from './timeline';
 import type { Bundle, Claim } from '../../contract/types';
@@ -42,25 +42,18 @@ export interface RecordBeat {
   deck: string | null;
   /** A ruled list under the statement, when the beat has one. */
   list: string[];
-  /** The basis of the statement, in one mono line: "Cited: ...", "Probable: ...", or "No source". */
-  basis: string;
+  /** The small mono line above the list, when the list has one: what the list is. */
+  listLabel: string | null;
+  /**
+   * The basis of the statement, in one mono line: the source of the claims the statement rests on ("Cited: ..."),
+   * "Probable: industry-level sources", or "No source ...". Null for a card that names no basis.
+   */
+  basis: string | null;
+  /** A quiet line for a card with no basis: how much the study rests on. Null when the beat has a basis. */
+  note: string | null;
   figure: BeatFigure;
   /** The characters the beat shows, which set how long it is held. */
   textLength: number;
-}
-
-/** The first claim's basis, as a reader can check it: its source, or its tier, or that there is none. */
-export function basisFor(bundle: Bundle, claims: readonly Claim[]): string {
-  const first = claims[0];
-  if (first === undefined) {
-    return 'No source';
-  }
-  if (first.tier === 'probable') {
-    return 'Probable: industry-level sources';
-  }
-  const citation = first.citations[0];
-  const source = bundle.sources.find((candidate) => candidate.id === citation?.source_id);
-  return source === undefined ? 'No source' : `Cited: ${source.title}`;
 }
 
 /** The depth of a chain: its longest path of materials below the part. */
@@ -126,14 +119,14 @@ function leadsOf(bundle: Bundle, nodeId: string): Claim[] {
  */
 export function recordBeats(bundle: Bundle, steps: readonly JourneyStep[]): RecordBeat[] {
   const index = indexBundle(bundle);
-  const product = bundle.nodes.find((node) => node.kind === 'product');
-  const productBasis = basisFor(bundle, product === undefined ? [] : leadsOf(bundle, product.id));
   const counts = bundleCounts(bundle);
   const noun = categoryNoun(bundle.category);
   const heroes = unique(bundle.hero_node_ids).flatMap((id) => {
     const node = index.nodes.get(id);
     return node === undefined ? [] : [node];
   });
+  const heroClaims = heroes.flatMap((node) => leadsOf(bundle, node.id));
+  const quiet = quietLine(bundle);
 
   const title: RecordBeat = {
     id: 'title',
@@ -144,7 +137,9 @@ export function recordBeats(bundle: Bundle, steps: readonly JourneyStep[]): Reco
     statement: bundle.title,
     deck: bundle.summary ?? null,
     list: [],
-    basis: productBasis,
+    listLabel: null,
+    basis: null,
+    note: quiet,
     figure: 'art',
     textLength: bundle.title.length + (bundle.summary ?? '').length,
   };
@@ -159,7 +154,9 @@ export function recordBeats(bundle: Bundle, steps: readonly JourneyStep[]): Reco
     statement: explodeStatement,
     deck: null,
     list: [],
-    basis: productBasis,
+    listLabel: null,
+    basis: basisFromClaims(bundle, heroClaims),
+    note: null,
     figure: 'art',
     textLength: explodeStatement.length,
   };
@@ -184,7 +181,12 @@ export function recordBeats(bundle: Bundle, steps: readonly JourneyStep[]): Reco
       statement,
       deck: null,
       list: [],
-      basis: basisFor(bundle, leadsOf(bundle, hero.id)),
+      listLabel: null,
+      basis:
+        sites > 0
+          ? basisFromClaims(bundle, siteClaimsFor(bundle, hero.id))
+          : unknownBasis(bundle, hero.id),
+      note: null,
       figure: sites > 0 ? 'globe' : 'art',
       textLength: statement.length,
     });
@@ -202,9 +204,6 @@ export function recordBeats(bundle: Bundle, steps: readonly JourneyStep[]): Reco
   if (deepest !== null) {
     const hero = deepest.node;
     const statement = chainLine(bundle, hero.id);
-    const chainClaims = supplyChainFor(bundle, hero.id).materials.flatMap((node) =>
-      leadsOf(bundle, node.id),
-    );
     const step = steps.find((item) => item.kind === 'materials' && item.nodeId === hero.id);
     beats.push({
       id: `chain-${hero.id}`,
@@ -215,7 +214,9 @@ export function recordBeats(bundle: Bundle, steps: readonly JourneyStep[]): Reco
       statement,
       deck: null,
       list: [],
-      basis: basisFor(bundle, chainClaims),
+      listLabel: null,
+      basis: basisFromClaims(bundle, materialLinkClaims(bundle, hero.id)),
+      note: null,
       figure: 'chain',
       textLength: statement.length,
     });
@@ -237,7 +238,9 @@ export function recordBeats(bundle: Bundle, steps: readonly JourneyStep[]): Reco
     statement: overviewStatement,
     deck: null,
     list,
-    basis: productBasis,
+    listLabel: list.length > 0 ? 'Open questions' : null,
+    basis: null,
+    note: quiet,
     figure: 'overview',
     textLength: overviewStatement.length + list.join(' ').length,
   });

@@ -5,9 +5,9 @@
   "subtitle": "Mechanical build, sold by Sports Basement in San Francisco",
   "number": 1,
   "category": "Road bicycle",
-  "summary": "A carbon road bike sold in San Francisco: its derailleur's maker operates seven plants, and no source says which one made it or names the frame's factory.",
+  "summary": "A carbon road bike sold in San Francisco: five sites are on record for its derailleur's maker, and no source says which made it or names the frame's factory.",
   "researched_at": "2026-10-10T08:48:36.730551Z",
-  "revised_at": "2026-10-10T20:41:40Z",
+  "revised_at": "2026-10-10T23:36:57Z",
   "product_scope": "This study follows the published Sports Basement mechanical RS7 build, cross-checked with X-LAB's US specification and a 2026 Japan-market catalog; the owner's own parts have not been inspected. Probable items are industry-level figures for materials and processes, not confirmed for this bike.",
   "journey": {
     "explode_title": "Sixteen parts, four traced in depth",
@@ -246,22 +246,6 @@
       "retrieved_at": "2026-10-10T03:17:03Z"
     },
     {
-      "id": "customs",
-      "title": "Import cargo inspection list, 19 January 2022",
-      "publisher": "Vietnam Customs",
-      "url": "https://files.customs.gov.vn/CustomsCMS/TONG_CUC/2022/2/11/DSsoitruocTongHop(11.2).pdf",
-      "kind": "government",
-      "retrieved_at": "2026-10-10T03:17:03Z"
-    },
-    {
-      "id": "sumc",
-      "title": "SUMC company page (not re-read; text read from an index extract)",
-      "publisher": "SUMC",
-      "url": "https://sumc-chain.com/en/",
-      "kind": "manufacturer",
-      "retrieved_at": "2026-10-10T03:17:03Z"
-    },
-    {
       "id": "fcc",
       "title": "FCC ID 2BTR6-T901 internal photos filing",
       "publisher": "FCC ID mirror",
@@ -356,14 +340,6 @@
       "url": "https://www.sznews.com/news/content/2024-07/23/content_31099704.htm",
       "kind": "reportage",
       "retrieved_at": "2026-10-10T07:32:46.138753Z"
-    },
-    {
-      "id": "frm-cdc",
-      "title": "Project Approved by CDC November 2023",
-      "publisher": "Council for the Development of Cambodia (list hosted by IBC Cambodia)",
-      "url": "https://ibccambodia.com/wp-content/uploads/2023/11/Projects-approved-by-CDC_November-2023.pdf",
-      "kind": "regulatory_mirror",
-      "retrieved_at": "2026-10-10T07:33:52.619558Z"
     },
     {
       "id": "frm-atsdr",
@@ -798,46 +774,19 @@
       "id": "gov-established",
       "source_id": "gov",
       "original_url": "https://www.szgm.gov.cn/gkmlpt/content/8/8515/post_8515817.html?jump=false",
-      "capture_method": "web_extraction_unverified",
+      "capture_method": "direct_http_curl",
       "retrieved_at": "2026-10-10T03:17:03Z",
-      "content": "成立于1995年",
-      "sha256": "2f4868e0645cda510627ebc84e46094f63cb9930074db06f868ef62d2ba93a52"
+      "content": "深圳市喜德盛自行车股份有限公司\n深圳市光明区人民政府\n 无障碍\n 长者助手\n我的收藏  收藏\n政府信息公开\n规章库\n\n\n\n高级搜索\n搜索位置\n标题\n全文\n排序方式\n按时间\n按相关度\n搜索位置\n标题\n全文\n文件状态\n不限\n现行有效\n已失效\n高级搜索\n收起\n搜索以下关键词\n搜索位置\n标题\n全文\n排序方式\n按时间\n按相关度\n文件状态\n不限\n现行有效\n已失效\n搜索\n深圳市光明区人民政府信息公开\n规章\n下载文字版\n下载图片版\n索引号：\n11440300MB2D05923C/2021-00077\n分类：\n发布机构：\n深圳市光明区政务服务数据管理局\n成文日期：\n2021-01-25\n名称：\n深圳市喜德盛自行车股份有限公司\n文号：\n发布日期：\n2021-01-26\n主题词：\n【打印】\n【字体：大 中 小】\n分享到：\n深圳市喜德盛自行车股份有限公司\n发布日期：2021-01-26 浏览次数：-\n一、企业基本情况\n深圳市喜德盛自行车股份有限公司（以下简称“喜德盛公司”）成立于1995年，注册资本为2亿元，注册地位于光明区新湖街道，是集研发、制造、销售、服务于一体的专业化自行车企业。",
+      "sha256": "7039a1f692fd3251f9803f447b2e9882c324c1b6862496c2a519de7586959820"
     },
     {
       "id": "gov-carbon",
       "source_id": "gov",
       "original_url": "https://www.szgm.gov.cn/gkmlpt/content/8/8515/post_8515817.html?jump=false",
-      "capture_method": "web_extraction_unverified",
+      "capture_method": "direct_http_curl",
       "retrieved_at": "2026-10-10T03:17:03Z",
-      "content": "深圳市喜德盛碳纤科技有限公司",
-      "sha256": "9f5a55bba4b2b5e38d4b0956f8645626ff8fbf67928ca8e7be05827aa434e8ad"
-    },
-    {
-      "id": "sumc-model",
-      "source_id": "sumc",
-      "original_url": "https://sumc-chain.com/en/",
-      "capture_method": "web_extraction_unverified",
-      "retrieved_at": "2026-10-10T03:17:03Z",
-      "content": "SX12",
-      "sha256": "2d9dba4765263dbd4be3ddd084e1af9e34a0905478fa214e96c1a655fd77d79e"
-    },
-    {
-      "id": "sumc-maker",
-      "source_id": "sumc",
-      "original_url": "https://sumc-chain.com/en/",
-      "capture_method": "web_extraction_unverified",
-      "retrieved_at": "2026-10-10T03:17:03Z",
-      "content": "specializing in the production of high -end bicycle chains",
-      "sha256": "88957a19c7efb82e9fd84e3d5757b25df726a1af88aa427a7f7ec28f47800a75"
-    },
-    {
-      "id": "sumc-city",
-      "source_id": "sumc",
-      "original_url": "https://sumc-chain.com/en/",
-      "capture_method": "web_extraction_unverified",
-      "retrieved_at": "2026-10-10T03:17:03Z",
-      "content": "Tangxia Town, Dongguan City",
-      "sha256": "74a53367d5d9c777d5a87d9b02ef6cdcb24aa4b2815563a69fd1b2e24f61aea4"
+      "content": "喜德盛公司于2005年9月在光明玉塘街道下设子公司深圳市喜德盛碳纤科技有限公司",
+      "sha256": "a8d25208428f0deff0dc81ba038c56284867ea7d8aad9ba6700857d9669b303c"
     },
     {
       "id": "fcc-device",
@@ -883,51 +832,6 @@
       "retrieved_at": "2026-10-10T03:17:03Z",
       "content": "performance brand of the world's largest bike maker XDS",
       "sha256": "fa0dc374dfac92cb105fbfa0fdae97862c94faf6d1037f48a896596dfd0fb3fd"
-    },
-    {
-      "id": "customs-party",
-      "source_id": "customs",
-      "original_url": "https://files.customs.gov.vn/CustomsCMS/TONG_CUC/2022/2/11/DSsoitruocTongHop(11.2).pdf",
-      "capture_method": "web_extraction",
-      "retrieved_at": "2026-10-10T03:17:03Z",
-      "content": "XDS BICYCLE\n(CAMBODIA )\nCO.,LTD",
-      "sha256": "ccabe7d3c6dcfc3c121107659e7a2d02b2ad2af8fc721313100be6a8b234bd42"
-    },
-    {
-      "id": "customs-city",
-      "source_id": "customs",
-      "original_url": "https://files.customs.gov.vn/CustomsCMS/TONG_CUC/2022/2/11/DSsoitruocTongHop(11.2).pdf",
-      "capture_method": "web_extraction",
-      "retrieved_at": "2026-10-10T03:17:03Z",
-      "content": "KRONG SVAY\nRIENG,",
-      "sha256": "cc821e2733a5b40bf6ef580886ebf0cfa073144616a8f937b26011a396cde73c"
-    },
-    {
-      "id": "customs-goods",
-      "source_id": "customs",
-      "original_url": "https://files.customs.gov.vn/CustomsCMS/TONG_CUC/2022/2/11/DSsoitruocTongHop(11.2).pdf",
-      "capture_method": "web_extraction",
-      "retrieved_at": "2026-10-10T03:17:03Z",
-      "content": "BICYCLE\nPARTS",
-      "sha256": "d8a3402eafc21b5a4bdba658734819397cd98d9f1507574ac8b28399469a0ce8"
-    },
-    {
-      "id": "customs-destination",
-      "source_id": "customs",
-      "original_url": "https://files.customs.gov.vn/CustomsCMS/TONG_CUC/2022/2/11/DSsoitruocTongHop(11.2).pdf",
-      "capture_method": "web_extraction",
-      "retrieved_at": "2026-10-10T03:17:03Z",
-      "content": "FINAL DESTINATION=\nSVAYRIENG,\nCAMBODIA",
-      "sha256": "b4b34d2ac58e3356c7f524ed1ca5a5bad75f68c49087bdc3a05344c19683a6fe"
-    },
-    {
-      "id": "customs-transit",
-      "source_id": "customs",
-      "original_url": "https://files.customs.gov.vn/CustomsCMS/TONG_CUC/2022/2/11/DSsoitruocTongHop(11.2).pdf",
-      "capture_method": "web_extraction",
-      "retrieved_at": "2026-10-10T03:17:03Z",
-      "content": "CAMBODIA VIA HO CHI\nMINH CAT LAI PORT BY\nTRUCK TO CONSIGNEE",
-      "sha256": "c2dda8864cc6ce774f8705a442fed193a5db6b175cf4629d765bb413417f396c"
     },
     {
       "id": "frm-snap-xds-final",
@@ -1092,15 +996,6 @@
       "sha256": "603daaf4efd85dde62a3a8f6aa1e9837dd54e12d6b1daac406c5e0a8e50cf6d6"
     },
     {
-      "id": "frm-snap-cdc-xds",
-      "source_id": "frm-cdc",
-      "original_url": "https://ibccambodia.com/wp-content/uploads/2023/11/Projects-approved-by-CDC_November-2023.pdf",
-      "capture_method": "direct_http_capture_pypdf_text",
-      "retrieved_at": "2026-10-10T07:33:52.619558Z",
-      "content": "15 XDS Bicycle (Cambodia)",
-      "sha256": "83bef4c9f9e74a5e7098b2643aaf034d72473abf9c3799cf43309f4bd3cdfdb2"
-    },
-    {
       "id": "frm-snap-atsdr-ammox",
       "source_id": "frm-atsdr",
       "original_url": "https://www.atsdr.cdc.gov/toxprofiles/tp125-c5.pdf",
@@ -1171,6 +1066,15 @@
       "retrieved_at": "2026-10-10T07:32:45.914134Z",
       "content": "2202 Moore-Duncan Highway, Moore, SC 29369",
       "sha256": "f87ecd679e24f33783f36e559b91a2c10bca41c12e3c8286cab1665a462eccf9"
+    },
+    {
+      "id": "frm-snap-toray-ehime-header",
+      "source_id": "frm-toray-capacity",
+      "original_url": "https://www.toray.com/ir/management/man_010.html",
+      "capture_method": "direct_http_capture",
+      "retrieved_at": "2026-10-10T07:32:44.096938Z",
+      "content": "As of end of March 2026\n(Tons/Year)",
+      "sha256": "dfcea905ff1066eddd020e5e6740757b8d2ca5fc956b17e6600415ceaa592dba"
     },
     {
       "id": "grp-snap-fil-mfg",
@@ -1304,8 +1208,8 @@
       "original_url": "https://theiskandarian.com/paragon-bizhub-ink-deal-with-shimano-components/",
       "capture_method": "direct_http_capture",
       "retrieved_at": "2026-10-10T07:34:15.456216Z",
-      "content": "establishing its manufacturing plant in Pekan Nenas, Johor, Malaysia in 1990",
-      "sha256": "93994cbb6146eceec873b75c6143e97932ba05e0e45cfddda5fe60e8bdc96c10"
+      "content": "Shimano Components (Malaysia) Sdn Bhd (Shimano Components) has been investing in Malaysia since establishing its manufacturing plant in Pekan Nenas, Johor, Malaysia in 1990",
+      "sha256": "916c819792939a28c024d58fde256cde1fdee0dd84797faa19d373b370efde64"
     },
     {
       "id": "grp-snap-xlab-rd",
@@ -1551,42 +1455,6 @@
       "sha256": "ab90c600f3e115c5c7768415c7a48cae5e34108fbe1300ed1695b84f3bc8d87a"
     },
     {
-      "id": "whl-s-wss-press",
-      "source_id": "whl-src-worldstainless",
-      "original_url": "https://worldstainless.org/media/press-releases/stainless-steel-melt-shop-production-increases-by-2-1-in-2025/",
-      "capture_method": "direct_http",
-      "retrieved_at": "2026-10-10T07:35:07.711775Z",
-      "content": "The world stainless association has released figures for the year 2025, showing the total stainless steel melt shop production was 64.2 million tonnes, an increase of 2.1% compared to 2024.",
-      "sha256": "2fad6cf12729c5182a40b460439d218958b9ea6a57c596b5a3a47e2410a138fa"
-    },
-    {
-      "id": "whl-s-wss-china-row",
-      "source_id": "whl-src-worldstainless",
-      "original_url": "https://worldstainless.org/media/press-releases/stainless-steel-melt-shop-production-increases-by-2-1-in-2025/",
-      "capture_method": "direct_http",
-      "retrieved_at": "2026-10-10T07:35:07.711775Z",
-      "content": "China10 36610 60139 44140 8682.33.6",
-      "sha256": "eeeb6cf5bc85f2eb5e5d3bfa2eecd6202ebc0c0da55006fc32176c3d3eaf62a6"
-    },
-    {
-      "id": "whl-s-wss-head",
-      "source_id": "whl-src-worldstainless",
-      "original_url": "https://worldstainless.org/media/press-releases/stainless-steel-melt-shop-production-increases-by-2-1-in-2025/",
-      "capture_method": "direct_http",
-      "retrieved_at": "2026-10-10T07:35:07.711775Z",
-      "content": "Stainless steel melt shop production [000 metric tonnes]\nQ4 2024Q4 202520242025% change\nQ4 '25/ Q4 '24% change\n2025/ 2024",
-      "sha256": "8fab71bf27b4f7cb10632540fdc12bc0460edc436a44a55cc2fa861963df1d54"
-    },
-    {
-      "id": "whl-s-wss-total-row",
-      "source_id": "whl-src-worldstainless",
-      "original_url": "https://worldstainless.org/media/press-releases/stainless-steel-melt-shop-production-increases-by-2-1-in-2025/",
-      "capture_method": "direct_http",
-      "retrieved_at": "2026-10-10T07:35:07.711775Z",
-      "content": "Total16 19816 33062 82164 1570.82.1",
-      "sha256": "7b7491774bacfabe817da99fd8bda52c84127f1360a29380f94d326cbba6accc"
-    },
-    {
       "id": "whl-s-enve-sanding",
       "source_id": "whl-src-enve",
       "original_url": "https://www.slowtwitch.com/industry/touring-enve-the-factory/",
@@ -1783,6 +1651,15 @@
       "retrieved_at": "2026-10-10T07:31:57.204099Z",
       "content": "Branta R332, 700x32C, 60TPI",
       "sha256": "21e3e099addc1dec15e1cef16fb1faecb287cad4763c1008b40ec6d2fd8e338e"
+    },
+    {
+      "id": "tyr-snap-jatma-reinforcing",
+      "source_id": "tyr-src-jatma",
+      "original_url": "https://www.jatma.or.jp/english/tyre_industry/rawmaterials.html",
+      "capture_method": "direct_http",
+      "retrieved_at": "2026-10-10T07:32:58.145977Z",
+      "content": "Reinforcing agent\nCarbon black, Silica",
+      "sha256": "3f7db5ef4051fd336d939d1bc83cddde34e6e0fd105643c8e1eaabc406482a38"
     }
   ],
   "nodes": [
@@ -1797,8 +1674,7 @@
       ],
       "lead_claim_ids": [
         "owner-purchase",
-        "sb-frame",
-        "store-address"
+        "sb-frame"
       ],
       "hotspot": {
         "x": 50,
@@ -1819,7 +1695,7 @@
       "lead_claim_ids": [
         "sb-frame",
         "frm-xds-process-merged",
-        "frm-toray-fibre-brand"
+        "xlab-frame-grade"
       ],
       "hotspot": {
         "x": 54.2,
@@ -2139,19 +2015,6 @@
       "registry_id": "mk-shimano"
     },
     {
-      "id": "sumc",
-      "label": "SUMC",
-      "kind": "actor",
-      "category": "component_maker",
-      "chain_tier": 2,
-      "claim_ids": [
-        "sumc-maker",
-        "sumc-sx12",
-        "sumc-address"
-      ],
-      "registry_id": "mk-sumc"
-    },
-    {
       "id": "sports_basement",
       "label": "Sports Basement",
       "kind": "actor",
@@ -2161,18 +2024,6 @@
         "store-address"
       ],
       "registry_id": "mk-sports-basement"
-    },
-    {
-      "id": "xds_cambodia",
-      "label": "XDS Bicycle (Cambodia)",
-      "kind": "actor",
-      "category": "company_context",
-      "chain_tier": null,
-      "claim_ids": [
-        "customs-context",
-        "frm-cdc-cambodia"
-      ],
-      "registry_id": "mk-xds-cambodia"
     },
     {
       "id": "frm-carbon-fibre",
@@ -2247,7 +2098,7 @@
     },
     {
       "id": "frm-xds-guangming",
-      "label": "XDS (Xidesheng), Guangming",
+      "label": "Guangming district",
       "kind": "facility",
       "category": "bicycle_manufacturing_district",
       "chain_tier": 2,
@@ -2380,16 +2231,6 @@
       "chain_tier": 3,
       "claim_ids": [
         "whl-c-warranty-carbon-rim"
-      ]
-    },
-    {
-      "id": "whl-stainless-spoke-wire",
-      "label": "Stainless steel (spokes)",
-      "kind": "material",
-      "category": "spoke_material",
-      "chain_tier": 3,
-      "claim_ids": [
-        "whl-c-stainless-china-share"
       ]
     },
     {
@@ -2975,7 +2816,7 @@
       "subject_id": "xds",
       "predicate": "company_history",
       "value": "Government profile says Xidesheng was established in 1995",
-      "statement": "A 2021 Guangming District government profile says Xidesheng was founded in 1995 and covers bicycle R&D, manufacturing, sales and service (seen Oct 10, 2026; the page could not be opened again to confirm).",
+      "statement": "A 2021 Guangming District government profile says Xidesheng was established in 1995 and describes it as a specialized bicycle company covering R&D, manufacturing, sales and service.",
       "status": "documented",
       "scope": "company_context",
       "tier": "cited",
@@ -2983,8 +2824,14 @@
         {
           "source_id": "gov",
           "snapshot_id": "gov-established",
-          "locator": "Company profile, first paragraph (Chinese original)",
+          "locator": "Company profile, first paragraph",
           "quote": "成立于1995年"
+        },
+        {
+          "source_id": "gov",
+          "snapshot_id": "gov-established",
+          "locator": "Company profile, first paragraph",
+          "quote": "是集研发、制造、销售、服务于一体的专业化自行车企业"
         }
       ],
       "premise_claim_ids": [],
@@ -2995,7 +2842,7 @@
       "subject_id": "xds",
       "predicate": "subsidiary",
       "value": "Government profile names Shenzhen Xidesheng Carbon Technology Co., Ltd.",
-      "statement": "The same profile names a carbon-technology subsidiary, Shenzhen Xidesheng Carbon Technology. This is company context, not evidence of the frame's plant (seen Oct 10, 2026; the page could not be opened again to confirm).",
+      "statement": "The same profile says the company set up a carbon-technology subsidiary, Shenzhen Xidesheng Carbon Technology Co., Ltd., in 2005. This is company context, not evidence of the frame's plant.",
       "status": "documented",
       "scope": "company_context",
       "tier": "cited",
@@ -3005,66 +2852,6 @@
           "snapshot_id": "gov-carbon",
           "locator": "Company profile, second paragraph (Chinese original)",
           "quote": "深圳市喜德盛碳纤科技有限公司"
-        }
-      ],
-      "premise_claim_ids": [],
-      "conflicts_with": []
-    },
-    {
-      "id": "sumc-maker",
-      "subject_id": "sumc",
-      "predicate": "company_activity",
-      "value": "SUMC describes itself as specializing in bicycle-chain production",
-      "statement": "SUMC's company description, seen only through a third-party index copy, says it specializes in high-end bicycle chains. It is not a batch certificate for this chain (seen Oct 10, 2026; the page could not be opened again to confirm).",
-      "status": "manufacturer_claim",
-      "scope": "company_context",
-      "tier": "cited",
-      "citations": [
-        {
-          "source_id": "sumc",
-          "snapshot_id": "sumc-maker",
-          "locator": "Company description, third-party index copy (about five months old; the company's own site did not open)",
-          "quote": "specializing in the production of high -end bicycle chains"
-        }
-      ],
-      "premise_claim_ids": [],
-      "conflicts_with": []
-    },
-    {
-      "id": "sumc-sx12",
-      "subject_id": "sumc",
-      "predicate": "product_family",
-      "value": "SUMC lists SX12 in its product series",
-      "statement": "SUMC's product series, seen in a third-party index copy, lists the SX12. This supports the model link, not batch provenance (seen Oct 10, 2026; the page could not be opened again to confirm).",
-      "status": "manufacturer_claim",
-      "scope": "company_context",
-      "tier": "cited",
-      "citations": [
-        {
-          "source_id": "sumc",
-          "snapshot_id": "sumc-model",
-          "locator": "Product series page, third-party index copy (about five months old; the company's own site did not open)",
-          "quote": "SX12"
-        }
-      ],
-      "premise_claim_ids": [],
-      "conflicts_with": []
-    },
-    {
-      "id": "sumc-address",
-      "subject_id": "sumc",
-      "predicate": "address_city",
-      "value": "SUMC lists an address in Tangxia Town, Dongguan",
-      "statement": "SUMC's contact details, seen in a third-party index copy, list an address in Tangxia Town, Dongguan. This is a listed address, not a production site (seen Oct 10, 2026; the page could not be opened again to confirm).",
-      "status": "manufacturer_claim",
-      "scope": "company_context",
-      "tier": "cited",
-      "citations": [
-        {
-          "source_id": "sumc",
-          "snapshot_id": "sumc-city",
-          "locator": "Contact page, third-party index copy (about five months old; the company's own site did not open)",
-          "quote": "Tangxia Town, Dongguan City"
         }
       ],
       "premise_claim_ids": [],
@@ -3191,50 +2978,6 @@
           "snapshot_id": "store-loc",
           "locator": "Store location page, address block",
           "quote": "610 Old Mason Street\nSan Francisco, CA 94129"
-        }
-      ],
-      "premise_claim_ids": [],
-      "conflicts_with": []
-    },
-    {
-      "id": "customs-context",
-      "subject_id": "xds_cambodia",
-      "predicate": "customs_record",
-      "value": "2022 customs record names XDS Bicycle Cambodia as consignee for bicycle-parts cargo destined for Svay Rieng",
-      "statement": "A 2022 Vietnamese customs entry names XDS Bicycle (Cambodia) as consignee of bicycle parts bound for Svay Rieng, Cambodia. It does not concern this RS7 or show how any bicycle was made.",
-      "status": "documented",
-      "scope": "company_context",
-      "tier": "cited",
-      "citations": [
-        {
-          "source_id": "customs",
-          "snapshot_id": "customs-party",
-          "locator": "Cargo entry, consignee field",
-          "quote": "XDS BICYCLE\n(CAMBODIA )\nCO.,LTD"
-        },
-        {
-          "source_id": "customs",
-          "snapshot_id": "customs-city",
-          "locator": "Cargo entry, consignee address",
-          "quote": "KRONG SVAY\nRIENG,"
-        },
-        {
-          "source_id": "customs",
-          "snapshot_id": "customs-goods",
-          "locator": "Cargo entry, goods description",
-          "quote": "BICYCLE\nPARTS"
-        },
-        {
-          "source_id": "customs",
-          "snapshot_id": "customs-destination",
-          "locator": "Cargo entry, destination field",
-          "quote": "FINAL DESTINATION=\nSVAYRIENG,\nCAMBODIA"
-        },
-        {
-          "source_id": "customs",
-          "snapshot_id": "customs-transit",
-          "locator": "Cargo entry, transit description",
-          "quote": "CAMBODIA VIA HO CHI\nMINH CAT LAI PORT BY\nTRUCK TO CONSIGNEE"
         }
       ],
       "premise_claim_ids": [],
@@ -3494,8 +3237,8 @@
       "id": "frm-ehime-capacity",
       "subject_id": "frm-toray-ehime",
       "predicate": "production_capacity_listing",
-      "value": "Toray's capacity table (as of end of March 2026) lists 8,970 t/yr of TORAYCA regular-tow fiber at Ehime, Japan",
-      "statement": "Toray's production capacity table, as at end of March 2026, lists 8,970 metric tons a year of TORAYCA regular-tow fiber at Ehime, Japan. It does not show that Ehime supplied this frame.",
+      "value": "Toray's capacity table (as of end of March 2026) lists 8,970 tons a year of regular-tow carbon fiber at Ehime, Japan",
+      "statement": "Toray's production capacity table, as at end of March 2026, lists 8,970 tons a year of regular-tow carbon fiber at Ehime, Japan. It does not show that Ehime supplied this frame.",
       "status": "manufacturer_claim",
       "scope": "company_context",
       "tier": "cited",
@@ -3505,6 +3248,12 @@
           "snapshot_id": "frm-snap-toray-ehime",
           "locator": "Carbon Fibers capacity table, Regular Tow row",
           "quote": "Regular Tow Carbon Fiber\nJapan\nEhime\n8,970"
+        },
+        {
+          "source_id": "frm-toray-capacity",
+          "snapshot_id": "frm-snap-toray-ehime-header",
+          "locator": "Production Capacity table, heading",
+          "quote": "As of end of March 2026\n(Tons/Year)"
         }
       ],
       "premise_claim_ids": [],
@@ -3555,7 +3304,7 @@
       "subject_id": "xds",
       "predicate": "manufacturing_claim",
       "value": "XDS says it controls frame manufacture from carbon fiber to paint and inspection, and molds, cures, aligns and tests in-house",
-      "statement": "XDS's technology page says it controls frame making from carbon fiber to final paint and inspection. The page covers all XDS frames, names no factory or resin, and does not describe the RS7.",
+      "statement": "XDS's technology page says it molds, cures, aligns and tests its frames in-house. The page covers the company's frames in general, names no factory or resin, and says nothing about this unit.",
       "status": "manufacturer_claim",
       "scope": "company_context",
       "tier": "cited",
@@ -3586,8 +3335,8 @@
       "id": "frm-sznews-guangming",
       "subject_id": "frm-xds-guangming",
       "predicate": "district_presence",
-      "value": "Guangming district has Xidesheng, a leading domestic bicycle maker, which an FCC filing names as XDS's applicant",
-      "statement": "A 2024 Shenzhen News report places Xidesheng, a leading bicycle maker, in Guangming district. An FCC filing links that name to XDS's power meter. This is district level only, not this frame's factory.",
+      "value": "Guangming district has Xidesheng, a leading domestic bicycle maker",
+      "statement": "A 2024 Shenzhen News report places Xidesheng, a leading bicycle maker, in Guangming district. It names no plant. This is district level only, not this frame's factory.",
       "status": "documented",
       "scope": "company_context",
       "tier": "cited",
@@ -3609,31 +3358,11 @@
       "conflicts_with": []
     },
     {
-      "id": "frm-cdc-cambodia",
-      "subject_id": "xds_cambodia",
-      "predicate": "investment_approval",
-      "value": "Nov 2023 CDC list approves an XDS Bicycle (Cambodia) bicycle-installation project in Svay Rieng",
-      "statement": "A November 2023 Cambodian approval list names XDS Bicycle (Cambodia) for a bicycle-installation project in Savay Rieng, as the list spells it. It does not say frames are made there.",
-      "status": "documented",
-      "scope": "company_context",
-      "tier": "cited",
-      "citations": [
-        {
-          "source_id": "frm-cdc",
-          "snapshot_id": "frm-snap-cdc-xds",
-          "locator": "Approval list, row 15",
-          "quote": "XDS Bicycle (Cambodia)"
-        }
-      ],
-      "premise_claim_ids": [],
-      "conflicts_with": []
-    },
-    {
       "id": "frm-catalog-t1100",
       "subject_id": "xds",
       "predicate": "catalog_frame_variant",
       "value": "The 2026 X-LAB catalog lists an XDS carbon frameset with Toray T1100 on its AD9 page",
-      "statement": "The 2026 X-LAB catalog lists an XDS carbon frameset with Toray T1100 on its AD9 page. AD9 is a different model, so this shows XDS's range, not the RS7 frame.",
+      "statement": "The 2026 X-LAB catalog lists an XDS carbon frameset with Toray T1100. The entry does not say which model it describes, so it shows XDS's range, not this frame.",
       "status": "manufacturer_claim",
       "scope": "other_units",
       "tier": "cited",
@@ -3773,7 +3502,7 @@
       "subject_id": "grp-fac-sakai",
       "predicate": "production_site",
       "value": "FY2022 report (as at 31 December 2022): Sakai head office and main plant has bicycle-component equipment",
-      "statement": "Shimano's FY2022 report, property table as at 31 December 2022, lists a Sakai head office and main plant with bicycle-component equipment. It does not say which models are made there.",
+      "statement": "Listed in the maker's FY2022 securities report as holding bicycle-component equipment, as at 31 December 2022: the Sakai head office and main plant. The same row lists fishing-tackle equipment.",
       "status": "documented",
       "scope": "company_context",
       "tier": "cited",
@@ -3793,7 +3522,7 @@
       "subject_id": "grp-fac-shimonoseki",
       "predicate": "production_site",
       "value": "FY2022 report (as at 31 December 2022): Shimonoseki plant has bicycle-component manufacturing equipment",
-      "statement": "Shimano's FY2022 report, property table as at 31 December 2022, lists a Shimonoseki plant in Yamaguchi with bicycle-component equipment. It does not say which models are made there.",
+      "statement": "Listed in the maker's FY2022 securities report as holding bicycle-component equipment, as at 31 December 2022: the Shimonoseki plant in Yamaguchi.",
       "status": "documented",
       "scope": "company_context",
       "tier": "cited",
@@ -3813,7 +3542,7 @@
       "subject_id": "grp-fac-singapore",
       "predicate": "production_site",
       "value": "FY2022 report (as at 31 December 2022): Singapore site has bicycle-component equipment, run by a consolidated subsidiary",
-      "statement": "Shimano's FY2022 report, as at 31 December 2022, lists bicycle-component equipment at Singapore. The same report names Shimano (Singapore) among subsidiaries that make bicycle components.",
+      "statement": "Listed in the maker's FY2022 securities report as holding bicycle-component equipment, as at 31 December 2022 at Singapore. The report's bicycle-component segment names Shimano (Singapore) Pte. Ltd.",
       "status": "documented",
       "scope": "company_context",
       "tier": "cited",
@@ -3839,7 +3568,7 @@
       "subject_id": "grp-fac-johor",
       "predicate": "production_site",
       "value": "FY2022 report (as at 31 December 2022): Johor, Malaysia site has bicycle-component equipment, run by a consolidated subsidiary",
-      "statement": "Shimano's FY2022 report lists bicycle-component equipment at Johor, Malaysia, as at 31 December 2022. It names Shimano Components (Malaysia) among subsidiaries that make such components.",
+      "statement": "Listed in the maker's FY2022 securities report as holding bicycle-component equipment, as at 31 December 2022 at Johor, Malaysia. The report's bicycle-component segment names Shimano Components (Malaysia) Sdn. Bhd.",
       "status": "documented",
       "scope": "company_context",
       "tier": "cited",
@@ -3865,7 +3594,7 @@
       "subject_id": "grp-fac-kunshan",
       "predicate": "production_site",
       "value": "FY2022 report (as at 31 December 2022): Kunshan, China site has bicycle-component equipment, run by a consolidated subsidiary",
-      "statement": "Shimano's FY2022 report, as at 31 December 2022, lists bicycle-component equipment at Kunshan, China. The report names Shimano (Kunshan) among subsidiaries that make bicycle components.",
+      "statement": "Listed in the maker's FY2022 securities report as holding bicycle-component equipment, as at 31 December 2022 at Kunshan, China. The report's bicycle-component segment names Shimano (Kunshan) Bicycle Components Co., Ltd.",
       "status": "documented",
       "scope": "company_context",
       "tier": "cited",
@@ -3891,7 +3620,7 @@
       "subject_id": "grp-fac-tianjin",
       "predicate": "production_site",
       "value": "FY2022 report (as at 31 December 2022): Tianjin, China site has bicycle-component equipment",
-      "statement": "Shimano's FY2022 overseas property table, as at 31 December 2022, lists bicycle-component equipment at Tianjin, China. It does not name the operating company.",
+      "statement": "Shimano's FY2022 overseas property table, as at 31 December 2022, lists bicycle-component equipment at Tianjin, China. It does not name the operating company, so this is context, not a candidate site.",
       "status": "documented",
       "scope": "company_context",
       "tier": "cited",
@@ -3911,7 +3640,7 @@
       "subject_id": "grp-fac-batangas",
       "predicate": "production_site",
       "value": "FY2022 report (as at 31 December 2022): Batangas, Philippines site has bicycle-component equipment",
-      "statement": "Shimano's FY2022 overseas property table, as at 31 December 2022, lists bicycle-component equipment at Batangas, Philippines. It does not name the operating company.",
+      "statement": "Shimano's FY2022 overseas property table, as at 31 December 2022, lists bicycle-component equipment at Batangas, Philippines. It does not name the operating company, so this is context, not a candidate site.",
       "status": "documented",
       "scope": "company_context",
       "tier": "cited",
@@ -4031,7 +3760,7 @@
       "subject_id": "grp-fac-johor",
       "predicate": "plant_establishment",
       "value": "Shimano Components (Malaysia) set up its manufacturing plant in Pekan Nenas, Johor, in 1990",
-      "statement": "A Malaysian business article dated 14 October 2022 says Shimano Components (Malaysia) set up its plant in Pekan Nenas, Johor, in 1990.",
+      "statement": "A Malaysian business article says Shimano Components (Malaysia) has invested in Malaysia since establishing its manufacturing plant in Pekan Nenas, Johor, in 1990.",
       "status": "documented",
       "scope": "company_context",
       "tier": "cited",
@@ -4040,7 +3769,7 @@
           "source_id": "grp-iskandarian-malaysia",
           "snapshot_id": "grp-snap-iskandar-1990",
           "locator": "Article body, first paragraph",
-          "quote": "establishing its manufacturing plant in Pekan Nenas, Johor, Malaysia in 1990"
+          "quote": "Shimano Components (Malaysia) Sdn Bhd (Shimano Components) has been investing in Malaysia since establishing its manufacturing plant in Pekan Nenas, Johor, Malaysia in 1990"
         }
       ],
       "premise_claim_ids": [],
@@ -4130,8 +3859,8 @@
       "id": "grp-p-overseas-components",
       "subject_id": "rear_derailleur",
       "predicate": "industry_sourcing",
-      "value": "Almost all bicycle component manufacturing, including derailleurs, is overseas; imported parts mostly come from China, Taiwan, Vietnam and Cambodia",
-      "statement": "A 2025 Spectrum News article says manufacturing for almost all bicycle components is overseas, and that imports mostly come from China, Taiwan, Vietnam and Cambodia. It names no derailleur plant.",
+      "value": "Almost all bicycle components are made overseas; of the Asian goods it lists, almost all come from four countries",
+      "statement": "A 2025 Spectrum News article says manufacturing for almost all bicycle components is overseas. It also says that almost all of the Asian goods it lists, which include complete bicycles and component parts, come from China, Taiwan, Vietnam and Cambodia. It names no derailleur plant.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -4157,7 +3886,7 @@
       "subject_id": "grp-mat-aluminium",
       "predicate": "world_production_share",
       "value": "China 45,000 of 74,000 thousand metric tons, 2025e smelter production (about 61%, calculated from these two figures)",
-      "statement": "USGS's table gives China's aluminum smelter production in 2025 as an estimate (2025e) of 45,000 thousand metric tons, against a world total of 74,000 thousand metric tons (2025e). China's share is about 61%, calculated from these two figures.",
+      "statement": "USGS's World Smelter Production and Capacity table gives China's aluminum smelter production for 2025e, the source's estimate, as 45,000 thousand metric tons, against a world total of 74,000 thousand metric tons. The 61% share is this study's calculation.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -4195,7 +3924,7 @@
       "subject_id": "grp-mat-bauxite",
       "predicate": "world_production_share",
       "value": "Guinea 150,000 of 440,000 thousand dry metric tons, 2025e bauxite mine production (about 34%, calculated from these two figures)",
-      "statement": "USGS's table gives Guinea's bauxite production in 2025 as an estimate (2025e) of 150,000 thousand metric dry tons, against a world total of 440,000 thousand metric dry tons (2025e). Guinea's share is about 34%, calculated from these two figures.",
+      "statement": "USGS's table gives Guinea's bauxite production for 2025e, the source's estimate, as 150,000 thousand metric dry tons, against a world total of 440,000 thousand metric dry tons. The 34% share is this study's calculation.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -4273,7 +4002,7 @@
       "subject_id": "grp-mat-steel",
       "predicate": "world_production_share",
       "value": "China 980 of 1,900 million metric tons, 2025e raw steel production (about 52%, calculated from these two figures)",
-      "statement": "USGS's table gives China's raw steel production in 2025 as an estimate (2025e) of 980 million metric tons, against a world total of 1,900 million metric tons (2025e). China's share is about 52%, calculated from these two figures.",
+      "statement": "USGS's World Production table gives China's raw steel production for 2025e, the source's estimate, as 980 million metric tons, against a world total of 1,900 million metric tons. The 52% share is this study's calculation.",
       "status": "industry_typical",
       "scope": "industry_context",
       "tier": "probable",
@@ -4429,44 +4158,6 @@
           "snapshot_id": "whl-s-branta-ulr-rim",
           "locator": "X-LAB Branta page, Branta ULR specification block, Rim Material field",
           "quote": "T800/T1100 High Modulus Carbon"
-        }
-      ],
-      "premise_claim_ids": [],
-      "conflicts_with": []
-    },
-    {
-      "id": "whl-c-stainless-china-share",
-      "subject_id": "whl-stainless-spoke-wire",
-      "predicate": "production_share",
-      "value": "China produced about 64% of 2025 stainless melt-shop output (calculated from the table)",
-      "statement": "World Stainless's melt-shop table, in thousand metric tons, gives China 40,868 and the world total 64,157 for 2025. China's share is about 64%, calculated from these two figures. The world total matches the 64.2 million metric tons in its press release. This covers all stainless steel, not spoke wire.",
-      "status": "industry_typical",
-      "scope": "industry_context",
-      "tier": "probable",
-      "citations": [
-        {
-          "source_id": "whl-src-worldstainless",
-          "snapshot_id": "whl-s-wss-press",
-          "locator": "World Stainless press release, 27 February 2026, first body paragraph",
-          "quote": "the total stainless steel melt shop production was 64.2 million tonnes"
-        },
-        {
-          "source_id": "whl-src-worldstainless",
-          "snapshot_id": "whl-s-wss-head",
-          "locator": "Stainless steel melt shop production table, column headings",
-          "quote": "Stainless steel melt shop production [000 metric tonnes]\nQ4 2024Q4 202520242025% change\nQ4 '25/ Q4 '24% change\n2025/ 2024"
-        },
-        {
-          "source_id": "whl-src-worldstainless",
-          "snapshot_id": "whl-s-wss-china-row",
-          "locator": "Stainless steel melt shop production table, China row",
-          "quote": "China10 36610 60139 44140 8682.33.6"
-        },
-        {
-          "source_id": "whl-src-worldstainless",
-          "snapshot_id": "whl-s-wss-total-row",
-          "locator": "Stainless steel melt shop production table, Total row",
-          "quote": "Total16 19816 33062 82164 1570.82.1"
         }
       ],
       "premise_claim_ids": [],
@@ -4779,6 +4470,12 @@
           "snapshot_id": "tyr-snap-jatma-table",
           "locator": "JATMA basic composition table, Reinforcing agent row",
           "quote": "Carbon black, Silica"
+        },
+        {
+          "source_id": "tyr-src-jatma",
+          "snapshot_id": "tyr-snap-jatma-reinforcing",
+          "locator": "JATMA basic composition table, Reinforcing agent row",
+          "quote": "Reinforcing agent\nCarbon black, Silica"
         }
       ],
       "premise_claim_ids": [],
@@ -5110,15 +4807,6 @@
       ]
     },
     {
-      "id": "sumc-chain",
-      "source": "sumc",
-      "target": "chain",
-      "relationship": "brand_context",
-      "claim_ids": [
-        "sb-chain"
-      ]
-    },
-    {
       "id": "branta-tires",
       "source": "branta",
       "target": "tires",
@@ -5155,19 +4843,10 @@
       ]
     },
     {
-      "id": "xds-cambodia-context",
-      "source": "xds",
-      "target": "xds_cambodia",
-      "relationship": "customs_context",
-      "claim_ids": [
-        "customs-context"
-      ]
-    },
-    {
       "id": "purchase-location",
       "source": "sports_basement",
       "target": "bike",
-      "relationship": "sells",
+      "relationship": "owner_reported_purchase_context",
       "claim_ids": [
         "owner-purchase"
       ]
@@ -5212,7 +4891,7 @@
       "id": "frm-e-xds-guangming",
       "source": "frm-xds-guangming",
       "target": "xds",
-      "relationship": "operates_site",
+      "relationship": "district_lead_context",
       "claim_ids": [
         "frm-sznews-guangming"
       ]
@@ -5261,8 +4940,8 @@
       "target": "frame",
       "relationship": "makes",
       "claim_ids": [
-        "sb-frame",
-        "frm-xds-process-merged"
+        "frm-xds-process-merged",
+        "sb-frame"
       ]
     },
     {
@@ -5316,7 +4995,7 @@
       "id": "grp-e-fac-tianjin",
       "source": "grp-fac-tianjin",
       "target": "shimano",
-      "relationship": "operates_site",
+      "relationship": "site_listing_context",
       "claim_ids": [
         "grp-c-filing-tianjin"
       ]
@@ -5325,7 +5004,7 @@
       "id": "grp-e-fac-batangas",
       "source": "grp-fac-batangas",
       "target": "shimano",
-      "relationship": "operates_site",
+      "relationship": "site_listing_context",
       "claim_ids": [
         "grp-c-filing-batangas"
       ]
@@ -5392,15 +5071,6 @@
       "relationship": "material_for",
       "claim_ids": [
         "whl-c-warranty-carbon-rim",
-        "whl-c-xlab-us-wheelset"
-      ]
-    },
-    {
-      "id": "whl-e-spokes-wheelset",
-      "source": "whl-stainless-spoke-wire",
-      "target": "wheelset",
-      "relationship": "material_for",
-      "claim_ids": [
         "whl-c-xlab-us-wheelset"
       ]
     },
@@ -5492,42 +5162,6 @@
       ],
       "coordinate_note": "Schematic city-center marker, not a factory coordinate; the company's link to Shenzhen is source-backed.",
       "registry_id": "pl-shenzhen"
-    },
-    {
-      "id": "dongguan",
-      "label": "Dongguan, China",
-      "lat": 23.0207,
-      "lon": 113.7518,
-      "country": "CN",
-      "precision": "city",
-      "role": "company_address_context",
-      "claim_ids": [
-        "sumc-address",
-        "sumc-maker",
-        "sumc-sx12"
-      ],
-      "node_ids": [
-        "sumc"
-      ],
-      "coordinate_note": "Schematic city-center marker, not a supplier gate; the locality comes from SUMC's listed address.",
-      "registry_id": "pl-dongguan"
-    },
-    {
-      "id": "svay-rieng",
-      "label": "Svay Rieng, Cambodia",
-      "lat": 11.0877,
-      "lon": 105.7993,
-      "country": "KH",
-      "precision": "city",
-      "role": "customs_record_context",
-      "claim_ids": [
-        "customs-context"
-      ],
-      "node_ids": [
-        "xds_cambodia"
-      ],
-      "coordinate_note": "Schematic city-center marker, not a factory coordinate; the customs entry names the consignee and destination city only.",
-      "registry_id": "pl-svay-rieng"
     },
     {
       "id": "frm-ehime",
@@ -5723,23 +5357,6 @@
       "registry_id": "pl-grp-place-batangas"
     },
     {
-      "id": "whl-china",
-      "label": "China",
-      "lat": 35.8617,
-      "lon": 104.1954,
-      "country": "CN",
-      "precision": "country",
-      "role": "industry_context",
-      "claim_ids": [
-        "whl-c-stainless-china-share"
-      ],
-      "node_ids": [
-        "whl-stainless-spoke-wire"
-      ],
-      "coordinate_note": "Country marker at the approximate center of China; it marks national stainless output (industry context), not the origin of this wheelset's spokes.",
-      "registry_id": "pl-whl-china"
-    },
-    {
       "id": "tyr-thailand",
       "label": "Thailand",
       "lat": 15.87,
@@ -5841,8 +5458,8 @@
       "id": "frm-proc-layup-cure",
       "node_id": "frame",
       "order": 1,
-      "title": "XDS in-house frame process (company-wide)",
-      "summary": "XDS says every frame is laid up, molded, cured and aligned in-house. No factory or line is named for this RS7.",
+      "title": "Mold, cure, align and test in-house (company-wide)",
+      "summary": "XDS's technology page says it molds, cures, aligns and tests its frames in-house. The page covers all XDS frames and names no factory or line for this RS7.",
       "place_id": null,
       "claim_ids": [
         "frm-xds-process-merged"
@@ -5852,8 +5469,8 @@
       "id": "frm-proc-finish",
       "node_id": "frame",
       "order": 2,
-      "title": "Torque check, paint and inspection (company-wide)",
-      "summary": "XDS says frames get a final torque check, then paint and inspection. No factory or line is named.",
+      "title": "Final torque check, paint and inspection (company-wide)",
+      "summary": "XDS's technology page describes a process from carbon layup to a final torque check, and to final paint and inspection. It names no factory or line for this RS7.",
       "place_id": null,
       "claim_ids": [
         "frm-xds-process-merged"
@@ -6002,7 +5619,7 @@
     },
     {
       "id": "frame-makers",
-      "title": "Frame: XDS is the named maker, but no factory is named",
+      "title": "Frame: XDS says it makes its frames in-house; no factory is named",
       "node_ids": [
         "frame",
         "xds",
@@ -6017,8 +5634,6 @@
         "sb-frame",
         "frm-xds-process-merged",
         "frm-sznews-guangming",
-        "frm-cdc-cambodia",
-        "customs-context",
         "frm-toray-fibre-brand",
         "frm-cma-grades",
         "frm-surface-sizing",
@@ -6100,8 +5715,7 @@
         "grp-mat-alumina",
         "grp-mat-bauxite",
         "wheelset",
-        "whl-carbon-rim",
-        "whl-stainless-spoke-wire"
+        "whl-carbon-rim"
       ],
       "claim_ids": [
         "grp-c-rd-material-list",
@@ -6111,7 +5725,6 @@
         "grp-p-bauxite-guinea-share",
         "grp-p-bauxite-alumina-ratio",
         "grp-p-alumina-to-smelters",
-        "whl-c-stainless-china-share",
         "whl-c-step-finish",
         "whl-c-step-lacing",
         "whl-c-step-truing"
@@ -6171,7 +5784,6 @@
       "title": "Other parts and company context: makers named in listings",
       "node_ids": [
         "chain",
-        "sumc",
         "crankset",
         "fork",
         "seatpost",
@@ -6179,14 +5791,10 @@
         "saddle",
         "branta",
         "xlab",
-        "xds",
-        "xds_cambodia"
+        "xds"
       ],
       "claim_ids": [
         "sb-chain",
-        "sumc-maker",
-        "sumc-sx12",
-        "sumc-address",
         "sb-crankset",
         "power-dual",
         "power-ant",
@@ -6228,7 +5836,7 @@
     {
       "id": "assembly-route",
       "title": "How do the parts reach the bike and the store?",
-      "description": "No source ties this RS7's parts to supplier shipments, a factory, a port, a carrier or store work. The one customs entry on file concerns another company. A shipping or store receiving record would settle it.",
+      "description": "No source ties this RS7's parts to supplier shipments, a factory, a port, a carrier or store work. A shipping or store receiving record would settle it.",
       "node_ids": [
         "frame",
         "rear_derailleur",
@@ -6364,6 +5972,14 @@
       ]
     },
     {
+      "id": "chain-maker",
+      "title": "Who makes the chain?",
+      "description": "The Sports Basement listing names a SUMC SX12 chain. That is a brand mention only: no source names the company that makes this chain.",
+      "node_ids": [
+        "chain"
+      ]
+    },
+    {
       "id": "whl-gap-c45-c50",
       "title": "Which wheelset does this bike have?",
       "description": "X-LAB's US specification and the Sports Basement listing name the C45 Base with stainless spokes. The 2026 catalog names the C50 Base with steel spokes. The wheel's label or a build sheet would settle it.",
@@ -6380,8 +5996,7 @@
       "node_ids": [
         "wheelset",
         "branta",
-        "whl-carbon-rim",
-        "whl-stainless-spoke-wire"
+        "whl-carbon-rim"
       ]
     },
     {

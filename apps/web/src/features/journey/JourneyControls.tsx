@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
 import styles from './JourneyControls.module.css';
-import { segmentOf, stepSegments } from './segments';
+import { partSegmentCount, segmentOf, segmentWeight, stepSegments } from './segments';
 
 import type { JourneyStep } from './buildJourney';
 import type { JourneyAction, JourneyState } from './reducer';
@@ -21,17 +21,17 @@ export function beatOf(step: JourneyStep): string {
   return step.eyebrow.split(' · ').pop() ?? step.eyebrow;
 }
 
-/** Past this many traced parts the stepper's names wrap, so the row keeps to its width. */
+/** Past this many traced parts the stepper truncates its names, with the full name in the title. */
 export const STEPPER_TRUNCATE_PARTS = 6;
 
 /**
- * Previous, play or pause, Next, and the labelled stepper: one segment per traced part, named, with
- * its two beats as ticks inside it. A segment takes room in proportion to its name and its ticks, so
- * the part's full name shows; names truncate only past STEPPER_TRUNCATE_PARTS parts, or on a narrow
- * screen, and then the title holds the full name. The active segment has an accent rule across its
- * top and an ink name. Space and Enter are the browser's own button activation, so Space only toggles
- * play on the play button. Arrow keys are handled by the stage. On a narrow screen the stepper gives
- * way to a "Step 4 of 10 · Name" line.
+ * Previous, play or pause, Next, and the labelled stepper. Each traced part is one segment, named by its
+ * part; its two beats are ticks under the name, one button each. Only the active segment names its beats,
+ * so the row stays one line. Segment widths share the row in proportion to what each needs (segmentWeight),
+ * so the row always fits its container. Names truncate, with the full name in the title, only past
+ * STEPPER_TRUNCATE_PARTS parts or in a container under 900 px (the stylesheet). Space and Enter are the
+ * browser's own button activation, so Space only toggles play on the play button. Arrow keys are handled by
+ * the stage. Under 720 px the stepper gives way to a "Step 4 of 10 · Name" line.
  */
 export function JourneyControls({
   steps,
@@ -44,7 +44,7 @@ export function JourneyControls({
   const segments = useMemo(() => stepSegments(steps), [steps]);
   const current = segmentOf(segments, state.index);
   const currentStep = steps[state.index];
-  const truncate = segments.length > STEPPER_TRUNCATE_PARTS;
+  const truncate = partSegmentCount(segments) > STEPPER_TRUNCATE_PARTS;
   return (
     <>
       {part !== 'stepper' && (
@@ -94,16 +94,18 @@ export function JourneyControls({
           >
             {segments.map((segment, position) => {
               const active = position === current;
-              const weight = Math.max(segment.label.length * 6.6, segment.steps.length * 96);
+              const names = segment.steps.flatMap((index) => {
+                const step = steps[index];
+                return step === undefined ? [] : [beatOf(step)];
+              });
+              // Only the active part names its beats: a segment with one step has no beat to add to its label.
+              const shown = active && names.length > 1 ? names : null;
               return (
                 <li
                   key={segment.key}
                   className={styles['segment']}
                   data-active={active ? '' : undefined}
-                  data-fixed={
-                    segment.key === 'intro' || segment.key === 'overview' ? '' : undefined
-                  }
-                  style={{ flexGrow: weight }}
+                  style={{ flexGrow: segmentWeight(segment.label, shown) }}
                 >
                   <span className={styles['segmentName']} title={segment.label}>
                     {segment.label}
@@ -117,6 +119,7 @@ export function JourneyControls({
                       // One button per step. Its name starts with the visible beat, then the step's place
                       // and full name, so a screen reader hears "Who makes it, step 3 of 11: Frame" once.
                       const beat = beatOf(step);
+                      const named = shown !== null;
                       return (
                         <li key={step.id} className={styles['tickItem']}>
                           <button
@@ -128,7 +131,7 @@ export function JourneyControls({
                               dispatch({ type: 'goto', index });
                             }}
                           >
-                            {beat}
+                            {named ? beat : null}
                           </button>
                         </li>
                       );

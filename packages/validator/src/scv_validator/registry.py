@@ -19,11 +19,10 @@ disagrees with its record), and the warning registry_unused (a record no bundle 
 from __future__ import annotations
 
 import math
-import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from scv_validator.common import has_meaning, is_member
+from scv_validator.common import has_meaning, is_country, is_member
 from scv_validator.display import display_problems
 from scv_validator.report import Findings
 from scv_validator.vocab import (
@@ -40,7 +39,6 @@ from scv_validator.vocab import (
 
 MAKER_KEYS = frozenset({"id", "label", "kind", "aliases", "country"})
 PLACE_KEYS = frozenset({"id", "label", "lat", "lon", "country", "precision", "coordinate_note"})
-COUNTRY = re.compile(r"[A-Z]{2}")
 EARTH_RADIUS_METRES = 6_371_000.0
 
 
@@ -87,13 +85,13 @@ def _keys(findings: Findings, path: str, record: dict[str, Any], expected: froze
 def _country(findings: Findings, path: str, value: object, nullable: bool) -> bool:
     if value is None and nullable:
         return True
-    if isinstance(value, str) and COUNTRY.fullmatch(value):
+    if is_country(value):
         return True
     suffix = ", or null when no source names one." if nullable else "."
     findings.add(
         "registry_record",
         path,
-        f"country must be an ISO 3166-1 alpha-2 code{suffix}",
+        f"country must be an ISO 3166-1 alpha-2 code from iso3166.json{suffix}",
     )
     return False
 

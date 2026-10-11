@@ -7,11 +7,13 @@ Each product has one folder here, `research/<product-id>/`. The merge script rea
 | Path | Tracked | What it is |
 | --- | --- | --- |
 | `base.json` | yes | The schema 2.0 starting bundle: the sources, short excerpts, claims, nodes and edges from the first research pass. The merge starts from it and never edits it in place. Its `subtitle` and `product_scope` are the item's own wording. |
-| `meta.json` | yes | The catalogue fields the bundle carries under schema 2.1 and 2.2: `number`, `category`, `summary`, `revised_at` (optional), `journey` (optional) and each node's `lead_claim_ids`. Written by hand, with the reasons for each lead claim in the review. The merge reads it and writes the fields into the bundle; no finding sets them. The rules are in [CONTRACT.md](../docs/CONTRACT.md#added-in-version-21). |
+| `meta.json` | yes | The catalogue fields the bundle carries under schema 2.1 and 2.2: `number`, `category`, `summary`, `revised_at` (optional), `journey` (optional), each node's `lead_claim_ids`, and `summary_facts` (optional: the one count of candidate sites the summary states, checked against the bundle, see [CATALOG.md](../docs/CATALOG.md#catalog-fields)). Written by hand, with the reasons for each lead claim in the review. The merge reads it and writes the fields into the bundle; no finding sets them. The rules are in [CONTRACT.md](../docs/CONTRACT.md#added-in-version-21). |
 | `findings/<name>.json` | yes | One findings file per hero part or group (`frame`, `groupset`, `wheelset`, `tires`). Each holds sources, snapshots, claims, nodes, edges, places, processes, routes and gaps. A place names its record in the registry with `registry_id`, and an actor names its maker with `registry_id`. |
-| `findings/base-patches.json` | yes | Declarative changes to `base.json`: `set_snapshot`, `set_citation`, `set_fields`, `remove_record` and `set_top`. Each carries a reason. |
-| `findings/illustration.json` | yes | Written by `scripts/illustrations/xlab_rs7.py`. Holds the part groups, explode offsets and hotspots. |
-| `chapters.json` | yes | The order in which findings files are merged (`findings_files`), and the study chapters (`chapters`). |
+| `findings/base-patches.json` | yes | Declarative changes to `base.json`: `set_snapshot`, `set_citation`, `set_fields`, `remove_record` and `set_top`. Each carries a reason. Optional: the merge reads no patches when the file is missing, and a scaffold writes it empty. |
+| `findings/illustration.json` | yes | Written by `python3 scripts/illustrations/check_illustration.py --write <id>` from the drawing in `data/products/<id>/illustration.svg`. The first item is the exception: its own generator, `scripts/illustrations/xlab_rs7.py`, writes it. Holds the part groups, explode offsets and hotspots. |
+| `chapters.json` | yes | The order in which findings files are merged (`findings_files`), and the study chapters (`chapters`), six to eight. |
+| `CHANGELOG.md` | yes | The study's changelog. The scaffold writes its first heading; each revision adds a dated entry (see [CONTRIBUTING.md](../docs/CONTRIBUTING.md#each-items-study)). |
+| `findings/example.json.txt` | yes | A complete example of one source, snapshot, node, claim, edge, place, process and gap. It is not merged. `findings/README.md` says what each file is. |
 | `verification.json` | yes | The result of the last re-read of each source: its URL, when it was captured, whether its quotes were found, and how. It also holds the acknowledged warnings (`acknowledged_warnings`: a snapshot's `snapshot_unverified_capture`, with a reason, the day it was acknowledged and a review date) and the acknowledged link failures (`acknowledged_links`: a URL the link checker cannot reach, with the same fields). `make revalidate` fails when a warning has no acknowledgement or its review date has passed. |
 | `raw/` | **no** | Captured publisher pages and their extracted text. Ignored by git. |
 | `captures.jsonl` | **no** | One line per capture run, including refused and failed runs. Ignored by git. |
@@ -21,11 +23,11 @@ The bundle, its index entry and its illustration are generated. They are tracked
 
 ## The shared registry
 
-Makers (companies, brands and retailers) and places are records in [`data/registry/`](../data/registry/): `makers.json` and `places.json`. Each record has a stable id, `mk-` for a maker and `pl-` for a place, and each is written once for every study that names it. A study names its records; it does not copy them.
+Makers (companies, brands and retailers) and places are records in [`data/registry/`](../data/registry/): `makers.json` and `places.json`. Each record has a stable id, `mk-` for a maker and `pl-` for a place, and each is written once for every study that names it. A study names its records; it does not copy them. Registry first: a maker or place with a public source gets a record before the study names it. `local` is only for a one-off entity with no public record.
 
 - An actor node carries `registry_id`, the maker's id. A facility may carry `place_registry_id`, its place's id. A place carries `registry_id`.
 - The merge fills each label, country and coordinate from the record. A node label may be the record's label or one of its aliases, and the merged label is always the record's. A place takes every value from its record, and the merge prints each difference.
-- An entity with no record is marked `"registry": "local"` with a `registry_reason`. Use this for a one-off entity only.
+- An entity with no record is marked `"registry": "local"` with a `registry_reason`. Use this for a one-off entity only: the study's own record is written first, whenever a source gives the maker or place a name.
 - `scripts/check_products.py` checks every bundle against the records and warns about a record that no study names. `scripts/sync_products.py` writes `registry-index.json`, the studies that name each record.
 
 Adding a second study from a maker that already has a record means naming that record by its id. It means no new record, and nothing to retype.

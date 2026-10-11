@@ -77,22 +77,6 @@
       "retrieved_at": "2026-10-10T03:17:03Z"
     },
     {
-      "id": "customs",
-      "title": "Import cargo inspection list, 19 January 2022",
-      "publisher": "Vietnam Customs",
-      "url": "https://files.customs.gov.vn/CustomsCMS/TONG_CUC/2022/2/11/DSsoitruocTongHop(11.2).pdf",
-      "kind": "government",
-      "retrieved_at": "2026-10-10T03:17:03Z"
-    },
-    {
-      "id": "sumc",
-      "title": "SUMC chain products and company information",
-      "publisher": "SUMC",
-      "url": "https://sumc-chain.com/en/",
-      "kind": "manufacturer",
-      "retrieved_at": "2026-10-10T03:17:03Z"
-    },
-    {
       "id": "fcc",
       "title": "FCC ID 2BTR6-T901 internal photos filing",
       "publisher": "FCC ID mirror",
@@ -405,33 +389,6 @@
       "sha256": "9f5a55bba4b2b5e38d4b0956f8645626ff8fbf67928ca8e7be05827aa434e8ad"
     },
     {
-      "id": "sumc-model",
-      "source_id": "sumc",
-      "original_url": "https://sumc-chain.com/en/",
-      "capture_method": "search_result_extraction",
-      "retrieved_at": "2026-10-10T03:17:03Z",
-      "content": "SX12",
-      "sha256": "2d9dba4765263dbd4be3ddd084e1af9e34a0905478fa214e96c1a655fd77d79e"
-    },
-    {
-      "id": "sumc-maker",
-      "source_id": "sumc",
-      "original_url": "https://sumc-chain.com/en/",
-      "capture_method": "search_result_extraction",
-      "retrieved_at": "2026-10-10T03:17:03Z",
-      "content": "specializing in the production of high -end bicycle chains",
-      "sha256": "88957a19c7efb82e9fd84e3d5757b25df726a1af88aa427a7f7ec28f47800a75"
-    },
-    {
-      "id": "sumc-city",
-      "source_id": "sumc",
-      "original_url": "https://sumc-chain.com/en/",
-      "capture_method": "search_result_extraction",
-      "retrieved_at": "2026-10-10T03:17:03Z",
-      "content": "Tangxia Town, Dongguan City",
-      "sha256": "74a53367d5d9c777d5a87d9b02ef6cdcb24aa4b2815563a69fd1b2e24f61aea4"
-    },
-    {
       "id": "fcc-device",
       "source_id": "fcc",
       "original_url": "https://fccid.io/2BTR6-T901/Internal-Photos/Internal-photos-9074328",
@@ -475,51 +432,6 @@
       "retrieved_at": "2026-10-10T03:17:03Z",
       "content": "performance brand of the world's largest bike maker XDS",
       "sha256": "fa0dc374dfac92cb105fbfa0fdae97862c94faf6d1037f48a896596dfd0fb3fd"
-    },
-    {
-      "id": "customs-party",
-      "source_id": "customs",
-      "original_url": "https://files.customs.gov.vn/CustomsCMS/TONG_CUC/2022/2/11/DSsoitruocTongHop(11.2).pdf",
-      "capture_method": "web_extraction",
-      "retrieved_at": "2026-10-10T03:17:03Z",
-      "content": "XDS BICYCLE\n(CAMBODIA )\nCO.,LTD",
-      "sha256": "ccabe7d3c6dcfc3c121107659e7a2d02b2ad2af8fc721313100be6a8b234bd42"
-    },
-    {
-      "id": "customs-city",
-      "source_id": "customs",
-      "original_url": "https://files.customs.gov.vn/CustomsCMS/TONG_CUC/2022/2/11/DSsoitruocTongHop(11.2).pdf",
-      "capture_method": "web_extraction",
-      "retrieved_at": "2026-10-10T03:17:03Z",
-      "content": "KRONG SVAY\nRIENG,",
-      "sha256": "cc821e2733a5b40bf6ef580886ebf0cfa073144616a8f937b26011a396cde73c"
-    },
-    {
-      "id": "customs-goods",
-      "source_id": "customs",
-      "original_url": "https://files.customs.gov.vn/CustomsCMS/TONG_CUC/2022/2/11/DSsoitruocTongHop(11.2).pdf",
-      "capture_method": "web_extraction",
-      "retrieved_at": "2026-10-10T03:17:03Z",
-      "content": "BICYCLE\nPARTS",
-      "sha256": "d8a3402eafc21b5a4bdba658734819397cd98d9f1507574ac8b28399469a0ce8"
-    },
-    {
-      "id": "customs-destination",
-      "source_id": "customs",
-      "original_url": "https://files.customs.gov.vn/CustomsCMS/TONG_CUC/2022/2/11/DSsoitruocTongHop(11.2).pdf",
-      "capture_method": "web_extraction",
-      "retrieved_at": "2026-10-10T03:17:03Z",
-      "content": "FINAL DESTINATION=\nSVAYRIENG,\nCAMBODIA",
-      "sha256": "b4b34d2ac58e3356c7f524ed1ca5a5bad75f68c49087bdc3a05344c19683a6fe"
-    },
-    {
-      "id": "customs-transit",
-      "source_id": "customs",
-      "original_url": "https://files.customs.gov.vn/CustomsCMS/TONG_CUC/2022/2/11/DSsoitruocTongHop(11.2).pdf",
-      "capture_method": "web_extraction",
-      "retrieved_at": "2026-10-10T03:17:03Z",
-      "content": "CAMBODIA VIA HO CHI\nMINH CAT LAI PORT BY\nTRUCK TO CONSIGNEE",
-      "sha256": "c2dda8864cc6ce774f8705a442fed193a5db6b175cf4629d765bb413417f396c"
     }
   ],
   "nodes": [
@@ -822,18 +734,6 @@
       "claim_ids": []
     },
     {
-      "id": "sumc",
-      "label": "SUMC",
-      "kind": "actor",
-      "category": "component_maker",
-      "chain_tier": null,
-      "claim_ids": [
-        "sumc-maker",
-        "sumc-sx12",
-        "sumc-address"
-      ]
-    },
-    {
       "id": "sports_basement",
       "label": "Sports Basement",
       "kind": "actor",
@@ -841,16 +741,6 @@
       "chain_tier": null,
       "claim_ids": [
         "store-address"
-      ]
-    },
-    {
-      "id": "xds_cambodia",
-      "label": "XDS Bicycle (Cambodia) customs consignee",
-      "kind": "actor",
-      "category": "company_context",
-      "chain_tier": null,
-      "claim_ids": [
-        "customs-context"
       ]
     }
   ],
@@ -1408,8 +1298,14 @@
         {
           "source_id": "gov",
           "snapshot_id": "gov-established",
-          "locator": "Company profile paragraph 1, line 48; Chinese excerpt says established in 1995",
+          "locator": "Company profile, first paragraph",
           "quote": "成立于1995年"
+        },
+        {
+          "source_id": "gov",
+          "snapshot_id": "gov-established",
+          "locator": "Company profile, first paragraph",
+          "quote": "是集研发、制造、销售、服务于一体的专业化自行车企业"
         }
       ],
       "premise_claim_ids": [],
@@ -1428,68 +1324,8 @@
         {
           "source_id": "gov",
           "snapshot_id": "gov-carbon",
-          "locator": "Company profile paragraph 2, line 50; subsidiary name",
-          "quote": "深圳市喜德盛碳纤科技有限公司"
-        }
-      ],
-      "premise_claim_ids": [],
-      "conflicts_with": []
-    },
-    {
-      "id": "sumc-maker",
-      "subject_id": "sumc",
-      "predicate": "company_activity",
-      "value": "SUMC describes itself as specializing in bicycle-chain production",
-      "statement": "SUMC's company description says it specializes in bicycle-chain production; this is not a batch certificate for the chain on this RS7.",
-      "status": "manufacturer_claim",
-      "scope": "company_context",
-      "tier": "cited",
-      "citations": [
-        {
-          "source_id": "sumc",
-          "snapshot_id": "sumc-maker",
-          "locator": "Company description; indexed search-result extract (crawl about five months old; direct open timed out during capture)",
-          "quote": "specializing in the production of high -end bicycle chains"
-        }
-      ],
-      "premise_claim_ids": [],
-      "conflicts_with": []
-    },
-    {
-      "id": "sumc-sx12",
-      "subject_id": "sumc",
-      "predicate": "product_family",
-      "value": "SUMC lists SX12 in its product series",
-      "statement": "SUMC lists SX12; together with the retailer row this supports the model/brand association, not batch provenance.",
-      "status": "manufacturer_claim",
-      "scope": "company_context",
-      "tier": "cited",
-      "citations": [
-        {
-          "source_id": "sumc",
-          "snapshot_id": "sumc-model",
-          "locator": "Product series → 12 Speed; indexed search-result extract (crawl about five months old; direct open timed out during capture)",
-          "quote": "SX12"
-        }
-      ],
-      "premise_claim_ids": [],
-      "conflicts_with": []
-    },
-    {
-      "id": "sumc-address",
-      "subject_id": "sumc",
-      "predicate": "address_city",
-      "value": "SUMC lists an address in Tangxia Town, Dongguan",
-      "statement": "This is a listed-address association, not a production-gate coordinate or proof this chain batch was made there.",
-      "status": "manufacturer_claim",
-      "scope": "company_context",
-      "tier": "cited",
-      "citations": [
-        {
-          "source_id": "sumc",
-          "snapshot_id": "sumc-city",
-          "locator": "Contact / address; indexed search-result extract (crawl about five months old; direct open timed out during capture)",
-          "quote": "Tangxia Town, Dongguan City"
+          "locator": "Company profile, paragraph on subsidiaries",
+          "quote": "喜德盛公司于2005年9月在光明玉塘街道下设子公司深圳市喜德盛碳纤科技有限公司"
         }
       ],
       "premise_claim_ids": [],
@@ -1645,50 +1481,6 @@
           "snapshot_id": "store-loc",
           "locator": "Store heading/address (lines 1411, 1419–1420)",
           "quote": "610 Old Mason Street\nSan Francisco, CA 94129"
-        }
-      ],
-      "premise_claim_ids": [],
-      "conflicts_with": []
-    },
-    {
-      "id": "customs-context",
-      "subject_id": "xds_cambodia",
-      "predicate": "customs_record",
-      "value": "2022 customs record names XDS Bicycle Cambodia as consignee for bicycle-parts cargo destined for Svay Rieng",
-      "statement": "The record is unrelated to this RS7 and does not establish the bicycle's movement or exact manufacture.",
-      "status": "documented",
-      "scope": "company_context",
-      "tier": "cited",
-      "citations": [
-        {
-          "source_id": "customs",
-          "snapshot_id": "customs-party",
-          "locator": "Cargo entry consignee, printed PDF p.1201 (zero-indexed P1200), lines 84653–84655",
-          "quote": "XDS BICYCLE\n(CAMBODIA )\nCO.,LTD"
-        },
-        {
-          "source_id": "customs",
-          "snapshot_id": "customs-city",
-          "locator": "Consignee address, printed PDF p.1201 (zero-indexed P1200), lines 84663–84665",
-          "quote": "KRONG SVAY\nRIENG,"
-        },
-        {
-          "source_id": "customs",
-          "snapshot_id": "customs-goods",
-          "locator": "Cargo entry goods description, printed PDF p.1201 (zero-indexed P1200), lines 84686–84688",
-          "quote": "BICYCLE\nPARTS"
-        },
-        {
-          "source_id": "customs",
-          "snapshot_id": "customs-destination",
-          "locator": "Cargo entry destination, printed PDF p.1201 (zero-indexed P1200), lines 84701–84703",
-          "quote": "FINAL DESTINATION=\nSVAYRIENG,\nCAMBODIA"
-        },
-        {
-          "source_id": "customs",
-          "snapshot_id": "customs-transit",
-          "locator": "Cargo movement description, printed PDF p.1201 (zero-indexed P1200), lines 84691–84695",
-          "quote": "CAMBODIA VIA HO CHI\nMINH CAT LAI PORT BY\nTRUCK TO CONSIGNEE"
         }
       ],
       "premise_claim_ids": [],
@@ -1931,15 +1723,6 @@
       ]
     },
     {
-      "id": "sumc-chain",
-      "source": "sumc",
-      "target": "chain",
-      "relationship": "brand_named_in_published_spec",
-      "claim_ids": [
-        "sb-chain"
-      ]
-    },
-    {
       "id": "branta-wheelset",
       "source": "branta",
       "target": "wheelset",
@@ -1991,26 +1774,6 @@
       "relationship": "company_process_context_only",
       "claim_ids": [
         "xds-process"
-      ]
-    },
-    {
-      "id": "sumc-address-chain",
-      "source": "sumc",
-      "target": "chain",
-      "relationship": "manufacturer_and_address_context",
-      "claim_ids": [
-        "sumc-maker",
-        "sumc-sx12",
-        "sumc-address"
-      ]
-    },
-    {
-      "id": "xds-cambodia-context",
-      "source": "xds",
-      "target": "xds_cambodia",
-      "relationship": "customs_record_context",
-      "claim_ids": [
-        "customs-context"
       ]
     },
     {
@@ -2067,40 +1830,6 @@
       ],
       "node_ids": [
         "xds"
-      ]
-    },
-    {
-      "id": "dongguan",
-      "label": "Dongguan · SUMC address context",
-      "country": "CN",
-      "lat": 23.0207,
-      "lon": 113.7518,
-      "precision": "city",
-      "coordinate_note": "Schematic city-center marker, not supplier gate; locality from SUMC indexed address excerpt.",
-      "role": "company_address_context",
-      "claim_ids": [
-        "sumc-address",
-        "sumc-maker",
-        "sumc-sx12"
-      ],
-      "node_ids": [
-        "sumc"
-      ]
-    },
-    {
-      "id": "svay-rieng",
-      "label": "Svay Rieng · XDS Cambodia customs record",
-      "country": "KH",
-      "lat": 11.0877,
-      "lon": 105.7993,
-      "precision": "city",
-      "coordinate_note": "Schematic city-center marker, not factory coordinate; customs record names consignee/destination city only.",
-      "role": "customs_record_context",
-      "claim_ids": [
-        "customs-context"
-      ],
-      "node_ids": [
-        "xds_cambodia"
       ]
     }
   ],
@@ -2168,8 +1897,7 @@
         "bottom_bracket",
         "rotors",
         "chain",
-        "shimano",
-        "sumc"
+        "shimano"
       ],
       "claim_ids": [
         "sb-rear_derailleur",
@@ -2181,10 +1909,7 @@
         "sb-rotors",
         "sb-chain",
         "xlab-cassette",
-        "xlab-chain",
-        "sumc-maker",
-        "sumc-sx12",
-        "sumc-address"
+        "xlab-chain"
       ]
     },
     {
@@ -2217,16 +1942,12 @@
       "node_ids": [
         "bike",
         "sports_basement",
-        "xds",
-        "sumc",
-        "xds_cambodia"
+        "xds"
       ],
       "claim_ids": [
         "owner-purchase",
         "store-address",
-        "gov-xds",
-        "sumc-address",
-        "customs-context"
+        "gov-xds"
       ]
     }
   ],
@@ -2308,9 +2029,7 @@
       "node_ids": [
         "bike",
         "xds",
-        "sumc",
-        "sports_basement",
-        "xds_cambodia"
+        "sports_basement"
       ]
     }
   ]

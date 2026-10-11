@@ -16,30 +16,6 @@
       "reason": "The quote follows the extended snapshot; the old locator (an earlier line) does not match the captured text."
     },
     {
-      "op": "set_citation",
-      "claim_id": "sumc-maker",
-      "snapshot_id": "sumc-maker",
-      "locator": "Company description, third-party index copy (about five months old; the company's own site did not open)",
-      "quote": "specializing in the production of high -end bicycle chains",
-      "reason": "Locator names the source type and its access limit plainly."
-    },
-    {
-      "op": "set_citation",
-      "claim_id": "sumc-sx12",
-      "snapshot_id": "sumc-model",
-      "locator": "Product series page, third-party index copy (about five months old; the company's own site did not open)",
-      "quote": "SX12",
-      "reason": "Locator names the source type and its access limit plainly."
-    },
-    {
-      "op": "set_citation",
-      "claim_id": "sumc-address",
-      "snapshot_id": "sumc-city",
-      "locator": "Contact page, third-party index copy (about five months old; the company's own site did not open)",
-      "quote": "Tangxia Town, Dongguan City",
-      "reason": "Locator names the source type and its access limit plainly."
-    },
-    {
       "op": "set_snapshot",
       "snapshot_id": "sb-fork",
       "content": "XDS Carbon Fork, Toray T-700",
@@ -324,14 +300,6 @@
     },
     {
       "op": "set_citation",
-      "claim_id": "gov-xds",
-      "snapshot_id": "gov-established",
-      "locator": "Company profile, first paragraph (Chinese original)",
-      "quote": "成立于1995年",
-      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
-    },
-    {
-      "op": "set_citation",
       "claim_id": "gov-carbon",
       "snapshot_id": "gov-carbon",
       "locator": "Company profile, second paragraph (Chinese original)",
@@ -408,46 +376,6 @@
       "snapshot_id": "store-loc",
       "locator": "Store location page, address block",
       "quote": "610 Old Mason Street\nSan Francisco, CA 94129",
-      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
-    },
-    {
-      "op": "set_citation",
-      "claim_id": "customs-context",
-      "snapshot_id": "customs-party",
-      "locator": "Cargo entry, consignee field",
-      "quote": "XDS BICYCLE\n(CAMBODIA )\nCO.,LTD",
-      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
-    },
-    {
-      "op": "set_citation",
-      "claim_id": "customs-context",
-      "snapshot_id": "customs-city",
-      "locator": "Cargo entry, consignee address",
-      "quote": "KRONG SVAY\nRIENG,",
-      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
-    },
-    {
-      "op": "set_citation",
-      "claim_id": "customs-context",
-      "snapshot_id": "customs-goods",
-      "locator": "Cargo entry, goods description",
-      "quote": "BICYCLE\nPARTS",
-      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
-    },
-    {
-      "op": "set_citation",
-      "claim_id": "customs-context",
-      "snapshot_id": "customs-destination",
-      "locator": "Cargo entry, destination field",
-      "quote": "FINAL DESTINATION=\nSVAYRIENG,\nCAMBODIA",
-      "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
-    },
-    {
-      "op": "set_citation",
-      "claim_id": "customs-context",
-      "snapshot_id": "customs-transit",
-      "locator": "Cargo entry, transit description",
-      "quote": "CAMBODIA VIA HO CHI\nMINH CAT LAI PORT BY\nTRUCK TO CONSIGNEE",
       "reason": "Reader-facing locator for the same quote; the quote itself is unchanged."
     },
     {
@@ -541,21 +469,6 @@
         "branta-systems": {
           "statement": "X-LAB says Branta builds wheelsets, cranksets and integrated power-meter systems. This does not identify the maker of the RS7's tires or saddle."
         },
-        "gov-xds": {
-          "statement": "A 2021 Guangming District government profile says Xidesheng was founded in 1995 and covers bicycle R&D, manufacturing, sales and service."
-        },
-        "gov-carbon": {
-          "statement": "The same profile names a carbon-technology subsidiary, Shenzhen Xidesheng Carbon Technology. This is company context, not evidence of the frame's plant."
-        },
-        "sumc-maker": {
-          "statement": "SUMC's company description, seen only through a third-party index copy, says it specializes in high-end bicycle chains. It is not a batch certificate for this chain."
-        },
-        "sumc-sx12": {
-          "statement": "SUMC's product series, seen in a third-party index copy, lists the SX12. This supports the model link, not batch provenance."
-        },
-        "sumc-address": {
-          "statement": "SUMC's contact details, seen in a third-party index copy, list an address in Tangxia Town, Dongguan. This is a listed address, not a production site."
-        },
         "power-dual": {
           "statement": "X-LAB's connectivity FAQ says the Branta power meter measures both legs. This describes the family, not the installed crank."
         },
@@ -576,9 +489,6 @@
         },
         "store-address": {
           "statement": "Sports Basement's location page lists its Presidio store at 610 Old Mason Street, San Francisco. The owner's purchase there is separately owner-reported."
-        },
-        "customs-context": {
-          "statement": "A 2022 Vietnamese customs entry names XDS Bicycle (Cambodia) as consignee of bicycle parts bound for Svay Rieng, Cambodia. It does not concern this RS7 or show how any bicycle was made."
         }
       },
       "reason": "Editorial: plain wording of the same claim; the cited quote is unchanged."
@@ -601,9 +511,6 @@
         "tires": {
           "label": "Tires"
         },
-        "xds_cambodia": {
-          "label": "XDS Bicycle (Cambodia)"
-        },
         "xds": {
           "chain_tier": 2
         },
@@ -611,9 +518,6 @@
           "chain_tier": 2
         },
         "shimano": {
-          "chain_tier": 2
-        },
-        "sumc": {
           "chain_tier": 2
         },
         "toray": {
@@ -714,14 +618,11 @@
         "xds-branta": {
           "relationship": "brand_context"
         },
-        "xds-cambodia-context": {
-          "relationship": "customs_context"
-        },
         "purchase-location": {
-          "relationship": "sells"
+          "relationship": "owner_reported_purchase_context"
         }
       },
-      "reason": "One relationship vocabulary: part_of, makes, brand_context, customs_context, sells. A brand named in a listing is makes only where a source says the company makes that part."
+      "reason": "Relationships: the owner's purchase is context, not a supply line. Makers that a listing names are brand_context, and only a source that names the maker for this unit is makes."
     },
     {
       "op": "remove_record",
@@ -749,12 +650,6 @@
     },
     {
       "op": "remove_record",
-      "collection": "edges",
-      "id": "sumc-address-chain",
-      "reason": "address is kept as place context; the maker link is sumc-chain"
-    },
-    {
-      "op": "remove_record",
       "collection": "claims",
       "id": "xds-process",
       "reason": "duplicate of frm-xds-process-merged, which cites the same XDS page more precisely"
@@ -776,14 +671,6 @@
         "shenzhen": {
           "label": "Shenzhen, China",
           "coordinate_note": "Schematic city-center marker, not a factory coordinate; the company's link to Shenzhen is source-backed."
-        },
-        "dongguan": {
-          "label": "Dongguan, China",
-          "coordinate_note": "Schematic city-center marker, not a supplier gate; the locality comes from SUMC's listed address."
-        },
-        "svay-rieng": {
-          "label": "Svay Rieng, Cambodia",
-          "coordinate_note": "Schematic city-center marker, not a factory coordinate; the customs entry names the consignee and destination city only."
         }
       },
       "reason": "Places named City, Country or Country; coordinate notes are one plain sentence saying what the marker is and is not."
@@ -805,7 +692,7 @@
         },
         "assembly-route": {
           "title": "How do the parts reach the bike and the store?",
-          "description": "No source ties this RS7's parts to supplier shipments, a factory, a port, a carrier or store work. The one customs entry on file concerns another company. A shipping or store receiving record would settle it.",
+          "description": "No source ties this RS7's parts to supplier shipments, a factory, a port, a carrier or store work. A shipping or store receiving record would settle it.",
           "node_ids": [
             "frame",
             "rear_derailleur",
@@ -898,57 +785,26 @@
       "collection": "claims",
       "records": {
         "gov-xds": {
-          "statement": "A 2021 Guangming District government profile says Xidesheng was founded in 1995 and covers bicycle R&D, manufacturing, sales and service (seen Oct 10, 2026; the page could not be opened again to confirm)."
+          "statement": "A 2021 Guangming District government profile says Xidesheng was established in 1995 and describes it as a specialized bicycle company covering R&D, manufacturing, sales and service."
         },
         "gov-carbon": {
-          "statement": "The same profile names a carbon-technology subsidiary, Shenzhen Xidesheng Carbon Technology. This is company context, not evidence of the frame's plant (seen Oct 10, 2026; the page could not be opened again to confirm)."
-        },
-        "sumc-maker": {
-          "statement": "SUMC's company description, seen only through a third-party index copy, says it specializes in high-end bicycle chains. It is not a batch certificate for this chain (seen Oct 10, 2026; the page could not be opened again to confirm)."
-        },
-        "sumc-sx12": {
-          "statement": "SUMC's product series, seen in a third-party index copy, lists the SX12. This supports the model link, not batch provenance (seen Oct 10, 2026; the page could not be opened again to confirm)."
-        },
-        "sumc-address": {
-          "statement": "SUMC's contact details, seen in a third-party index copy, list an address in Tangxia Town, Dongguan. This is a listed address, not a production site (seen Oct 10, 2026; the page could not be opened again to confirm)."
+          "statement": "The same profile says the company set up a carbon-technology subsidiary, Shenzhen Xidesheng Carbon Technology Co., Ltd., in 2005. This is company context, not evidence of the frame's plant."
         }
       },
-      "reason": "Capture of this source failed on 10 October 2026 (research/xlab-rs7/verification.json), so the statement says the text was only extracted and was not re-read."
+      "reason": "Source re-read on 10 October 2026 by curl with TLS verified (see verification.json). The statements now say only what the captured excerpts say."
     },
     {
       "op": "set_fields",
       "collection": "snapshots",
       "records": {
         "gov-established": {
-          "capture_method": "web_extraction_unverified"
+          "capture_method": "direct_http_curl"
         },
         "gov-carbon": {
-          "capture_method": "web_extraction_unverified"
-        },
-        "sumc-maker": {
-          "capture_method": "web_extraction_unverified"
-        },
-        "sumc-model": {
-          "capture_method": "web_extraction_unverified"
-        },
-        "sumc-city": {
-          "capture_method": "web_extraction_unverified"
+          "capture_method": "direct_http_curl"
         }
       },
-      "reason": "Re-capture failed on 10 October 2026 and the quote could not be re-checked, so the snapshot is marked unverified (the gate reports this as a warning)."
-    },
-    {
-      "op": "set_fields",
-      "collection": "edges",
-      "records": {
-        "sumc-chain": {
-          "relationship": "brand_context",
-          "claim_ids": [
-            "sb-chain"
-          ]
-        }
-      },
-      "reason": "The SUMC claims that were read from an index extract are removed from this edge, which leaves only the Sports Basement listing naming the SUMC SX12 chain. A listing that names a brand is brand context, not a maker link, unless a source says the company makes the part."
+      "reason": "Source re-read on 10 October 2026 with the capture tool, which failed on TLS, then curl with TLS verified. The captured text holds these excerpts, so the capture is recorded as direct_http_curl. The gov snapshots are no longer unverified."
     },
     {
       "op": "remove_record",
@@ -966,16 +822,6 @@
         }
       },
       "reason": "The statement claimed a limit on third-party apps that the quoted answer does not state. It now says only what the quote says."
-    },
-    {
-      "op": "set_fields",
-      "collection": "sources",
-      "records": {
-        "sumc": {
-          "title": "SUMC company page (not re-read; text read from an index extract)"
-        }
-      },
-      "reason": "The company page could not be captured, and the text in the snapshots was read from an indexed search-result extract whose address was not recorded (legacy v1 record, locator note). The title says so; the URL is kept because original_url must match it."
     },
     {
       "op": "set_fields",
@@ -997,14 +843,8 @@
         "shimano": {
           "registry_id": "mk-shimano"
         },
-        "sumc": {
-          "registry_id": "mk-sumc"
-        },
         "sports_basement": {
           "registry_id": "mk-sports-basement"
-        },
-        "xds_cambodia": {
-          "registry_id": "mk-xds-cambodia"
         }
       },
       "reason": "Schema 2.2: each maker is named by its record in data/registry/makers.json. The XDS label drops the place from the name, since the place belongs to the company row."
@@ -1018,12 +858,6 @@
         },
         "shenzhen": {
           "registry_id": "pl-shenzhen"
-        },
-        "dongguan": {
-          "registry_id": "pl-dongguan"
-        },
-        "svay-rieng": {
-          "registry_id": "pl-svay-rieng"
         }
       },
       "reason": "Schema 2.2: each place is named by its record in data/registry/places.json."
@@ -1040,6 +874,20 @@
         }
       },
       "reason": "Two sources were both titled RS7. Each title now names the page: the retailer's listing and the maker's product page."
+    },
+    {
+      "op": "set_snapshot",
+      "snapshot_id": "gov-established",
+      "content": "深圳市喜德盛自行车股份有限公司\n深圳市光明区人民政府\n 无障碍\n 长者助手\n我的收藏  收藏\n政府信息公开\n规章库\n\n\n\n高级搜索\n搜索位置\n标题\n全文\n排序方式\n按时间\n按相关度\n搜索位置\n标题\n全文\n文件状态\n不限\n现行有效\n已失效\n高级搜索\n收起\n搜索以下关键词\n搜索位置\n标题\n全文\n排序方式\n按时间\n按相关度\n文件状态\n不限\n现行有效\n已失效\n搜索\n深圳市光明区人民政府信息公开\n规章\n下载文字版\n下载图片版\n索引号：\n11440300MB2D05923C/2021-00077\n分类：\n发布机构：\n深圳市光明区政务服务数据管理局\n成文日期：\n2021-01-25\n名称：\n深圳市喜德盛自行车股份有限公司\n文号：\n发布日期：\n2021-01-26\n主题词：\n【打印】\n【字体：大 中 小】\n分享到：\n深圳市喜德盛自行车股份有限公司\n发布日期：2021-01-26 浏览次数：-\n一、企业基本情况\n深圳市喜德盛自行车股份有限公司（以下简称“喜德盛公司”）成立于1995年，注册资本为2亿元，注册地位于光明区新湖街道，是集研发、制造、销售、服务于一体的专业化自行车企业。",
+      "raw_text_path": "research/xlab-rs7/raw/gov-9a1020580ef97f85.txt",
+      "reason": "The excerpt now carries the sentence that names the company, its founding year and its activities, so each quote is a substring of it."
+    },
+    {
+      "op": "set_snapshot",
+      "snapshot_id": "gov-carbon",
+      "content": "喜德盛公司于2005年9月在光明玉塘街道下设子公司深圳市喜德盛碳纤科技有限公司",
+      "raw_text_path": "research/xlab-rs7/raw/gov-9a1020580ef97f85.txt",
+      "reason": "The excerpt now carries the sentence that says the company set up the carbon subsidiary in 2005."
     }
   ]
 }

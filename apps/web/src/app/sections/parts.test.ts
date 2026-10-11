@@ -111,6 +111,7 @@ describe('sortParts', () => {
     hero: false,
     listedAs: null,
     makers: [],
+    brands: [],
     counts: { cited: 0, probable: 0 },
     open,
     claimIds: [],

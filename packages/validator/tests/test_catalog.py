@@ -64,15 +64,15 @@ def test_the_shipped_item_derives_the_counts_the_site_shows() -> None:
     entry = sync.catalog_entry(bundle)
     assert entry["counts"] == {
         "parts": 16,
-        "sources": 45,
-        "cited": 78,
-        "probable": 32,
-        "open_questions": 23,
+        "sources": 42,
+        "cited": 73,
+        "probable": 31,
+        "open_questions": 24,
         "object_cited": 32,
-        "object_probable": 32,
-        "context_cited": 46,
+        "object_probable": 31,
+        "context_cited": 41,
         "context_probable": 0,
-        "places": 19,
+        "places": 16,
     }
     assert entry["hero_labels"] == ["Frame", "Rear derailleur", "Wheelset", "Tires"]
     assert entry["illustration_path"] == "xlab-rs7/illustration.svg"
@@ -138,7 +138,7 @@ def test_sync_refuses_a_bundle_it_cannot_describe_and_says_which_file(
     del doc["illustration"]
     write_json(products_dir / PRODUCT_ID / "bundle.json", doc)
     assert sync.sync(products_dir, tmp_path / "public", require_products=False) == 1
-    assert "cannot build catalog.json" in capsys.readouterr().err
+    assert "bundle.json" in capsys.readouterr().err
 
 
 def test_the_generated_catalog_is_git_ignored() -> None:
@@ -274,10 +274,14 @@ def test_the_scaffold_writes_the_research_folder_and_nothing_under_data(tmp_path
     for name in ("hero_node_ids", "sources", "snapshots", "nodes", "claims", "edges", "places"):
         assert base[name] == []
     assert read_json(research / "chapters.json") == {"findings_files": [], "chapters": []}
-    assert (research / "findings" / ".gitkeep").is_file()
+    assert (research / "findings" / "base-patches.json").is_file()
+    assert (research / "findings" / "example.json.txt").is_file()
+    assert (research / "CHANGELOG.md").is_file()
     readme = (research / "README.md").read_text(encoding="utf-8")
     assert "docs/CONTRIBUTING.md" in readme
-    assert not (tmp_path / "data").exists()
+    drawing = tmp_path / "data" / "products" / "coffee-grinder" / "illustration.svg"
+    assert drawing.is_file()
+    assert not (tmp_path / "data" / "products" / "coffee-grinder" / "bundle.json").exists()
 
 
 def test_the_scaffold_refuses_to_overwrite_an_existing_folder(

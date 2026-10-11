@@ -25,7 +25,7 @@ TOTAL_BUDGET_KB ?= 444
 	typecheck typecheck-web typecheck-py \
 	test test-web test-py coverage-py \
 	validate-data data-check illustration-check revalidate new-product build size e2e e2e-run \
-	visual visual-update lighthouse clean-clone-check ci
+	visual visual-update lighthouse recording clean-clone-check ci
 
 help:
 	@echo "make install       install web and validator dependencies (npm install scripts off)"
@@ -60,6 +60,7 @@ help:
 	@echo "make visual        the visual-regression suite, in the pinned Playwright image when Docker runs"
 	@echo "make visual-update the same suite, writing new baselines (review every changed image first)"
 	@echo "make lighthouse    Lighthouse CI on apps/web/dist: the home page and the first two items of catalog.json"
+	@echo "make recording ASPECT=16x9  builds, serves and captures the recording frames to recording/ASPECT (FPS=30)"
 	@echo "make ci            every make-based check CI runs, in CI order"
 	@echo "make help          this list"
 
@@ -229,6 +230,25 @@ lighthouse:
 	args=""; for url in $$urls; do args="$$args --collect.url=$$url"; done; \
 	echo "lighthouse: auditing $$(echo $$urls) with $$chrome"; \
 	CHROME_PATH="$$chrome" npx --yes @lhci/cli@$(LHCI_VERSION) autorun --config=apps/web/lighthouserc.json $$args
+
+# The recording as frames: the record view of the first item, stepped through its whole timeline at FPS, one PNG
+# per frame in recording/ASPECT/. The site is built, then served from apps/web/dist on RECORDING_PORT for the
+# capture, and the server stops when the capture ends. The script prints the ffmpeg command for the MP4
+# (apps/web/scripts/capture-recording.js). RECORDING_FLAGS passes more flags, such as --encode.
+ASPECT ?= 16x9
+FPS ?= 30
+RECORDING_PORT ?= 4179
+RECORDING_FLAGS ?=
+recording: build
+	@set -eu; \
+	case "$(ASPECT)" in 16x9|4x5) ;; *) echo "recording: ASPECT is 16x9 or 4x5" >&2; exit 2 ;; esac; \
+	id=$$(python3 -I -c "import json, sys; print(json.load(open(sys.argv[1], encoding='utf-8'))[0]['id'])" apps/web/dist/products/catalog.json); \
+	(cd apps/web && exec npx vite preview --port $(RECORDING_PORT) --strictPort >/dev/null 2>&1) & \
+	server=$$!; \
+	trap 'kill $$server 2>/dev/null || true' EXIT; \
+	for attempt in $$(seq 1 60); do curl -fs -o /dev/null http://localhost:$(RECORDING_PORT)/ && break; sleep 0.5; done; \
+	node apps/web/scripts/capture-recording.js --url http://localhost:$(RECORDING_PORT)/items/$$id/ --aspect $(ASPECT) --fps $(FPS) --out recording/$(ASPECT) $(RECORDING_FLAGS); \
+	echo "recording: the frames are in recording/$(ASPECT)/, and the server has stopped"
 
 # Proof on a clean checkout, for local use only: CI already runs every job on a clean runner. The export
 # is HEAD (git archive), plus the tracked files that differ from HEAD in this working tree, so a change

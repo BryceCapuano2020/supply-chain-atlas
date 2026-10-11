@@ -105,17 +105,13 @@ describe('the places a step highlights, on the shipped RS7 bundle', () => {
     expect(drawn.rings).toEqual(placesOf(chain.sites));
   });
 
-  it('does not ring the rear derailleur step with a site of another part', () => {
-    const step = partSteps.find((item) => item.nodeId === 'rear_derailleur');
-    expect(step).toBeDefined();
-    if (step === undefined) {
-      return;
-    }
-    const drawn = drawnFor(step);
-    expect(drawn.rings).toHaveLength(7);
-    for (const id of ['shenzhen', 'dongguan', 'frm-guangming', 'frm-ehime']) {
-      expect(drawn.rings).not.toContain(id);
-      expect(drawn.active).not.toContain(id);
+  it('rings on each part step only the candidate sites of that part, never a site of another part', () => {
+    for (const step of partSteps) {
+      const sites = placesOf(supplyChainFor(bundle, step.nodeId ?? '').sites);
+      const drawn = drawnFor(step);
+      for (const ring of drawn.rings) {
+        expect(sites, `${ring} is a site of ${step.nodeId}`).toContain(ring);
+      }
     }
   });
 

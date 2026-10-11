@@ -8,6 +8,9 @@ const CONTEXT_SUFFIXES = ['_context', '_context_only'] as const;
 /** A company operates a plant. Candidate sites use this relationship (E1). */
 export const SITE_RELATIONSHIP = 'operates_site';
 
+/** A company's name is on a part's listing, with no maker link: a brand, not a source of supply (E3). */
+export const BRAND_RELATIONSHIP = 'brand_context';
+
 export function isContextRelationship(relationship: string): boolean {
   return CONTEXT_SUFFIXES.some((suffix) => relationship.endsWith(suffix));
 }
@@ -148,4 +151,25 @@ export function makerSites(
     .filter((maker) => maker.kind === 'actor')
     .map((maker) => ({ maker, sites: candidateSites(bundle, [maker.id], exclude) }))
     .filter((entry) => entry.sites.length > 0);
+}
+
+/**
+ * The companies whose brand is named on a part's listing, when no source names them as its maker. Each is an
+ * actor with a `brand_context` edge into the part. A brand is not a maker, so it is never a link in the chain.
+ */
+export function brandsNamedFor(bundle: Bundle, nodeId: string): BundleNode[] {
+  const nodes = indexBundle(bundle).nodes;
+  const seen = new Set<string>();
+  const found: BundleNode[] = [];
+  for (const edge of bundle.edges) {
+    const node =
+      edge.relationship === BRAND_RELATIONSHIP && edge.target === nodeId
+        ? nodes.get(edge.source)
+        : undefined;
+    if (node?.kind === 'actor' && !seen.has(node.id)) {
+      seen.add(node.id);
+      found.push(node);
+    }
+  }
+  return found;
 }

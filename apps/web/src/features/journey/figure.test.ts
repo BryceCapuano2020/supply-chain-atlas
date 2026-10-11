@@ -61,7 +61,7 @@ describe('unknownPlateFor', () => {
     const plate = unknownPlateFor(testKettleBundle, { kind: 'part', nodeId: 'body' });
     expect(plate.kicker).toBe('No place is located');
     expect(plate.statement).toBe(
-      'Test Body Moulders is named as the maker. No source places its plant.',
+      'Test Body Moulders is named as the maker. No source gives a place for it.',
     );
   });
 
@@ -85,9 +85,28 @@ describe('unknownPlateFor', () => {
     );
   });
 
-  it('says no place is recorded for an intro, explode or overview plate', () => {
-    const plate = unknownPlateFor(testBikeBundle, { kind: 'overview', nodeId: null });
-    expect(plate.kicker).toBe('No place is recorded');
+  it('never shows the plate on an intro, explode or overview step that has a located place', () => {
+    for (const kind of ['intro', 'explode', 'overview']) {
+      expect(figureModeFor(testBikeBundle, { kind, nodeId: null })).toBe('globe');
+      expect(figureModeFor(testKettleBundle, { kind, nodeId: null })).toBe('globe');
+    }
+  });
+
+  it('states what is missing for a study with no located place, and lists its open questions', () => {
+    const bare = { ...testBikeBundle, places: [] };
+    expect(figureModeFor(bare, { kind: 'overview', nodeId: null })).toBe('unknown');
+    const plate = unknownPlateFor(bare, { kind: 'overview', nodeId: null });
+    expect(plate.note.startsWith('Nothing is drawn.')).toBe(true);
+    expect(plate.statement).toMatch(
+      /^(No source names who makes the traced parts\.|.+ (is named as a maker|are named as makers)\. No source gives a place for (it|them)\.)$/,
+    );
     expect(plate.questions.length).toBe(testBikeBundle.gaps.length);
+  });
+
+  it('says no maker is named when no traced part names one', () => {
+    const bare = { ...testBikeBundle, places: [], edges: [] };
+    const plate = unknownPlateFor(bare, { kind: 'intro', nodeId: null });
+    expect(plate.kicker).toBe('No maker is named');
+    expect(plate.statement).toBe('No source names who makes the traced parts.');
   });
 });

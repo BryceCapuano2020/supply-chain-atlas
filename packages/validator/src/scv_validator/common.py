@@ -2,19 +2,32 @@
 
 from __future__ import annotations
 
+import json
 import math
 import re
 import unicodedata
 from collections.abc import Iterable
 from collections.abc import Set as AbstractSet
 from datetime import datetime
+from pathlib import Path
 from typing import Any, TypeGuard
 from urllib.parse import urlsplit
 
 from scv_validator.report import Findings
 
 ID_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}")
-COUNTRY_PATTERN = re.compile(r"[A-Z]{2}")
+# R5: the ISO 3166-1 alpha-2 codes the gate accepts, read from the table the merge also reads.
+ISO_TABLE = Path(__file__).with_name("iso3166.json")
+ISO_COUNTRIES: frozenset[str] = frozenset(
+    json.loads(ISO_TABLE.read_text(encoding="utf-8"))["countries"]
+)
+
+
+def is_country(value: object) -> bool:
+    """True when value is an ISO 3166-1 alpha-2 code in the table, a membership check."""
+    return isinstance(value, str) and value in ISO_COUNTRIES
+
+
 MIN_QUOTE_CHARS = 4
 # Control and format characters never belong in a URL or in a displayed text. Line and paragraph
 # separators count as whitespace for the purposes of a quote or URL (see is_text_space).

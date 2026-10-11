@@ -94,19 +94,10 @@ BRITISH_SPELLING = re.compile(
 )
 PROSE_FIRST_PERSON = re.compile(r"\bI\b")
 # L1: place labels are "City, Country", "Region, Country" or the country name alone, in American
-# English. Country-precision markers carry the bare country name.
-COUNTRY_NAMES: dict[str, str] = {
-    "CI": "Côte d'Ivoire",
-    "CN": "China",
-    "ID": "Indonesia",
-    "JP": "Japan",
-    "KH": "Cambodia",
-    "MY": "Malaysia",
-    "PH": "Philippines",
-    "SG": "Singapore",
-    "TH": "Thailand",
-    "US": "United States",
-}
+# English. Country-precision markers carry the bare country name. COUNTRY_NAMES is the full ISO
+# 3166-1 alpha-2 table, shared with the gate (scv_validator/iso3166.json).
+ISO_TABLE = REPO / "packages" / "validator" / "src" / "scv_validator" / "iso3166.json"
+COUNTRY_NAMES: dict[str, str] = dict(json.loads(ISO_TABLE.read_text(encoding="utf-8"))["countries"])
 # H1: an inferred or unknown statement says so in its first words.
 HONESTY_PREFIX = {"inferred": "An inference:", "unknown": "Unverified:"}
 # K1: a conflicting pair shows its disputed values side by side.
@@ -219,7 +210,7 @@ FIELDS: dict[str, tuple[tuple[str, ...], frozenset[str]]] = {
             "premise_claim_ids",
             "conflicts_with",
         ),
-        frozenset(),
+        frozenset({"premise_claim_ids", "conflicts_with"}),
     ),
     "edges": (("id", "source", "target", "relationship", "claim_ids"), frozenset()),
     "places": (
@@ -258,10 +249,47 @@ CATEGORY_MAX = 40
 JOURNEY_TITLE_MAX = 60
 LEAD_CLAIMS_MAX = 3
 NUMBER_MAX = 9999
-META_KEYS = frozenset({"number", "category", "summary", "revised_at", "journey", "nodes"})
+META_KEYS = frozenset(
+    {"number", "category", "summary", "summary_facts", "revised_at", "journey", "nodes"}
+)
 META_REQUIRED = ("number", "category", "summary")
 JOURNEY_KEYS = ("explode_title", "overview_title")
 META_NODE_KEYS = frozenset({"lead_claim_ids"})
+# summary_facts (N8): the one count of candidate sites the summary may state, for one traced part.
+SITE_RELATIONSHIP = "operates_site"
+SITE_COUNT_WORDS = {
+    "zero": 0,
+    "one": 1,
+    "two": 2,
+    "three": 3,
+    "four": 4,
+    "five": 5,
+    "six": 6,
+    "seven": 7,
+    "eight": 8,
+    "nine": 9,
+    "ten": 10,
+    "eleven": 11,
+    "twelve": 12,
+    "thirteen": 13,
+    "fourteen": 14,
+    "fifteen": 15,
+    "sixteen": 16,
+    "seventeen": 17,
+    "eighteen": 18,
+    "nineteen": 19,
+    "twenty": 20,
+    "thirty": 30,
+    "forty": 40,
+    "fifty": 50,
+}
+_SITE_UNITS = "one|two|three|four|five|six|seven|eight|nine"
+# A count of sites: a digit or number word (to fifty-nine), up to two words, then "site(s)".
+SITE_MENTION = re.compile(
+    rf"(?<![\w-])(\d+|(?:twenty|thirty|forty|fifty)(?:[- ](?:{_SITE_UNITS}))?"
+    rf"|{'|'.join(SITE_COUNT_WORDS)})(?![\w-])((?:\s+[A-Za-z][\w-]*){{0,2}}?)\s+sites?\b",
+    re.IGNORECASE,
+)
 # Top-level order of a written bundle. Keys not listed follow in their own order.
 TOP_ORDER = (
     "schema_version",
@@ -439,6 +467,23 @@ def load_meta(layout: Layout) -> dict[str, Any]:
             fail(f"{where} {key} must be a string")
     if "revised_at" in doc and not isinstance(doc["revised_at"], str):
         fail(f"{where} revised_at must be an ISO-8601 string with a timezone")
+    if "summary_facts" in doc:
+        facts = doc["summary_facts"]
+        sites = facts.get("candidate_sites") if isinstance(facts, dict) else None
+        if (
+            not isinstance(facts, dict)
+            or set(facts) != {"candidate_sites"}
+            or not isinstance(sites, dict)
+            or set(sites) != {"part", "count"}
+            or not isinstance(sites["part"], str)
+            or not isinstance(sites["count"], int)
+            or isinstance(sites["count"], bool)
+            or sites["count"] < 0
+        ):
+            fail(
+                f'{where} summary_facts must be {{"candidate_sites": {{"part": <node id>, '
+                '"count": <whole number>}}}}'
+            )
     if "journey" in doc:
         journey = doc["journey"]
         if (
@@ -555,7 +600,7 @@ class Merge:
             fail(
                 f"research/{layout.product} has no findings yet: list the findings files in "
                 f"{layout.rel(layout.chapters)} and add them. A scaffold is never built into "
-                "a bundle (see docs/CONTRIBUTING.md, Adding a product)"
+                "a bundle (see docs/CONTRIBUTING.md, Adding a study)"
             )
         self.meta = load_meta(layout)
         self.items: dict[str, list[dict[str, Any]]] = {
@@ -628,6 +673,9 @@ class Merge:
         if extra:
             fail(f"{where} has keys outside the contract: {extra} (R18)")
         record = {f: raw[f] for f in fields if f in raw}
+        if coll == "claims":
+            record.setdefault("premise_claim_ids", [])
+            record.setdefault("conflicts_with", [])
         if not isinstance(record["id"], str) or not ID_PATTERN.fullmatch(record["id"]):
             fail(f"{where} has an invalid id {record['id']!r}")
         return record
@@ -636,7 +684,14 @@ class Merge:
         record = self.project(coll, raw, where)
         rid = record["id"]
         if rid in self.known_ids(coll):
-            fail(f"id collision in {coll}: {rid} ({where})")
+            holder = self.origin.get((coll, rid), "base.json")
+            fail(
+                f"id collision in {coll}: {rid} is already defined in {holder}, and {where} "
+                f"repeats "
+                f"it. "
+                f"Ids of {coll} are unique across base.json and every findings file, so rename one "
+                "of them"
+            )
         self.new_ids[coll].add(rid)
         self.items[coll].append(record)
         return record
@@ -677,6 +732,8 @@ class Merge:
 
     def apply_base_patches(self) -> None:
         """Declarative changes to the base bundle, each with a reason, applied before the merge."""
+        if not self.layout.base_patches.is_file():
+            return
         doc = load_json(self.layout.base_patches)
         if not isinstance(doc, dict) or set(doc) != {"patches"}:
             fail("base-patches.json must be an object with only a 'patches' list")
@@ -945,8 +1002,13 @@ class Merge:
             if claim["subject_id"] not in self.known_ids("nodes"):
                 fail(f"claim {cid} has unknown subject {claim['subject_id']}")
             citations = claim["citations"]
-            if not isinstance(citations, list) or not citations:
-                fail(f"claim {cid} has no citations")
+            if not isinstance(citations, list):
+                fail(f"claim {cid} citations must be a list")
+            if not citations and claim["status"] != "unknown":
+                fail(
+                    f"claim {cid} has no citations: every status except unknown needs at least one "
+                    "(CONTRACT.md, Evidence tiers). An unknown claim needs no citation"
+                )
             reasons: list[str] = []
             for citation in citations:
                 if not isinstance(citation, dict) or any(
@@ -1225,8 +1287,16 @@ class Merge:
     def normalise_places(self) -> None:
         claims = self.table("claims")
         for place in self.items["places"]:
-            if not COUNTRY_PATTERN.fullmatch(place["country"]):
-                fail(f"place {place['id']} has invalid country {place['country']!r}")
+            if place["country"] not in COUNTRY_NAMES:
+                self.violations.append(
+                    (
+                        self.origin_of("places", place["id"]),
+                        f"place {place['id']} has country {place['country']!r}, which is not an "
+                        "ISO 3166-1 alpha-2 code in "
+                        "packages/validator/src/scv_validator/iso3166.json "
+                        "(rule R5); give the code of the country the place is in",
+                    )
+                )
             if not (-90 <= place["lat"] <= 90 and -180 <= place["lon"] <= 180):
                 fail(f"place {place['id']} has coordinates outside the valid range")
             only_probable = all(claims[c]["tier"] == "probable" for c in place["claim_ids"])
@@ -1792,6 +1862,8 @@ class Merge:
 
         # E1: a plant links only to its company, with operates_site, and that link is dated.
         for edge in edges:
+            if is_context(edge):
+                continue
             src_kind, tgt_kind = nodes[edge["source"]]["kind"], nodes[edge["target"]]["kind"]
             if edge["relationship"] == SITE_RELATIONSHIP or "facility" in (src_kind, tgt_kind):
                 if (
@@ -1822,11 +1894,13 @@ class Merge:
             has_site = any(
                 e["source"] == node["id"] and e["relationship"] == SITE_RELATIONSHIP for e in edges
             )
-            if is_new_facility and not has_site:
+            has_context = any(e["source"] == node["id"] and is_context(e) for e in edges)
+            if is_new_facility and not (has_site or has_context):
                 add(
                     "nodes",
                     node["id"],
-                    f"E1 facility {node['id']} has no operates_site edge to its company",
+                    f"E1 facility {node['id']} has neither an operates_site edge to its company "
+                    "nor a context edge",
                 )
 
         # E2: the bundle holds no possible-path records; those are derived in the UI only.
@@ -1861,6 +1935,7 @@ class Merge:
             label = place["label"]
             if name is None:
                 ok = False
+                name = place["country"]
             elif place["precision"] == "country":
                 ok = label == name
             else:
@@ -1869,12 +1944,12 @@ class Merge:
                 add(
                     "places",
                     place["id"],
-                    f"L1 place {place['id']} label {label!r} must read City, {name} or {name}",
+                    f"L1 place {place['id']} label {label!r} must read 'City, {name}' or "
+                    f"'{name}' (the country's name from iso3166.json); fix the label or the "
+                    "country",
                 )
             note = place.get("coordinate_note")
-            if note is not None and (
-                not note.endswith(".") or len(re.split(r"(?<=[.!?])\s+", note.strip())) != 1
-            ):
+            if note is not None and not is_one_sentence(note.strip()):
                 add(
                     "places",
                     place["id"],
@@ -1935,20 +2010,24 @@ class Merge:
         # edge (E3). Context connects a node to the story, such as a fibre brand's plants, but it is
         # never walked as a chain (upstream() and the app skip it).
         heroes = list(bundle["hero_node_ids"])
-        reach = set(heroes)
-        queue = list(heroes)
-        for current in queue:
+        products = [n["id"] for n in bundle["nodes"] if n["kind"] == "product"]
+        reach = set(heroes) | set(products)
+        grew = True
+        while grew:
+            grew = False
             for edge in edges:
-                if edge["target"] != current or edge["source"] in reach:
-                    continue
-                reach.add(edge["source"])
-                queue.append(edge["source"])
+                ends = {edge["source"], edge["target"]}
+                if ends & reach and not ends <= reach:
+                    reach |= ends
+                    grew = True
         for node in bundle["nodes"]:
-            if self.origin_of("nodes", node["id"]) != "base" and node["id"] not in reach:
+            if node["id"] not in reach:
                 add(
                     "nodes",
                     node["id"],
-                    f"orphan: node {node['id']} is not connected to any hero's chain or context",
+                    f"orphan: node {node['id']} is not connected to a hero part or the product "
+                    "through any edge. A component joins the product with a part_of edge supported "
+                    "by the listing claim that names it (research/README.md)",
                 )
 
         # E6: a supply line may not rest only on captures that could not be re-read. Context lines
@@ -2074,7 +2153,17 @@ class Merge:
         for hero in bundle["hero_node_ids"]:
             if not nodes[hero].get("lead_claim_ids"):
                 out.append((origin, f"N6 hero node {hero} has no lead claim"))
+        out.extend(self.enforce_summary_sites(bundle))
         return out
+
+    def enforce_summary_sites(self, bundle: dict[str, Any]) -> list[tuple[str, str]]:
+        origin = self.layout.rel(self.layout.meta)
+        return [
+            (origin, message)
+            for message in summary_site_problems(
+                bundle, self.meta.get("summary_facts"), bundle["summary"]
+            )
+        ]
 
     def enforce_schema22(self, bundle: dict[str, Any]) -> list[tuple[str, str]]:
         """Schema 2.2 (REG) and the displayed text rule (D1): what the gate checks on every bundle.
@@ -2312,6 +2401,115 @@ def print_summary(bundle: dict[str, Any]) -> None:
 
 def is_context(edge: dict[str, Any]) -> bool:
     return bool(edge["relationship"].endswith(CONTEXT_SUFFIXES))
+
+
+def site_number(token: str) -> int:
+    """The value of a digit or number-word token of SITE_MENTION: "7", "five" or "twenty-one"."""
+    if token.isdigit():
+        return int(token)
+    return sum(SITE_COUNT_WORDS[word] for word in re.split(r"[- ]", token.lower()))
+
+
+def site_mentions(summary: str) -> list[int]:
+    """Each count of sites the summary states, in order."""
+    return [site_number(match.group(1)) for match in SITE_MENTION.finditer(summary)]
+
+
+def candidate_sites_of(bundle: dict[str, Any], part_id: str) -> set[str]:
+    """The candidate sites (E1) of one part, counted as the web app counts them (supplyChainFor).
+
+    The upstream nodes are walked through supply edges only (E3), never through a finished product.
+    A facility is a candidate site when an `operates_site` edge joins it to a maker of the part,
+    unless a supply edge names it as a supplier in its own right, or it is the part, a maker or a
+    material.
+    """
+    nodes = {node["id"]: node for node in bundle["nodes"]}
+    edges = [
+        edge
+        for edge in bundle["edges"]
+        if not is_context(edge) and edge["source"] != edge["target"]
+    ]
+    visited = {part_id}
+    found: list[str] = []
+    queue = [part_id]
+    for current in queue:
+        if current != part_id and nodes.get(current, {}).get("chain_tier") == 0:
+            continue
+        for edge in edges:
+            if edge["target"] != current or edge["source"] in visited:
+                continue
+            visited.add(edge["source"])
+            queue.append(edge["source"])
+            found.append(edge["source"])
+    upstream_nodes = [nodes[node_id] for node_id in found if node_id in nodes]
+
+    def sites_of(maker_ids: set[str]) -> set[str]:
+        sites: set[str] = set()
+        for edge in bundle["edges"]:
+            if edge["relationship"] != SITE_RELATIONSHIP:
+                continue
+            if edge["source"] in maker_ids:
+                pair = edge["target"]
+            elif edge["target"] in maker_ids:
+                pair = edge["source"]
+            else:
+                continue
+            if pair in nodes and nodes[pair]["kind"] == "facility":
+                sites.add(pair)
+        return sites
+
+    actor_ids = {node["id"] for node in upstream_nodes if node["kind"] == "actor"}
+    direct = {edge["source"] for edge in edges if edge["relationship"] != SITE_RELATIONSHIP}
+    site_ids = sites_of(actor_ids) - direct
+    makers = [
+        node
+        for node in upstream_nodes
+        if (node["kind"] == "actor" or node.get("chain_tier") == 2) and node["id"] not in site_ids
+    ]
+    materials = [
+        node
+        for node in upstream_nodes
+        if node.get("chain_tier") == 3 and node["kind"] != "actor" and node["id"] not in site_ids
+    ]
+    exclude = {part_id} | {node["id"] for node in makers} | {node["id"] for node in materials}
+    maker_actor_ids = {node["id"] for node in makers if node["kind"] == "actor"}
+    return {site for site in sites_of(maker_actor_ids) if site not in exclude}
+
+
+def summary_site_problems(
+    bundle: dict[str, Any], facts: dict[str, Any] | None, summary: str
+) -> list[str]:
+    """N8: a count of candidate sites in the summary is the count the bundle gives one traced part.
+
+    summary_facts names the part and its count. The merge counts the part's candidate sites in the
+    bundle it builds, as the web app does, so a summary cannot state a number the page lacks.
+    """
+    mentions = site_mentions(summary)
+    if facts is None:
+        if mentions:
+            return [
+                "N8 summary states a count of sites, but meta.json names no part for it in "
+                "summary_facts.candidate_sites"
+            ]
+        return []
+    part = facts["candidate_sites"]["part"]
+    count = facts["candidate_sites"]["count"]
+    if part not in bundle["hero_node_ids"]:
+        return [f"N8 summary_facts names {part}, which is not a traced part"]
+    problems: list[str] = []
+    actual = len(candidate_sites_of(bundle, part))
+    if actual != count:
+        problems.append(
+            f"N8 summary_facts gives {count} candidate sites for {part}; the bundle has {actual}"
+        )
+    if not mentions:
+        problems.append("N8 summary_facts gives a count of sites the summary does not state")
+    for value in mentions:
+        if value != count:
+            problems.append(
+                f"N8 summary states {value} sites; summary_facts counts {count} for {part}"
+            )
+    return problems
 
 
 def upstream(node_id: str, edges: list[dict[str, Any]]) -> list[str]:

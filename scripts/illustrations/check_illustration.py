@@ -41,7 +41,9 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from svg_geometry import Box, centre, element_box, union
+# Run as a file, with or without -I, the script searches its own folder for svg_geometry.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from svg_geometry import Box, centre, element_box, union  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TOKENS = Path("apps/web/src/styles/tokens.css")
@@ -714,7 +716,13 @@ def run(root: Path, item: str, mode: str) -> list[Finding]:
     Validation and the check need the bundle as well."""
     svg_path, bundle_path, findings_path = _paths(root, item)
     if not svg_path.is_file():
-        return [_error("missing", f"{svg_path} is missing")]
+        return [
+            _error(
+                "missing",
+                f"{svg_path} is missing. Copy the drawing there (a new item's scaffold holds the "
+                f"template at data/products/{item}/illustration.svg), then run --write {item}",
+            )
+        ]
     tokens = root / TOKENS
     if not tokens.is_file():
         return [_error("missing", f"{tokens} is missing, so the palette cannot be read")]
@@ -734,7 +742,13 @@ def run(root: Path, item: str, mode: str) -> list[Finding]:
         return found + [Finding("note", "written", f"wrote {findings_path}")]
 
     if not bundle_path.is_file():
-        return found + [_error("missing", f"{bundle_path} is missing; merge the item first")]
+        return found + [
+            _error(
+                "missing",
+                f"{bundle_path} is missing: --check compares the drawing with the merged bundle. "
+                f"Run python3 -I scripts/merge_findings.py --product {item}, then --check again",
+            )
+        ]
     try:
         bundle = _read_json(bundle_path)
     except (ValueError, OSError) as exc:
@@ -751,7 +765,14 @@ def run(root: Path, item: str, mode: str) -> list[Finding]:
     found += geometry(parts, explode, size)
 
     if not findings_path.is_file():
-        return found + [_error("missing", f"{findings_path} is missing; run --write, then merge")]
+        return found + [
+            _error(
+                "missing",
+                f"{findings_path} is missing. Run "
+                "python3 scripts/illustrations/check_illustration.py "
+                f"--write {item}, then python3 -I scripts/merge_findings.py --product {item}",
+            )
+        ]
     try:
         committed = _read_json(findings_path)
     except (ValueError, OSError) as exc:

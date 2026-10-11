@@ -1,4 +1,5 @@
 import {
+  brandsNamedFor,
   chainTree,
   gapsTouching,
   processesForNode,
@@ -15,14 +16,12 @@ import type { Bundle, Gap, Place } from '../../contract/types';
  */
 export type FigureMode = 'globe' | 'chain' | 'unknown';
 
-/** The part's own located places: the part, and its makers and their candidate sites (E1). */
+/**
+ * The part's own located places: the part, and the candidate sites of its makers (E1). A maker's company address
+ * is where the company is, not where this part is made, so it does not make the "who" beat a globe.
+ */
 export function locatedPlacesFor(bundle: Bundle, nodeId: string): Place[] {
-  const chain = supplyChainFor(bundle, nodeId);
-  const scope = new Set([
-    nodeId,
-    ...chain.makers.map((node) => node.id),
-    ...chain.sites.map((node) => node.id),
-  ]);
+  const scope = new Set([nodeId, ...supplyChainFor(bundle, nodeId).sites.map((node) => node.id)]);
   return bundle.places.filter((place) => place.node_ids.some((id) => scope.has(id)));
 }
 
@@ -87,9 +86,10 @@ function joinNames(names: readonly string[]): string {
 }
 
 /**
- * The large statement of an unknown plate, generated from the bundle. A named maker with no located
- * place is named; otherwise the plate says that no source names who makes the part. The "what" beat
- * says what it is not known to be made of. A part with neither beat says both.
+ * The large statement of an unknown plate, generated from the bundle. A named maker with no located place is
+ * named as the maker. A brand named on the listing, with no maker, is named as a brand: the listing names it, and
+ * no source says who makes the part. Otherwise the plate says that no source names who makes the part. The
+ * "what" beat says what it is not known to be made of. A part with neither beat says both.
  */
 export function unknownStatement(
   bundle: Bundle,
@@ -97,18 +97,68 @@ export function unknownStatement(
   beat: 'who' | 'what' | 'both',
 ): string {
   const makers = supplyChainFor(bundle, nodeId).makers.filter((node) => node.kind === 'actor');
+  const brands = brandsNamedFor(bundle, nodeId);
   if (beat === 'what') {
     return 'No source says what this part is made of.';
   }
-  if (beat === 'both') {
-    return makers.length > 0
-      ? `${joinNames(makers.map((node) => node.label))} is named as a maker. No source says where, or what it is made of.`
-      : 'No source names who makes this part, or what it is made of.';
-  }
   if (makers.length > 0) {
-    return `${joinNames(makers.map((node) => node.label))} is named as the maker. No source places its plant.`;
+    const names = joinNames(makers.map((node) => node.label));
+    if (beat === 'both') {
+      return `${names} is named as a maker. No source says where, or what it is made of.`;
+    }
+    return makers.length === 1
+      ? `${names} is named as the maker. No source gives a place for it.`
+      : `${names} are named as makers. No source gives a place for them.`;
   }
-  return 'No source names who makes this part.';
+  if (brands.length > 0) {
+    const names = joinNames(brands.map((node) => node.label));
+    const verb = brands.length === 1 ? 'is' : 'are';
+    return beat === 'both'
+      ? `${names} ${verb} named on the listing. No source says who makes this part, or what it is made of.`
+      : `${names} ${verb} named on the listing. No source says who makes this part.`;
+  }
+  return beat === 'both'
+    ? 'No source names who makes this part, or what it is made of.'
+    : 'No source names who makes this part.';
+}
+
+/**
+ * The plate of a study-level step (intro, explode, overview). It says what is missing from the study: a
+ * named maker with no place, or no maker named for the traced parts. A study with a located place never gets
+ * this plate (see `figureModeFor`), so the note never claims that nothing can be located.
+ */
+function studyPlate(bundle: Bundle, questions: string[]): UnknownPlate {
+  const makers = new Map<string, string>();
+  const brands = new Map<string, string>();
+  for (const id of unique(bundle.hero_node_ids)) {
+    for (const node of supplyChainFor(bundle, id).makers) {
+      if (node.kind === 'actor') {
+        makers.set(node.id, node.label);
+      }
+    }
+    for (const node of brandsNamedFor(bundle, id)) {
+      brands.set(node.id, node.label);
+    }
+  }
+  const names = [...makers.values()];
+  if (names.length === 0) {
+    const brandNames = [...brands.values()];
+    return {
+      kicker: 'No maker is named',
+      statement:
+        brandNames.length > 0
+          ? `${joinNames(brandNames)} ${brandNames.length === 1 ? 'is' : 'are'} named on the listing. No source says who makes the traced parts.`
+          : 'No source names who makes the traced parts.',
+      note: 'Nothing is drawn. No maker of a traced part has a place in any source.',
+      questions,
+    };
+  }
+  return {
+    kicker: 'No place is located',
+    statement: `${joinNames(names)} ${names.length === 1 ? 'is named as a maker' : 'are named as makers'}. No source gives a place for ${names.length === 1 ? 'it' : 'them'}.`,
+    note: 'Nothing is drawn. No maker of a traced part has a located place in this study.',
+    questions,
+  };
 }
 
 /** What an unknown plate says: its kicker, its large statement, and the open questions behind it. */
@@ -134,12 +184,7 @@ export function unknownPlateFor(
     step.nodeId === null ? bundle.gaps : openQuestionsFor(bundle, step.nodeId)
   ).map((gap) => gap.title);
   if (step.nodeId === null || (step.kind !== 'part' && step.kind !== 'materials')) {
-    return {
-      kicker: 'No place is recorded',
-      statement: 'No source in this study places this part anywhere.',
-      note: 'Nothing is drawn. No place in this study can be located.',
-      questions,
-    };
+    return studyPlate(bundle, questions);
   }
   if (step.kind === 'materials') {
     return {
@@ -150,10 +195,13 @@ export function unknownPlateFor(
     };
   }
   const beat = chainHasContent(bundle, step.nodeId) ? 'who' : 'both';
+  const named = supplyChainFor(bundle, step.nodeId).makers.some((node) => node.kind === 'actor');
   return {
     kicker: beat === 'who' ? 'No place is located' : 'Nothing located, nothing recorded',
     statement: unknownStatement(bundle, step.nodeId, beat),
-    note: "Nothing is drawn. No source gives a location for this part's maker.",
+    note: named
+      ? "Nothing is drawn. No source gives a location for this part's maker."
+      : 'Nothing is drawn. No source names a maker of this part to locate.',
     questions,
   };
 }

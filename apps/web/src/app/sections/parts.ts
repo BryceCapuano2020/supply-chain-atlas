@@ -1,4 +1,5 @@
 import {
+  brandsNamedFor,
   chainClaimIds,
   chainTree,
   countTierIds,
@@ -21,6 +22,8 @@ export interface PartRow {
   listedAs: string | null;
   /** Makers upstream of the part, by label, in chain order. Empty when none is named. */
   makers: string[];
+  /** Brands named on the part's listing when no maker is named: a brand is not a maker. Empty otherwise. */
+  brands: string[];
   /** Statements behind the part's supply chain, by tier. */
   counts: TierCounts;
   /** Open questions filed under the part. */
@@ -59,6 +62,10 @@ export function partRows(bundle: Bundle): PartRow[] {
       const makers = (tree?.children ?? [])
         .filter((child) => child.kind === 'maker')
         .map((child) => child.node.label);
+      const brands =
+        makers.length > 0
+          ? []
+          : brandsNamedFor(bundle, node.id).map((item) => brandShortName(item.label));
       const claimIds = chainClaimIds(bundle, node.id);
       return {
         id: node.id,
@@ -67,12 +74,45 @@ export function partRows(bundle: Bundle): PartRow[] {
         hero: bundle.hero_node_ids.includes(node.id),
         listedAs: headline?.value ?? null,
         makers,
+        brands,
         counts: countTierIds(claimIds, index.claims),
         open: gapsForNode(bundle, node.id).length,
         claimIds,
-        search: [node.label, headline?.value ?? '', ...makers].join(' ').toLowerCase(),
+        search: [node.label, headline?.value ?? '', ...makers, ...brands].join(' ').toLowerCase(),
       };
     });
+}
+
+/** A name without its bracketed note: a brand reads as its short name, with no nested brackets. */
+export function brandShortName(label: string): string {
+  return label.replace(/\s*\([^()]*\)\s*$/, '');
+}
+
+/** Names in a list, as "A", "A and B", or "A, B and C". */
+function listNames(names: readonly string[]): string {
+  if (names.length <= 1) {
+    return names[0] ?? '';
+  }
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+/**
+ * The Maker cell of a part: the makers named upstream; otherwise the brand named on its listing, which is not a
+ * maker, as "{Brand} (brand named on the listing)"; otherwise "not named in any source". `named` is false only
+ * for the last case.
+ */
+export function makerCell(row: Pick<PartRow, 'makers' | 'brands'>): {
+  text: string;
+  named: boolean;
+} {
+  if (row.makers.length > 0) {
+    return { text: listNames(row.makers), named: true };
+  }
+  if (row.brands.length > 0) {
+    const noun = row.brands.length === 1 ? 'brand' : 'brands';
+    return { text: `${listNames(row.brands)} (${noun} named on the listing)`, named: true };
+  }
+  return { text: 'not named in any source', named: false };
 }
 
 /** The rows the filter and the search keep. The search is case-blind and every word must match. */

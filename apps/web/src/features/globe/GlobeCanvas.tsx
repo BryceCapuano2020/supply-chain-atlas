@@ -8,7 +8,7 @@ import styles from './GlobeCanvas.module.css';
 import { LabelDom } from './overlay';
 import { readPalette } from './palette';
 import { sphereRadiusPx } from './projection';
-import { GlobeRenderer, type RendererInput } from './renderer';
+import { GlobeRenderer, type GlobeTween, type RendererInput } from './renderer';
 import { useStageSize } from './useStageSize';
 
 import type { GlobeArc, GlobeExit, GlobeFocus, GlobePoint } from './data';
@@ -36,6 +36,8 @@ export interface GlobeCanvasProps {
   onReady: () => void;
   /** The recording's sizes: larger labels, drawn by the same renderer. */
   record?: boolean | undefined;
+  /** The recording's camera, a pure function of its progress (see renderer.ts). */
+  tween?: GlobeTween | null | undefined;
   className: string | undefined;
 }
 
@@ -67,6 +69,7 @@ const GlobeCanvas = forwardRef<GlobeHandle, GlobeCanvasProps>(function GlobeCanv
     onUnlabelled,
     onReady,
     record = false,
+    tween = null,
     className,
   },
   ref,
@@ -179,9 +182,11 @@ const GlobeCanvas = forwardRef<GlobeHandle, GlobeCanvasProps>(function GlobeCanv
       reduced,
       active,
       exit,
+      tween,
+      record,
     };
     rendererRef.current?.setInput(input);
-  }, [points, arcs, focus, overview, labelAll, motion, reduced, active, exit]);
+  }, [points, arcs, focus, overview, labelAll, motion, reduced, active, exit, tween, record]);
 
   useImperativeHandle(
     ref,

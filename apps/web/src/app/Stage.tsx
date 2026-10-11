@@ -135,9 +135,11 @@ function globeMarks(globe: GlobeData, possiblePath: boolean): Set<StageLegendKin
   for (const point of globe.points) {
     if (point.role === 'company') {
       kinds.add('company');
+    } else if (point.purchase === true) {
+      kinds.add('purchase');
     } else if (point.site === true) {
       kinds.add('site');
-    } else if (point.active || point.purchase === true) {
+    } else if (point.active) {
       kinds.add(point.tier);
     }
   }

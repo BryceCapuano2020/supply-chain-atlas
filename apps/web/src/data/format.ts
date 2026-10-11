@@ -29,9 +29,24 @@ export function formatUtc(value: string): string {
   return value.includes('T') ? `${day}, ${UTC_TIME.format(date)} UTC` : `${day} UTC`;
 }
 
-/** "8,650 km": the number in kilometres with thousands separators. */
+/**
+ * A straight-line distance in kilometres, to the nearest 100 km and always called "about": "about 8,700 km".
+ * The distances come from schematic coordinates, so a finer figure would claim a precision they lack.
+ */
 export function formatKm(km: number): string {
-  return `${KM.format(Math.round(km))} km`;
+  const rounded = roundKm(km);
+  return rounded === 0 ? 'under 100 km' : `about ${KM.format(rounded)} km`;
+}
+
+/** Nearest 100 km. */
+export function roundKm(km: number): number {
+  return Math.round(km / 100) * 100;
+}
+
+/** A range of distances, "about 8,700–9,100 km", or one distance when the two round alike. */
+export function formatKmRange(low: number, high: number): string {
+  const [a, b] = [roundKm(low), roundKm(high)];
+  return a === b ? formatKm(a) : `about ${KM.format(a)}–${KM.format(b)} km`;
 }
 
 /** Two-digit number for a list index: `3` becomes `03`. */

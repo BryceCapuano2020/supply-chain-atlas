@@ -1,8 +1,14 @@
 {
   "number": 1,
   "category": "Road bicycle",
-  "summary": "A carbon road bike sold in San Francisco: its derailleur's maker operates seven plants, and no source says which one made it or names the frame's factory.",
-  "revised_at": "2026-10-10T20:41:40Z",
+  "summary": "A carbon road bike sold in San Francisco: five sites are on record for its derailleur's maker, and no source says which made it or names the frame's factory.",
+  "summary_facts": {
+    "candidate_sites": {
+      "part": "rear_derailleur",
+      "count": 5
+    }
+  },
+  "revised_at": "2026-10-10T23:36:57Z",
   "journey": {
     "explode_title": "Sixteen parts, four traced in depth",
     "overview_title": "What the sources add up to"
@@ -11,15 +17,14 @@
     "bike": {
       "lead_claim_ids": [
         "owner-purchase",
-        "sb-frame",
-        "store-address"
+        "sb-frame"
       ]
     },
     "frame": {
       "lead_claim_ids": [
         "sb-frame",
         "frm-xds-process-merged",
-        "frm-toray-fibre-brand"
+        "xlab-frame-grade"
       ]
     },
     "rear_derailleur": {

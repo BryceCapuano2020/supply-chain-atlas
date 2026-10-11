@@ -1,18 +1,18 @@
-import { LEGEND_ITEMS, type LegendItem, type LegendKind } from '../data';
+import { LEGEND_ITEMS, siteCountWords, type LegendItem, type LegendKind } from '../data';
 
 /** The marks the stage's legend can name. A company address is a mark of the stage, not of the data's legend. */
 export type StageLegendKind = LegendKind | 'company';
 
 /**
  * The legend's words for the stage. They replace the data's wording where the stage draws a mark more
- * exactly: a candidate site is a plant a maker operates, and the possible path is a straight line, not a
- * shipment. The data's legend keeps the other kinds. Kept here, in the stage's own folder, until the
+ * exactly: a candidate site is a site on record for its maker, and the possible path is a straight line, not
+ * a shipment. The data's legend keeps the other kinds. Kept here, in the stage's own folder, until the
  * legend moves into the data layer.
  */
 const STAGE_LEGEND: Partial<Record<LegendKind, Pick<LegendItem, 'term' | 'meaning'>>> = {
   site: {
     term: 'Candidate site',
-    meaning: 'a plant a maker operates. No source says that it made this part.',
+    meaning: 'a site on record for its maker. No source says that it made this part.',
   },
   possible: {
     term: 'Possible path',
@@ -43,9 +43,9 @@ export function stageLegend(
   return entries;
 }
 
-/** "1 candidate site" or "8 candidate sites". */
+/** "One site on record" or "Eight sites on record": the count the sentences use, in the same words. */
 export function candidateSitesPhrase(count: number): string {
-  return count === 1 ? '1 candidate site' : `${count} candidate sites`;
+  return count === 1 ? 'One site on record' : `${siteCountWords(count)} sites on record`;
 }
 
 /**
@@ -62,7 +62,10 @@ export function globeFigureName(input: {
     return `Globe: ${candidateSitesPhrase(input.sites)} for ${input.part}`;
   }
   if (input.sites > 0) {
-    const where = input.countries === 1 ? 'in 1 country' : `in ${input.countries} countries`;
+    const where =
+      input.countries === 1
+        ? 'in one country'
+        : `in ${siteCountWords(input.countries, false)} countries`;
     return `Globe: ${candidateSitesPhrase(input.sites)} ${where}`;
   }
   return `Globe: ${input.located} located ${input.located === 1 ? 'place' : 'places'}`;

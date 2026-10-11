@@ -1,10 +1,10 @@
 import { DEG, formatKm, greatCircleInterpolate, precisionRank } from '../../data';
 
 import { type Atlas } from './atlas';
-import { CameraAnimator, type CameraView, wrapLon } from './camera';
+import { CameraAnimator, type CameraView, viewAt as blendView, wrapLon } from './camera';
 import { clusterPlaces } from './clusters';
 import { fitExitTag, leavingPoint } from './exit';
-import { MIN_ZOOM } from './framing';
+import { DEFAULT_VIEW, MIN_ZOOM, viewForFocus } from './framing';
 import { hitTest } from './hit';
 import {
   clusterCaption,
@@ -12,6 +12,7 @@ import {
   groupLabels,
   labelPriority,
   layoutLabels,
+  MARK_CLEARANCE_PX,
   type GroupedLabel,
   type LabelCandidate,
   type PointLabel,
@@ -31,8 +32,6 @@ export const TRANSITION_MS = 700;
 export const AUTO_ROTATE_DEG_PER_S = 2;
 /** One travelling highlight along the cited lines, in ms. */
 export const FLOW_PERIOD_MS = 3600;
-/** The view the whole globe starts on: Asia, with the north-south span of the supply chains in view. */
-export const DEFAULT_VIEW: CameraView = { lat: 12, lon: 100, zoom: MIN_ZOOM };
 /** From this zoom the close views draw the 50m countries, whose coast does not show facets. */
 export const DETAIL_ZOOM = 2.5;
 /** A pointer that moves less than this has clicked rather than dragged, in px. */
@@ -61,6 +60,18 @@ export interface RendererInput {
   /** False when the stage is off screen or the tab is hidden: no frames are requested. */
   active: boolean;
   exit: GlobeExit | null;
+  /**
+   * The recording's camera: the view travels from `from` to the focus over `progress` (0 to 1, linear in time; the
+   * ease is applied here). It replaces the animator, so a frozen frame is a pure function of its progress.
+   */
+  tween?: GlobeTween | null | undefined;
+  /** The recording's labels: a merged mark reads "+1", and no globe fills from the 50m countries. */
+  record?: boolean | undefined;
+}
+
+export interface GlobeTween {
+  from: GlobeFocus | null;
+  progress: number;
 }
 
 export interface RendererOptions {
@@ -91,14 +102,9 @@ interface Press {
 }
 
 function focusKey(focus: GlobeFocus | null): string {
-  return focus === null ? 'whole' : `${focus.lat},${focus.lon},${focus.zoom ?? MIN_ZOOM}`;
-}
-
-function targetOf(focus: GlobeFocus | null): CameraView {
-  if (focus === null) {
-    return DEFAULT_VIEW;
-  }
-  return { lat: focus.lat, lon: focus.lon, zoom: focus.zoom ?? MIN_ZOOM };
+  return focus === null
+    ? 'whole'
+    : `${focus.lat},${focus.lon},${focus.zoom ?? MIN_ZOOM},${focus.fit ?? 'fill'}`;
 }
 
 /**
@@ -142,6 +148,10 @@ export class GlobeRenderer {
     canvas.height = Math.round(size.height * pixelRatio);
     inset.canvas.width = Math.round(INSET_SIZE_PX * pixelRatio);
     inset.canvas.height = Math.round(INSET_SIZE_PX * pixelRatio);
+    // A fill view depends on the plate's size, so the camera settles on its focus at the new size, at once.
+    if (this.input !== null) {
+      this.animator.settle(viewForFocus(this.input.focus, size));
+    }
     this.request();
   }
 
@@ -167,11 +177,13 @@ export class GlobeRenderer {
     if (key !== this.focusKeyValue) {
       const first = this.focusKeyValue === null;
       this.focusKeyValue = key;
-      this.animator.retarget(
-        targetOf(input.focus),
-        now,
-        first || input.reduced ? 0 : TRANSITION_MS,
-      );
+      if (this.size !== null) {
+        this.animator.retarget(
+          viewForFocus(input.focus, this.size),
+          now,
+          first || input.reduced ? 0 : TRANSITION_MS,
+        );
+      }
     }
     if (this.clusterSource !== input.points) {
       this.clusterSource = input.points;
@@ -191,7 +203,23 @@ export class GlobeRenderer {
     if (this.size === null) {
       return null;
     }
-    return screenPoint(this.animator.value(this.options.clock()), this.size, lat, lon);
+    return screenPoint(this.viewNow(this.options.clock()), this.size, lat, lon);
+  }
+
+  /**
+   * The view at `now`. A recording's tween is a pure function of its progress; otherwise the animator
+   * holds the camera, which turns on its own clock.
+   */
+  private viewNow(now: number): CameraView {
+    const input = this.input;
+    if (input?.tween != null && this.size !== null) {
+      return blendView(
+        viewForFocus(input.tween.from, this.size),
+        viewForFocus(input.focus, this.size),
+        input.tween.progress,
+      );
+    }
+    return this.animator.value(now);
   }
 
   /** A pointer went down on the plate. A press that does not move is a click; one that does turns the globe. */
@@ -211,7 +239,7 @@ export class GlobeRenderer {
     }
     if (press.moved && this.size !== null) {
       const now = this.options.clock();
-      const view = this.animator.value(now);
+      const view = this.viewNow(now);
       const radius = sphereRadiusPx(this.size, view.zoom);
       const degPerPx = 1 / DEG / radius;
       this.animator.settle({
@@ -255,7 +283,7 @@ export class GlobeRenderer {
    */
   private atlasFor(zoom: number, now: number): Atlas {
     const base = this.options.atlas;
-    if (zoom < DETAIL_ZOOM) {
+    if (zoom < DETAIL_ZOOM || this.input?.record === true) {
       return base;
     }
     if (this.detail !== null) {
@@ -312,7 +340,7 @@ export class GlobeRenderer {
     if (this.size === null || this.input === null) {
       return null;
     }
-    const view = this.animator.value(this.options.clock());
+    const view = this.viewNow(this.options.clock());
     const size = this.size;
     return hitTest(
       this.input.points.map((point) => {
@@ -386,7 +414,7 @@ export class GlobeRenderer {
     }
     this.paint(now);
     if (
-      this.animator.moving(now) ||
+      (input.tween == null && this.animator.moving(now)) ||
       this.autoRotating(now) ||
       this.flowing(input) ||
       this.fading(now)
@@ -401,7 +429,7 @@ export class GlobeRenderer {
     if (input === null || size === null) {
       return;
     }
-    const view = this.animator.value(now);
+    const view = this.viewNow(now);
     const { context, inset, palette } = this.options;
     const pixelRatio = this.pixelRatio;
     const atlas = this.atlasFor(view.zoom, now);
@@ -484,6 +512,7 @@ export class GlobeRenderer {
       { width: size.width, height: size.height },
       limb,
       this.markCircles(view, size, input),
+      MARK_CLEARANCE_PX,
     );
 
     const shown = new Set<string>();

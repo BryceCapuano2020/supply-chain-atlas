@@ -1,6 +1,6 @@
 # The catalog standard
 
-This is the standard for an item of the Supply Chain Atlas. It is written for a contributor or a research agent who is about to add an item or change one. The rules that the code enforces are in [CONTRACT.md](CONTRACT.md), and the steps for adding an item are in [CONTRIBUTING.md](CONTRIBUTING.md#adding-a-product). This document says what a study is, what each mark may claim, how the words are chosen, and when an item is good enough to publish.
+This is the standard for an item of the Supply Chain Atlas. It is written for a contributor or a research agent who is about to add an item or change one. The rules that the code enforces are in [CONTRACT.md](CONTRACT.md), and the steps for adding an item are in [CONTRIBUTING.md](CONTRIBUTING.md#adding-a-study). This document says what a study is, what each mark may claim, how the words are chosen, and when an item is good enough to publish.
 
 ## What an item is
 
@@ -22,6 +22,7 @@ Each item carries the fields below. Who writes each one matters: `meta.json` is 
 | `revised_at` | `meta.json`, or the latest snapshot | The last change to the study, an ISO timestamp with a timezone, never earlier than `researched_at`. |
 | `journey` | `meta.json` | Two short titles, `explode_title` and `overview_title`, for the journey steps that have no single part. Each is at most 60 characters. |
 | `lead_claim_ids` | `meta.json`, per node | Up to three claims, in order, chosen as the first things to say about the node (see below). Every hero part needs at least one. |
+| `summary_facts` | `meta.json`, optional | The one count of candidate sites the summary may state, as `{"candidate_sites": {"part": "<node id>", "count": N}}`. The part must be a traced part. The merge counts that part's candidate sites from the bundle it builds (the same count the page shows) and refuses the study when the count differs, or when the summary states a count of sites that is not `N` (N8). Written by hand, checked by the merge, and never written into the bundle. |
 | `subtitle`, `product_scope` | `research/<id>/base.json` | The item's own wording. The subtitle is short. The scope says what was checked and what was not. |
 
 The merge script writes these into the bundle and into `data/products/index.json`. The merge refuses a `meta.json` whose keys it does not name, and it checks the limits above before it writes anything.
@@ -38,7 +39,7 @@ Do not lead with background, such as a company's subsidiary, its founding date o
 
 ### Writing the summary
 
-The summary is the one line a reader sees before anything else, so write it last, from the claims. Name the object, say the one or two findings that the study can support, and count nothing that is not in the bundle. Do not claim that a part is good, rare, new or unusual unless a source says it. The first item's summary follows that pattern: the object, one finding (seven possible plants for one derailleur), and the question no source answers (which factory made the frame). Each part of it is a claim the bundle holds.
+The summary is the one line a reader sees before anything else, so write it last, from the claims. Name the object, say the one or two findings that the study can support, and count nothing that is not in the bundle. A count of candidate sites in the summary uses the same number and the same words as the page's sentence for that part (for example "five sites are on record" for "Five Shimano sites are on record"), and `summary_facts` names the part so the merge can check the number against the bundle. Any other number of sites in the summary is refused. Do not claim that a part is good, rare, new or unusual unless a source says it. The first item's summary follows that pattern: the object, one finding (five candidate sites on record for one derailleur's maker), and the question no source answers (which factory made the frame). Each part of it is a claim the bundle holds.
 
 ## The four marks
 
@@ -59,6 +60,7 @@ A study draws four marks. The legend on each study and on the catalog front page
 
 - May draw: a ring at a located plant, dated in its claim statement, that is linked to its company by `operates_site` (E1).
 - May not draw: a line from the plant to a part or to this object, unless a source says so about this object.
+- **Company address** (a small grey square, not a line). "The maker's own address. It is not a site." It is drawn only while the maker is part of the step on screen. On any other step the same place is a quiet dot, so no step names a company that it does not trace. A place a source gives as company context (its role ends in `_context`, such as the Shenzhen location of the item's maker from a government profile) is a context place, a quiet dot, and never a square.
 
 **Possible path** (faint dotted hairline). "Not a recorded shipment; drawn to show distance." It is derived in the app from each located upstream place to the place of purchase, so a reader can see how far the parts could have travelled.
 
@@ -74,6 +76,7 @@ Every line on a study is backed by a claim, and every claim by a quote from a na
 - **Scope is part of the claim.** A published build is not a unit. Only an inspection or a serial-number trace says what a single unit contains, and the study has neither unless the scope says so.
 - **Unknown is a statement.** An `unknown` claim begins "Unverified:" (H1) and says the fact is unknown, unverified or not established. It supports no line.
 - **An inference is a statement.** An `inferred` claim begins "An inference:" and names its premises.
+- **A brand is not a maker.** A listing that names a brand, with no source that names who makes the part, is said in those words: "Branta is named on the listing. No source says who makes this part." The Maker column of the parts table reads "Branta (brand named on the listing)". A brand becomes a maker only when a source says that company makes the part (a `makes` link), and the claim cites that source.
 - **No leaps.** A source is read for what it says, and no more. Do not map a headquarters to a factory, a port of loading to the country of manufacture, a company's list of plants to one part, or an own-brand part to an undisclosed maker. Do not draw a route unless a source names both of its ends. Where a company has several plants and no source says which made the part, name the company, list its plants as candidate sites, and say which one is not established.
 - **Unverified captures are said so.** When a source could not be re-read, each claim that cites it says so in its statement, in the words the bundle uses for that case (CONTRACT.md, warnings).
 
@@ -85,7 +88,7 @@ These are enforced by the merge script (P1, G1, L1, C1, K1). Keep to them when y
 - **No research-process words in prose.** Do not write about capturing, raw text or files, snapshots, hashes, searching, crawling or PDFs, and do not use "I", "we", "our" or "my". Say what the source says, not how the study found it.
 - **Statement length.** Most statements are one sentence. In the first item, the median statement is about 160 characters, and the longest is about 300. The merge lists every statement over 200 characters, so it can be reviewed. Split a long statement rather than join two claims.
 - **Gaps are questions.** A gap title is a question of at most 60 characters, such as "Which factory built this frame?". Its description is at most 220 characters, and it lists its hero parts first. The page shows each gap as an open question, so it is written as one.
-- **Places.** A place label is "City, Country" or "Region, Country", with the country name from the merge script's table. A country-precision place carries the bare country name. A coordinate note is one sentence that ends in a full stop.
+- **Places.** A place label is "City, Country" or "Region, Country", with the country name from `packages/validator/src/scv_validator/iso3166.json`, the full ISO 3166-1 table that the merge and the gate both read. A country-precision place carries the bare country name. A coordinate note is one sentence that ends in a full stop.
 - **Conflicts.** Two claims that disagree share a subject and a predicate, and each value is at most 80 characters, so the two values sit side by side on the page.
 - **Titles and labels are navigation.** Factual copy comes from the claim statements, not from titles.
 
@@ -113,7 +116,7 @@ An item is published when all of the following hold. The gate checks the mechani
 5. No `probable` claim is pinned on a named company, plant, port or actor, and no probable place is finer than its precision allows.
 6. Each hero part has a located maker or an open question that says none is named. Each unlocated place is a gap, not a line.
 7. Every claim that a reader can see is in the house style above, and every gap is a question.
-8. `make data-check` and `make validate-data` pass, and `make validate-data VALIDATOR_FLAGS=--strict` reports no warning that a re-read would clear.
+8. `make data-check` and `make validate-data` pass, and `make validate-data VALIDATOR_FLAGS=--strict` reports no warning. A warning that cannot be cleared is acknowledged in the study's `verification.json` with its reason, and the owner's decision to publish with it is written into the study's changelog. The first item has no warning now, after its unverified sources were re-read.
 9. The item page renders at 1440 by 900 and at 390 wide, the keyboard reaches every control, and the share image is made (`SCV_SHARE_IMAGES=1 make build`) and reads well at its size.
 10. `make ci` passes, and CI's `ci-ok` is green on the pull request.
 

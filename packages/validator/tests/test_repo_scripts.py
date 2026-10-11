@@ -181,10 +181,13 @@ def test_catalogue_without_product_folders_is_reported(tmp_path: Path) -> None:
     assert any("contains no product folders" in error for error in errors)
 
 
-def test_folder_without_bundle_is_reported(tmp_path: Path) -> None:
+def test_folder_without_bundle_is_pending_and_the_index_then_disagrees(tmp_path: Path) -> None:
     root = make_catalogue(tmp_path)
     (root / PRODUCT_ID / "bundle.json").unlink()
-    assert any("no bundle.json" in error for error in products.check(root))
+    (root / PRODUCT_ID / "illustration.svg").write_text("<svg/>", encoding="utf-8")
+    errors = products.check(root)
+    assert not any("no bundle.json" in error for error in errors)
+    assert any("no such product folder" in error and PRODUCT_ID in error for error in errors)
 
 
 def test_bundle_that_is_not_json_or_not_an_object_is_reported(tmp_path: Path) -> None:

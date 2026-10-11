@@ -17,6 +17,8 @@ export {
   type TierCounts,
 } from './tiers';
 export {
+  BRAND_RELATIONSHIP,
+  brandsNamedFor,
   isContextRelationship,
   makerSites,
   SITE_RELATIONSHIP,
@@ -37,7 +39,17 @@ export { processesForNode } from './processes';
 export { gapsForNode, gapsTouching, groupGaps, GAP_PREVIEW_COUNT } from './gaps';
 export { chainClaimIds, headlineClaim, leadClaims } from './claims';
 export { chainTree, type ChainTree } from './chain';
-export { catalogNumberLabel, formatDay, formatKm, formatUtc, padNumber, shortHash } from './format';
+export { countWords, siteCountWords } from './words';
+export {
+  catalogNumberLabel,
+  formatDay,
+  formatKm,
+  formatKmRange,
+  formatUtc,
+  padNumber,
+  roundKm,
+  shortHash,
+} from './format';
 export { sourceKindCounts } from './sources';
 export { isUnverifiedSnapshot, unverifiedCitationCount, unverifiedCountSentence } from './captures';
 export {

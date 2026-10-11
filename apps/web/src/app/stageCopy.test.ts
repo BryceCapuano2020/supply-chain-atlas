@@ -5,16 +5,16 @@ import { candidateSitesPhrase, COMPANY_LEGEND, globeFigureName, stageLegend } fr
 describe('globeFigureName', () => {
   it('names the candidate sites of a part, with the count in words for one and figures for more', () => {
     expect(globeFigureName({ part: 'Frame', sites: 1, countries: 1, located: 2 })).toBe(
-      'Globe: 1 candidate site for Frame',
+      'Globe: One site on record for Frame',
     );
     expect(globeFigureName({ part: 'Rear derailleur', sites: 7, countries: 5, located: 9 })).toBe(
-      'Globe: 7 candidate sites for Rear derailleur',
+      'Globe: Seven sites on record for Rear derailleur',
     );
   });
 
   it('names the count and the number of countries for the overview, and never says "may come from"', () => {
     const name = globeFigureName({ part: null, sites: 8, countries: 5, located: 11 });
-    expect(name).toBe('Globe: 8 candidate sites in 5 countries');
+    expect(name).toBe('Globe: Eight sites on record in five countries');
     expect(name).not.toContain('may come from');
   });
 
@@ -27,8 +27,9 @@ describe('globeFigureName', () => {
 
 describe('candidateSitesPhrase', () => {
   it('is singular for one site only', () => {
-    expect(candidateSitesPhrase(1)).toBe('1 candidate site');
-    expect(candidateSitesPhrase(0)).toBe('0 candidate sites');
+    expect(candidateSitesPhrase(1)).toBe('One site on record');
+    expect(candidateSitesPhrase(0)).toBe('Zero sites on record');
+    expect(candidateSitesPhrase(12)).toBe('12 sites on record');
   });
 });
 

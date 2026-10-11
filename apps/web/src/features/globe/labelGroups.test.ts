@@ -66,42 +66,42 @@ describe('groupLabels', () => {
     });
   });
 
-  it('merges two Shenzhen-area sites into one label with the count and a range of distances', () => {
+  it('merges two Shenzhen-area sites into "Name +1", with the range of their distances while active', () => {
     const groups = groupLabels([
       item('shenzhen', 100, 100, {
         name: 'Shenzhen',
         km: 11090,
-        detail: '11,090 km',
+        detail: 'about 11,100 km',
         priority: 1,
         site: true,
       }),
       item('frm-guangming', 104, 101, {
         name: 'Guangming',
         km: 11080,
-        detail: '11,080 km',
+        detail: 'about 11,100 km',
         priority: 4,
         site: true,
       }),
     ]);
     expect(groups).toHaveLength(1);
     expect(groups[0]).toMatchObject({
-      name: 'Shenzhen · 2 candidate sites',
-      detail: '11,080–11,090 km',
+      name: 'Shenzhen +1',
+      detail: 'about 11,100 km',
       members: ['shenzhen', 'frm-guangming'],
     });
   });
 
-  it('counts only candidate sites in a merged label, and says places when a company address is merged in', () => {
+  it('names a company address merged into a site by the count of places, never as a site', () => {
     const [label] = groupLabels([
       item('site', 0, 0, { site: true, name: 'Sakai', km: null, detail: null, priority: 1 }),
       item('company', 3, 0, { name: 'XDS', km: null, detail: null, priority: 2 }),
     ]);
-    expect(label?.name).toBe('Sakai · 2 places');
+    expect(label?.name).toBe('Sakai +1');
   });
 
-  it('gives a merged label no second line when the members are not all active', () => {
+  it('gives a merged label no second line when none of its places is active', () => {
     const [label] = groupLabels([
-      item('a', 0, 0, { active: true }),
+      item('a', 0, 0, { active: false, km: null, detail: null }),
       item('b', 3, 0, { active: false, km: null, detail: null }),
     ]);
     expect(label?.detail).toBeNull();
@@ -109,9 +109,10 @@ describe('groupLabels', () => {
 });
 
 describe('kmRange and countryOf', () => {
-  it('writes one distance when the two are equal, and a range when they differ', () => {
-    expect(kmRange(8650, 8650)).toBe('8,650 km');
-    expect(kmRange(11080, 11090)).toBe('11,080–11,090 km');
+  it('writes one distance when the two round alike, and a range when they differ, always "about" and to 100 km', () => {
+    expect(kmRange(8650, 8660)).toBe('about 8,700 km');
+    expect(kmRange(11080, 11090)).toBe('about 11,100 km');
+    expect(kmRange(8650, 11090)).toBe('about 8,700–11,100 km');
   });
 
   it('reads the country from the bundle label', () => {
@@ -120,15 +121,50 @@ describe('kmRange and countryOf', () => {
     expect(countryOf('Ehime, Japan · region')).toBe('Japan');
   });
 
-  it('captions a cluster with its candidate-site count, singular for one', () => {
-    expect(clusterCaption(Array(7).fill('China'))).toBe('7 candidate sites in China');
-    expect(clusterCaption(['Japan'])).toBe('1 candidate site in Japan');
+  it('captions a cluster with its site count in words under ten, singular for one', () => {
+    expect(clusterCaption(Array(7).fill('China'))).toBe('Seven sites on record in China');
+    expect(clusterCaption(['Japan'])).toBe('One site on record in Japan');
+    expect(clusterCaption(Array(12).fill('China'))).toBe('12 sites on record in China');
   });
 
   it('gives the count and the number of countries, and no origin claim', () => {
     expect(clusterCaption(['China', 'China', 'China', 'Japan', 'Malaysia'])).toBe(
-      '5 candidate sites in 3 countries',
+      'Five sites on record in three countries',
     );
     expect(clusterCaption(['China', 'China', 'China', 'Japan', 'Malaysia'])).not.toContain('most');
+  });
+});
+
+describe('groupLabels, the one merged form', () => {
+  it('names a merged mark "name +1", and keeps only the distance of the place that has one', () => {
+    const [label] = groupLabels([
+      item('shenzhen', 100, 100, {
+        name: 'Shenzhen',
+        km: 11090,
+        detail: 'about 11,100 km',
+        priority: 1,
+        site: true,
+      }),
+      item('guangming', 104, 101, {
+        name: 'Guangming',
+        km: null,
+        detail: null,
+        priority: 4,
+        site: true,
+      }),
+    ]);
+    expect(label).toMatchObject({
+      name: 'Shenzhen +1',
+      detail: 'about 11,100 km',
+      members: ['shenzhen', 'guangming'],
+    });
+  });
+
+  it('gives a merged mark no second line when none of its places has a distance', () => {
+    const [label] = groupLabels([
+      item('a', 0, 0, { name: 'Alpha', km: null, detail: null, priority: 1, site: true }),
+      item('b', 3, 0, { name: 'Beta', km: null, detail: null, priority: 2, site: true }),
+    ]);
+    expect(label).toMatchObject({ name: 'Alpha +1', detail: null });
   });
 });

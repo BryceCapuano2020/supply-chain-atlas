@@ -1,4 +1,5 @@
 import {
+  brandsNamedFor,
   chainTree,
   gapsForNode,
   indexBundle,
@@ -12,6 +13,8 @@ import {
   unique,
   type ChainTree,
 } from '../data';
+
+import { brandShortName } from './sections/parts';
 
 import type { Bundle, BundleNode, Claim, Gap, Place, ProcessStep, Tier } from '../contract/types';
 
@@ -60,6 +63,8 @@ export interface DossierModel {
 export interface OverviewRow {
   node: BundleNode;
   makers: string[];
+  /** Brands named on the listing when no maker is named (see `makerCell`). Empty otherwise. */
+  brands: string[];
   sites: number;
   materials: number;
   openQuestions: number;
@@ -169,6 +174,10 @@ export function overviewRows(bundle: Bundle): OverviewRow[] {
       {
         node,
         makers: makers.map((maker) => maker.node.label),
+        brands:
+          makers.length > 0
+            ? []
+            : brandsNamedFor(bundle, id).map((item) => brandShortName(item.label)),
         sites: sites.length,
         materials: materials.length,
         openQuestions: gapsForNode(bundle, id).length,

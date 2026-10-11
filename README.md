@@ -61,7 +61,7 @@ make clean-clone-check  # the CI steps on a clean copy of HEAD plus the working 
 
 ## Adding an item in five steps
 
-The steps are in [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md#adding-a-product), and the standard that a study must meet is in [docs/CATALOG.md](docs/CATALOG.md).
+The steps are in [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md#adding-a-study), and the standard that a study must meet is in [docs/CATALOG.md](docs/CATALOG.md).
 
 1. **Scaffold.** `make new-product ID=<id> NUMBER=<n> TITLE="<title>" CATEGORY="<category>"` writes `research/<id>/`. The number is chosen by a person and is unique across the catalog.
 2. **Research.** Capture each source, write its findings and the study's `meta.json` (a one-sentence summary and the lead claims), and list the chapters.
@@ -98,6 +98,8 @@ A new claim starts as a capture of its source (`scripts/capture_source.py`), bec
 ## Recording mode
 
 Add `?record=1` to a study's address to open a recording view. It is a composition of its own, with no top bar, footer, stage or sections, and a fixed timeline plays the study from its title card through to a closing card, then loops. `aspect=16x9` (the default) or `aspect=4x5` picks the frame, `t=<ms>` freezes the frame at that time for a capture, and `loop=0` stops on the closing card. Each beat is held for as long as its text takes to read, between 3.5 and 9 seconds, so a walkthrough can be captured with a screen recorder. Without the flag the journey starts paused and holds each step for six seconds once it is playing.
+
+`make recording ASPECT=16x9` builds the site, serves it, and writes every frame of the recording to `recording/16x9/` as numbered PNGs (use `ASPECT=4x5` for the feed frame, and `FPS=30` for the frame rate). `apps/web/scripts/capture-recording.js` prints the `ffmpeg` command that assembles those frames into an MP4, and with `--encode` it runs that command when ffmpeg is on the PATH.
 
 ## Layout
 

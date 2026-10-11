@@ -25,7 +25,7 @@ const realBundle = JSON.parse(
   ),
 ) as Bundle;
 
-/** Every "N candidate site(s)" on screen, as numbers, in the order they appear. */
+/** Every "N sites on record" (or "N candidate sites on record") on screen, as numbers, in the order they appear. */
 function siteCountsIn(text: string): number[] {
   const words: Record<string, number> = {
     one: 1,
@@ -40,7 +40,9 @@ function siteCountsIn(text: string): number[] {
     ten: 10,
   };
   const found: number[] = [];
-  for (const match of text.matchAll(/(\d+|[A-Za-z]+) candidate sites?/g)) {
+  for (const match of text.matchAll(
+    /(\d+|[A-Za-z]+) (?:candidate )?sites? (?:(?:are|is) )?on record/g,
+  )) {
     const token = (match[1] ?? '').toLowerCase();
     const value = /^\d+$/.test(token) ? Number(token) : words[token];
     if (value !== undefined) {
@@ -85,7 +87,7 @@ function overviewSiteCounts(bundle: Bundle): number[] {
     ...siteCountsIn(overviewLine),
     ...siteCountsIn(figure),
     ...siteCountsIn(cluster),
-    ...siteCountsIn(`${evidence} candidate sites`),
+    ...siteCountsIn(`${evidence} candidate sites on record`),
     ...siteCountsIn(intro),
   ];
 }

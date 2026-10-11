@@ -6,6 +6,7 @@ import { EvidenceButton, SrOnly } from './Controls';
 import {
   DEFAULT_PART_SORT,
   filterParts,
+  makerCell,
   nextPartSort,
   PART_FILTERS,
   partRows,
@@ -293,9 +294,7 @@ export function PartsTable({
                   </div>
                   <div>
                     <dt>Maker</dt>
-                    <dd>
-                      {row.makers.length > 0 ? row.makers.join(', ') : 'not named in any source'}
-                    </dd>
+                    <dd>{makerCell(row).text}</dd>
                   </div>
                 </dl>
                 <div className={styles['itemFoot']}>
@@ -362,6 +361,7 @@ function PartTableRow({
   onOpenEvidence: OpenEvidence;
   scale: number;
 }): JSX.Element {
+  const maker = makerCell(row);
   return (
     <tr className={active ? styles['activeRow'] : undefined}>
       <td className={styles['num']}>{padNumber(row.number)}</td>
@@ -369,13 +369,7 @@ function PartTableRow({
         <PartButton row={row} active={active} onSelectPart={onSelectPart} />
       </th>
       <td>{row.listedAs ?? <span className={styles['muted']}>No value listed</span>}</td>
-      <td>
-        {row.makers.length > 0 ? (
-          row.makers.join(', ')
-        ) : (
-          <span className={styles['muted']}>not named in any source</span>
-        )}
-      </td>
+      <td>{maker.named ? maker.text : <span className={styles['muted']}>{maker.text}</span>}</td>
       <td>
         <EvidenceSplit counts={row.counts} scale={scale} />
       </td>

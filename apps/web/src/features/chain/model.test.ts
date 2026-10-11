@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { testBikeBundle } from '../../test/fixtures/bundle';
 import { testKettleBundle } from '../../test/fixtures/kettle';
 
-import { buildChainModel, type ChainNode } from './model';
+import { buildChainModel, limitChain, type ChainNode } from './model';
 
 function walk(node: ChainNode): ChainNode[] {
   return [node, ...node.children.flatMap(walk)];
@@ -80,5 +80,41 @@ describe('buildChainModel', () => {
       walk(model?.root ?? ({} as ChainNode)).find((node) => node.steps.length === 0)?.stepsBy ??
         null,
     ).toBeNull();
+  });
+});
+
+describe('limitChain', () => {
+  it('keeps the part and its materials and the first material inputs when cut to depth 2, and draws no steps', () => {
+    const model = buildChainModel(testBikeBundle, 'frame');
+    expect(model).not.toBeNull();
+    if (model === null) {
+      return;
+    }
+    const cut = limitChain(model, 2, false);
+    const levels = (node: ChainNode, depth: number): number =>
+      node.children.length === 0
+        ? depth
+        : Math.max(...node.children.map((child) => levels(child, depth + 1)));
+    expect(levels(cut.root, 0)).toBeLessThanOrEqual(2);
+    expect(walk(cut.root).every((node) => node.steps.length === 0)).toBe(true);
+  });
+
+  it('says how many materials lie beneath a cut level, as "more", and leaves a level with children none', () => {
+    const model = buildChainModel(testBikeBundle, 'frame');
+    if (model === null) {
+      throw new Error('the fixture has a chain for the frame');
+    }
+    const cut = limitChain(model, 0, true);
+    expect(cut.root.children).toEqual([]);
+    expect(cut.root.more).toBe(model.root.more + walk(model.root).length - 1);
+  });
+
+  it('draws the steps when they are kept, and changes nothing when the depth is not reached', () => {
+    const model = buildChainModel(testBikeBundle, 'frame');
+    if (model === null) {
+      throw new Error('the fixture has a chain for the frame');
+    }
+    const kept = limitChain(model, Infinity, true);
+    expect(kept).toEqual(model);
   });
 });

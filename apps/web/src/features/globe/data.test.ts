@@ -67,17 +67,17 @@ describe('buildGlobeData: arcs', () => {
   it('takes arcs from routes and from edges between places, de-duplicated by coordinates', () => {
     const { arcs } = buildGlobeData(testBikeBundle, NONE);
 
-    // frame -> bike and the frame route share coordinates, so they are one arc.
     // material -> frame and the material route share coordinates, so they are one arc.
-    // frame_plant -> frame and test_cycle -> bike have identical coordinates and are dropped.
-    // wheelset has no place, so wheelset -> bike has no arc.
-    expect(arcs.map((arc) => arc.id)).toEqual(['rt-frame-to-assembly', 'rt-material-to-plant']);
+    // The frame route and frame -> bike end at pl-assembly, the bike's own place, which is where it was sold.
+    // No solid line touches the purchase place (E2), so they draw nothing. wheelset has no place.
+    expect(arcs.map((arc) => arc.id)).toEqual(['rt-material-to-plant']);
+    expect(arcs.some((arc) => arc.to.lat === 37.7749)).toBe(false);
   });
 
   it('draws each arc from upstream (the route origin) to downstream', () => {
-    const [frameArc] = buildGlobeData(testBikeBundle, NONE).arcs;
-    expect(frameArc?.from).toEqual({ lat: 22.5431, lon: 114.0579 });
-    expect(frameArc?.to).toEqual({ lat: 37.7749, lon: -122.4194 });
+    const [materialArc] = buildGlobeData(testBikeBundle, NONE).arcs;
+    expect(materialArc?.from).toEqual({ lat: 40.7128, lon: -74.006 });
+    expect(materialArc?.to).toEqual({ lat: 22.5431, lon: 114.0579 });
   });
 
   it('derives an arc from an edge whose nodes have places, from the source to the target', () => {
@@ -91,7 +91,7 @@ describe('buildGlobeData: arcs', () => {
       to: { lat: 22.5431, lon: 114.0579 },
       tier: 'probable',
     });
-    expect(arcs.map((arc) => arc.id)).toEqual(['e-frame-bike', 'e-material-frame']);
+    expect(arcs.map((arc) => arc.id)).toEqual(['e-material-frame']);
   });
 
   it('uses the most precise place of each node, whatever the bundle order', () => {
@@ -209,27 +209,27 @@ describe('buildGlobeData: arcs', () => {
       routes: [
         {
           id: 'rt-probable',
-          from_place_id: 'pl-plant',
-          to_place_id: 'pl-assembly',
+          from_place_id: 'pl-mill',
+          to_place_id: 'pl-plant',
           mode: 'unknown',
-          node_ids: ['frame'],
+          node_ids: ['material_aluminium'],
           claim_ids: ['c-material-industry'],
           tier: 'probable',
         },
       ],
       edges: [
         {
-          id: 'e-frame-bike',
-          source: 'frame',
-          target: 'bike',
-          relationship: 'listed_component',
+          id: 'e-mill-frame',
+          source: 'material_aluminium',
+          target: 'frame',
+          relationship: 'made_from',
           claim_ids: ['c-frame-spec'],
         },
       ],
     });
     const { arcs } = buildGlobeData(bundle, NONE);
     expect(arcs).toHaveLength(1);
-    expect(arcs[0]).toMatchObject({ id: 'e-frame-bike', tier: 'cited' });
+    expect(arcs[0]).toMatchObject({ id: 'e-mill-frame', tier: 'cited' });
   });
 
   it('keeps a probable arc when the duplicate is also probable, and merges active flags', () => {
@@ -249,7 +249,7 @@ describe('buildGlobeData: arcs', () => {
     const { arcs } = buildGlobeData(bundle, { ...NONE, activeNodeIds: ['frame'] });
     const material = arcs.find((arc) => arc.from.lat === 40.7128);
     expect(material).toMatchObject({ id: 'rt-material', tier: 'probable', active: true });
-    expect(arcs).toHaveLength(2);
+    expect(arcs).toHaveLength(1);
   });
 
   it('never returns a zero-length arc', () => {
@@ -267,8 +267,8 @@ describe('buildGlobeData: tier of arcs (D2)', () => {
       edges: [
         {
           id: 'e-unsourced',
-          source: 'frame',
-          target: 'bike',
+          source: 'material_aluminium',
+          target: 'frame',
           relationship: 'listed_component',
           claim_ids: ['missing'],
         },
@@ -281,13 +281,15 @@ describe('buildGlobeData: tier of arcs (D2)', () => {
     const edgeWith = (claim_ids: string[]) =>
       bundleWith({
         routes: [],
-        edges: [{ id: 'e', source: 'frame', target: 'bike', relationship: 'x', claim_ids }],
+        edges: [
+          { id: 'e', source: 'material_aluminium', target: 'frame', relationship: 'x', claim_ids },
+        ],
       });
 
     expect(
       buildGlobeData(edgeWith(['c-frame-spec', 'c-material-industry']), NONE).arcs[0]?.tier,
     ).toBe('probable');
-    expect(buildGlobeData(edgeWith(['c-frame-spec', 'c-bike-assembled']), NONE).arcs[0]?.tier).toBe(
+    expect(buildGlobeData(edgeWith(['c-frame-spec', 'c-frame-plant']), NONE).arcs[0]?.tier).toBe(
       'cited',
     );
   });
@@ -297,10 +299,7 @@ describe('buildGlobeData: active flags', () => {
   it('marks points and arcs for an active node and their endpoints', () => {
     const { points, arcs } = buildGlobeData(testBikeBundle, { ...NONE, activeNodeIds: ['bike'] });
 
-    expect(arcs.map((arc) => [arc.id, arc.active])).toEqual([
-      ['rt-frame-to-assembly', true],
-      ['rt-material-to-plant', false],
-    ]);
+    expect(arcs.map((arc) => [arc.id, arc.active])).toEqual([['rt-material-to-plant', false]]);
     // pl-assembly is the bike; pl-plant is the upstream end of the arc into it.
     expect(activeIds(points)).toEqual(['pl-assembly', 'pl-plant']);
   });
@@ -447,16 +446,14 @@ describe('buildGlobeData: arc kinds, context edges and possible paths', () => {
       activeNodeIds: ['frame'],
       possibleFromPlaceIds: ['pl-plant', 'pl-mill'],
     });
-    // The plant to purchase line is already a bundle line (frame to bike), so it is not repeated.
+    // No solid line joins the purchase place, so the plant's path to it is dotted like the mill's.
     const possible = arcs.filter((arc) => arc.kind === 'possible');
-    expect(possible.map((arc) => arc.id)).toEqual(['possible:pl-mill']);
-    expect(possible[0]?.to).toEqual({ lat: 37.7749, lon: -122.4194 });
-    expect(possible[0]?.tier).toBe('probable');
-    expect(possible[0]?.active).toBe(true);
-    const plantToPurchase = arcs.filter(
-      (arc) => arc.from.lat === 22.5431 && arc.to.lat === 37.7749,
-    );
-    expect(plantToPurchase.map((arc) => arc.kind)).toEqual(['cited']);
+    expect(possible.map((arc) => arc.id)).toEqual(['possible:pl-plant', 'possible:pl-mill']);
+    expect(possible[1]?.to).toEqual({ lat: 37.7749, lon: -122.4194 });
+    expect(possible[1]?.tier).toBe('probable');
+    expect(possible[1]?.active).toBe(true);
+    const solidToPurchase = arcs.filter((arc) => arc.kind !== 'possible' && arc.to.lat === 37.7749);
+    expect(solidToPurchase).toEqual([]);
   });
 
   it('never draws a possible path from the purchase place to itself', () => {

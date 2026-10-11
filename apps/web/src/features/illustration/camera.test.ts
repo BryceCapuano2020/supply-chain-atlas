@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  CAMERA_FILL,
-  CAMERA_MIN_SHARE,
+  CAMERA_MARGIN_SHARE,
+  CAMERA_MIN_WIDTH_SHARE,
   boxOf,
   cameraFrame,
   focusBoxesFor,
@@ -24,10 +24,9 @@ describe('cameraFrame', () => {
     expect(cameraFrame({ full, focus: [], aspect: 1.5 })).toEqual(full);
   });
 
-  it('moves in on a small part, and keeps at least 35 percent of the object area in view', () => {
+  it('moves in on a small part, and never shows less than 40 percent of the object width', () => {
     const frame = cameraFrame({ full, focus: [box(600, 300, 60, 80)], aspect: 1.5 });
-    const share = (frame.width * frame.height) / (full.width * full.height);
-    expect(share).toBeGreaterThanOrEqual(CAMERA_MIN_SHARE - 1e-6);
+    expect(frame.width).toBeGreaterThanOrEqual(CAMERA_MIN_WIDTH_SHARE * full.width - 1e-6);
     expect(frame.width).toBeLessThan(full.width);
   });
 
@@ -40,20 +39,26 @@ describe('cameraFrame', () => {
     expect(Math.abs(centreY - 340)).toBeLessThan(1);
   });
 
-  it('fills the binding direction of the plate with the part and its margin at most CAMERA_FILL', () => {
-    const part = box(300, 200, 500, 300);
-    const frame = cameraFrame({ full, focus: [part], aspect: 1.5 });
-    const share = Math.max(
-      (part.right - part.left) / frame.width,
-      (part.bottom - part.top) / frame.height,
-    );
-    expect(share).toBeLessThanOrEqual(CAMERA_FILL + 0.02);
+  it('leaves at least the margin share of the frame around the part on every side', () => {
+    for (const part of [box(300, 200, 500, 300), box(600, 300, 60, 80), box(0, 0, 40, 40)]) {
+      const frame = cameraFrame({ full, focus: [part], aspect: 1.5 });
+      const margins = [
+        (part.left - frame.x) / frame.width,
+        (frame.x + frame.width - part.right) / frame.width,
+        (part.top - frame.y) / frame.height,
+        (frame.y + frame.height - part.bottom) / frame.height,
+      ];
+      for (const margin of margins) {
+        expect(margin).toBeGreaterThanOrEqual(CAMERA_MARGIN_SHARE - 1e-6);
+      }
+    }
   });
 
-  it('keeps the frame inside the whole object where it can', () => {
-    const frame = cameraFrame({ full, focus: [box(0, 0, 40, 40)], aspect: 1.5 });
-    expect(frame.x).toBeGreaterThanOrEqual(0);
-    expect(frame.y).toBeGreaterThanOrEqual(0);
+  it('keeps a part at the edge of the object centred, not cropped at the plate', () => {
+    const corner = box(0, 0, 40, 40);
+    const frame = cameraFrame({ full, focus: [corner], aspect: 1.5 });
+    expect(frame.x + frame.width / 2).toBeCloseTo(20, 5);
+    expect(frame.y + frame.height / 2).toBeCloseTo(20, 5);
   });
 
   it('follows the aspect of the plate', () => {

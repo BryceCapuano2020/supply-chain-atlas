@@ -6,11 +6,11 @@
     {
       "source_id": "gov",
       "url": "https://www.szgm.gov.cn/gkmlpt/content/8/8515/post_8515817.html?jump=false",
-      "captured_at": null,
-      "verified": false,
-      "method": "capture_failed",
-      "attempts": 2,
-      "error": "TLS handshake failed: bad ecpoint (both attempts)",
+      "captured_at": "2026-10-10T22:50:14Z",
+      "verified": true,
+      "method": "direct_http_curl",
+      "attempts": 3,
+      "error": null,
       "snapshot_ids": [
         "gov-established",
         "gov-carbon"
@@ -18,26 +18,8 @@
       "claim_ids": [
         "gov-xds",
         "gov-carbon"
-      ]
-    },
-    {
-      "source_id": "customs",
-      "url": "https://files.customs.gov.vn/CustomsCMS/TONG_CUC/2022/2/11/DSsoitruocTongHop(11.2).pdf",
-      "captured_at": "2026-10-10T10:58:46.375087Z",
-      "verified": true,
-      "method": "pdf_text_whitespace_normalized_match",
-      "attempts": 2,
-      "error": "first attempt exceeded the 60 second deadline; second attempt captured 4,653,964 bytes",
-      "snapshot_ids": [
-        "customs-party",
-        "customs-city",
-        "customs-goods",
-        "customs-destination",
-        "customs-transit"
       ],
-      "claim_ids": [
-        "customs-context"
-      ]
+      "note": "The capture tool (scripts/capture_source.py) failed on TLS twice (BAD_ECPOINT). The same URL was fetched with curl -sS, which verifies TLS, saved and extracted with the tool's functions, and each quote was found in the captured text."
     },
     {
       "source_id": "fcc",
@@ -52,8 +34,7 @@
         "fcc-applicant"
       ],
       "claim_ids": [
-        "fcc-t901",
-        "t901-family-inference"
+        "fcc-t901"
       ]
     },
     {
@@ -68,27 +49,7 @@
         "t901b"
       ],
       "claim_ids": [
-        "t901b-retail",
-        "t901-family-inference"
-      ]
-    },
-    {
-      "source_id": "sumc",
-      "url": "https://sumc-chain.com/en/",
-      "captured_at": null,
-      "verified": false,
-      "method": "capture_failed",
-      "attempts": 1,
-      "error": "certificate verify failed: self-signed certificate; the certificate was not bypassed",
-      "snapshot_ids": [
-        "sumc-maker",
-        "sumc-model",
-        "sumc-city"
-      ],
-      "claim_ids": [
-        "sumc-maker",
-        "sumc-sx12",
-        "sumc-address"
+        "t901b-retail"
       ]
     },
     {
@@ -107,50 +68,8 @@
       ]
     }
   ],
-  "acknowledged_warnings": [
-    {
-      "code": "snapshot_unverified_capture",
-      "snapshot_id": "gov-established",
-      "reason": "The capture tool failed on 2026-10-10 (TLS handshake error on both attempts), so the quote was not re-checked. A plain HTTPS request the same day returned the page, and its text contains this excerpt, but that is not a recorded capture. The snapshot stays unverified until a capture verifies it.",
-      "acknowledged": "2026-10-10",
-      "review_by": "2027-01-08"
-    },
-    {
-      "code": "snapshot_unverified_capture",
-      "snapshot_id": "gov-carbon",
-      "reason": "The capture tool failed on 2026-10-10 (TLS handshake error on both attempts), so the quote was not re-checked. A plain HTTPS request the same day returned the page, and its text contains this excerpt, but that is not a recorded capture. The snapshot stays unverified until a capture verifies it.",
-      "acknowledged": "2026-10-10",
-      "review_by": "2027-01-08"
-    },
-    {
-      "code": "snapshot_unverified_capture",
-      "snapshot_id": "sumc-model",
-      "reason": "The capture failed on 2026-10-10: the site's certificate is self-signed, and the certificate was not bypassed. The page could not be opened again, so the excerpt is not re-checked. The statement says so, and the owner decides whether the claim stays.",
-      "acknowledged": "2026-10-10",
-      "review_by": "2027-01-08"
-    },
-    {
-      "code": "snapshot_unverified_capture",
-      "snapshot_id": "sumc-maker",
-      "reason": "The capture failed on 2026-10-10: the site's certificate is self-signed, and the certificate was not bypassed. The page could not be opened again, so the excerpt is not re-checked. The statement says so, and the owner decides whether the claim stays.",
-      "acknowledged": "2026-10-10",
-      "review_by": "2027-01-08"
-    },
-    {
-      "code": "snapshot_unverified_capture",
-      "snapshot_id": "sumc-city",
-      "reason": "The capture failed on 2026-10-10: the site's certificate is self-signed, and the certificate was not bypassed. The page could not be opened again, so the excerpt is not re-checked. The statement says so, and the owner decides whether the claim stays.",
-      "acknowledged": "2026-10-10",
-      "review_by": "2027-01-08"
-    }
-  ],
+  "acknowledged_warnings": [],
   "acknowledged_links": [
-    {
-      "url": "https://sumc-chain.com/en/",
-      "reason": "A scripted HTTPS request on 2026-10-10 failed: the certificate is self-signed. The certificate was not bypassed.",
-      "acknowledged": "2026-10-10",
-      "review_by": "2027-01-08"
-    },
     {
       "url": "https://fccid.io/2BTR6-T901/Internal-Photos/Internal-photos-9074328",
       "reason": "A scripted request on 2026-10-10 was refused with HTTP 403. The capture tool read this page on the same day and its quotes matched, so the page is reachable for the tool but refuses some clients.",

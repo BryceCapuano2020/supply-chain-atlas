@@ -15,6 +15,7 @@ from typing import Any
 import pytest
 
 from scv_validator import validate_bundle
+from tests.support import load_script
 from tests.test_merge_findings import (
     PRODUCT,
     build_repo,
@@ -25,6 +26,8 @@ from tests.test_merge_findings import (
     run,
     write_json,
 )
+
+merge = load_script("merge_findings")
 
 NOW = datetime(2026, 10, 12, tzinfo=UTC)
 
@@ -158,6 +161,37 @@ def test_a_missing_meta_file_is_refused_with_a_pointer(repo: Path) -> None:
                 "nodes": {"frame": {"lead_claim_ids": ["c-frame"], "note": "x"}},
             },
             r"nodes\.frame must have exactly lead_claim_ids",
+        ),
+        (
+            {"number": 1, "category": "C", "summary": "S", "summary_facts": []},
+            "summary_facts must be",
+        ),
+        (
+            {
+                "number": 1,
+                "category": "C",
+                "summary": "S",
+                "summary_facts": {"candidate_sites": {"part": "frame"}},
+            },
+            "summary_facts must be",
+        ),
+        (
+            {
+                "number": 1,
+                "category": "C",
+                "summary": "S",
+                "summary_facts": {"candidate_sites": {"part": "frame", "count": True}},
+            },
+            "summary_facts must be",
+        ),
+        (
+            {
+                "number": 1,
+                "category": "C",
+                "summary": "S",
+                "summary_facts": {"candidate_sites": {"part": "frame", "count": -1}},
+            },
+            "summary_facts must be",
         ),
     ],
 )
@@ -340,3 +374,129 @@ def test_the_violation_report_names_meta_json_as_its_origin(
     change_meta(repo, lambda doc: doc.update(category="C" * 41))
     out = violations(repo, capsys)
     assert f"[research/{PRODUCT}/meta.json] N3" in out
+
+
+# ---- N8: a count of sites in the summary is the count the bundle gives one traced part -----------
+
+
+def sites_bundle() -> dict[str, Any]:
+    """One traced part, its maker, two plants it operates, and two links that are not sites."""
+    nodes = [
+        {"id": "part", "kind": "component", "chain_tier": 1, "label": "Part", "claim_ids": []},
+        {"id": "maker", "kind": "actor", "chain_tier": 2, "label": "Maker", "claim_ids": []},
+        {"id": "plant-a", "kind": "facility", "chain_tier": 2, "label": "A", "claim_ids": []},
+        {"id": "plant-b", "kind": "facility", "chain_tier": 2, "label": "B", "claim_ids": []},
+        {"id": "plant-c", "kind": "facility", "chain_tier": 2, "label": "C", "claim_ids": []},
+        {"id": "listed", "kind": "facility", "chain_tier": 2, "label": "L", "claim_ids": []},
+    ]
+
+    def edge(source: str, target: str, relationship: str) -> dict[str, Any]:
+        return {
+            "id": f"{source}-{relationship}-{target}",
+            "source": source,
+            "target": target,
+            "relationship": relationship,
+            "claim_ids": [],
+        }
+
+    edges = [
+        edge("maker", "part", "makes"),
+        edge("plant-a", "maker", "operates_site"),
+        edge("plant-b", "maker", "operates_site"),
+        edge("plant-c", "maker", "operates_site"),
+        edge("listed", "maker", "site_listing_context"),
+    ]
+    # plant-c is named as a supplier in its own right, so it is not a candidate site of the part.
+    edges.append(edge("plant-c", "part", "supplies"))
+    return {
+        "hero_node_ids": ["part"],
+        "summary": "",
+        "nodes": nodes,
+        "edges": edges,
+    }
+
+
+def facts(part: str, count: int) -> dict[str, Any]:
+    return {"candidate_sites": {"part": part, "count": count}}
+
+
+def test_the_candidate_sites_of_a_part_are_counted_as_the_web_app_counts_them() -> None:
+    assert merge.candidate_sites_of(sites_bundle(), "part") == {"plant-a", "plant-b"}
+
+
+@pytest.mark.parametrize(
+    ("text", "numbers"),
+    [
+        ("Five Shimano sites are on record.", [5]),
+        ("lists 7 component sites", [7]),
+        ("One candidate site is on record.", [1]),
+        ("twenty-one sites and fifty-nine sites", [21, 59]),
+        ("a 2022 filing lists the parts", []),
+        ("sites are on record", []),
+    ],
+)
+def test_the_summary_counts_of_sites_are_read_from_words_and_digits(
+    text: str, numbers: list[int]
+) -> None:
+    assert merge.site_mentions(text) == numbers
+
+
+def test_a_summary_count_that_matches_its_part_passes() -> None:
+    summary = "A bike: two sites are on record for its part's maker."
+    assert merge.summary_site_problems(sites_bundle(), facts("part", 2), summary) == []
+    assert merge.summary_site_problems(sites_bundle(), facts("part", 2), "A bike: 2 sites.") == []
+
+
+def test_a_summary_count_the_page_does_not_show_is_refused() -> None:
+    summary = "A bike: seven component sites are on record for its part's maker."
+    problems = merge.summary_site_problems(sites_bundle(), facts("part", 2), summary)
+    assert problems == ["N8 summary states 7 sites; summary_facts counts 2 for part"]
+
+
+def test_summary_facts_that_disagree_with_the_bundle_are_refused() -> None:
+    summary = "A bike: three sites are on record."
+    problems = merge.summary_site_problems(sites_bundle(), facts("part", 3), summary)
+    assert problems == ["N8 summary_facts gives 3 candidate sites for part; the bundle has 2"]
+
+
+def test_a_count_of_sites_needs_summary_facts_naming_its_part() -> None:
+    problems = merge.summary_site_problems(sites_bundle(), None, "A bike: two sites are on record.")
+    assert problems == [
+        "N8 summary states a count of sites, but meta.json names no part for it in "
+        "summary_facts.candidate_sites"
+    ]
+    assert merge.summary_site_problems(sites_bundle(), None, "A bike with no count.") == []
+
+
+def test_summary_facts_must_name_a_traced_part() -> None:
+    problems = merge.summary_site_problems(
+        sites_bundle(), facts("maker", 2), "A bike: two sites are on record."
+    )
+    assert problems == ["N8 summary_facts names maker, which is not a traced part"]
+
+
+def test_summary_facts_must_be_stated_by_the_summary() -> None:
+    problems = merge.summary_site_problems(sites_bundle(), facts("part", 2), "A bike.")
+    assert problems == ["N8 summary_facts gives a count of sites the summary does not state"]
+
+
+def test_the_merge_refuses_a_summary_whose_count_the_bundle_does_not_give(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    change_meta(
+        repo,
+        lambda doc: doc.update(
+            summary="A synthetic bike with two sites on record for its frame, in one sentence.",
+            summary_facts=facts("frame", 2),
+        ),
+    )
+    out = violations(repo, capsys)
+    assert (
+        f"[research/{PRODUCT}/meta.json] N8 summary_facts gives 2 candidate sites for frame" in out
+    )
+
+
+def test_the_merge_accepts_a_study_without_summary_facts_when_the_summary_states_no_count(
+    repo: Path,
+) -> None:
+    assert run(repo) == 0

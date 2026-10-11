@@ -1,4 +1,5 @@
 import { distanceKm } from './distance';
+import { roundKm } from './format';
 import { indexBundle } from './resolve';
 import { isContextRelationship, SITE_RELATIONSHIP } from './supply';
 
@@ -115,12 +116,12 @@ export function placeName(label: string): string {
   return name !== '' ? name : label;
 }
 
-/** Straight-line kilometres from the purchase place, rounded to the nearest 10 km. Null without one. */
+/** Straight-line kilometres from the purchase place, to the nearest 100 km. Null without one. */
 export function kmFromPurchase(purchase: Place | undefined, place: Place): number | null {
   if (purchase === undefined) {
     return null;
   }
-  return Math.round(distanceKm(purchase, place) / 10) * 10;
+  return roundKm(distanceKm(purchase, place));
 }
 
 /** The farthest place among the given places, measured from the purchase place, or null when none is located. */

@@ -126,3 +126,24 @@ export function chainTiers(model: ChainModel): Tier[] {
   walk(model.root);
   return (['cited', 'probable'] as const).filter((tier) => tiers.has(tier));
 }
+
+/** The materials a node holds below it, counting the ones it already says are undrawn. */
+function belowCount(node: ChainNode): number {
+  return node.children.reduce((sum, child) => sum + 1 + child.more + belowCount(child), 0);
+}
+
+/**
+ * A chain cut to `depth` levels below the part (the part is level 0), and with or without its manufacturing
+ * steps. A material beyond the depth is not drawn: its parent says how many lie beneath it, as "+N more". The
+ * recording uses it to keep a chain to three rows and to draw no step chips, so the chain reads at a glance.
+ */
+export function limitChain(model: ChainModel, depth: number, withSteps: boolean): ChainModel {
+  const cut = (node: ChainNode, level: number): ChainNode => {
+    const steps = withSteps ? node.steps : [];
+    if (level >= depth) {
+      return { ...node, steps, children: [], more: node.more + belowCount(node) };
+    }
+    return { ...node, steps, children: node.children.map((child) => cut(child, level + 1)) };
+  };
+  return { root: cut(model.root, 0) };
+}

@@ -1,8 +1,9 @@
 /*
  * The recording is drawn at the viewport, with no chrome: a thin frame, the wordmark and the field note, the
- * stage, and a progress hairline. Two compositions: 16 by 9 (figures side by side, the caption a third of the
- * frame) and 4 by 5 (figures stacked, the caption under them). Sizes are fixed per aspect, so the statement
- * keeps its size across the frame, and its font size is the one the record spec checks.
+ * stage, and a progress hairline. Two compositions. 16 by 9: the figures side by side above the caption, which
+ * sits at the foot of the frame. 4 by 5: the illustration in the top third, the second figure as a tall plate in
+ * the middle, and the caption bottom-aligned above the hairline. The caption is as tall as its words, and the
+ * figures take the rest of the frame, so there is no empty band between them.
  */
 .record {
   position: fixed;
@@ -59,8 +60,8 @@
   bottom: 96px;
   left: 64px;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) minmax(0, 36%);
-  gap: 20px;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 28px;
   min-height: 0;
 }
 
@@ -77,10 +78,6 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-.figures[data-figure='chain'] {
-  grid-template-rows: minmax(0, 1fr);
-}
-
 .art {
   position: relative;
   min-width: 0;
@@ -88,19 +85,37 @@
   height: 100%;
 }
 
+/*
+ * The globe's box. Its size is a container, so the sphere's plate can be a square of the box's shorter side: a whole
+ * sphere (fit "sphere") is drawn in a square, and a map fill (fit "fill") takes the whole box.
+ */
 .globe {
   position: relative;
+  display: grid;
+  place-items: center;
+  container-type: size;
   min-width: 0;
   min-height: 0;
   height: 100%;
   border: 1px solid var(--color-line);
 }
 
+.globe[data-fit='sphere'] {
+  border: 0;
+  justify-items: end;
+}
+
 .globePlate {
+  width: 100%;
   height: 100%;
   margin: 0;
-  width: 100%;
   background: var(--color-panel);
+}
+
+.globe[data-fit='sphere'] .globePlate {
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+  border: 1px solid var(--color-line);
 }
 
 .chain {
@@ -116,12 +131,12 @@
   width: 100%;
 }
 
+/* The caption: a block as tall as its words, bottom-aligned, above the progress hairline. */
 .caption {
   display: grid;
   align-content: end;
-  gap: 14px;
+  gap: 12px;
   min-height: 0;
-  overflow: hidden;
 }
 
 .eyebrow {
@@ -145,11 +160,20 @@
 
 .deck {
   margin: 0;
-  font-family: var(--font-sans);
-  font-size: 28px;
-  line-height: 1.35;
+  font-family: var(--font-serif);
+  font-size: 44px;
+  line-height: 1.22;
+  color: var(--color-ink);
+  max-width: 1400px;
+}
+
+.listLabel {
+  margin: 8px 0 0;
+  font-family: var(--font-mono);
+  font-size: 19px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--color-muted);
-  max-width: 1100px;
 }
 
 .list {
@@ -160,11 +184,15 @@
 }
 
 .item {
-  padding: 10px 0;
+  padding: 8px 0;
   border-top: 1px solid var(--color-line);
   font-family: var(--font-serif);
-  font-size: 34px;
+  font-size: 30px;
   line-height: 1.2;
+}
+
+.item:last-child {
+  border-bottom: 1px solid var(--color-line);
 }
 
 .basis {
@@ -176,17 +204,52 @@
   color: var(--color-ink);
 }
 
-.stage[data-kind='closing'] {
-  grid-template-rows: minmax(0, 1fr) minmax(0, 52%);
+.note {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 19px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-muted);
 }
 
-.stage[data-kind='closing'] .item {
-  font-size: 26px;
-  padding: 8px 0;
+/* The title card: the title large, and the summary under it in the display serif, so the frame reads at a glance. */
+.stage[data-kind='title'] .statement {
+  font-size: 120px;
+  line-height: 1;
 }
 
-.stage[data-kind='chain'] {
-  grid-template-rows: minmax(0, 1fr) minmax(0, 40%);
+/* The closing card: the statement, then its open questions as a list beneath a label. */
+.stage[data-kind='closing'] .statement {
+  font-size: 54px;
+}
+
+/*
+ * The closing card in 16 by 9: the whole sphere is a large plate at the right, the illustration above the words at the left.
+ * The figures take no box of their own here, so the illustration, the globe and the caption are placed in one grid.
+ */
+.record[data-aspect='16x9'] .stage[data-kind='closing'] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 46%);
+  column-gap: 56px;
+}
+
+.record[data-aspect='16x9'] .stage[data-kind='closing'] .figures {
+  display: contents;
+}
+
+.record[data-aspect='16x9'] .stage[data-kind='closing'] .art {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.record[data-aspect='16x9'] .stage[data-kind='closing'] .globe {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.record[data-aspect='16x9'] .stage[data-kind='closing'] .caption {
+  grid-column: 1;
+  grid-row: 2;
 }
 
 .progress {
@@ -204,17 +267,17 @@
   background: var(--color-accent);
 }
 
-/* 4 by 5: the figures stacked, the illustration above the second figure. */
+/* 4 by 5: the illustration on top, the globe or chain as a tall plate in the middle, the caption below. */
 .record[data-aspect='4x5'] .stage {
-  top: 140px;
-  bottom: 110px;
-  grid-template-rows: minmax(0, 1fr) minmax(0, 40%);
+  top: 136px;
+  bottom: 100px;
+  gap: 26px;
 }
 
 .record[data-aspect='4x5'] .figures {
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 24px;
+  grid-template-rows: minmax(0, 0.9fr) minmax(440px, 1.3fr);
+  gap: 16px;
 }
 
 .record[data-aspect='4x5'] .figures[data-figure='art'],
@@ -222,12 +285,45 @@
   grid-template-rows: minmax(0, 1fr);
 }
 
-.record[data-aspect='4x5'] .stage[data-kind='closing'] {
-  grid-template-rows: minmax(0, 1fr) minmax(0, 54%);
+/*
+ * Above a globe, the illustration is narrower than the frame: a plate about twice as wide as it is tall lets the
+ * camera move in on the active part, where a wider plate would show the whole object. A beat with no second figure
+ * takes the full width, so its object fills the band.
+ */
+.record[data-aspect='4x5'] .figures[data-figure='globe'] .art,
+.record[data-aspect='4x5'] .figures[data-figure='overview'] .art {
+  justify-self: center;
+  width: min(100%, 720px);
 }
 
 .record[data-aspect='4x5'] .statement {
-  font-size: 66px;
+  font-size: 60px;
+}
+
+.record[data-aspect='4x5'] .stage[data-kind='title'] .statement {
+  font-size: 104px;
+}
+
+.record[data-aspect='4x5'] .stage[data-kind='title'] .deck {
+  font-size: 40px;
+}
+
+.record[data-aspect='4x5'] .stage[data-kind='closing'] .statement {
+  font-size: 50px;
+}
+
+.record[data-aspect='4x5'] .stage[data-kind='closing'] .item {
+  font-size: 26px;
+}
+
+.record[data-aspect='4x5'] .stage[data-kind='closing'] .figures {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) minmax(0, 360px);
+}
+
+/* The whole sphere sits under the illustration, centred, so the figures form one column. */
+.record[data-aspect='4x5'] .stage[data-kind='closing'] .globe[data-fit='sphere'] {
+  justify-items: center;
 }
 
 .record[data-aspect='4x5'] .progress {

@@ -2,7 +2,7 @@ import { formatDay } from '../data';
 
 import { InternalLink } from './InternalLink';
 import { catalogHref, itemDataHref } from './route';
-import { scrollToSection } from './sections';
+import { focusLandmark } from './sections';
 import styles from './SiteFrame.module.css';
 
 import type { JSX, MouseEvent, ReactNode } from 'react';
@@ -43,11 +43,18 @@ interface SiteFrameProps {
   children: ReactNode;
 }
 
-/** The method link goes to the section on this page when there is one, and otherwise to its anchor. */
-function methodClick(event: MouseEvent<HTMLAnchorElement>): void {
-  if (scrollToSection('method')) {
+/**
+ * A skip link or the method link moves focus to its landmark on this page, waiting for it to mount when it is lazy.
+ * The method link keeps its plain anchor where the page has no method section.
+ */
+function landmarkClick(id: string, method: boolean) {
+  return (event: MouseEvent<HTMLAnchorElement>): void => {
+    if (id === 'method' && !method) {
+      return;
+    }
     event.preventDefault();
-  }
+    void focusLandmark(id);
+  };
 }
 
 /**
@@ -68,7 +75,12 @@ export function SiteFrame({
     <>
       {!bare &&
         skips.map((skip) => (
-          <a key={skip.href} className={styles['skip']} href={skip.href}>
+          <a
+            key={skip.href}
+            className={styles['skip']}
+            href={skip.href}
+            onClick={landmarkClick(skip.href.slice(1), method)}
+          >
             {skip.label}
           </a>
         ))}
@@ -90,7 +102,11 @@ export function SiteFrame({
             </nav>
           )}
           {method && (
-            <a className={styles['method']} href="#method" onClick={methodClick}>
+            <a
+              className={styles['method']}
+              href="#method"
+              onClick={landmarkClick('method', method)}
+            >
               Method
             </a>
           )}
@@ -131,7 +147,7 @@ export function SiteFrame({
               {item === undefined ? (
                 // On the catalog the reader is already home, so the link points at the method instead.
                 method && (
-                  <a href="#method" onClick={methodClick}>
+                  <a href="#method" onClick={landmarkClick('method', method)}>
                     Method
                   </a>
                 )

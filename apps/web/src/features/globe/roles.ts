@@ -49,7 +49,8 @@ export function globeRoles(bundle: Bundle): Map<string, GlobeRole> {
       return 'site';
     }
     if (nodeKinds.includes('actor')) {
-      return 'company';
+      // A place a source gives as company context (its role ends in `_context`) is context, not an address.
+      return place.role.endsWith('_context') ? 'context' : 'company';
     }
     return 'place';
   };

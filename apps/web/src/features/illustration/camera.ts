@@ -2,17 +2,13 @@ import { blendFrames, type Frame } from './frame';
 
 /** The camera's move, in ms, and its easing is set by the caller (see easeInOutCubic in motion.ts). */
 export const CAMERA_MS = 700;
-/** The active part and its neighbourhood fill this share of the plate, in the binding direction. */
-export const CAMERA_FILL = 0.6;
 /**
- * A spread-wide part's chosen group fills this share instead. A wheel is a large part of the object, so
- * at CAMERA_FILL the frame would barely move; at this share the camera visibly moves in on it.
+ * The active part's box is centred in the frame with at least this share of the frame as margin on every side, so
+ * the crop is deliberate and no wheel or frame is cut at a plate's edge.
  */
-export const CAMERA_FILL_SPREAD = 0.85;
-/** The camera keeps at least this share of the object's area in view, so the rest is there for context. */
-export const CAMERA_MIN_SHARE = 0.35;
-/** Space around the neighbourhood, as a share of the object's larger side. */
-export const CAMERA_MARGIN = 0.06;
+export const CAMERA_MARGIN_SHARE = 0.12;
+/** The camera never zooms past the point where less than this share of the object's width is visible. */
+export const CAMERA_MIN_WIDTH_SHARE = 0.4;
 /**
  * A part whose groups together cover more than this many times the largest of them is spread wide
  * (a front and a rear wheel, far apart): the camera frames one group, not the union.
@@ -73,12 +69,11 @@ export function focusBoxesFor(focus: readonly Box[]): readonly Box[] {
 }
 
 /**
- * The camera frame for an active part: its groups' boxes with a margin, sized so they fill CAMERA_FILL
- * of the plate in the binding direction. The frame never shows less than CAMERA_MIN_SHARE of the
- * object in either direction, so the rest of the object stays in view for context: that clamp is what
- * keeps a small part from filling the plate. It is kept inside the whole object's frame where it can
- * be. A spread-wide part frames one of its groups (focusBoxesFor). With no active part, the whole
- * object's frame is returned.
+ * The camera frame for an active part: the part's box (its groups' union, or the one group of a spread-wide part) is
+ * centred, and it fills no more than the share of the frame that leaves CAMERA_MARGIN_SHARE on each side, in the
+ * plate's aspect. The frame is never narrower than CAMERA_MIN_WIDTH_SHARE of the object, so a small part keeps the
+ * object around it. The frame is not clamped to the object's own edges, so the part is always centred. With no
+ * active part, or when the frame would be as large as the object, the whole object's frame is returned.
  */
 export function cameraFrame(input: {
   full: Frame;
@@ -94,32 +89,19 @@ export function cameraFrame(input: {
   if (focus.length === 0 || region === null) {
     return full;
   }
-  const fill = focus.length < input.focus.length ? CAMERA_FILL_SPREAD : CAMERA_FILL;
-  const margin = CAMERA_MARGIN * Math.max(full.width, full.height);
-  const width0 = region.right - region.left + margin * 2;
-  const height0 = region.bottom - region.top + margin * 2;
-  let width = Math.max(width0 / fill, (height0 / fill) * aspect);
-  // A frame of the same shape holds the share of the area as the square root of the share of each side.
-  const linear = Math.sqrt(CAMERA_MIN_SHARE);
-  width = Math.max(width, linear * full.width, linear * full.height * aspect);
+  const room = 1 - 2 * CAMERA_MARGIN_SHARE;
+  const width = Math.max(
+    (region.right - region.left) / room,
+    ((region.bottom - region.top) / room) * aspect,
+    CAMERA_MIN_WIDTH_SHARE * full.width,
+  );
   const height = width / aspect;
-  // No zoom is left to give: the part fills the object's frame, so the whole frame stays.
   if (width >= full.width || height >= full.height) {
     return full;
   }
   const centreX = (region.left + region.right) / 2;
   const centreY = (region.top + region.bottom) / 2;
-  const x = clampSpan(centreX - width / 2, width, full.x, full.width);
-  const y = clampSpan(centreY - height / 2, height, full.y, full.height);
-  return { x, y, width, height };
-}
-
-/** Keeps a span of `size` inside [start, start + total] where it can, and centres it where it cannot. */
-function clampSpan(low: number, size: number, start: number, total: number): number {
-  if (size >= total) {
-    return start + (total - size) / 2;
-  }
-  return Math.min(Math.max(low, start), start + total - size);
+  return { x: centreX - width / 2, y: centreY - height / 2, width, height };
 }
 
 /** A camera move between two frames, started at `start` and taking `duration` ms. */

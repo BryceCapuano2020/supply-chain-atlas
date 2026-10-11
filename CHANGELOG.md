@@ -32,6 +32,9 @@ The Supply Chain Atlas is a catalog of object studies. Each study traces where t
 
 ### Changed
 
+- A study's summary is checked against its bundle. `meta.json` may name a traced part and the count of its candidate sites in `summary_facts`, and the merge refuses the study when the summary states another count, or when the bundle's count differs (N8, documented in `docs/CATALOG.md`).
+- A brand named on a part's listing, with no source that names its maker, is said as a brand: "Branta is named on the listing. No source says who makes this part." The parts table's Maker column reads "Branta (brand named on the listing)" in that case, not "not named in any source".
+- A maker's company address does not turn a "who makes it" step into a globe. The step shows its plate, which names the maker and says no source gives a place for it. A company address is drawn as a square only while its maker is part of the step on screen; a place a source gives as company context is a quiet dot.
 - The globe no longer uses WebGL. It was a three.js scene built with react-globe.gl, and it is now a canvas drawing with d3-geo. Where a canvas is not available, or while the globe loads, the places are listed as text in its place.
 - Bundle size budgets are set in the Makefile, and `make size` prints the sizes it measures. The budgets are not repeated in the documents.
 - The `visual` job runs only on manual dispatch and is not required, until its Linux baselines are committed. A dispatch without them fails with a message that says what to do.
@@ -43,6 +46,7 @@ The Supply Chain Atlas is a catalog of object studies. Each study traces where t
 
 ### Fixed
 
+- A source label in the record's basis line is cut at a clause, never mid-phrase, and a line that counts further sources never ends in an ellipsis before "+N more" (for example "Cited: Shimano Inc. annual securities report, +2 more").
 - `make lint-docs` and `make test-py` passed only in a working tree that held the build output. The checker now accepts a declared generated output, and a path that git ignores, including a directory that does not exist yet. It checks a trailing-slash directory name as a path.
 - The skip links are the first focus stop of an item page, including before the app has loaded, and the hidden skip link no longer covers the top bar's wordmark.
 - The legacy `?product=` script is named by the base path, so the address moves under a sub-path build too.

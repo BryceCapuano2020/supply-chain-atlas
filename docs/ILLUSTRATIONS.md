@@ -70,7 +70,7 @@ The results are in `research/<id>/findings/illustration.json`. To move a part, m
 5. Export as SVG 1.1. Turn off embedded images, class-based styling, editor metadata and generated ids on unnamed layers. Round numbers to two decimals. Remove empty groups. Flatten symbols and clones (`use`) before export, because `use` is not allowed.
 6. Save as `data/products/<id>/illustration.svg`. Then run the checks below.
 
-`scripts/illustrations/template.svg` is a minimal, valid drawing with a ground, a frame, a fork and a wheel. Starting from it keeps the structure right.
+`scripts/illustrations/template.svg` is a minimal, valid drawing with a ground and three parts, `part-body` (node `body`), `part-base` (node `base`) and `part-cap` (node `cap`). Its node ids are placeholders: rename them to the nodes of your study, and the groups to match, before the first `--write`. Starting from it keeps the structure right.
 
 ## Checking
 

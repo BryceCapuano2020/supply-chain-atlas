@@ -199,7 +199,7 @@ describe('Stage integration', () => {
     renderStage();
     // The test bundle's frame names no candidate site, so the globe says so, and names no place as one.
     expect(
-      screen.getByRole('figure', { name: /Globe: 0 candidate sites for Frame/ }),
+      screen.getByRole('figure', { name: /Globe: Zero sites on record for Frame/ }),
     ).toBeInTheDocument();
   });
 });
@@ -227,7 +227,7 @@ describe('Stage: Fig. 2 adapts to the step', () => {
     expect(screen.queryByTestId('globe-stub')).not.toBeInTheDocument();
     expect(screen.getAllByText('What no source says').length).toBeGreaterThan(0);
     expect(
-      screen.getByText("Nothing is drawn. No source gives a location for this part's maker."),
+      screen.getByText('Nothing is drawn. No source names a maker of this part to locate.'),
     ).toBeInTheDocument();
     expect(container.querySelector('figure[data-figure="unknown"]')).toBeInTheDocument();
   });

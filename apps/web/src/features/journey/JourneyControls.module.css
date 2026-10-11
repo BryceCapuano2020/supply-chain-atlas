@@ -49,18 +49,18 @@
   border-color: var(--color-accent-text);
 }
 
-/* The stepper is one full-width row: a rule, then the segments, each a name and its beats. */
+/*
+ * The stepper is one full-width row, and a container, so its names respond to its own width. Each part is a
+ * segment: its name on the first line, its two beats as ticks beneath it. Segments share the row by flex weight
+ * (set per segment from what it needs), with a basis of zero, so the row always fits and never overflows.
+ */
 .stepperRow {
   display: grid;
   gap: var(--space-1);
   min-width: 0;
+  container-type: inline-size;
 }
 
-/*
- * One line of segments. Each segment takes room in proportion to its name and its beats (the flex-grow
- * is set per segment), and never less than its own name, so the full name shows. Names truncate only
- * when the stepper is marked to, past six parts, or on a screen under 1100 px.
- */
 .stepper {
   display: flex;
   align-items: stretch;
@@ -74,17 +74,20 @@
 
 .segment {
   position: relative;
-  flex-basis: 0;
-  flex-shrink: 1;
-  min-width: max-content;
-  display: flex;
-  align-items: center;
-  padding: 4px 10px 0 0;
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  padding: 0 10px 0 0;
+}
+
+.segment + .segment {
+  padding-left: 10px;
 }
 
 /*
  * The rule across the top of each segment is a border, not a background, so forced colours keep it: a thin
- * muted rule, and a 3 px accent rule on the step on show.
+ * muted rule, and a 3 px accent rule on the segment on show.
  */
 .segment::before {
   content: '';
@@ -95,57 +98,58 @@
   border-top: 1px solid var(--color-line);
 }
 
+.segment + .segment::before {
+  left: 10px;
+}
+
 .segment[data-active]::before {
   border-top-width: 3px;
   border-top-color: var(--color-accent);
 }
 
-.segment[data-fixed] {
-  flex-grow: 0 !important;
-  flex-basis: auto;
-}
-
-.segment + .segment {
-  padding-left: 10px;
-}
-
 /* The part's name: plain text, never a control. Its beats below it are the buttons. */
 .segmentName {
   display: block;
-  min-width: 24px;
-  height: 24px;
-  padding: 0 6px 0 0;
+  min-width: 0;
+  min-height: 24px;
+  box-sizing: border-box;
+  padding: 6px 0 4px;
   margin: 0;
   font-family: var(--font-mono);
   font-size: var(--label-size);
-  line-height: 24px;
+  line-height: 14px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-muted);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .segment[data-active] .segmentName {
   color: var(--color-ink);
 }
 
-.tick:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 1px;
+/*
+ * Truncation: past six traced parts, or in a stepper under 900 px wide, a name is cut with an ellipsis and its
+ * title holds the full name. Otherwise a name wraps inside its segment, so it is never cut.
+ */
+.stepper[data-truncate] .segmentName {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* Past six parts the names wrap, so the row keeps to its width. Nothing is cut with an ellipsis. */
-.stepper[data-truncate] .segmentName {
-  white-space: normal;
-  line-height: 12px;
-  min-height: 24px;
-  height: auto;
-  padding-top: 6px;
+@container (max-width: 899px) {
+  .segmentName {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 .ticks {
   display: flex;
-  flex-wrap: wrap;
+  gap: 4px;
+  width: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -153,34 +157,43 @@
 
 .tickItem {
   display: block;
-  min-height: 24px;
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 /*
- * One button per step: 24 px tall, its beat in words. The step on show has an accent rule beneath it, as a
- * border so forced colours show it, and its words in ink.
+ * One button per step: 24 px tall and at least 24 px wide. Its beat is a rule beneath it, so the two ticks of a
+ * part read as two marks. On the active segment the names show in words; the step on show has an accent rule
+ * and ink words.
  */
 .tick {
   display: block;
+  width: 100%;
+  min-width: 24px;
   min-height: 24px;
-  padding: 0 6px;
+  padding: 5px 0 0;
   margin: 0;
   font-family: var(--font-mono);
   font-size: var(--label-size);
-  line-height: 24px;
+  line-height: 14px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   text-align: left;
   color: var(--color-muted);
   background: transparent;
   border: 0;
-  border-bottom: 2px solid transparent;
+  border-bottom: 2px solid var(--color-line);
   cursor: pointer;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .tick:hover {
   color: var(--color-ink);
+}
+
+.tick:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
 }
 
 .tick[aria-current='step'] {
@@ -198,22 +211,6 @@
   color: var(--color-muted);
 }
 
-/* Under 1100 px the names wrap rather than cut. */
-@media (max-width: 1099px) {
-  .stepper .segment,
-  .stepper .segmentName {
-    min-width: 0;
-  }
-
-  .stepper .segmentName {
-    white-space: normal;
-    line-height: 12px;
-    height: auto;
-    min-height: 24px;
-    padding-top: 6px;
-  }
-}
-
 /* Forced colours: the active step keeps its rule and its name, as borders and text. */
 @media (forced-colors: active) {
   .tick[aria-current='step'] {
@@ -228,8 +225,7 @@
 }
 
 /* Narrow screens: the stepper gives way to one line of words, with Previous and Next beside it. */
-/* Below 1100 px the stepper's names cannot all fit beside each other, so the step is named in one line. */
-@media (max-width: 1099px) {
+@media (max-width: 719px) {
   .stepper {
     display: none;
   }
