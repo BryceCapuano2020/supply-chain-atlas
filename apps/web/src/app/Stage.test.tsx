@@ -2,9 +2,10 @@ import { fireEvent, render, screen, waitFor, type RenderResult } from '@testing-
 import { createRef, forwardRef, useImperativeHandle, type ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { buildJourney, type JourneyState } from '../features/journey';
+import { buildJourney, readerDestination, type JourneyState } from '../features/journey';
 import { testBikeBundle } from '../test/fixtures/bundle';
 import { testKettleBundle } from '../test/fixtures/kettle';
+import { makeClaim } from '../test/helpers';
 
 import { Stage, buildStageGlobe } from './Stage';
 import { stageView } from './stageView';
@@ -79,13 +80,13 @@ function renderStage(
   overrides: Partial<StageProps> = {},
   stepId = 'part-frame',
 ): RenderResult & { props: StageProps } {
-  const bundle = testBikeBundle;
+  const bundle = overrides.bundle ?? testBikeBundle;
   const steps = buildJourney(bundle);
   const step = steps.find((item) => item.id === stepId);
   if (step === undefined) {
     throw new Error(`no step ${stepId}`);
   }
-  const state: JourneyState = { index: steps.indexOf(step), playing: false };
+  const state: JourneyState = { index: steps.indexOf(step) };
   const view = stageView(bundle, step, null);
   const props: StageProps = {
     bundle,
@@ -96,7 +97,6 @@ function renderStage(
     dispatch: vi.fn(),
     view,
     globe: buildStageGlobe(bundle, view),
-    motion: false,
     announcement: '',
     onSelectNode: vi.fn(),
     onSelectPlace: vi.fn(),
@@ -136,6 +136,136 @@ function measureStage(): void {
 }
 
 describe('Stage integration', () => {
+  it('opens part evidence on its published model and candidate site records only', () => {
+    const modelBase = testBikeBundle.claims.find((claim) => claim.id === 'c-frame-spec');
+    const siteBase = testBikeBundle.claims.find((claim) => claim.id === 'c-frame-plant');
+    if (modelBase === undefined || siteBase === undefined) throw new Error('fixture claim missing');
+    const sites = Array.from({ length: 5 }, (_, index) => ({
+      id: `site-${index}`,
+      label: `Test Plant ${index + 1}`,
+      kind: 'facility' as const,
+      category: 'manufacturing',
+      chain_tier: 2 as const,
+      claim_ids: [`c-site-${index}`],
+    }));
+    const claims = [
+      {
+        ...modelBase,
+        id: 'c-frame-model-build',
+        predicate: 'model',
+        value: 'Frame 2026',
+        scope: 'published_build' as const,
+      },
+      {
+        ...modelBase,
+        id: 'c-frame-model-other',
+        predicate: 'model',
+        value: 'Frame 2025',
+        scope: 'other_units' as const,
+      },
+      ...sites.map((site, index) => ({
+        ...siteBase,
+        id: `c-site-${index}`,
+        subject_id: site.id,
+        predicate: 'production_site',
+        statement: `The maker lists Test Plant ${index + 1}.`,
+      })),
+      {
+        ...siteBase,
+        id: 'c-site-process',
+        subject_id: 'site-0',
+        predicate: 'manufacturing_process',
+        statement: 'The plant describes crank forging.',
+      },
+    ];
+    const bundle = {
+      ...testBikeBundle,
+      nodes: testBikeBundle.nodes
+        .map((node) =>
+          node.id === 'frame'
+            ? {
+                ...node,
+                claim_ids: [...node.claim_ids, 'c-frame-model-build', 'c-frame-model-other'],
+              }
+            : node.id === 'site-0'
+              ? { ...node, claim_ids: [...node.claim_ids, 'c-site-process'] }
+              : node,
+        )
+        .concat([
+          {
+            id: 'test-maker',
+            label: 'Test Maker',
+            kind: 'actor' as const,
+            category: 'manufacturer',
+            chain_tier: 1 as const,
+            claim_ids: ['c-company'],
+          },
+          ...sites,
+        ]),
+      claims: [...testBikeBundle.claims, ...claims],
+      edges: [
+        ...testBikeBundle.edges,
+        {
+          id: 'maker-frame',
+          source: 'test-maker',
+          target: 'frame',
+          relationship: 'makes' as const,
+          claim_ids: [],
+        },
+        ...sites.map((site, index) => ({
+          id: `maker-site-${index}`,
+          source: 'test-maker',
+          target: site.id,
+          relationship: 'operates_site' as const,
+          claim_ids: [],
+        })),
+      ],
+    };
+    const onOpenEvidence = vi.fn<StageProps['onOpenEvidence']>();
+    renderStage({ bundle, onOpenEvidence });
+    fireEvent.click(screen.getByRole('button', { name: 'View evidence' }));
+    const focusedIds = onOpenEvidence.mock.calls[0]?.[0] ?? [];
+    const allIds = onOpenEvidence.mock.calls[0]?.[2] ?? [];
+    expect(focusedIds).toContain('c-frame-model-build');
+    expect(focusedIds).not.toContain('c-frame-model-other');
+    expect(focusedIds).toEqual(expect.arrayContaining(sites.map((_, index) => `c-site-${index}`)));
+    expect(focusedIds).not.toContain('c-site-process');
+    expect(focusedIds).toHaveLength(6);
+    expect(allIds).toContain('c-company');
+    expect(focusedIds).not.toContain('c-company');
+  });
+
+  it('opens a current listed model without importing another build or manufacturing context', () => {
+    const claim = makeClaim({
+      id: 'wheel-current',
+      subject_id: 'wheelset',
+      predicate: 'listed_model',
+      value: 'C45',
+      scope: 'published_build',
+    });
+    const other = makeClaim({
+      id: 'wheel-other',
+      subject_id: 'wheelset',
+      predicate: 'listed_model',
+      value: 'C50',
+      scope: 'other_units',
+    });
+    const bundle = {
+      ...testBikeBundle,
+      claims: [...testBikeBundle.claims, claim, other],
+      nodes: testBikeBundle.nodes.map((node) =>
+        node.id === 'wheelset'
+          ? { ...node, claim_ids: [...node.claim_ids, claim.id, other.id] }
+          : node,
+      ),
+    };
+    const onOpenEvidence = vi.fn<StageProps['onOpenEvidence']>();
+    renderStage({ bundle, onOpenEvidence }, 'part-wheelset');
+    fireEvent.click(screen.getByRole('button', { name: 'View evidence' }));
+    expect(onOpenEvidence.mock.calls[0]?.[0]).toEqual(['wheel-current']);
+    expect(onOpenEvidence.mock.calls[0]?.[2]).toContain('wheel-other');
+  });
+
   it('draws a leader to each located place, from the illustration part, once the frame loop runs', async () => {
     measureStage();
     fake.rects.set('frame', DOM_RECT(120, 80, 300, 200));
@@ -187,12 +317,18 @@ describe('Stage integration', () => {
   });
 
   it('steps the journey with the arrow keys from anywhere in the stage', () => {
-    const { props } = renderStage();
+    const { props } = renderStage({}, 'materials-frame');
     const plate = screen.getByRole('region', { name: 'The stage' });
     fireEvent.keyDown(plate, { key: 'ArrowRight' });
-    expect(props.dispatch).toHaveBeenLastCalledWith({ type: 'next' });
+    expect(props.dispatch).toHaveBeenLastCalledWith({
+      type: 'goto',
+      index: readerDestination(props.steps, props.state.index, 1),
+    });
     fireEvent.keyDown(plate, { key: 'ArrowLeft' });
-    expect(props.dispatch).toHaveBeenLastCalledWith({ type: 'prev' });
+    expect(props.dispatch).toHaveBeenLastCalledWith({
+      type: 'goto',
+      index: readerDestination(props.steps, props.state.index, -1),
+    });
   });
 
   it('names the focused part and its place count in the globe label', () => {
@@ -204,32 +340,45 @@ describe('Stage integration', () => {
   });
 });
 
-describe('Stage: Fig. 2 adapts to the step', () => {
+describe('Stage: the primary figure follows the selected question', () => {
   it('shows the globe for a part with located sources, and no chain or plate', () => {
     const { container } = renderStage({}, 'part-frame');
     expect(screen.getByTestId('globe-stub')).toBeInTheDocument();
     expect(container.querySelector('figure[data-figure="globe"]')).toBeInTheDocument();
   });
 
-  it('shows the chain diagram for a materials beat, under its own heading, with no globe', async () => {
-    const { container } = renderStage({}, 'materials-frame');
+  it('shows product-linked materials first for a materials question', async () => {
+    const bundle = {
+      ...testBikeBundle,
+      edges: testBikeBundle.edges.map((edge) =>
+        edge.id === 'e-material-frame'
+          ? { ...edge, relationship: 'material_for' as const, claim_ids: ['c-frame-spec'] }
+          : edge,
+      ),
+    };
+    const { container } = renderStage({ bundle }, 'materials-frame');
     expect(screen.queryByTestId('globe-stub')).not.toBeInTheDocument();
-    expect(screen.getAllByText('Materials and manufacturing evidence').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Materials linked to this part').length).toBeGreaterThan(0);
     // The chain diagram is its own chunk, so it arrives after the stage.
     expect(
       await screen.findByRole('group', {
-        name: 'Materials evidence and manufacturing context for Frame',
+        name: 'Product-linked materials for Frame',
       }),
     ).toBeInTheDocument();
+    expect(screen.getByText('General manufacturing context')).toBeInTheDocument();
     expect(container.querySelector('figure[data-figure="chain"]')).toBeInTheDocument();
   });
 
-  it('shows the unknown plate for a part no source places, and lists its questions', () => {
+  it('states an unconfirmed maker once and keeps only the object locator', () => {
     const { container } = renderStage({}, 'part-wheelset');
     expect(screen.queryByTestId('globe-stub')).not.toBeInTheDocument();
-    expect(screen.getAllByText('Maker and material unconfirmed').length).toBeGreaterThan(0);
-    expect(screen.getByText('Maker is unconfirmed in the reviewed sources.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Maker and material are unconfirmed in the reviewed sources.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('What remains unconfirmed')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'View evidence' })).not.toBeInTheDocument();
     expect(container.querySelector('figure[data-figure="unknown"]')).toBeInTheDocument();
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 
   it('draws no leader on a chain or a plate, whatever the globe holds', () => {

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { testBikeBundle } from '../test/fixtures/bundle';
@@ -31,8 +31,9 @@ describe('Method', () => {
   it('has the one heading, the facts table and the data download', () => {
     render(<Method bundle={testBikeBundle} bundleUrl="/bundle.json" />);
     expect(
-      screen.getByRole('heading', { level: 2, name: 'How to read this study' }),
+      screen.getByRole('heading', { level: 2, name: 'Research method and data' }),
     ).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Research method and data'));
     expect(screen.getByRole('table', { name: 'About this study' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Download the data (JSON)' })).toHaveAttribute(
       'href',

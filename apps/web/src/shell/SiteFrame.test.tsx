@@ -30,22 +30,19 @@ describe('SiteFrame', () => {
     );
   });
 
-  it('takes the breadcrumb from the item, and links the atlas back to the catalog', () => {
+  it('offers a quiet catalog return without repeating the study identity', () => {
     render(
       <SiteFrame base="/atlas-test/" item={item}>
         <main id="main">page</main>
       </SiteFrame>,
     );
-    const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
-    expect(crumbs).toHaveTextContent('Atlas');
-    expect(within(crumbs).getByRole('link', { name: 'Atlas' })).toHaveAttribute(
+    const crumbs = screen.getByRole('navigation', { name: 'Study navigation' });
+    expect(crumbs).toHaveTextContent('All studies');
+    expect(within(crumbs).getByRole('link', { name: 'Atlas: All studies' })).toHaveAttribute(
       'href',
       '/atlas-test/',
     );
-    expect(within(crumbs).getByText('Field note 001 · Test Bike')).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
+    expect(crumbs).not.toHaveTextContent('Field note 001 · Test Bike');
   });
 
   it('shows the item footer facts and the data link on an item page only', () => {
@@ -81,7 +78,7 @@ describe('SiteFrame', () => {
       </SiteFrame>,
     );
     expect(screen.queryByRole('link', { name: 'Data (JSON)' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Study navigation' })).not.toBeInTheDocument();
   });
 
   it('hides the top bar and the footer in the recording view', () => {
@@ -153,7 +150,9 @@ describe('SiteFrame', () => {
         <main id="main">page</main>
       </SiteFrame>,
     );
-    expect(screen.getByRole('link', { name: 'All studies' })).toHaveAttribute('href', '/');
+    expect(
+      within(screen.getByRole('contentinfo')).getByRole('link', { name: 'All studies' }),
+    ).toHaveAttribute('href', '/');
   });
 });
 

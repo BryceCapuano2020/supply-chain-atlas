@@ -10,10 +10,10 @@ import {
   unverifiedCitationCount,
   unverifiedCountSentence,
 } from '../data';
-import { LegendSwatch } from '../features/evidence';
+import { GapsPanel, LegendSwatch } from '../features/evidence';
+import { Disclosure } from '../shell/Disclosure';
 
 import styles from './Method.module.css';
-import { Section } from './sections/Section';
 
 import type { Bundle } from '../contract/types';
 
@@ -30,12 +30,11 @@ function MethodView({ bundle, bundleUrl }: MethodProps): JSX.Element {
     [bundle],
   );
   return (
-    <Section
-      id="method"
-      eyebrow="Method"
-      title="How to read this study"
-      lede="Every line in this study rests on a statement. Each statement quotes a source, locates the quote in it, and gives the day the page was checked, with a record ID for that check."
-    >
+    <Disclosure id="method" title="Research method and data">
+      <p className={styles['intro']}>
+        Each statement records its source, exact quote and date checked. Its scope identifies what
+        the evidence applies to.
+      </p>
       <div className={styles['columns']}>
         <div className={styles['reading']}>
           <p className={styles['kicker']}>How to read the marks</p>
@@ -105,7 +104,8 @@ function MethodView({ bundle, bundleUrl }: MethodProps): JSX.Element {
           </p>
         </div>
       </div>
-    </Section>
+      <GapsPanel bundle={bundle} headingLevel={3} />
+    </Disclosure>
   );
 }
 

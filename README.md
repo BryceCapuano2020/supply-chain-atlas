@@ -8,11 +8,11 @@ The front page is the **catalog**. It lists the studies in catalog-number order,
 
 Each study has its own page at `items/<id>/`, with its own title, description, canonical link and structured data, and, in a build that renders them, its own social preview image, so a link shared on its own carries that study. On the page:
 
-- **The stage** is the first screen. An illustrated object pulls apart into its parts, and the second figure shows what the current step is about: a globe with the places a part is made or sold, a chain diagram of what a part is made of and how, or a plain statement of what could not be found, with the open questions it raises. A step never shows an empty globe.
-- **The journey** plays back through the study, one step at a time: first who makes each traced part and where, then what it is made of and how, then an overview. A labelled stepper names each step. Each step's caption is made only of claim statements, and the journey waits for the reader to press play.
-- **The evidence** opens from each caption and from each line. It lists the claims behind a step, with their tier, status, scope, quote, locator, source link and the excerpt's fingerprint and capture day.
-- **The ledger** is a searchable index of the components, with a count of each tier for each one.
-- **Where the sources disagree** is shown as pairs of claims with the two disputed values side by side.
+- **The stage** is the first screen. An illustrated object pulls apart into its parts, while the current finding names what the sources establish—or what remains unknown. A supporting figure shows the relevant places or material chain; for an unknown, the object locator stays available without repeating the answer in a second plate. A step never shows an empty globe.
+- **The journey** is reader-paced: choose a part, then move between **Maker & factory** and **Materials** where the study has those findings. Previous and Next name the destination, and each action advances only after the reader chooses it. **Build overview** remains available as an orientation. There is no autoplay or timed tour; the stage stays still until the reader navigates, so each caption can be read at the reader's pace.
+- **The evidence** opens with the claims supporting the current finding, including their scope, source and exact quote. Full part evidence and capture details remain available through disclosures.
+- **Parts** is a searchable index of components and their listed models, with filters and sorting available under **Refine**.
+- **Build differences** compares published values by source and distinguishes the current build from other units and general context.
 - **Open questions** are the gaps: what the study could not find out, and what evidence would settle it.
 - **The method** explains the marks and counts the sources by kind.
 
@@ -97,7 +97,7 @@ A new claim starts as a capture of its source (`scripts/capture_source.py`), bec
 
 ## Recording mode
 
-Add `?record=1` to a study's address to open a recording view. It is a composition of its own, with no top bar, footer, stage or sections, and a fixed timeline plays the study from its title card through to a closing card, then loops. `aspect=16x9` (the default) or `aspect=4x5` picks the frame, `t=<ms>` freezes the frame at that time for a capture, and `loop=0` stops on the closing card. Each beat is held for as long as its text takes to read, between 3.5 and 9 seconds, so a walkthrough can be captured with a screen recorder. Without the flag the journey starts paused and holds each step for six seconds once it is playing.
+Add `?record=1` to a study's address to open a recording preview. It is a composition of its own, with no top bar, footer, stage or sections, and starts paused so the reader must press **Play** to begin. The preview follows a fixed timeline from its title card through to a closing card, then loops. `aspect=16x9` (the default) or `aspect=4x5` picks the frame, `t=<ms>` freezes the frame at that time for a capture, and `loop=0` stops on the closing card. Each beat is held for as long as its text takes to read, between 3.5 and 9 seconds, so a walkthrough can be captured with a screen recorder. Native frame capture uses the timeline directly and is unaffected by the paused interactive preview. In the normal study view, findings never advance on a timer.
 
 `make recording ASPECT=16x9` builds the site, serves it, and writes every frame of the recording to `recording/16x9/` as numbered PNGs (use `ASPECT=4x5` for the feed frame, and `FPS=30` for the frame rate). `apps/web/scripts/capture-recording.js` prints the `ffmpeg` command that assembles those frames into an MP4, and with `--encode` it runs that command when ffmpeg is on the PATH.
 

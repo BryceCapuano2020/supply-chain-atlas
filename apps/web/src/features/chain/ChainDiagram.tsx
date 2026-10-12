@@ -32,6 +32,8 @@ export interface ChainDiagramProps {
   depth?: number | undefined;
   /** False draws the materials without their manufacturing steps, for the recording. Defaults to true. */
   chips?: boolean | undefined;
+  /** Reader-only view: show product/build-linked materials and process records; default keeps full context. */
+  readerContext?: boolean | undefined;
 }
 
 /**
@@ -101,16 +103,17 @@ export function ChainDiagram({
   scale = 1,
   depth,
   chips = true,
+  readerContext = false,
 }: ChainDiagramProps) {
   const host = useRef<HTMLDivElement>(null);
   const measured = useElementSize(host, FALLBACK_SIZE);
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const model = useMemo(() => {
-    const full = buildChainModel(bundle, nodeId);
+    const full = buildChainModel(bundle, nodeId, { readerContext });
     return full === null || (depth === undefined && chips)
       ? full
       : limitChain(full, depth ?? Infinity, chips);
-  }, [bundle, nodeId, depth, chips]);
+  }, [bundle, nodeId, depth, chips, readerContext]);
   // The page draws its chips at their own size. Only an enlarged or reduced plate hides chips too small to read.
   const chipsDrawn = scale === 1 || CHIP_PX * scale >= MIN_CHIP_PX;
   const laid: ChainLayout | null = useMemo(
@@ -136,6 +139,13 @@ export function ChainDiagram({
 
   if (model === null || laid === null) {
     return <p className={styles['empty']}>No chain is recorded for this part.</p>;
+  }
+  if (readerContext && model.root.children.length === 0 && model.root.steps.length === 0) {
+    return (
+      <p className={styles['empty']} role="note">
+        No material specification is recorded for this build.
+      </p>
+    );
   }
   const partLabel = model.root.label;
   const current = roving !== null && laid.order.includes(roving) ? roving : (laid.order[0] ?? null);
@@ -190,7 +200,7 @@ export function ChainDiagram({
           transformOrigin: 'top left',
         }}
         role="group"
-        aria-label={`Materials evidence and manufacturing context for ${partLabel}`}
+        aria-label={`${readerContext ? 'Product-linked materials' : 'Materials evidence and manufacturing context'} for ${partLabel}`}
       >
         <svg
           className={styles['lines']}

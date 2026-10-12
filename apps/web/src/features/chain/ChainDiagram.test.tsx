@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { testBikeBundle } from '../../test/fixtures/bundle';
 import { testKettleBundle } from '../../test/fixtures/kettle';
+import { makeClaim } from '../../test/helpers';
 
 import { ChainDiagram } from './ChainDiagram';
 
@@ -17,6 +18,39 @@ function partPlate(): HTMLElement {
 }
 
 describe('ChainDiagram', () => {
+  it('states when no build-linked materials remain while keeping the full context diagram available', () => {
+    const process = testKettleBundle.processes.find((step) => step.id === 'ps-coil');
+    if (process === undefined) throw new Error('fixture process missing');
+    const companyClaim = makeClaim({
+      id: 'company-only-coil-process',
+      subject_id: 'heating_element',
+      scope: 'company_context',
+    });
+    const bundle = {
+      ...testKettleBundle,
+      claims: [...testKettleBundle.claims, companyClaim],
+      processes: testKettleBundle.processes.map((step) =>
+        step.id === process.id ? { ...step, claim_ids: [companyClaim.id] } : step,
+      ),
+    };
+
+    const { rerender } = render(
+      <ChainDiagram
+        bundle={bundle}
+        nodeId="heating_element"
+        onOpenEvidence={vi.fn()}
+        readerContext
+      />,
+    );
+    expect(screen.getByRole('note')).toHaveTextContent(
+      'No material specification is recorded for this build.',
+    );
+    expect(screen.queryByRole('button', { name: /Nichrome/ })).not.toBeInTheDocument();
+
+    rerender(<ChainDiagram bundle={bundle} nodeId="heating_element" onOpenEvidence={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /Nichrome/ })).toBeInTheDocument();
+  });
+
   it('draws the part and its materials as buttons, named by what they show and described by their kind', () => {
     render(
       <ChainDiagram bundle={testKettleBundle} nodeId="heating_element" onOpenEvidence={vi.fn()} />,

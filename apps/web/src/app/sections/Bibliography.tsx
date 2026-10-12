@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useState, type JSX } from 'react';
 
 import { formatDay, UNVERIFIED_TAG } from '../../data';
 import { safeHref } from '../../features/evidence';
+import { Disclosure } from '../../shell/Disclosure';
 
 import styles from './Bibliography.module.css';
 import {
@@ -12,7 +13,6 @@ import {
   type BibliographyGroup,
 } from './bibliographyModel';
 import { SrOnly } from './Controls';
-import { Section } from './Section';
 
 import type { Bundle } from '../../contract/types';
 
@@ -161,17 +161,14 @@ export function Bibliography({
   const groups = useMemo(() => bibliography(bundle), [bundle]);
   const sourceCount = groups.reduce((count, group) => count + group.entries.length, 0);
   return (
-    <Section
-      id="sources"
-      eyebrow="Bibliography"
-      title="Sources"
-      lede={`${sourceCount} cited sources, grouped by role. Each lists the statements that cite it. A source marked ${UNVERIFIED_TAG} could not be checked again to confirm its quote.`}
-    >
-      <div className={styles['groups']}>
-        {groups.map((group) => (
-          <Group key={group.role} group={group} onOpenEvidence={onOpenEvidence} />
-        ))}
-      </div>
-    </Section>
+    <Disclosure id="sources" title="Sources" meta={`${sourceCount} sources`}>
+      <p className={styles['intro']}>
+        Sources are grouped by role. Each links to the statements that cite it. A source marked{' '}
+        {UNVERIFIED_TAG} could not be checked again to confirm its quote.
+      </p>
+      {groups.map((group) => (
+        <Group key={group.role} group={group} onOpenEvidence={onOpenEvidence} />
+      ))}
+    </Disclosure>
   );
 }

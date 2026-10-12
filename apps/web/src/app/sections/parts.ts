@@ -47,6 +47,26 @@ export const PART_FILTERS: readonly { id: PartFilter; label: string }[] = [
   { id: 'factory', label: 'Factory unconfirmed' },
 ];
 
+/** Filters that would produce identical rows are omitted from the current study's Refine controls. */
+export function partFiltersForRows(rows: readonly PartRow[]): (typeof PART_FILTERS)[number][] {
+  const signatures = new Set<string>();
+  return PART_FILTERS.filter((option) => {
+    const matching = rows.filter((row) => {
+      if (option.id === 'examined') return row.hero;
+      if (option.id === 'factory') return row.factory === 'Unconfirmed';
+      return true;
+    });
+    if (option.id === 'all') {
+      signatures.add(rows.map((row) => row.id).join('|'));
+      return true;
+    }
+    const signature = matching.map((row) => row.id).join('|');
+    if (signature === '' || signatures.has(signature)) return false;
+    signatures.add(signature);
+    return true;
+  });
+}
+
 export type PartSortKey = 'number' | 'label' | 'open';
 
 export interface PartSort {

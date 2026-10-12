@@ -1,15 +1,17 @@
-import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { placeName, supplyChainFor } from '../data';
-import { EvidenceDrawer, GapsPanel } from '../features/evidence';
+import { EvidenceDrawer } from '../features/evidence';
 import {
-  beatOf,
   buildJourney,
   journeyReducer,
+  readerPosition,
   useJourney,
   type JourneyAction,
   type JourneyStep,
 } from '../features/journey';
+import { focusLandmark, LANDMARK_WAIT_MS } from '../shell/sections';
+import { StudyContents } from '../shell/StudyContents';
 
 import { buildDossier, overviewRows } from './chapterModel';
 import { stepHash } from './hash';
@@ -51,8 +53,6 @@ import type { Bundle, Claim } from '../contract/types';
 import type { GlobeHandle } from '../features/globe';
 import type { IllustrationHandle } from '../features/illustration';
 
-const DEFAULT_INTERVAL_MS = 6000;
-
 /**
  * Scrolls a section into view and focuses its heading, so a keyboard reader lands in it. Where the
  * engine has no scrollIntoView (jsdom has none), the section is only focused.
@@ -75,25 +75,28 @@ export const CONTROLS_ID = 'journey-controls';
 
 interface EvidenceRequest {
   claimIds: string[];
+  allClaimIds?: string[];
   title: string;
 }
 
-/** The step announcement a reader hears: "Step 5 of 11: Frame, who makes it". */
+/** The step announcement follows the same part/question model as the visible navigator. */
 export function stepAnnouncement(steps: readonly JourneyStep[], index: number): string {
   const step = steps[index];
   if (step === undefined) {
     return '';
   }
-  const beat =
-    step.kind === 'part' || step.kind === 'materials' ? `, ${beatOf(step).toLowerCase()}` : '';
-  return `Step ${index + 1} of ${steps.length}: ${step.title}${beat}`;
+  const position = readerPosition(steps, index);
+  if (position === null)
+    return step.kind === 'intro' || step.kind === 'overview' ? 'Build overview' : step.title;
+  const question = step.kind === 'materials' ? 'Materials' : 'Maker and factory';
+  return `Part ${position.part} of ${position.total}: ${step.title}, ${question}`;
 }
 
 interface ProductPageProps {
   bundle: Bundle;
   /** Base URL of the deployed site, with a trailing slash. */
   baseUrl: string;
-  /** Clean recording view: no top bar or footer, autoplays and loops. */
+  /** Clean recording composition with explicit preview playback. */
   record: boolean;
 }
 
@@ -102,28 +105,31 @@ function productBase(baseUrl: string, id: string): string {
 }
 
 /**
- * The product page. The journey is paused until the reader starts it. Playback, and the globe's
- * turning and the flow of its lines, stop when the reader pauses the journey or opens evidence.
+ * The product page. Findings and views change only after a reader action.
  */
 export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
   const steps = useMemo(() => buildJourney(bundle), [bundle]);
   const stepIds = useMemo(() => steps.map((item) => item.id), [steps]);
   const reducer = useMemo(() => journeyReducer(steps), [steps]);
-  const [stageActive, setStageActive] = useState(true);
-  const {
-    state,
-    step,
-    dispatch: dispatchJourney,
-  } = useJourney(steps, {
-    intervalMs: DEFAULT_INTERVAL_MS,
-    active: stageActive,
-  });
+  const { state, step, dispatch: dispatchJourney } = useJourney(steps);
   const claims = useMemo(
     () => new Map<string, Claim>(bundle.claims.map((claim) => [claim.id, claim])),
     [bundle],
   );
   const globeRef = useRef<GlobeHandle>(null);
   const illustrationRef = useRef<IllustrationHandle>(null);
+  const exploreFocusFrame = useRef<number | null>(null);
+  const pageMounted = useRef(true);
+  useEffect(() => {
+    pageMounted.current = true;
+    return () => {
+      pageMounted.current = false;
+      if (exploreFocusFrame.current !== null) {
+        window.cancelAnimationFrame(exploreFocusFrame.current);
+        exploreFocusFrame.current = null;
+      }
+    };
+  }, []);
   useStepHash({ stepIds, currentId: step.id, dispatch: dispatchJourney, enabled: !record });
 
   const [pick, setPick] = useState<string | null>(null);
@@ -139,7 +145,7 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
   const [evidence, setEvidence] = useState<EvidenceRequest | null>(null);
   // The drawer is mounted on the first open, so its chunk loads then, and stays mounted after that.
   const [drawerMounted, setDrawerMounted] = useState(false);
-  const [announcement, setAnnouncement] = useState('');
+  const announcement = stepAnnouncement(steps, state.index);
   // The control that opened the evidence drawer, so closing it returns focus there (WCAG 2.4.3).
   const openerRef = useRef<HTMLElement | null>(null);
   // Counts the reader's part selections. Each one scrolls the dossier into view, even a repeat.
@@ -147,7 +153,7 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
   // Set by a selection made from the parts table or the matrix, and read once the dossier is in the page.
   const revealPending = useRef(false);
 
-  // A manual part selection stays put until the reader moves on or explicitly starts playback.
+  // A manual part selection stays put until the reader chooses another part or question.
   const pickedNodeId = pick;
   const view = useMemo(() => stageView(bundle, step, pickedNodeId), [bundle, step, pickedNodeId]);
   const globe = useMemo(() => buildStageGlobe(bundle, view), [bundle, view]);
@@ -170,24 +176,48 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
     }
   }, []);
 
+  const returnFromDossier = useCallback(() => {
+    if (returnTarget === null) return;
+    const section = document.getElementById(returnTarget.section);
+    if (section === null) return;
+    window.scrollTo({
+      top: section.getBoundingClientRect().top + window.scrollY + returnTarget.offset,
+      behavior: 'auto',
+    });
+    section.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+  }, [returnTarget]);
+  const returnAction =
+    returnTarget === null
+      ? undefined
+      : {
+          label:
+            returnTarget.section === 'disagreements'
+              ? 'Back to build differences'
+              : 'Back to parts',
+          onClick: returnFromDossier,
+        };
+
   /**
-   * Every change the reader makes goes through here. A step change the reader made is announced in words,
-   * and it is a history entry, so Back returns to the step before. A pause the reader made stops the globe.
+   * Every change the reader makes goes through here. A step change is announced in words and gets a
+   * history entry, so Back returns to the previous finding.
    */
   const readerDispatch = useCallback(
     (action: JourneyAction) => {
       const next = reducer(state, action);
-      const starting = action.type === 'play' || (action.type === 'toggle' && !state.playing);
-      if (next.index !== state.index || starting) {
+      if (next.index !== state.index) {
         setPick(null);
-        if (starting && !record) pushFindingLink(null);
       }
       dispatchJourney(action);
-      if (action.type === 'goto' || action.type === 'next' || action.type === 'prev') {
-        dispatchJourney({ type: 'pause' });
-      }
       if (next.index !== state.index) {
-        setAnnouncement(stepAnnouncement(steps, next.index));
+        // Navigation lives below the figure. Bring the new answer into view after its render.
+        if (exploreFocusFrame.current !== null) {
+          window.cancelAnimationFrame(exploreFocusFrame.current);
+        }
+        exploreFocusFrame.current = window.requestAnimationFrame(() => {
+          exploreFocusFrame.current = null;
+          if (!pageMounted.current) return;
+          void focusLandmark('explore', LANDMARK_WAIT_MS, 'auto');
+        });
         if (!record) {
           const target = steps[next.index];
           if (target !== undefined) {
@@ -200,15 +230,13 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
   );
 
   const openEvidence = useCallback(
-    (claimIds: string[], title: string) => {
-      // Opening evidence pauses playback, so the statement shown in the drawer stays the one behind it.
+    (claimIds: string[], title: string, allClaimIds: string[] = claimIds) => {
       const active = document.activeElement;
       openerRef.current = active instanceof HTMLElement ? active : null;
-      dispatchJourney({ type: 'pause' });
       setDrawerMounted(true);
-      setEvidence({ claimIds, title });
+      setEvidence({ claimIds, allClaimIds, title });
     },
-    [dispatchJourney],
+    [],
   );
 
   const closeEvidence = useCallback(() => {
@@ -227,12 +255,10 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
 
   const selectNode = useCallback(
     (nodeId: string) => {
-      dispatchJourney({ type: 'pause' });
       const index = steps.findIndex((item) => item.kind === 'part' && item.nodeId === nodeId);
       if (index >= 0) {
         setPick(null);
         dispatchJourney({ type: 'goto', index });
-        setAnnouncement(stepAnnouncement(steps, index));
         pushFindingLink(nodeId, null, stepHash(steps[index]?.id ?? step.id));
         return;
       }
@@ -257,12 +283,11 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
       if (node === undefined) {
         return;
       }
-      dispatchJourney({ type: 'pause' });
       setPick(nodeId);
       pushFindingLink(nodeId);
       openEvidence(node.claim_ids, node.label);
     },
-    [bundle, dispatchJourney, openEvidence, selectNode, steps],
+    [bundle, openEvidence, selectNode, steps],
   );
 
   /** A part chosen from the page (the table or the matrix): its dossier opens and is scrolled to. */
@@ -286,7 +311,6 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
     claims: claimIds,
     enabled: !record,
     onRestore: ({ part, claim }) => {
-      dispatchJourney({ type: 'pause' });
       const subject = bundle.nodes.find((node) => node.id === claims.get(claim ?? '')?.subject_id);
       // Component evidence determines the selected component when a stale URL pairs different IDs.
       const restoredPart = subject?.kind === 'component' ? subject.id : part;
@@ -306,7 +330,7 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
           bundle.nodes.find((node) => node.id === restoredPart)?.label ??
           subject?.label ??
           'Finding';
-        setEvidence({ claimIds: [claim], title });
+        setEvidence({ claimIds: [claim], allClaimIds: [claim], title });
       } else {
         setEvidence(null);
       }
@@ -340,7 +364,24 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
 
   const bundleUrl = `${productBase(baseUrl, bundle.id)}bundle.json`;
   const svgUrl = `${productBase(baseUrl, bundle.id)}${bundle.illustration.asset}`;
-  const motion = state.playing && stageActive;
+  const shareView = useCallback(() => {
+    const url = new URL(window.location.href);
+    if (chapterId !== null) url.searchParams.set('part', chapterId);
+    url.searchParams.delete('claim');
+    const clipboard = (navigator as Partial<Navigator>).clipboard;
+    if (clipboard === undefined) {
+      setLinkFeedback('Copy the address from your browser');
+      return;
+    }
+    void clipboard.writeText(url.href).then(
+      () => {
+        setLinkFeedback('Link copied');
+      },
+      () => {
+        setLinkFeedback('Copy the address from your browser');
+      },
+    );
+  }, [chapterId]);
 
   if (record) {
     // The recording is a composition of its own, not this page with its chrome hidden.
@@ -357,13 +398,7 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
         <div className={styles['firstScreen']}>
           <Masthead bundle={bundle} />
 
-          <nav className={styles['sectionNav']} aria-label="Study sections">
-            <a href="#explore">Explore</a>
-            <a href="#dossier">Part details</a>
-            <a href="#disagreements">Build differences</a>
-            <a href="#parts">Parts</a>
-            <a href="#sources">Sources</a>
-          </nav>
+          <StudyContents />
 
           <div id="explore">
             <Stage
@@ -375,63 +410,18 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
               dispatch={readerDispatch}
               view={view}
               globe={globe}
-              motion={motion}
-              onActivityChange={setStageActive}
               announcement={announcement}
               onSelectNode={selectIllustrationPart}
               onSelectPlace={selectPlace}
               onOpenEvidence={openEvidence}
+              onShare={shareView}
               illustrationRef={illustrationRef}
               globeRef={globeRef}
               controlsId={CONTROLS_ID}
             />
           </div>
         </div>
-
-        <div className={styles['findingActions']}>
-          <button
-            type="button"
-            onClick={() => {
-              const url = new URL(window.location.href);
-              if (chapterId !== null) url.searchParams.set('part', chapterId);
-              url.searchParams.delete('claim');
-              const clipboard = (navigator as Partial<Navigator>).clipboard;
-              if (clipboard === undefined) {
-                setLinkFeedback('Copy the address from your browser');
-                return;
-              }
-              void clipboard.writeText(url.href).then(
-                () => {
-                  setLinkFeedback('Link copied');
-                },
-                () => {
-                  setLinkFeedback('Copy the address from your browser');
-                },
-              );
-            }}
-          >
-            Copy link to this finding
-          </button>
-          {returnTarget !== null && (
-            <button
-              type="button"
-              onClick={() => {
-                const section = document.getElementById(returnTarget.section);
-                if (section === null) return;
-                window.scrollTo({
-                  top: section.getBoundingClientRect().top + window.scrollY + returnTarget.offset,
-                  behavior: 'auto',
-                });
-                section.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
-              }}
-            >
-              {returnTarget.section === 'disagreements'
-                ? 'Back to build differences'
-                : 'Back to parts'}
-            </button>
-          )}
-          <span role="status">{linkFeedback}</span>
-        </div>
+        <span role="status">{linkFeedback}</span>
 
         <Suspense fallback={null}>
           {dossier !== null && (
@@ -440,6 +430,7 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
               dossier={dossier}
               disputes={partDisputes}
               onOpenEvidence={openEvidence}
+              returnAction={returnAction}
               revealRequest={dossierRequest}
               onShown={onDossierShown}
             />
@@ -450,6 +441,7 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
               rows={overview}
               onSelectNode={selectPart}
               onOpenEvidence={openEvidence}
+              returnAction={returnAction}
             />
           )}
         </Suspense>
@@ -470,8 +462,6 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
           />
         </Suspense>
 
-        <GapsPanel bundle={bundle} headingLevel={2} />
-
         <Suspense fallback={null}>
           <Bibliography bundle={bundle} onOpenEvidence={openEvidence} />
 
@@ -484,6 +474,7 @@ export function ProductPage({ bundle, baseUrl, record }: ProductPageProps) {
           <EvidenceDrawer
             bundle={bundle}
             claimIds={evidence?.claimIds ?? null}
+            allClaimIds={evidence?.allClaimIds}
             title={evidence?.title}
             onClose={closeEvidence}
           />

@@ -1,7 +1,7 @@
 /*
- * The stage is one plate: the two figures on top, the caption band under them. The containing first screen
- * measures the masthead and navigation, and gives this plate the exact remaining viewport space. Below
- * 900 px the whole stage flows; unknown plates keep their question list in normal document flow.
+ * The stage leads with the finding, then the question's figure, the object locator, and reader controls.
+ * The containing first screen measures the masthead and navigation and gives the plate the remaining
+ * viewport space. Below 900 px the stage flows in that reading order.
  */
 .plate {
   position: relative;
@@ -10,26 +10,70 @@
   height: 100%;
   min-height: 0;
   grid-template-areas:
+    'band'
     'figures'
-    'band';
-  grid-template-rows: minmax(0, 1fr) auto;
+    'controls';
+  grid-template-rows: auto minmax(240px, 1fr) auto;
   background: var(--color-panel);
   border: var(--rule);
 }
 
-/* Questions remain in normal flow when the gap plate is expanded, even if they exceed a screen. */
+/* The concise uncertainty plate remains in normal flow. */
 .plate:has(.globeBox[data-mode='unknown']) {
   height: auto;
   min-height: 0;
-  grid-template-rows: minmax(300px, 1fr) auto;
+  grid-template-rows: auto minmax(180px, auto) auto;
 }
 
 .bandSlot {
   display: grid;
   grid-area: band;
   min-width: 0;
-  min-height: 180px;
+  min-height: max-content;
+  border-bottom: var(--rule);
+}
+
+.readerActions {
+  grid-area: controls;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
   border-top: var(--rule);
+}
+.readerActionLinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.readerAction {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: var(--rule);
+  background: var(--color-panel);
+  color: var(--color-ink);
+  font: 14px var(--font-sans);
+  cursor: pointer;
+}
+.readerActionQuiet {
+  min-height: 44px;
+  padding: 8px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font: 13px var(--font-sans);
+  text-decoration: underline;
+  text-decoration-color: var(--color-line);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.readerAction:focus-visible,
+.readerActionQuiet:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 .figures {
@@ -65,15 +109,6 @@
   padding: 0 var(--space-4);
   border-bottom: var(--rule);
   min-width: 0;
-}
-
-.figNumber {
-  font-family: var(--font-mono);
-  font-size: var(--label-size);
-  letter-spacing: var(--label-tracking);
-  text-transform: uppercase;
-  color: var(--color-muted);
-  white-space: nowrap;
 }
 
 .figTitle {
@@ -139,6 +174,13 @@
 .layerOut {
   pointer-events: none;
   animation: figure-out 300ms ease-in both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layerIn,
+  .layerOut {
+    animation: none;
+  }
 }
 
 /* The globe's figure and its scene fill the layer; the scene is centred and sized by the globe. */
@@ -211,6 +253,57 @@
 .chain {
   position: absolute;
   inset: 0;
+}
+
+.chainReader {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.chainReader .chain {
+  position: relative;
+  inset: auto;
+}
+
+/* Materials and their disclosure grow with the records, including on short desktop windows. */
+.plate:has(.globeBox[data-mode='chain']) {
+  height: auto;
+  grid-template-rows: auto auto auto;
+}
+.globeBox[data-mode='chain'] {
+  overflow: visible;
+}
+.globeBox[data-mode='chain'] .stack,
+.globeBox[data-mode='chain'] .layerIn {
+  position: relative;
+  inset: auto;
+}
+.globeBox[data-mode='chain'] .layerIn {
+  container-type: normal;
+}
+.generalContext {
+  border-top: var(--rule);
+  padding: var(--space-3) var(--space-4);
+}
+.generalContext summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+  color: var(--color-muted);
+  font: 14px var(--font-sans);
+}
+.generalContext summary::before {
+  content: '›';
+  font: 20px/1 var(--font-sans);
+}
+.generalContext[open] > summary::before {
+  transform: rotate(90deg);
+}
+.generalContext[open] {
+  display: grid;
+  gap: var(--space-3);
 }
 
 .fallback {
@@ -366,19 +459,19 @@
 }
 
 /*
- * Below 900 px the stage is one column: the illustration, then the journey band (its caption and controls),
- * then the second figure. The controls sit directly under the first figure, so Next changes what a reader
- * sees without a scroll. The figures wrapper has no box at this width; the plate is the observed box.
+ * Below 900 px, show the finding, its figure, the small object locator, then navigation. The figures
+ * wrapper has no box at this width; each figure occupies its own grid row.
  */
 @media (max-width: 899px) {
   .plate {
     height: auto;
     min-height: 0;
     grid-template-areas:
-      'art'
       'band'
-      'globe';
-    grid-template-rows: auto auto auto;
+      'globe'
+      'art'
+      'controls';
+    grid-template-rows: auto auto auto auto;
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -393,24 +486,28 @@
   }
 
   .illustrationFig .illustrationBody {
-    height: min(52vw, 400px);
+    height: clamp(144px, 36vw, 230px);
   }
 
   .bandSlot {
     grid-area: band;
     min-height: 0;
-    border-top: 0;
+    border-bottom: 0;
   }
 
   .plate:has(.globeBox[data-mode='unknown']) {
     min-height: 0;
-    grid-template-rows: auto auto auto;
+    grid-template-rows: auto auto auto auto;
   }
 
   .globeFig {
     grid-area: globe;
     grid-template-rows: auto auto auto;
     border-top: var(--rule);
+  }
+
+  .illustrationFig .figHead {
+    height: 28px;
   }
 
   /* A square, never cropped: the figure's box is as wide as the plate, and as tall. */
@@ -458,6 +555,15 @@
   .unlabelled {
     top: var(--space-2);
   }
+
+  .readerActions {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-3);
+    border-top: var(--rule);
+  }
+  .readerActionLinks {
+    justify-content: flex-start;
+  }
 }
 
 @media (max-width: 599px) {
@@ -467,5 +573,44 @@
 
   .figTitle {
     font-size: 1rem;
+  }
+}
+
+/* An unsupported factory is a finding, not a second panel repeating that finding. */
+.plate[data-mode='unknown'] {
+  height: auto;
+  grid-template-rows: auto auto auto;
+}
+.plate[data-mode='unknown'] .figures {
+  grid-template-columns: minmax(0, 1fr);
+}
+.plate[data-mode='unknown'] .illustrationFig {
+  border-right: 0;
+}
+.plate[data-mode='unknown'] .illustrationBody {
+  height: clamp(200px, 25vw, 340px);
+}
+@media (max-width: 899px) {
+  .plate[data-mode='unknown'] {
+    grid-template-areas: 'band' 'art' 'controls';
+    grid-template-rows: auto auto auto;
+  }
+  .plate[data-mode='unknown'] .illustrationBody {
+    height: clamp(144px, 36vw, 230px);
+  }
+}
+
+.generalContext .contextChain {
+  position: relative;
+  inset: auto;
+  overflow: visible;
+}
+
+@media (min-width: 900px) {
+  .plate[data-mode='chain'] .illustrationFig {
+    align-self: start;
+  }
+  .plate[data-mode='chain'] .illustrationBody {
+    height: 320px;
   }
 }

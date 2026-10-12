@@ -1,11 +1,17 @@
 import { type JSX } from 'react';
 
 import { SCOPE_LABEL } from '../../data';
+import { Disclosure } from '../../shell/Disclosure';
 
 import { SrOnly } from './Controls';
 import styles from './DisputeMatrix.module.css';
-import { cellsForColumn, type DisputeCell, type DisputeMatrix, type DisputeRow } from './disputes';
-import { Section } from './Section';
+import {
+  cellsForColumn,
+  disputeScopeLabel,
+  type DisputeCell,
+  type DisputeMatrix,
+  type DisputeRow,
+} from './disputes';
 
 type OpenEvidence = (claimIds: string[], title: string) => void;
 
@@ -98,12 +104,11 @@ export function DisputeMatrixSection({
 }: DisputeMatrixProps): JSX.Element {
   const { columns, rows } = matrix;
   return (
-    <Section
-      id="disagreements"
-      eyebrow="Published build differences"
-      title="Published listings differ"
-      lede="Published listings give different values for the same part. Select a value to see its source and what it applies to. A dash means the source gives no value."
-    >
+    <Disclosure id="disagreements" title="Build differences">
+      <p className={styles['intro']}>
+        Compare published values with their source and build scope. Other-unit values and company
+        context are labeled separately.
+      </p>
       {rows.length === 0 ? (
         <p className={styles['empty']}>No differing published values are recorded.</p>
       ) : (
@@ -141,6 +146,9 @@ export function DisputeMatrixSection({
                         {row.label}
                       </button>
                       <span className={styles['property']}>{propertyLabel(row.predicate)}</span>
+                      {row.comparison !== 'same-build' && (
+                        <span className={styles['scope']}>{disputeScopeLabel(row)}</span>
+                      )}
                       <Overflow row={row} onOpenEvidence={onOpenEvidence} />
                     </th>
                     {columns.map((column) => {
@@ -185,6 +193,9 @@ export function DisputeMatrixSection({
                     {row.label}
                   </button>
                   <span className={styles['property']}>{propertyLabel(row.predicate)}</span>
+                  {row.comparison !== 'same-build' && (
+                    <span className={styles['scope']}>{disputeScopeLabel(row)}</span>
+                  )}
                 </div>
                 <dl className={styles['pairs']} aria-label={`Source values for ${row.label}`}>
                   {[
@@ -213,6 +224,6 @@ export function DisputeMatrixSection({
           </ol>
         </>
       )}
-    </Section>
+    </Disclosure>
   );
 }

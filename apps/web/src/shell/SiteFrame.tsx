@@ -90,15 +90,12 @@ export function SiteFrame({
             Supply Chain Atlas
           </InternalLink>
           {item !== undefined && (
-            <nav className={styles['crumbs']} aria-label="Breadcrumb">
-              <ol>
-                <li>
-                  <InternalLink href={home}>Atlas</InternalLink>
-                </li>
-                <li aria-current="page">
-                  {item.fieldNote === null ? item.title : `${item.fieldNote} · ${item.title}`}
-                </li>
-              </ol>
+            <nav className={styles['crumbs']} aria-label="Study navigation">
+              <InternalLink href={home} aria-label="Atlas: All studies">
+                <span aria-hidden="true">← </span>
+                <span className={styles['backFull']}>All studies</span>
+                <span className={styles['backCompact']}>Atlas</span>
+              </InternalLink>
             </nav>
           )}
           {method && (

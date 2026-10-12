@@ -8,6 +8,7 @@ import {
   DEFAULT_PART_SORT,
   filterParts,
   nextPartSort,
+  partFiltersForRows,
   partRows,
   sortParts,
   type PartRow,
@@ -71,6 +72,15 @@ describe('partRows', () => {
     expect(heating?.makers).toEqual(['Test Element Works']);
     expect(heating?.hero).toBe(true);
     expect(rows.find((row) => row.id === 'lid')?.hero).toBe(false);
+  });
+});
+
+describe('partFiltersForRows', () => {
+  it('omits the factory filter when it would show the same parts as in-depth research', () => {
+    expect(partFiltersForRows(partRows(testKettleBundle)).map((filter) => filter.id)).toEqual([
+      'all',
+      'examined',
+    ]);
   });
 });
 

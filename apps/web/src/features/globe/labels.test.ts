@@ -53,6 +53,15 @@ describe('spotsAround', () => {
 });
 
 describe('layoutLabels', () => {
+  it('moves a bottom-edge label clear of the floating site-list control', () => {
+    const placed = layoutLabels([candidate('site', 300, 560)], frame, null, [], 0, [
+      { left: 0, top: 536, right: 600, bottom: 600 },
+    ]);
+    const label = placed.get('site');
+    expect(label).toBeDefined();
+    expect((label?.top ?? 600) + wide.height).toBeLessThan(536);
+  });
+
   it('places a lone label beside its dot, to the right first, with no leader', () => {
     const placed = layoutLabels([candidate('a', 300, 300)], frame, null);
     expect(placed.get('a')).toEqual({ left: 307, top: 292, leader: null });

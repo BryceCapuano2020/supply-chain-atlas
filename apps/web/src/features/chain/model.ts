@@ -1,4 +1,5 @@
 import { chainTree, indexBundle, lineTier, placeRoles, type ChainTree } from '../../data';
+import { isDirectProcessStep } from '../../data/processApplicability';
 
 import type { Bundle, Tier } from '../../contract/types';
 
@@ -58,7 +59,11 @@ export function shortStepTitle(title: string): string {
  * dropped with their branch, so the diagram is materials only. Null when the node is not in the
  * bundle.
  */
-export function buildChainModel(bundle: Bundle, nodeId: string): ChainModel | null {
+export function buildChainModel(
+  bundle: Bundle,
+  nodeId: string,
+  options: { readerContext?: boolean } = {},
+): ChainModel | null {
   const tree = chainTree(bundle, nodeId);
   if (tree === null) {
     return null;
@@ -71,7 +76,6 @@ export function buildChainModel(bundle: Bundle, nodeId: string): ChainModel | nu
       .flatMap((place) => place.node_ids),
   );
   const publisherOf = new Map(bundle.sources.map((source) => [source.id, source.publisher]));
-
   const stepsByOf = (claimIds: readonly string[]): string | null => {
     const publishers = new Set<string>();
     for (const id of claimIds) {
@@ -103,6 +107,7 @@ export function buildChainModel(bundle: Bundle, nodeId: string): ChainModel | nu
             : 'General context';
     const steps: ChainStep[] = [...item.processes]
       .sort((a, b) => a.order - b.order)
+      .filter((step) => !options.readerContext || isDirectProcessStep(step, claims))
       .map((step) => ({
         id: step.id,
         order: step.order,
@@ -112,6 +117,17 @@ export function buildChainModel(bundle: Bundle, nodeId: string): ChainModel | nu
         claimIds: [...step.claim_ids],
       }));
     const stepClaims = steps.flatMap((step) => step.claimIds);
+    const directOwnClaims = own.filter((id) => {
+      const scope = claims.get(id)?.scope;
+      return scope === 'published_build' || scope === 'owner_unit';
+    });
+    const directLinkClaims = (via.length > 0 ? via : own).filter((id) => {
+      const scope = claims.get(id)?.scope;
+      return scope === 'published_build' || scope === 'owner_unit';
+    });
+    const readerClaimIds = isRoot
+      ? [...directOwnClaims, ...stepClaims]
+      : [...directLinkClaims, ...stepClaims];
     const processScopes = new Set(stepClaims.map((id) => claims.get(id)?.scope));
     const processScope =
       steps.length === 0
@@ -126,15 +142,31 @@ export function buildChainModel(bundle: Bundle, nodeId: string): ChainModel | nu
     return {
       id: item.node.id,
       label: item.node.label,
-      tier: lineTier([...own, ...via], claims),
+      tier: options.readerContext
+        ? lineTier(isRoot ? [...directOwnClaims, ...stepClaims] : directLinkClaims, claims)
+        : lineTier([...own, ...via], claims),
       scopeLabel,
       processScope,
-      claimIds: [...new Set([...own, ...via, ...stepClaims])],
+      claimIds: [
+        ...new Set(options.readerContext ? readerClaimIds : [...own, ...via, ...stepClaims]),
+      ],
       worldNote: !isRoot && worldNodes.has(item.node.id),
       steps,
       stepsBy: steps.length === 0 ? null : stepsByOf(stepClaims),
       children: item.children
         .filter((child) => child.kind === 'material')
+        .filter((child) => {
+          if (!options.readerContext) return true;
+          const linkIds = child.viaEdge?.claim_ids ?? child.node.claim_ids;
+          const linkScopes = linkIds.flatMap((id) => {
+            const scope = claims.get(id)?.scope;
+            return scope === undefined ? [] : [scope];
+          });
+          return (
+            linkScopes.length > 0 &&
+            linkScopes.every((scope) => scope === 'published_build' || scope === 'owner_unit')
+          );
+        })
         .map((child) => convert(child, false)),
       more: 0,
     };

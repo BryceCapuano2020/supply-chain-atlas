@@ -45,13 +45,13 @@ describe('ClaimCard', () => {
     render(<ClaimCard bundle={testBikeBundle} claim={fixtureClaim('c-material-industry')} />);
     expect(screen.getByText('Context')).toBeInTheDocument();
     expect(screen.getByText(`Applies to: ${SCOPE_LABEL.industry_context}`)).toBeInTheDocument();
-    fireEvent.click(screen.getByText('Capture details'));
+    fireEvent.click(screen.getByText('Research details'));
     expect(screen.getByText(STATUS_LABEL.industry_typical)).toBeInTheDocument();
   });
 
   it.each(STATUSES)('shows the human label for status %s', (status) => {
     render(<ClaimCard bundle={testBikeBundle} claim={makeClaim({ id: 'x', status })} />);
-    fireEvent.click(screen.getByText('Capture details'));
+    fireEvent.click(screen.getByText('Research details'));
     expect(screen.getByText(STATUS_LABEL[status])).toBeInTheDocument();
   });
 
@@ -63,13 +63,13 @@ describe('ClaimCard', () => {
   it('puts the exact quote in a blockquote with its locator', () => {
     render(<ClaimCard bundle={testBikeBundle} claim={fixtureClaim('c-frame-spec')} />);
     expect(screen.getByRole('blockquote')).toHaveTextContent('6061 aluminium alloy frame');
-    fireEvent.click(screen.getByText('Capture details'));
+    fireEvent.click(screen.getByText('Research details'));
     expect(screen.getByText('frame specification')).toBeInTheDocument();
   });
 
   it('opens the source in a new tab with a hidden notice and safe rel', () => {
     render(<ClaimCard bundle={testBikeBundle} claim={fixtureClaim('c-frame-spec')} />);
-    fireEvent.click(screen.getByText('Capture details'));
+    fireEvent.click(screen.getByText('Research details'));
     const link = screen.getByRole('link', { name: /Test Bike product page/ });
     expect(link).toHaveAttribute('href', 'https://example.test/test-bike');
     expect(link).toHaveAttribute('target', '_blank');
@@ -104,7 +104,7 @@ describe('ClaimCard', () => {
 
   it('shows the retrieved date in UTC as a time element', () => {
     render(<ClaimCard bundle={testBikeBundle} claim={fixtureClaim('c-frame-spec')} />);
-    fireEvent.click(screen.getByText('Capture details'));
+    fireEvent.click(screen.getByText('Research details'));
     const time = screen.getByText('Jan 15, 2026, 9:00 AM UTC');
     expect(time.tagName).toBe('TIME');
     expect(time).toHaveAttribute('datetime', '2026-01-15T09:00:00Z');
@@ -141,10 +141,13 @@ describe('ClaimCard', () => {
     expect(screen.queryByText('Copied')).not.toBeInTheDocument();
   });
 
-  it('reveals the captured passage with the quote marked inside it, behind a visible control', () => {
+  it('keeps the source quote visible and groups captured passage with quiet research details', () => {
     render(<ClaimCard bundle={testBikeBundle} claim={fixtureClaim('c-frame-spec')} />);
-    const details = screen.getByText('Read surrounding text').closest('details');
+    const card = screen.getByRole('article');
+    const details = within(card).getByText('Research details').closest('details');
     expect(details).not.toBeNull();
+    expect(details).not.toHaveAttribute('open');
+    expect(within(card).getByRole('blockquote')).toHaveTextContent('6061 aluminium alloy frame');
     expect(details).toHaveTextContent(
       'Test Bike product page (fixture, fictional). 6061 aluminium alloy frame.',
     );
@@ -218,7 +221,7 @@ describe('ClaimCard', () => {
     expect(quote).toHaveTextContent(long, { normalizeWhitespace: false });
   });
 
-  it('numbers citations when there is more than one', () => {
+  it('keeps every exact quote with its source without numbered citation boilerplate', () => {
     const claim = makeClaim({
       id: 'two',
       citations: [
@@ -227,8 +230,15 @@ describe('ClaimCard', () => {
       ],
     });
     render(<ClaimCard bundle={testBikeBundle} claim={claim} />);
-    expect(screen.getByText('Citation 1 of 2')).toBeInTheDocument();
-    expect(screen.getByText('Citation 2 of 2')).toBeInTheDocument();
+    expect(screen.queryByText(/Citation [12] of 2/)).not.toBeInTheDocument();
+    const citations = screen.getAllByRole('listitem');
+    expect(citations).toHaveLength(2);
+    const first = must(citations.at(0), 'first citation');
+    const second = must(citations.at(1), 'second citation');
+    expect(within(first).getByRole('link')).toHaveTextContent('Test Bike product page');
+    expect(within(first).getByRole('blockquote')).toHaveTextContent('one');
+    expect(within(second).getByRole('link')).toHaveTextContent('Test Industry Data Sheet');
+    expect(within(second).getByRole('blockquote')).toHaveTextContent('two');
   });
 
   it('says so when a claim has no citation', () => {

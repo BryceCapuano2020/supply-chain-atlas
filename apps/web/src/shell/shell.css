@@ -10,6 +10,7 @@
 :root {
   --page-measure: 80rem;
   --page-inset: var(--gutter);
+  --site-header-height: 52px;
 }
 
 @media (min-width: 1100px) {

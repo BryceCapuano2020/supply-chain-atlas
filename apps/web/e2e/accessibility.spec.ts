@@ -40,9 +40,17 @@ test.describe('axe scan of the product page', () => {
     await expectNoViolations(page, 'initial');
   });
 
+  test('the phone header retains its visible labels in accessible names', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gotoItem(page, '#step=intro');
+    await expect(page.getByRole('region', { name: 'Current finding' })).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    await expectNoViolations(page, 'phone initial');
+  });
+
   test('a mid-journey part step has no violations', async ({ page }) => {
     await gotoItem(page, await firstPartHash(page));
-    await expect(page.getByRole('region', { name: 'Current step' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Current finding' })).toBeVisible();
     await expectNoViolations(page, 'mid-journey');
   });
 

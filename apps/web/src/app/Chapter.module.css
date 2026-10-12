@@ -25,9 +25,31 @@
   min-width: 0;
 }
 
+.details {
+  min-width: 0;
+  border-top: var(--rule);
+}
+
+.details > summary {
+  min-height: 44px;
+  padding: 12px 0;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  color: var(--color-ink);
+}
+
+.details > summary::marker {
+  color: var(--color-accent-text);
+}
+
+.details[open] > summary {
+  margin-bottom: var(--space-2);
+}
+
 .atAGlance {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-3) var(--space-6);
   margin: 0;
   padding: var(--space-3) 0;
@@ -408,6 +430,22 @@
   font-family: var(--font-serif);
   font-size: 1.0625rem;
   line-height: 1.35;
+}
+
+.overviewMaker {
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.overviewResearch {
+  width: fit-content;
+  padding-left: var(--space-2);
+  border-left: 2px solid var(--color-accent);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-muted);
 }
 
 .overviewActions {

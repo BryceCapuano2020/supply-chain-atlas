@@ -175,7 +175,7 @@
 @media (max-width: 719px) {
   .featured {
     grid-template-columns: minmax(0, 1fr);
-    padding: var(--space-4) 0 var(--space-5);
+    padding: var(--space-4) 0 var(--space-6);
     gap: var(--space-3);
   }
 

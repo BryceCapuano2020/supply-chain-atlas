@@ -2,13 +2,10 @@ import { useId, useMemo, useState, type JSX } from 'react';
 
 import { padNumber, type TierCounts } from '../../data';
 
-import { EvidenceButton, SrOnly } from './Controls';
 import {
   DEFAULT_PART_SORT,
   filterParts,
-  makerCell,
-  nextPartSort,
-  PART_FILTERS,
+  partFiltersForRows,
   partRows,
   sortParts,
   type PartFilter,
@@ -28,21 +25,6 @@ export function evidenceText(counts: TierCounts): string {
   return counts.cited + counts.probable === 0
     ? 'None recorded'
     : `${counts.cited + counts.probable} statements`;
-}
-
-function Coverage({ row }: { row: PartRow }): JSX.Element {
-  return (
-    <dl className={styles['coverage']}>
-      <div>
-        <dt>Factory</dt>
-        <dd>{row.factory}</dd>
-      </div>
-      <div>
-        <dt>Materials</dt>
-        <dd>{row.materials}</dd>
-      </div>
-    </dl>
-  );
 }
 
 const SORT_OPTIONS: readonly {
@@ -79,42 +61,6 @@ const SORT_OPTIONS: readonly {
   },
 ];
 
-function SortHead({
-  sort,
-  sortKey,
-  label,
-  onSort,
-}: {
-  sort: PartSort;
-  sortKey: PartSortKey;
-  label: string;
-  onSort: (key: PartSortKey) => void;
-}): JSX.Element {
-  const active = sort.key === sortKey;
-  const ariaSort = active ? sort.direction : 'none';
-  return (
-    <th scope="col" aria-sort={ariaSort} className={styles['sortHead']}>
-      <button
-        type="button"
-        className={styles['sortButton']}
-        onClick={() => {
-          onSort(sortKey);
-        }}
-      >
-        {label}
-        <span aria-hidden="true" className={styles['arrow']}>
-          {active ? (sort.direction === 'ascending' ? '↑' : '↓') : ''}
-        </span>
-        {active && (
-          <SrOnly>
-            , sorted {sort.direction === 'ascending' ? 'lowest or A first' : 'highest or Z first'}
-          </SrOnly>
-        )}
-      </button>
-    </th>
-  );
-}
-
 interface PartsTableProps {
   bundle: Bundle;
   /** The part whose dossier is open. */
@@ -124,16 +70,9 @@ interface PartsTableProps {
 }
 
 /**
- * The parts of the study as a table: the number, the part, the value it is listed as, its named maker,
- * the split of its evidence, its open questions, and the evidence button. Rows can be filtered, searched
- * and sorted. Choosing a part opens its dossier above.
+ * A compact part index. Search remains immediate; optional filters and sorting sit under Refine.
  */
-export function PartsTable({
-  bundle,
-  activeNodeId,
-  onSelectPart,
-  onOpenEvidence,
-}: PartsTableProps): JSX.Element {
+export function PartsTable({ bundle, activeNodeId, onSelectPart }: PartsTableProps): JSX.Element {
   const rows = useMemo(() => partRows(bundle), [bundle]);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<PartFilter>('all');
@@ -142,19 +81,16 @@ export function PartsTable({
     () => sortParts(filterParts(rows, query, filter), sort),
     [rows, query, filter, sort],
   );
+  const filters = useMemo(() => partFiltersForRows(rows), [rows]);
   const searchId = useId();
   const sortId = useId();
-  const sortBy = (key: PartSortKey): void => {
-    setSort(nextPartSort(sort, key));
-  };
-
   return (
     <Section
       id="parts"
       eyebrow="Index"
       title="Parts"
       regionLabel="Parts"
-      lede="Published specifications and research coverage for every part. Choose a part to read its details."
+      lede="Choose a part to read its listed model and research notes."
     >
       <div className={styles['toolbar']}>
         <div className={styles['search']}>
@@ -173,46 +109,51 @@ export function PartsTable({
             }}
           />
         </div>
-        <div className={styles['filters']} role="group" aria-label="Show parts">
-          {PART_FILTERS.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              className={styles['chip']}
-              aria-pressed={filter === option.id}
-              onClick={() => {
-                setFilter(option.id);
-              }}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
         <p className={styles['count']} role="status">
-          Showing {visible.length} of {rows.length} {rows.length === 1 ? 'part' : 'parts'}
+          {visible.length} of {rows.length} parts
         </p>
-        <div className={styles['sortBar']}>
-          <label htmlFor={sortId} className={styles['label']}>
-            Sort by
-          </label>
-          <select
-            id={sortId}
-            className={styles['select']}
-            value={`${sort.key}-${sort.direction}`}
-            onChange={(event) => {
-              const option = SORT_OPTIONS.find((item) => item.value === event.target.value);
-              if (option !== undefined) {
-                setSort({ key: option.key, direction: option.direction });
-              }
-            }}
-          >
-            {SORT_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </div>
+        <details className={styles['refine']}>
+          <summary>Refine</summary>
+          <div className={styles['refineBody']}>
+            <div className={styles['filters']} role="group" aria-label="Show parts">
+              {filters.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  className={styles['chip']}
+                  aria-pressed={filter === option.id}
+                  onClick={() => {
+                    setFilter(option.id);
+                  }}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            <div className={styles['sortBar']}>
+              <label htmlFor={sortId} className={styles['label']}>
+                Sort by
+              </label>
+              <select
+                id={sortId}
+                className={styles['select']}
+                value={`${sort.key}-${sort.direction}`}
+                onChange={(event) => {
+                  const option = SORT_OPTIONS.find((item) => item.value === event.target.value);
+                  if (option !== undefined) {
+                    setSort({ key: option.key, direction: option.direction });
+                  }
+                }}
+              >
+                {SORT_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </details>
       </div>
 
       {visible.length === 0 ? (
@@ -233,20 +174,12 @@ export function PartsTable({
         <>
           <div className={styles['wide']}>
             <table className={styles['table']}>
-              <caption className={styles['caption']}>
-                Parts, with the value each listing gives, the maker a source names, and its evidence
-              </caption>
+              <caption className={styles['caption']}>Parts and their listed models</caption>
               <thead>
                 <tr>
-                  <SortHead sort={sort} sortKey="number" label="No." onSort={sortBy} />
-                  <SortHead sort={sort} sortKey="label" label="Part" onSort={sortBy} />
+                  <th scope="col">No.</th>
+                  <th scope="col">Part</th>
                   <th scope="col">Listed as</th>
-                  <th scope="col">Brand / manufacturer</th>
-                  <th scope="col">Research coverage</th>
-                  <SortHead sort={sort} sortKey="open" label="Open questions" onSort={sortBy} />
-                  <th scope="col">
-                    <SrOnly>Open evidence</SrOnly>
-                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -256,7 +189,6 @@ export function PartsTable({
                     row={row}
                     active={row.id === activeNodeId}
                     onSelectPart={onSelectPart}
-                    onOpenEvidence={onOpenEvidence}
                   />
                 ))}
               </tbody>
@@ -274,33 +206,7 @@ export function PartsTable({
                     onSelectPart={onSelectPart}
                   />
                 </div>
-                <dl className={styles['facts']}>
-                  <div>
-                    <dt>Listed as</dt>
-                    <dd>{row.listedAs ?? 'No value listed'}</dd>
-                  </div>
-                  <div>
-                    <dt>Brand / manufacturer</dt>
-                    <dd>{makerCell(row).text}</dd>
-                  </div>
-                </dl>
-                <div className={styles['itemFoot']}>
-                  <Coverage row={row} />
-                  <span className={styles['itemOpen']}>
-                    {row.open === 0
-                      ? 'Questions: none recorded'
-                      : `${row.open} open ${row.open === 1 ? 'question' : 'questions'}`}
-                  </span>
-                  <EvidenceButton
-                    name={`View evidence for ${row.label}`}
-                    disabled={row.claimIds.length === 0}
-                    onClick={() => {
-                      onOpenEvidence(row.claimIds, row.label);
-                    }}
-                  >
-                    View evidence
-                  </EvidenceButton>
-                </div>
+                <p className={styles['listed']}>{row.listedAs ?? 'No listed model'}</p>
               </li>
             ))}
           </ol>
@@ -343,37 +249,18 @@ function PartTableRow({
   row,
   active,
   onSelectPart,
-  onOpenEvidence,
 }: {
   row: PartRow;
   active: boolean;
   onSelectPart: (nodeId: string) => void;
-  onOpenEvidence: OpenEvidence;
 }): JSX.Element {
-  const maker = makerCell(row);
   return (
     <tr className={active ? styles['activeRow'] : undefined}>
       <td className={styles['num']}>{padNumber(row.number)}</td>
       <th scope="row" className={styles['partCell']}>
         <PartButton row={row} active={active} onSelectPart={onSelectPart} />
       </th>
-      <td>{row.listedAs ?? <span className={styles['muted']}>No value listed</span>}</td>
-      <td>{maker.named ? maker.text : <span className={styles['muted']}>{maker.text}</span>}</td>
-      <td>
-        <Coverage row={row} />
-      </td>
-      <td className={styles['num']}>{row.open === 0 ? 'None recorded' : row.open}</td>
-      <td>
-        <EvidenceButton
-          name={`View evidence for ${row.label}`}
-          disabled={row.claimIds.length === 0}
-          onClick={() => {
-            onOpenEvidence(row.claimIds, row.label);
-          }}
-        >
-          View evidence
-        </EvidenceButton>
-      </td>
+      <td>{row.listedAs ?? <span className={styles['muted']}>No listed model</span>}</td>
     </tr>
   );
 }

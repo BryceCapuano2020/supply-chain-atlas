@@ -195,3 +195,10 @@
     margin-bottom: var(--space-3);
   }
 }
+
+.intro {
+  max-width: 64ch;
+  margin: 0 0 var(--space-6);
+  color: var(--color-muted);
+  font: 15px/1.55 var(--font-sans);
+}

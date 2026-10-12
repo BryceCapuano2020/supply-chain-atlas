@@ -12,6 +12,7 @@ import type { Bundle, Source } from '../../contract/types';
 function renderBibliography(bundle: Bundle) {
   const onOpenEvidence = vi.fn<(claimIds: string[], title: string) => void>();
   render(<Bibliography bundle={bundle} onOpenEvidence={onOpenEvidence} />);
+  fireEvent.click(screen.getByText('Sources', { selector: 'h2' }));
   return { onOpenEvidence };
 }
 

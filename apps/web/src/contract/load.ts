@@ -152,7 +152,12 @@ export async function loadBundle(
     throw new BundleLoadError('not_found', productUrl(baseUrl, ''), `Not found: product "${id}"`);
   }
   const url = productUrl(baseUrl, `${encodeURIComponent(id)}/bundle.json`);
-  const json = await fetchJson(url, signal);
+  // The integrity checker and the bundle are independent downloads. Start both together, but
+  // still parse the shape and verify the requested id before running the integrity checks.
+  const [json, { validateBundle }] = await Promise.all([
+    fetchJson(url, signal),
+    import('./validate'),
+  ]);
   let bundle: Bundle;
   try {
     bundle = parseBundle(json);
@@ -166,9 +171,7 @@ export async function loadBundle(
       `Bundle at ${url} has id "${bundle.id}", expected "${id}"`,
     );
   }
-  // The integrity checks are their own chunk, read once the shape is known. The bundle is still checked
-  // before this function returns, so nothing is drawn from an unchecked study.
-  const { validateBundle } = await import('./validate');
+  // Nothing is returned or drawn from an unchecked study.
   const problems = validateBundle(bundle);
   if (problems.length > 0) {
     throw new BundleLoadError(

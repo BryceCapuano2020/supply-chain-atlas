@@ -60,7 +60,21 @@ test('record preview has playback controls and a full accessible transcript', as
   await expect(page.locator('main')).toHaveAttribute('data-aspect', '4x5');
 });
 
-test('record preview starts paused when reduced motion is preferred', async ({ page }) => {
+test('normal record preview starts still and moves only after explicit Play', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/items/${ITEM_ID}/?record=1`);
+  const toolbar = page.getByRole('navigation', { name: 'Recording preview controls' });
+  await expect(toolbar.getByRole('button', { name: 'Play recording' })).toBeVisible();
+  await expect(page.locator('main')).toHaveAttribute('data-beat', 'title');
+  await page.waitForTimeout(250);
+  await expect(page.locator('main')).toHaveAttribute('data-beat', 'title');
+  await toolbar.getByRole('button', { name: 'Play recording' }).click();
+  await expect(toolbar.getByRole('button', { name: 'Pause recording' })).toBeVisible();
+});
+
+test('record preview remains manually playable when reduced motion is preferred', async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(`/items/${ITEM_ID}/?record=1`);
   const toolbar = page.getByRole('navigation', { name: 'Recording preview controls' });
@@ -158,7 +172,7 @@ for (const size of SIZES) {
       }
     });
 
-    test('shows no chrome: no header, footer, stepper, controls or evidence button', async ({
+    test('shows no chrome: no header, footer, reader controls or evidence button', async ({
       page,
     }) => {
       const times = await timelineMarks(page, size.aspect, size.width, size.height);

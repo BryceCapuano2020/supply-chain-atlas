@@ -299,6 +299,22 @@ describe('GlobeView on a canvas', () => {
     expect(onSelectPoint).not.toHaveBeenCalled();
   });
 
+  it('shows Reset view only after the camera actually moves and hides it after resetting', async () => {
+    const view = renderGlobe(points, { motion: false });
+    await drawn();
+    const plate = plateOf(view.container);
+    expect(screen.queryByRole('button', { name: 'Reset view' })).not.toBeInTheDocument();
+
+    fireEvent.pointerDown(plate, { clientX: 200, clientY: 200, pointerId: 1 });
+    fireEvent.pointerMove(plate, { clientX: 202, clientY: 200, pointerId: 1 });
+    expect(screen.queryByRole('button', { name: 'Reset view' })).not.toBeInTheDocument();
+    fireEvent.pointerMove(plate, { clientX: 240, clientY: 200, pointerId: 1 });
+    expect(screen.getByRole('button', { name: 'Reset view' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset view' }));
+    expect(screen.queryByRole('button', { name: 'Reset view' })).not.toBeInTheDocument();
+  });
+
   it('shows a pointer over a place', async () => {
     const view = renderGlobe();
     await drawn();

@@ -2,6 +2,7 @@ import { useId, useMemo, useState, type JSX } from 'react';
 
 import { LEGEND_ITEMS } from '../data';
 import { LegendSwatch } from '../features/evidence';
+import { Disclosure } from '../shell/Disclosure';
 import { updateLocation, useLocationHref } from '../shell/navigation';
 import { catalogHref } from '../shell/route';
 
@@ -67,7 +68,6 @@ export function CatalogPage({ entries, base }: CatalogPageProps): JSX.Element {
   const path = catalogHref(base);
   const studiesHeading = useId();
   const keyHeading = useId();
-  const methodHeading = useId();
   const change = (next: Partial<CatalogQuery>, mode: 'push' | 'replace') => {
     updateLocation(queryHref(path, search, { ...query, ...next }), mode);
   };
@@ -141,34 +141,34 @@ export function CatalogPage({ entries, base }: CatalogPageProps): JSX.Element {
         )}
       </section>
 
-      <section className={styles['key']} aria-labelledby={keyHeading}>
-        <h2 id={keyHeading} className={styles['sectionLabel']}>
-          How to read a study
-        </h2>
-        <ul className={styles['keyList']}>
-          {CATALOG_LEGEND.map((item) => (
-            <li key={item.kind} className={styles['keyItem']}>
-              <LegendSwatch kind={item.kind} />
-              <span>
-                <strong className={styles['keyTerm']}>{item.term}:</strong> {item.meaning}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <Disclosure id="method" title="About the atlas">
+        <section className={styles['key']} aria-labelledby={keyHeading}>
+          <h3 id={keyHeading} className={styles['sectionLabel']}>
+            How to read a study
+          </h3>
+          <ul className={styles['keyList']}>
+            {CATALOG_LEGEND.map((item) => (
+              <li key={item.kind} className={styles['keyItem']}>
+                <LegendSwatch kind={item.kind} />
+                <span>
+                  <strong className={styles['keyTerm']}>{item.term}:</strong> {item.meaning}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-      <section id="method" className={styles['method']} aria-labelledby={methodHeading}>
-        <div className={styles['methodHead']}>
-          <h2 id={methodHeading} tabIndex={-1} className={styles['methodTitle']}>
-            How the studies are made
-          </h2>
-        </div>
-        <ol className={styles['methodList']}>
-          {METHOD_POINTS.map((point) => (
-            <li key={point}>{point}</li>
-          ))}
-        </ol>
-      </section>
+        <section className={styles['method']} aria-label="How the studies are made">
+          <div className={styles['methodHead']}>
+            <h3 className={styles['methodTitle']}>How the studies are made</h3>
+          </div>
+          <ol className={styles['methodList']}>
+            {METHOD_POINTS.map((point) => (
+              <li key={point}>{point}</li>
+            ))}
+          </ol>
+        </section>
+      </Disclosure>
     </main>
   );
 }

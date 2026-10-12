@@ -18,7 +18,9 @@ export function introStandfirst(counts: {
     `${countWords(counts.parts)} ${plural(counts.parts, 'part')}.`,
     `${countWords(counts.traced)} traced in depth.`,
     `${countWords(counts.openQuestions)} open ${plural(counts.openQuestions, 'question')}.`,
-  ].join(' ');
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 /**
@@ -113,6 +115,10 @@ function industryTail(probable: number, total: number): string {
 export interface MaterialsSentenceInput {
   /** Materials explicitly linked to the product build, by label. */
   materials: readonly string[];
+  /** Materials linked to the owner's own unit rather than the published build. */
+  ownerMaterials?: readonly string[];
+  /** Materials with direct claims covering both the published build and owner's own unit. */
+  sharedMaterials?: readonly string[];
   /** Context-only materials, grouped by what their evidence applies to. */
   contextualMaterials?: readonly { labels: readonly string[]; context: string }[];
   /** Whether the material is specified for this product or appears only in contextual sources. */
@@ -124,10 +130,14 @@ export interface MaterialsSentenceInput {
   partName?: string;
   /** Product-scoped manufacturing steps on the part's node, and how many use contextual sources. */
   partSteps: number;
+  /** Scope of those direct part processes, kept distinct in the sentence. */
+  partProcessScope?: 'published_build' | 'owner_unit' | 'published_build_and_owner_unit';
   partProbable: number;
   /** Manufacturing steps on material nodes, and how many use contextual sources. */
   materialSteps: number;
   materialProbable: number;
+  /** Keep the full upstream production count in the recording, not the interactive caption. */
+  includeContextualProduction?: boolean;
 }
 
 /**
@@ -136,7 +146,7 @@ export interface MaterialsSentenceInput {
  * manufacturing process. Examples:
  *
  *   "The published build specifies widget resin. The reviewed sources do not establish this part’s
- *   manufacturing process; Production of widget resin is described in four steps, from industry sources."
+ *   manufacturing process; production of widget resin is described in four steps, from industry sources."
  *
  *   "The reviewed sources do not specify what this part is made from. The reviewed sources do not
  *   establish this part’s manufacturing process."
@@ -145,33 +155,52 @@ export function materialsSentence(input: MaterialsSentenceInput): string {
   const materials = input.materials.map(prose);
   const partName = input.partName ? prose(input.partName) : 'this part';
   const partVerb = /s$/i.test(partName) ? 'are' : 'is';
+  const ownerMaterials = (input.ownerMaterials ?? []).map(prose);
+  const sharedMaterials = (input.sharedMaterials ?? []).map(prose);
+  const hasDirectMaterial = materials.length + ownerMaterials.length + sharedMaterials.length > 0;
   const productSpecific =
     input.materialApplicability === undefined || input.materialApplicability === 'published_build';
   const made = [
-    materials.length === 0
+    !hasDirectMaterial
       ? `The reviewed sources do not specify what ${partName} ${partVerb} made from.`
-      : productSpecific
+      : materials.length > 0 && productSpecific
         ? `The published build specifies ${joinNames(materials)}.`
-        : `The reviewed sources do not specify what ${partName} ${partVerb} made from.`,
+        : materials.length > 0
+          ? `The reviewed sources do not specify what ${partName} ${partVerb} made from.`
+          : '',
+    ...(sharedMaterials.length > 0
+      ? [`The published build and the owner’s own unit both specify ${joinNames(sharedMaterials)}.`]
+      : []),
+    ...(ownerMaterials.length > 0
+      ? [`The owner’s own unit is reported to use ${joinNames(ownerMaterials)}.`]
+      : []),
     ...(input.contextualMaterials ?? []).map(
       ({ labels, context }) => `${context} describe ${joinNames(labels.map(prose))}.`,
     ),
     ...(materials.length > 0 && !productSpecific && (input.contextualMaterials?.length ?? 0) === 0
       ? [`${input.materialContext ?? 'Contextual sources'} describe ${joinNames(materials)}.`]
       : []),
-  ].join(' ');
-  if (input.partSteps === 0 && input.materialSteps === 0) {
+  ]
+    .filter(Boolean)
+    .join(' ');
+  if (input.partSteps === 0 && (!input.includeContextualProduction || input.materialSteps === 0)) {
     return `${made} The reviewed sources do not establish this part’s manufacturing process.`;
   }
   const partClause =
     input.partSteps === 0
       ? 'The reviewed sources do not establish this part’s manufacturing process'
-      : `The published build records ${countWords(input.partSteps, false)} manufacturing ${plural(input.partSteps, 'process', 'processes')}`;
-  if (input.materialSteps === 0) {
+      : `${
+          input.partProcessScope === 'owner_unit'
+            ? 'The owner’s own unit records'
+            : input.partProcessScope === 'published_build_and_owner_unit'
+              ? 'The published build and the owner’s own unit record'
+              : 'The published build records'
+        } ${countWords(input.partSteps, false)} manufacturing ${plural(input.partSteps, 'process', 'processes')}`;
+  if (!input.includeContextualProduction || input.materialSteps === 0) {
     return `${made} ${partClause}.`;
   }
   const materialNoun =
     materials.length === 1 && materials[0] !== undefined ? materials[0] : 'these materials';
-  const materialClause = `Production of ${materialNoun} is described in ${countWords(input.materialSteps, false)} ${plural(input.materialSteps, 'step', 'steps')}${industryTail(input.materialProbable, input.materialSteps)}`;
+  const materialClause = `production of ${materialNoun} is described in ${countWords(input.materialSteps, false)} ${plural(input.materialSteps, 'step', 'steps')}${industryTail(input.materialProbable, input.materialSteps)}`;
   return `${made} ${[partClause, materialClause].filter(Boolean).join('; ')}.`;
 }

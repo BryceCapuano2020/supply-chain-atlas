@@ -131,14 +131,6 @@ function useRecordClock(
   return [now, setNow];
 }
 
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
-}
-
 /** A beat's globe: what it draws, the view it turns to, and its accessible name. */
 interface BeatGlobe {
   globe: GlobeData;
@@ -377,9 +369,9 @@ export function RecordView({ bundle, svgUrl }: RecordViewProps): JSX.Element {
   const [aspect, setAspect] = useState<RecordAspect>(params.aspect);
   const [compositionScale, setCompositionScale] = useState(1);
   const recordRef = useRef<HTMLElement | null>(null);
-  const [paused, setPaused] = useState(
-    () => params.capture || params.t !== null || prefersReducedMotion(),
-  );
+  // A preview is a reader-controlled recording, not an autoplaying ad. Capture still renders
+  // the exact requested timeline frame because its clock remains gated by `capture` below.
+  const [paused, setPaused] = useState(true);
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return undefined;
     const query = window.matchMedia('(prefers-reduced-motion: reduce)');

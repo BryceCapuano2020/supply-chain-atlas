@@ -1,4 +1,11 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, type PointerEvent } from 'react';
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type PointerEvent,
+} from 'react';
 
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 
@@ -16,6 +23,8 @@ import type { GlobeHandle } from './types';
 
 /** The most device pixels per CSS px the globe draws at. Above this a retina screen gains little. */
 const MAX_PIXEL_RATIO = 2;
+/** Covers the 44px site-list target, its padding/border and the 8px edge inset. */
+const SITE_CONTROL_CLEARANCE_PX = 64;
 
 /** The device pixel ratio the globe draws at now, capped. */
 function currentRatio(): number {
@@ -84,6 +93,7 @@ const GlobeCanvas = forwardRef<GlobeHandle, GlobeCanvasProps>(function GlobeCanv
   // The renderer is built once. It reaches the latest callbacks through this ref.
   const callbacks = useRef({ onUnlabelled, onReady });
   const reduced = usePrefersReducedMotion();
+  const [viewChanged, setViewChanged] = useState(false);
   const { size } = useStageSize(plateRef);
 
   useEffect(() => {
@@ -131,6 +141,7 @@ const GlobeCanvas = forwardRef<GlobeHandle, GlobeCanvasProps>(function GlobeCanv
       onUnlabelled: (count) => {
         callbacks.current.onUnlabelled?.(count);
       },
+      onViewChanged: setViewChanged,
     });
     rendererRef.current = renderer;
     callbacks.current.onReady();
@@ -179,6 +190,7 @@ const GlobeCanvas = forwardRef<GlobeHandle, GlobeCanvasProps>(function GlobeCanv
       overview,
       labelAll,
       motion,
+      labelBottomInset: record ? 0 : SITE_CONTROL_CLEARANCE_PX,
       reduced,
       active,
       exit,
@@ -260,7 +272,7 @@ const GlobeCanvas = forwardRef<GlobeHandle, GlobeCanvasProps>(function GlobeCanv
         aria-hidden="true"
         style={{ display: 'none' }}
       />
-      {!record && (
+      {!record && viewChanged && (
         <button
           type="button"
           className={styles['reset']}

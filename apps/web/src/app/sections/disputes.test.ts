@@ -147,12 +147,82 @@ describe('disputeMatrix', () => {
     expect(row?.listings).toBe(2);
     expect(row?.values).toBe(2);
     expect(row?.status).toBe('Two listings, two values');
+    expect(row?.comparison).toBe('same-build');
     expect(row?.overflow).toEqual([]);
     expect(matrix.columns.map((column) => column.publisher)).toEqual([
       'Test Shop',
       'Test Catalogue Co.',
     ]);
     expect(matrix.columns[0]?.document).toBe('Shop listing');
+  });
+
+  it('shows an other-unit value with the published baseline and omits a false one-value dispute', () => {
+    const bundle = disputed(
+      [SHOP, CATALOG],
+      [
+        frameClaim('a', 'src-shop', 'C45', ['b']),
+        { ...frameClaim('b', 'src-catalog', 'C50', ['a']), scope: 'other_units' },
+      ],
+    );
+    const rows = disputeMatrix(bundle).rows;
+    expect(rows).toHaveLength(1);
+    const [row] = rows;
+    expect(row?.cells.map((cell) => cell.claim.id)).toEqual(['a', 'b']);
+    expect(row?.comparison).toBe('other-build');
+    expect(row?.status).toBe('Two listings, two values');
+  });
+
+  it('does not create a same-build disagreement when identical current values only compare with a variant', () => {
+    const bundle = disputed(
+      [SHOP, CATALOG, REVIEW],
+      [
+        frameClaim('current-a', 'src-shop', 'C45', ['current-b', 'variant']),
+        frameClaim('current-b', 'src-catalog', ' c45  ', ['current-a', 'variant']),
+        {
+          ...frameClaim('variant', 'src-review', 'C50', ['current-a', 'current-b']),
+          scope: 'other_units',
+        },
+      ],
+    );
+    const rows = disputeMatrix(bundle).rows;
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.comparison).toBe('other-build');
+    expect(rows[0]?.cells.map((cell) => cell.claim.id)).toEqual([
+      'current-a',
+      'current-b',
+      'variant',
+    ]);
+    expect(rows[0]?.values).toBe(2);
+    expect(rows[0]?.status).toBe('Three listings, two values');
+  });
+
+  it('keeps a genuine same-build disagreement separate from company-context records', () => {
+    const bundle = disputed(
+      [SHOP, CATALOG],
+      [
+        frameClaim('a', 'src-shop', 'T700', ['b', 'c']),
+        frameClaim('b', 'src-catalog', 'T800', ['a', 'c']),
+        { ...frameClaim('c', 'src-catalog', 'CFRP', ['a', 'b']), scope: 'company_context' },
+      ],
+    );
+    const rows = disputeMatrix(bundle).rows;
+    const sameBuild = rows.find((row) => row.comparison === 'same-build');
+    const context = rows.find((row) => row.comparison === 'context');
+    expect(sameBuild?.cells.map((cell) => cell.claim.id)).toEqual(['a', 'b']);
+    expect(context?.cells.map((cell) => cell.claim.id)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('labels contextual rows separately from other-unit variants', () => {
+    const bundle = disputed(
+      [SHOP, CATALOG],
+      [
+        frameClaim('a', 'src-shop', 'C45', ['b', 'c']),
+        { ...frameClaim('b', 'src-catalog', 'C50', ['a']), scope: 'other_units' },
+        { ...frameClaim('c', 'src-catalog', 'Carbon', ['a']), scope: 'industry_context' },
+      ],
+    );
+    const rows = disputeMatrix(bundle).rows;
+    expect(rows.map((row) => row.comparison).sort()).toEqual(['context', 'other-build']);
   });
 
   it('collapses a chain of conflicts into one row with every statement in it', () => {
@@ -170,7 +240,7 @@ describe('disputeMatrix', () => {
     expect(matrix.rows[0]?.status).toBe('Three listings, three values');
   });
 
-  it('counts values without case or outer spaces', () => {
+  it('does not treat case or whitespace differences as a published-build disagreement', () => {
     const bundle = disputed(
       [SHOP, CATALOG],
       [
@@ -178,7 +248,7 @@ describe('disputeMatrix', () => {
         frameClaim('b', 'src-catalog', '  toray t-700 ', ['a']),
       ],
     );
-    expect(disputeMatrix(bundle).rows[0]?.status).toBe('Two listings, one value');
+    expect(disputeMatrix(bundle)).toEqual({ columns: [], rows: [] });
   });
 
   it('shows a source that is silent about a part as an empty column for that row', () => {

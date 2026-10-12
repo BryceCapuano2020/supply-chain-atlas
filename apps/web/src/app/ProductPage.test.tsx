@@ -5,24 +5,20 @@ import { testBikeBundle } from '../test/fixtures/bundle';
 
 import { stepAnnouncement } from './ProductPage';
 
+const steps = buildJourney(testBikeBundle);
+
 describe('stepAnnouncement', () => {
-  it('names the step, its number of the total, and its beat for a part', () => {
-    const steps = buildJourney(testBikeBundle);
-    const part = steps.findIndex((step) => step.kind === 'part');
-    expect(stepAnnouncement(steps, part)).toBe(
-      `Step ${part + 1} of ${steps.length}: ${steps[part]?.title}, who makes it`,
-    );
+  it('announces the selected part and its question in reader terms', () => {
+    expect(stepAnnouncement(steps, 2)).toBe('Part 1 of 2: Frame, Maker and factory');
+    expect(stepAnnouncement(steps, 3)).toBe('Part 1 of 2: Frame, Materials');
   });
 
-  it('names an overview or an intro step by its title alone', () => {
-    const steps = buildJourney(testBikeBundle);
-    expect(stepAnnouncement(steps, 0)).toBe(`Step 1 of ${steps.length}: ${steps[0]?.title}`);
-    expect(stepAnnouncement(steps, steps.length - 1)).toBe(
-      `Step ${steps.length} of ${steps.length}: ${steps[steps.length - 1]?.title}`,
-    );
+  it('announces orientation without exposing the legacy journey count', () => {
+    expect(stepAnnouncement(steps, 0)).toBe('Build overview');
+    expect(stepAnnouncement(steps, steps.length - 1)).toBe('Build overview');
   });
 
-  it('is empty for no step', () => {
+  it('returns no announcement for a missing step', () => {
     expect(stepAnnouncement([], 0)).toBe('');
   });
 });

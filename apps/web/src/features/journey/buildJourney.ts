@@ -11,6 +11,7 @@ import {
   type BundleIndex,
   type ChainTree,
 } from '../../data';
+import { isDirectProcessStep } from '../../data/processApplicability';
 
 import { bundleCounts, candidateSiteCount } from './counts';
 import {
@@ -46,6 +47,14 @@ import type {
   Tier,
 } from '../../contract/types';
 
+/** A material link is direct only when every cited applicability scope covers this build or owner unit. */
+export function isDirectMaterialLink(scopes: readonly ClaimScope[]): boolean {
+  return (
+    scopes.length > 0 &&
+    scopes.every((scope) => scope === 'published_build' || scope === 'owner_unit')
+  );
+}
+
 /** The explode caption shows the product scope's first whole sentences, as the masthead does. */
 const STANDFIRST_CHARS = 200;
 
@@ -70,6 +79,8 @@ export interface JourneyStep {
   tier: Tier | null;
   /** What Fig. 2 shows for this step: the globe, the chain diagram, or the unknown plate. */
   figure: FigureMode;
+  /** Full context count for the recording composition; the reader caption stays concise. */
+  recordSummary?: string;
 }
 
 export const NO_SOURCE_LINE = 'No source in this bundle covers this step.';
@@ -300,8 +311,22 @@ function whatStep(
   const applicableScope = (scopes: readonly ClaimScope[]): ClaimScope | undefined =>
     scopeRank.find((scope) => scopes.includes(scope));
   const ownSteps = processes.filter(
-    (step) => step.node_id === hero.id && scopesFor(step.claim_ids).includes('published_build'),
+    (step) => step.node_id === hero.id && isDirectProcessStep(step, claimsById),
   );
+  const ownProcessScopes = new Set(
+    ownSteps.flatMap((step) =>
+      step.claim_ids.flatMap((id) => {
+        const scope = claimsById.get(id)?.scope;
+        return scope === 'published_build' || scope === 'owner_unit' ? [scope] : [];
+      }),
+    ),
+  );
+  const partProcessScope =
+    ownProcessScopes.has('published_build') && ownProcessScopes.has('owner_unit')
+      ? 'published_build_and_owner_unit'
+      : ownProcessScopes.has('owner_unit')
+        ? 'owner_unit'
+        : 'published_build';
   const materialSteps = processes.filter((step) => materialNodeIds.has(step.node_id));
   const isProbable = (step: ProcessStep) => lineTier(step.claim_ids, index.claims) === 'probable';
   const direct = (tree?.children ?? [])
@@ -311,7 +336,8 @@ function whatStep(
     .filter((child) => child.kind === 'material')
     .flatMap((child) => {
       const edgeScopes = scopesFor(child.viaEdge?.claim_ids ?? []);
-      if (edgeScopes.includes('published_build')) return [];
+      const directEdge = isDirectMaterialLink(edgeScopes);
+      if (directEdge) return [];
       const scopes = scopesFor([...child.node.claim_ids, ...(child.viaEdge?.claim_ids ?? [])]);
       const contextScope = applicableScope(scopes.filter((scope) => scope !== 'published_build'));
       const sourceClaims = [...(child.viaEdge?.claim_ids ?? []), ...child.node.claim_ids].flatMap(
@@ -339,9 +365,29 @@ function whatStep(
                   : 'Contextual sources';
       return [{ label: child.node.label, context }];
     });
-  const publishedMaterials = (tree?.children ?? [])
+  const directMaterialNodes = (tree?.children ?? [])
     .filter((child) => child.kind === 'material')
-    .filter((child) => scopesFor(child.viaEdge?.claim_ids ?? []).includes('published_build'))
+    .filter((child) => {
+      const edgeScopes = scopesFor(child.viaEdge?.claim_ids ?? []);
+      return isDirectMaterialLink(edgeScopes);
+    });
+  const sharedMaterials = directMaterialNodes
+    .filter((child) => {
+      const edgeScopes = scopesFor(child.viaEdge?.claim_ids ?? []);
+      return edgeScopes.includes('published_build') && edgeScopes.includes('owner_unit');
+    })
+    .map((child) => child.node.label);
+  const publishedMaterials = directMaterialNodes
+    .filter((child) => {
+      const edgeScopes = scopesFor(child.viaEdge?.claim_ids ?? []);
+      return edgeScopes.includes('published_build') && !edgeScopes.includes('owner_unit');
+    })
+    .map((child) => child.node.label);
+  const ownerMaterials = directMaterialNodes
+    .filter((child) => {
+      const edgeScopes = scopesFor(child.viaEdge?.claim_ids ?? []);
+      return edgeScopes.includes('owner_unit') && !edgeScopes.includes('published_build');
+    })
     .map((child) => child.node.label);
   const groupedContextualMaterials = [
     ...new Set(contextualMaterials.map(({ context }) => context)),
@@ -351,16 +397,21 @@ function whatStep(
       .filter((item) => item.context === context)
       .map((item) => item.label),
   }));
-  const summary = materialsSentence({
+  const sentenceInput = {
     materials: publishedMaterials,
+    ownerMaterials,
+    sharedMaterials,
     materialApplicability: 'published_build',
     contextualMaterials: groupedContextualMaterials,
     partName: hero.label,
     partSteps: ownSteps.length,
+    partProcessScope,
     partProbable: ownSteps.filter(isProbable).length,
     materialSteps: materialSteps.length,
     materialProbable: materialSteps.filter(isProbable).length,
-  });
+  } as const;
+  const summary = materialsSentence(sentenceInput);
+  const recordSummary = materialsSentence({ ...sentenceInput, includeContextualProduction: true });
   const materialClaims = citedFirst(
     resolve(
       unique(
@@ -373,23 +424,39 @@ function whatStep(
     ),
   );
   const processClaims = citedFirst(
-    resolve(unique(processes.flatMap((step) => step.claim_ids)), index.claims),
+    resolve(
+      unique(
+        processes
+          .filter((step) => isDirectProcessStep(step, claimsById))
+          .flatMap((step) => step.claim_ids),
+      ),
+      index.claims,
+    ),
   );
   const captionClaims = [...materialClaims, ...processClaims].filter(
     (claim) => claim.scope === 'published_build' || claim.scope === 'owner_unit',
   );
   const claimLines = statementLines(captionClaims, summary.length, 1);
   const lines: CaptionLine[] = [{ text: summary, tier: null }, ...claimLines];
-  return buildStep(
-    bundle,
-    index,
-    { id: `materials-${hero.id}`, kind: 'materials', nodeId: hero.id, eyebrow, title: hero.label },
-    select(bundle, supplyChainFor(bundle, hero.id).materials, {
-      processes,
-      edgeNodeIds: [hero.id],
-    }),
-    lines,
-  );
+  return {
+    ...buildStep(
+      bundle,
+      index,
+      {
+        id: `materials-${hero.id}`,
+        kind: 'materials',
+        nodeId: hero.id,
+        eyebrow,
+        title: hero.label,
+      },
+      select(bundle, supplyChainFor(bundle, hero.id).materials, {
+        processes,
+        edgeNodeIds: [hero.id],
+      }),
+      lines,
+    ),
+    recordSummary,
+  };
 }
 
 function treeIds(tree: ChainTree | null): string[] {

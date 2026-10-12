@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { parseBundle } from '../../contract/schema';
 import { testBikeBundle } from '../../test/fixtures/bundle';
 import { testKettleBundle } from '../../test/fixtures/kettle';
+import { makeClaim } from '../../test/helpers';
 
-import { buildJourney } from './buildJourney';
+import { buildJourney, isDirectMaterialLink } from './buildJourney';
 
 import type { Bundle } from '../../contract/types';
 
@@ -113,6 +114,14 @@ describe('buildJourney on the test bike', () => {
     expect(bike[2]?.lines[0]?.text).toContain('6061');
   });
 
+  it('classifies only links whose every supporting claim applies to this build or owner unit as direct', () => {
+    expect(isDirectMaterialLink(['published_build'])).toBe(true);
+    expect(isDirectMaterialLink(['owner_unit', 'published_build'])).toBe(true);
+    expect(isDirectMaterialLink(['published_build', 'industry_context'])).toBe(false);
+    expect(isDirectMaterialLink(['other_units'])).toBe(false);
+    expect(isDirectMaterialLink([])).toBe(false);
+  });
+
   it('is deterministic', () => {
     expect(buildJourney(testBikeBundle)).toEqual(buildJourney(testBikeBundle));
   });
@@ -152,8 +161,94 @@ describe('buildJourney on the test kettle, a different kind of item', () => {
     expect(materials?.lines[0]?.text).toContain(
       'The published build records one manufacturing process',
     );
+    expect(materials?.lines[0]?.text).not.toContain('Production of these materials');
     expect(materials?.lines[0]?.text).not.toContain("part's own process");
     expect(materials?.lines[0]?.tier).toBeNull();
+  });
+
+  it('does not describe a mixed-scope part process as build-specific, while retaining its evidence', () => {
+    const context = makeClaim({
+      id: 'coil-company-context',
+      subject_id: 'heating_element',
+      predicate: 'process_step',
+      scope: 'company_context',
+    });
+    const bundle: Bundle = {
+      ...testKettleBundle,
+      claims: [...testKettleBundle.claims, context],
+      processes: testKettleBundle.processes.map((step) =>
+        step.id === 'ps-coil' ? { ...step, claim_ids: [...step.claim_ids, context.id] } : step,
+      ),
+    };
+    const materials = buildJourney(bundle).find((step) => step.id === 'materials-heating_element');
+    expect(materials?.lines[0]?.text).toContain(
+      'The reviewed sources do not establish this part’s manufacturing process.',
+    );
+    expect(materials?.lines[0]?.text).not.toContain('Production of these materials');
+    expect(materials?.lines[0]?.text).not.toContain(
+      'The published build records one manufacturing process',
+    );
+    expect(materials?.claimIds).toContain('element-process-claim');
+    expect(materials?.claimIds).toContain(context.id);
+  });
+
+  it('labels owner-unit and mixed-scope direct material edges accurately', () => {
+    const owner = makeClaim({
+      id: 'owner-element-material',
+      subject_id: 'nichrome',
+      predicate: 'material',
+      scope: 'owner_unit',
+    });
+    const published = makeClaim({
+      id: 'published-element-material',
+      subject_id: 'nichrome',
+      predicate: 'material',
+      scope: 'published_build',
+    });
+    const ownerOnly: Bundle = {
+      ...testKettleBundle,
+      claims: [...testKettleBundle.claims, owner],
+      edges: testKettleBundle.edges.map((edge) =>
+        edge.id === 'nichrome-into-element' ? { ...edge, claim_ids: [owner.id] } : edge,
+      ),
+    };
+    const mixed: Bundle = {
+      ...testKettleBundle,
+      claims: [...testKettleBundle.claims, owner, published],
+      edges: testKettleBundle.edges.map((edge) =>
+        edge.id === 'nichrome-into-element'
+          ? { ...edge, claim_ids: [published.id, owner.id] }
+          : edge,
+      ),
+    };
+    const ownerCaption = buildJourney(ownerOnly).find(
+      (step) => step.id === 'materials-heating_element',
+    );
+    const mixedCaption = buildJourney(mixed).find(
+      (step) => step.id === 'materials-heating_element',
+    );
+    expect(ownerCaption?.lines[0]?.text).toContain(
+      'The owner’s own unit is reported to use nichrome.',
+    );
+    expect(ownerCaption?.lines[0]?.text).not.toContain('The published build specifies nichrome');
+    expect(mixedCaption?.lines[0]?.text).toContain(
+      'The published build and the owner’s own unit both specify nichrome.',
+    );
+    expect(mixedCaption?.claimIds).toContain(owner.id);
+    expect(mixedCaption?.claimIds).toContain(published.id);
+  });
+
+  it('labels an owner-unit process without calling it part of the published build', () => {
+    const bundle: Bundle = {
+      ...testKettleBundle,
+      claims: testKettleBundle.claims.map((claim) =>
+        claim.id === 'element-process-claim' ? { ...claim, scope: 'owner_unit' } : claim,
+      ),
+    };
+    const materials = buildJourney(bundle).find((step) => step.id === 'materials-heating_element');
+    expect(materials?.lines[0]?.text).toContain(
+      'The owner’s own unit records one manufacturing process',
+    );
   });
 
   it('takes the explode title from the bundle, not from the parts', () => {

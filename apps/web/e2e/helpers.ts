@@ -1,11 +1,25 @@
 import { expect, type Page } from '@playwright/test';
 
+import { unknownPlateFor } from '../src/features/journey/figure';
+
 import { FIXTURE_ITEMS } from './items';
 
 import type { CatalogEntry } from '../src/contract/schema';
 import type { Bundle } from '../src/contract/types';
 
-const COUNTER = /^\d{2} \/ \d{2}$/;
+/** The current reader destination, or the disabled terminal control. */
+export function nextReaderButton(page: Page) {
+  return page.getByRole('button', { name: /^Next(?::| finding$)/ });
+}
+
+export function previousReaderButton(page: Page) {
+  return page.getByRole('button', { name: /^Previous(?::| finding$)/ });
+}
+
+export async function currentStepId(page: Page): Promise<string> {
+  const href = await page.evaluate(() => window.location.href);
+  return new URL(href).hash.replace(/^#step=/, '');
+}
 
 /** The id of the first item in the catalog the site serves, the one the page specs open. */
 export async function firstItemId(page: Page): Promise<string> {
@@ -43,6 +57,22 @@ export async function bundleOf(page: Page, id: string): Promise<Bundle> {
   return (await response.json()) as Bundle;
 }
 
+/** The answer-first copy shown for a step whose supporting object locator is unknown. */
+export async function unknownStatementForStep(
+  page: Page,
+  itemId: string,
+  stepId: string,
+): Promise<string> {
+  const bundle = await bundleOf(page, itemId);
+  const match = /^(intro|explode|overview|part|materials)(?:-(.*))?$/.exec(stepId);
+  if (match === null) throw new Error(`unrecognized reader step id: ${stepId}`);
+  const kind = match[1];
+  const node = match[2] ?? '';
+  if (kind === undefined) throw new Error(`unrecognized reader step id: ${stepId}`);
+  const nodeId = kind === 'part' || kind === 'materials' ? node : null;
+  return unknownPlateFor(bundle, { kind, nodeId }).statement;
+}
+
 /** The hash of the first traced part's "who makes it" step, from the item's own bundle. */
 export async function firstPartHash(page: Page): Promise<string> {
   const [first] = tracedParts(await bundleOf(page, await firstItemId(page)));
@@ -61,40 +91,32 @@ export function tracedParts(bundle: Bundle): { nodeId: string; label: string }[]
   }));
 }
 
-/** One step of the journey as the stepper walks it: its id, and the figure it shows. */
+/** One reader destination: its stable hash id and the figure it shows. */
 export interface WalkedStep {
   id: string;
   figure: string | null;
 }
 
 /**
- * Walks an item's journey with its Next control, one step at a time, and reads each step's id from the hash and
- * its figure from the stage. The steps are the journey's own, so a test takes its steps from here and never from
- * a list of names.
+ * Walks the reader's available findings, one deliberate click at a time, and reads each stable step id from the
+ * hash and figure from the stage. The reader sequence is the journey's own; no count or mandatory orientation
+ * stops are baked into the test.
  */
 export async function walkSteps(page: Page, id: string): Promise<WalkedStep[]> {
   await page.goto(`items/${id}/#step=intro`);
   const stage = page.getByRole('region', { name: 'The stage' });
   await expect(stage).toBeVisible();
-  const counter = await page
-    .getByRole('region', { name: 'Current step' })
-    .getByText(COUNTER)
-    .textContent();
-  const total = Number((counter ?? '').split('/')[1]?.trim());
-  const pad = (value: number) => String(value).padStart(2, '0');
   const steps: WalkedStep[] = [];
-  for (let index = 0; index < total; index += 1) {
-    if (index > 0) {
-      await page.getByRole('button', { name: 'Next step', exact: true }).click();
-    }
-    await expect(page.getByRole('region', { name: 'Current step' }).getByText(COUNTER)).toHaveText(
-      `${pad(index + 1)} / ${pad(total)}`,
-    );
-    const id = new URL(page.url()).hash.replace(/^#step=/, '');
+  for (let index = 0; index < 100; index += 1) {
+    const id = await currentStepId(page);
     const figure = await stage.locator('figure[data-figure]').first().getAttribute('data-figure');
     steps.push({ id, figure });
+    const next = nextReaderButton(page);
+    if (!(await next.isEnabled())) return steps;
+    await next.click();
+    await expect.poll(() => currentStepId(page)).not.toBe(id);
   }
-  return steps;
+  throw new Error('the reader sequence ends before 100 findings');
 }
 
 /** The first walked step whose id starts with `prefix` and whose figure is `figure`, as a hash, or null. */
@@ -108,34 +130,40 @@ export function stepHashFor(
 }
 
 /**
- * The stepper's geometry: its row is as wide as its box, the last segment ends inside the stage, and every
- * segment's name is whole (not clipped by its box). A name that wraps is whole; one that is cut is not.
+ * The compact reader controls stay inside the stage at supported widths, with usable touch targets.
  */
-export async function stepperFit(page: Page) {
+export async function readerControlsFit(page: Page) {
   return page.evaluate(() => {
-    const row = document.querySelector<HTMLElement>('ol[aria-label="Steps"]');
+    const controls = document.querySelector<HTMLElement>('#journey-controls');
     const stage = document.querySelector<HTMLElement>('section[aria-label="The stage"]');
-    if (!row || !stage) {
-      throw new Error('the stepper and the stage are on the page');
+    if (!controls || !stage) {
+      throw new Error('the reader controls and the stage are on the page');
     }
-    const segments = [...row.querySelectorAll<HTMLElement>(':scope > li')];
-    const names = segments.map((segment) => segment.querySelector<HTMLElement>(':scope > button'));
-    const clipped = names
-      .filter((name): name is HTMLElement => name !== null)
-      .filter(
-        (name) =>
-          name.scrollWidth > name.clientWidth + 1 || name.scrollHeight > name.clientHeight + 1,
-      )
-      .map((name) => name.textContent);
-    const last = segments[segments.length - 1]?.getBoundingClientRect().right ?? Infinity;
+    const bounds = stage.getBoundingClientRect();
+    const targets = [...controls.querySelectorAll<HTMLElement>('button, select')];
+    const outside = targets
+      .filter((target) => {
+        const rect = target.getBoundingClientRect();
+        return rect.left < bounds.left - 1 || rect.right > bounds.right + 1;
+      })
+      .map((target) =>
+        target.textContent.length > 0
+          ? target.textContent
+          : (target.getAttribute('aria-label') ?? 'unnamed'),
+      );
+    const shortTargets = targets
+      .filter((target) => target.getBoundingClientRect().height < 44)
+      .map((target) =>
+        target.textContent.length > 0
+          ? target.textContent
+          : (target.getAttribute('aria-label') ?? 'unnamed'),
+      );
     return {
-      scrollWidth: row.scrollWidth,
-      clientWidth: row.clientWidth,
-      lastRight: last,
-      stageRight: stage.getBoundingClientRect().right,
-      segments: segments.length,
-      names: names.length,
-      clipped,
+      scrollWidth: controls.scrollWidth,
+      clientWidth: controls.clientWidth,
+      outside,
+      shortTargets,
+      targets: targets.length,
     };
   });
 }

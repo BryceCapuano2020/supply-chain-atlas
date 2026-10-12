@@ -3,13 +3,9 @@ import { forwardRef, useImperativeHandle } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import App from './App';
-import { buildJourney } from './features/journey';
 import { testBikeBundle } from './test/fixtures/bundle';
 import { testBikeEntry, testKettleEntry } from './test/fixtures/catalog';
 import { testKettleBundle } from './test/fixtures/kettle';
-
-const STEP_TOTAL = buildJourney(testBikeBundle).length;
-const lastCounter = `01 / ${String(STEP_TOTAL).padStart(2, '0')}`;
 
 const stubs = vi.hoisted(() => ({ globeThrows: false }));
 
@@ -151,8 +147,8 @@ const ITEM_URL = '/items/test-bike/';
 
 /** The caption's step title. It is a paragraph, not a heading, so the page keeps one h1. */
 function captionTitle(stage: HTMLElement): string {
-  const band = within(stage).getByRole('region', { name: 'Current step' });
-  return band.querySelector('p[class*="title"]')?.textContent ?? '';
+  const band = within(stage).getByRole('region', { name: 'Current finding' });
+  return within(band).getByRole('heading', { level: 2 }).textContent;
 }
 
 describe('App', () => {
@@ -179,24 +175,20 @@ describe('App', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Opening the atlas');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Test Bike' })).toBeInTheDocument();
-    expect(screen.getByRole('main')).toHaveTextContent('Who made its parts?');
+    expect(screen.getByRole('main')).toHaveTextContent(testBikeBundle.subtitle);
     expect(screen.getByRole('main')).toHaveTextContent(testBikeBundle.summary ?? '');
     // The product scope is in the method section, which is a lazy chunk after the stage.
     expect((await screen.findAllByText(testBikeBundle.product_scope)).length).toBeGreaterThan(0);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('moves to the next step when Next is pressed, and the caption follows', async () => {
+  it('moves directly from the overview to the first part when Next is pressed', async () => {
     const stage = await mountLoaded();
-    expect(within(stage).getByText(lastCounter)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
-
-    expect(
-      within(stage).getByText(`02 / ${String(STEP_TOTAL).padStart(2, '0')}`),
-    ).toBeInTheDocument();
-    // The step's name is in the caption and in the stepper, so it is found in both.
-    expect(within(stage).getAllByText('Exploded view').length).toBeGreaterThan(0);
+    expect(captionTitle(stage)).toBe('Build overview');
+    fireEvent.click(within(stage).getByRole('button', { name: /^Next:/ }));
+    expect(captionTitle(stage)).toBe('Frame');
+    expect(within(stage).getAllByText('Part 1 of 2')[0]).toBeInTheDocument();
+    expect(window.location.hash).toBe('#step=part-frame');
   });
 
   it('selects a part when its ledger row is pressed, and the chapter follows', async () => {
@@ -219,12 +211,17 @@ describe('App', () => {
     expect(captionTitle(stage)).toBe('Wheelset');
     // The stage caption and the chapter both name the part.
     // The dossier is a lazy section, so its heading arrives after its chunk loads.
-    expect(await screen.findByRole('heading', { level: 2, name: 'Wheelset' })).toBeInTheDocument();
+    expect(
+      within(await screen.findByRole('region', { name: 'Wheelset' })).getByRole('heading', {
+        level: 2,
+        name: 'Wheelset',
+      }),
+    ).toBeInTheDocument();
   });
 
-  it('opens the evidence drawer from the caption and closes it with Escape', async () => {
-    const stage = await mountLoaded(`${ITEM_URL}#step=part-frame`);
-    fireEvent.click(within(stage).getByRole('button', { name: 'View evidence' }));
+  it('opens the part’s complete source trail and closes it with Escape', async () => {
+    await mountLoaded(`${ITEM_URL}#step=part-frame`);
+    fireEvent.click(await screen.findByRole('button', { name: 'All evidence for Frame' }));
 
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('heading', { name: 'Frame' })).toBeInTheDocument();
@@ -237,18 +234,46 @@ describe('App', () => {
     const stage = await mountLoaded(`${ITEM_URL}#step=part-wheelset`);
 
     expect(captionTitle(stage)).toBe('Wheelset');
-    expect(within(stage).getByRole('button', { name: 'Play' })).toBeInTheDocument();
+    expect(within(stage).queryByRole('button', { name: 'Play' })).not.toBeInTheDocument();
+    expect(within(stage).getAllByText('Part 2 of 2')[0]).toBeInTheDocument();
+    expect(within(stage).getByRole('status')).toHaveTextContent(
+      'Part 2 of 2: Wheelset, Maker and factory',
+    );
   });
 
   it('writes the current step back into the hash', async () => {
     const stage = await mountLoaded();
-    fireEvent.click(within(stage).getByRole('button', { name: 'Next step' }));
-    expect(window.location.hash).toBe('#step=explode');
+    fireEvent.click(within(stage).getByRole('button', { name: /^Next:/ }));
+    expect(window.location.hash).toBe('#step=part-frame');
+  });
+
+  it('cancels deferred stage focus when a new step supersedes it or the study unmounts', async () => {
+    let nextFrame = 0;
+    const request = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => ++nextFrame);
+    const cancel = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => undefined);
+    window.history.replaceState(null, '', ITEM_URL);
+    const view = render(<App />);
+    try {
+      await screen.findByRole('heading', { level: 1, name: testBikeBundle.title });
+      const stage = screen.getByRole('region', { name: 'The stage' });
+      fireEvent.click(within(stage).getByRole('button', { name: /^Next:/ }));
+      const firstFrame = request.mock.results.at(-1)?.value as number;
+      fireEvent.click(within(stage).getByRole('button', { name: /^Next:/ }));
+      const secondFrame = request.mock.results.at(-1)?.value as number;
+
+      expect(cancel).toHaveBeenCalledWith(firstFrame);
+      view.unmount();
+      expect(cancel).toHaveBeenCalledWith(secondFrame);
+    } finally {
+      view.unmount();
+      request.mockRestore();
+      cancel.mockRestore();
+    }
   });
 
   it('ignores an unknown step in the hash and starts at the first step', async () => {
     const stage = await mountLoaded(`${ITEM_URL}#step=nope`);
-    expect(within(stage).getByText(lastCounter)).toBeInTheDocument();
+    expect(captionTitle(stage)).toBe('Build overview');
   });
 
   it('record mode is its own composition: one main with the title, and no site chrome or stage', async () => {
@@ -309,7 +334,7 @@ describe('App', () => {
       '/items/test-kettle/',
       '/items/test-bike/',
     ]);
-    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Study navigation' })).not.toBeInTheDocument();
     expect(document.title).toBe('Supply Chain Atlas: a catalog of object studies');
   });
 
@@ -348,7 +373,8 @@ describe('App', () => {
 
     const alert = await screen.findByRole('alert');
     expect(within(alert).getByText('The study was not found.')).toBeInTheDocument();
-    expect(screen.getByRole('banner')).toHaveTextContent('Field note 099');
+    expect(screen.getByRole('banner')).toHaveTextContent('Supply Chain Atlas');
+    expect(screen.getByRole('banner')).not.toHaveTextContent('Field note 099');
   });
 
   it('moves between the catalog and an item without a reload, and back again', async () => {
@@ -380,7 +406,7 @@ describe('App', () => {
       await screen.findByRole('heading', { level: 1, name: title });
       // The sections below the stage are lazy chunks, so the page is read only once they are in it.
       await screen.findByRole('region', { name: 'Parts' });
-      await screen.findByRole('list', { name: 'Sources by kind' });
+      await screen.findByRole('heading', { name: 'Research method and data' });
       // The quoted text of a source is the one place the words may stand: quotes, passages and the
       // highlighted quote are removed before the page is read.
       const copy = document.body.cloneNode(true) as HTMLElement;

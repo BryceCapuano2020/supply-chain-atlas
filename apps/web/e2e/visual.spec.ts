@@ -1,6 +1,13 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-import { firstItemId, walkSteps } from './helpers';
+import {
+  firstItemId,
+  firstPartHash,
+  gotoItem,
+  nextReaderButton,
+  unknownStatementForStep,
+  walkSteps,
+} from './helpers';
 
 // Visual regression. Runs only in the `visual` project (SCV_VISUAL=1, `make visual`), in the pinned
 // Playwright image, so the baselines are one platform's pixels. See docs/CONTRIBUTING.md for how they are
@@ -13,15 +20,28 @@ const MOBILE = { width: 390, height: 844 };
 test.use({ reducedMotion: 'reduce', colorScheme: 'light', locale: 'en-US', timezoneId: 'UTC' });
 
 /**
- * The page is settled: its fonts are in, its animations have finished, and the stage has stopped moving.
+ * The page is settled: its fonts are in, its transitions have finished, and the stage has stopped moving.
  * The stage sizes itself from the masthead above it, and that height is measured as the fonts arrive, so
  * the shot waits until four readings in a row agree, then two frames have passed.
  */
 async function settle(page: Page): Promise<void> {
   await page.evaluate(async () => {
     await document.fonts.ready;
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          resolve();
+        });
+      });
+    });
     await Promise.all(
-      document.getAnimations().map((animation) => animation.finished.catch(() => undefined)),
+      document
+        .getAnimations()
+        .filter((animation) => {
+          const endTime = animation.effect?.getComputedTiming().endTime;
+          return animation.playState === 'running' && Number.isFinite(endTime);
+        })
+        .map((animation) => animation.finished.catch(() => undefined)),
     );
     const read = () => {
       const rect = document
@@ -48,51 +68,27 @@ async function settle(page: Page): Promise<void> {
   await page.waitForLoadState('networkidle');
 }
 
-/** The step counter's current number, from "03 / 11". */
-async function currentStep(page: Page): Promise<number> {
-  const text = await page
-    .getByRole('region', { name: 'Current step' })
-    .getByText(/^\d{2} \/ \d{2}$/)
-    .textContent();
-  return Number((text ?? '').split('/')[0]?.trim());
-}
-
-/** The figure the stage shows: globe, chain or unknown. */
-async function figureOf(page: Page): Promise<string | null> {
-  return page.locator('[data-figure]').first().getAttribute('data-figure');
-}
-
-/** Presses Next until the journey is on the step with the given number (1 based), then settles. */
-async function goToStep(page: Page, step: number): Promise<void> {
-  while ((await currentStep(page)) < step) {
-    await page.getByRole('button', { name: 'Next step', exact: true }).click();
-  }
+/** Opens the current study at its first traced finding, then settles. */
+async function goToPart(page: Page): Promise<void> {
+  await gotoItem(page, await firstPartHash(page));
   await settle(page);
 }
 
 /**
- * The first step from the third on (the intro and the exploded view come first) that shows the given figure.
+ * The first reader finding that shows the given figure.
  * The steps are found from the page, so a change in the study moves the shot to the right step rather than
  * breaking it, and the shot's name does not carry a step number that a new study would change.
  */
 async function firstStepShowing(page: Page, figure: string): Promise<void> {
-  const total = Number(
-    (
-      await page
-        .getByRole('region', { name: 'Current step' })
-        .getByText(/^\d{2} \/ \d{2}$/)
-        .textContent()
-    )
-      ?.split('/')[1]
-      ?.trim(),
+  const id = await firstItemId(page);
+  const steps = await walkSteps(page, id);
+  const target = steps.find(
+    (step) =>
+      (step.id.startsWith('part-') || step.id.startsWith('materials-')) && step.figure === figure,
   );
-  for (let step = 3; step <= total; step++) {
-    await goToStep(page, step);
-    if ((await figureOf(page)) === figure) {
-      return;
-    }
-  }
-  throw new Error(`no step of the study shows the ${figure} figure`);
+  if (target === undefined) throw new Error(`no reader finding shows the ${figure} figure`);
+  await page.goto(`items/${id}/#step=${target.id}`);
+  await settle(page);
 }
 
 /** A shot of one page region, with the caret hidden and animations finished. */
@@ -158,10 +154,8 @@ test.describe('item', () => {
     });
   });
 
-  test('the stage at a part, with the stepper naming the part and its two beats', async ({
-    page,
-  }) => {
-    await goToStep(page, 3);
+  test('the stage at a traced part finding', async ({ page }) => {
+    await goToPart(page);
     await expectLocator(page.getByRole('region', { name: 'The stage' }), 'stage-part-desktop.png');
   });
 
@@ -171,15 +165,52 @@ test.describe('item', () => {
     await expectLocator(page.locator('[data-figure="globe"]').first(), 'globe-step-desktop.png');
   });
 
+  test('globe labels stay clear of the collapsed sites list at desktop width', async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await firstStepShowing(page, 'globe');
+    const plate = page.locator('[data-figure="globe"]').first();
+    const geometry = await plate.evaluate((element) => {
+      const labelHost = element.querySelector<HTMLElement>('[class*="labels_"]');
+      const disclosure = element.querySelector<HTMLElement>('details');
+      if (!labelHost || !disclosure)
+        throw new Error('globe labels and site disclosure are present');
+      const box = (node: Element) => {
+        const rect = node.getBoundingClientRect();
+        return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+      };
+      const disclosureBox = box(disclosure);
+      const labels = [...labelHost.children]
+        .filter((label): label is HTMLElement => label instanceof HTMLElement)
+        .filter((label) => getComputedStyle(label).display !== 'none')
+        .map((label) => ({ text: label.textContent.trim(), rect: box(label) }))
+        .filter(({ rect }) => rect.right > rect.left && rect.bottom > rect.top);
+      const overlaps = labels.filter(
+        ({ rect }) =>
+          rect.left < disclosureBox.right &&
+          rect.right > disclosureBox.left &&
+          rect.top < disclosureBox.bottom &&
+          rect.bottom > disclosureBox.top,
+      );
+      return { labels, disclosure: disclosureBox, overlaps };
+    });
+    expect(geometry.labels.length, 'visible globe labels exist').toBeGreaterThan(0);
+    expect(geometry.overlaps, 'visible labels stay above or beside the sites control').toEqual([]);
+  });
+
   test('a chain step: what a part is made of', async ({ page }) => {
     await firstStepShowing(page, 'chain');
     await expectLocator(page.locator('[data-figure="chain"]').first(), 'chain-step-desktop.png');
   });
 
-  test('an unknown step: a plate that states the gap', async ({ page }) => {
+  test('an unknown step: a compact object locator supports the answer', async ({ page }) => {
     await firstStepShowing(page, 'unknown');
+    const id = await firstItemId(page);
+    const stepId = new URL(page.url()).hash.replace(/^#step=/, '');
+    await expect(page.getByRole('region', { name: 'Current finding' })).toContainText(
+      await unknownStatementForStep(page, id, stepId),
+    );
     await expectLocator(
-      page.locator('[data-figure="unknown"]').first(),
+      page.getByRole('region', { name: 'The stage' }).locator('figure[data-figure="unknown"]'),
       'unknown-step-desktop.png',
     );
   });
@@ -187,21 +218,30 @@ test.describe('item', () => {
   test('the dossier, the disagreements, the parts, the sources and the method', async ({
     page,
   }) => {
-    // Step 3 is the first part's "who makes it" beat, so the dossier is the first part's.
-    await goToStep(page, 3);
+    await goToPart(page);
     await expectLocator(page.locator('#dossier'), 'dossier-desktop.png');
-    await expectLocator(page.locator('#disagreements'), 'disagreements-desktop.png');
     await expectLocator(page.locator('#parts'), 'parts-desktop.png');
-    await expectLocator(page.locator('#sources'), 'sources-desktop.png');
-    await expectLocator(page.locator('#method'), 'method-desktop.png');
+    for (const [id, name] of [
+      ['disagreements', 'disagreements'],
+      ['sources', 'sources'],
+      ['method', 'method'],
+    ] as const) {
+      const section = page.locator(`#${id}`);
+      await expectLocator(section, `${name}-collapsed-desktop.png`);
+      await section.locator(':scope > details > summary').click();
+      await settle(page);
+      await expectLocator(section, `${name}-desktop.png`);
+    }
   });
 
   test('the evidence drawer open on a part', async ({ page }) => {
-    await goToStep(page, 3);
-    const caption = page.getByRole('region', { name: 'Current step' });
-    const evidence = caption.getByRole('button', { name: 'View evidence' });
+    await goToPart(page);
+    const stage = page.getByRole('region', { name: 'The stage' });
+    const evidence = stage.getByRole('button', { name: 'View evidence' });
     for (let attempt = 0; attempt < 8 && !(await evidence.isEnabled()); attempt += 1) {
-      await page.getByRole('button', { name: 'Next step', exact: true }).click();
+      const next = nextReaderButton(page);
+      if (!(await next.isEnabled())) break;
+      await next.click();
     }
     await expect(evidence).toBeEnabled();
     await evidence.click();
@@ -237,20 +277,22 @@ test.describe('mobile study states', () => {
     await expectLocator(page.locator('[data-figure="chain"]').first(), 'chain-step-mobile.png');
   });
 
-  test('an unknown plate and its expanded questions fit on a phone', async ({ page }) => {
+  test('an unknown answer and its object locator fit on a phone', async ({ page }) => {
     const id = await firstItemId(page);
     const steps = await walkSteps(page, id);
     const unknownStep = steps.find((step) => step.figure === 'unknown');
-    test.skip(unknownStep === undefined, 'the study has no unknown plate');
+    test.skip(unknownStep === undefined, 'the study has no unknown finding');
     await page.goto(`items/${id}/#step=${unknownStep?.id ?? 'intro'}`);
     await settle(page);
-    const unknown = page.locator('[data-mode="unknown"]');
-    await expectLocator(unknown, 'unknown-step-mobile.png');
-    const showAll = unknown.getByRole('button', { name: /^Show all \d+ open questions$/ });
-    test.skip((await showAll.count()) === 0, 'the unknown plate has no expandable question list');
-    await showAll.click();
-    await settle(page);
-    await expectLocator(unknown, 'unknown-expanded-mobile.png');
+    const stepId = unknownStep?.id ?? 'intro';
+    await expect(page.getByRole('region', { name: 'Current finding' })).toContainText(
+      await unknownStatementForStep(page, id, stepId),
+    );
+    const locator = page
+      .getByRole('region', { name: 'The stage' })
+      .locator('figure[data-figure="unknown"]');
+    await expect(locator).toHaveCount(1);
+    await expectLocator(locator, 'unknown-step-mobile.png');
   });
 
   test('a selected small part and its evidence drawer fit on a phone', async ({ page }) => {
@@ -264,11 +306,11 @@ test.describe('mobile study states', () => {
       page.getByRole('region', { name: 'The stage' }),
       'selected-part-mobile.png',
     );
-    const evidence = page.getByRole('region', { name: 'Current step' }).getByRole('button', {
+    const evidence = page.getByRole('region', { name: 'The stage' }).getByRole('button', {
       name: 'View evidence',
     });
     if (!(await evidence.isEnabled())) {
-      const next = page.getByRole('button', { name: 'Next step', exact: true });
+      const next = nextReaderButton(page);
       await next.click();
     }
     await expect(evidence).toBeEnabled();

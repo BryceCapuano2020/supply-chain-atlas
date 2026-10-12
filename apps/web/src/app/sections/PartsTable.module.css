@@ -82,7 +82,33 @@
 }
 
 .sortBar {
-  display: none;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.refine {
+  margin-left: auto;
+}
+
+.refine > summary {
+  min-height: 44px;
+  padding: 12px 0;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-underline-offset: 4px;
+}
+
+.refineBody {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3) var(--space-6);
+  padding: var(--space-3) 0;
 }
 
 .empty {
@@ -328,8 +354,8 @@
 
 .item {
   display: grid;
-  gap: 6px;
-  padding: var(--space-2) 0;
+  gap: 2px;
+  padding: var(--space-1) 0;
   border-top: var(--rule);
 }
 
@@ -337,6 +363,13 @@
   display: flex;
   align-items: baseline;
   gap: var(--space-3);
+}
+
+.listed {
+  margin-left: calc(2.5rem + var(--space-3));
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--color-muted);
 }
 
 .itemNumber {
@@ -383,17 +416,12 @@
     display: grid;
   }
 
-  .sortBar {
-    display: grid;
-  }
-
   .count {
     margin-left: 0;
   }
 
-  .item {
-    gap: 4px;
-    padding: 6px 0;
+  .refine {
+    margin-left: 0;
   }
 
   .input {

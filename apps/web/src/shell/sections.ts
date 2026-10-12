@@ -9,9 +9,22 @@ function prefersReducedMotion(): boolean {
 }
 
 /** Scrolls a landmark to the top of the view and focuses its first heading, or the landmark itself. */
-function reveal(target: HTMLElement): void {
+function reveal(target: HTMLElement, behavior?: 'auto' | 'smooth'): void {
+  // Open a section's main disclosure and any ancestors before measuring or moving focus.
+  const sectionDetails = target.querySelector<HTMLDetailsElement>(
+    'details[data-section-disclosure]',
+  );
+  if (sectionDetails !== null) sectionDetails.open = true;
+  let ancestor: HTMLElement | null = target;
+  while (ancestor !== null) {
+    if (ancestor instanceof HTMLDetailsElement) ancestor.open = true;
+    ancestor = ancestor.parentElement;
+  }
   if (typeof target.scrollIntoView === 'function') {
-    target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+    target.scrollIntoView({
+      behavior: prefersReducedMotion() ? 'auto' : (behavior ?? 'smooth'),
+      block: 'start',
+    });
   }
   const focusable = target.querySelector<HTMLElement>('h2') ?? target;
   if (!focusable.hasAttribute('tabindex')) {
@@ -26,10 +39,14 @@ function reveal(target: HTMLElement): void {
  * is revealed once it mounts. A fragment link cannot do this: the browser focuses its target only if the target
  * exists when the link is followed. Resolves true when the landmark was revealed.
  */
-export function focusLandmark(id: string, timeoutMs = LANDMARK_WAIT_MS): Promise<boolean> {
+export function focusLandmark(
+  id: string,
+  timeoutMs = LANDMARK_WAIT_MS,
+  behavior?: 'auto' | 'smooth',
+): Promise<boolean> {
   const ready = document.getElementById(id);
   if (ready !== null) {
-    reveal(ready);
+    reveal(ready, behavior);
     return Promise.resolve(true);
   }
   return new Promise((resolve) => {
@@ -37,7 +54,7 @@ export function focusLandmark(id: string, timeoutMs = LANDMARK_WAIT_MS): Promise
       const target = document.getElementById(id);
       if (target !== null) {
         finish();
-        reveal(target);
+        reveal(target, behavior);
         resolve(true);
       }
     });

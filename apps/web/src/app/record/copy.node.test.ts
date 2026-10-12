@@ -160,7 +160,7 @@ describe('chainLine', () => {
     expect(line).toContain(
       'The reviewed sources do not establish this part’s manufacturing process',
     );
-    expect(line).toContain('Production of carbon fiber');
+    expect(line).toContain('production of carbon fiber');
   });
 
   it('says so when no material is named, and when no step is described', () => {

@@ -124,12 +124,15 @@ describe('CatalogPage, a few studies', () => {
   it('says so when the catalog is empty, and gives the method on the page', () => {
     renderPage([]);
     expect(screen.getByText('No studies have been published yet.')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('About the atlas'));
     expect(screen.getByRole('heading', { name: 'How the studies are made' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Read the method/ })).not.toBeInTheDocument();
   });
 
   it('puts the legend below the studies, each mark in words', () => {
     renderPage([testBikeEntry]);
+    expect(screen.getByRole('group', { name: 'About the atlas' })).not.toHaveAttribute('open');
+    fireEvent.click(screen.getByText('About the atlas'));
     const key = screen.getByRole('region', { name: 'How to read a study' });
     for (const term of ['Cited:', 'Context:', 'Company site:']) {
       expect(within(key).getByText(term)).toBeInTheDocument();
@@ -210,7 +213,9 @@ describe('CatalogPage at scale', () => {
     renderPage(entries);
     // Five categories, six plates each.
     expect(screen.getAllByRole('article')).toHaveLength(30);
-    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(5);
+    expect(
+      within(screen.getByRole('region', { name: 'Studies' })).getAllByRole('heading', { level: 3 }),
+    ).toHaveLength(5);
     expect(screen.getByRole('status')).toHaveTextContent('');
   });
 

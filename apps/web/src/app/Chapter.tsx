@@ -4,21 +4,18 @@ import { brandsNamedFor, coverageFor, placeName, SCOPE_LABEL } from '../data';
 import { ProcessStrip, SiteBadge, TierBadge } from '../features/evidence';
 
 import styles from './Chapter.module.css';
-import { EvidenceButton, Kicker } from './sections/Controls';
+import { EvidenceButton } from './sections/Controls';
+import { disputeScopeLabel, type DisputeRow } from './sections/disputes';
 import { brandShortName, makerCell } from './sections/parts';
 import { Section } from './sections/Section';
 
 import type { DossierModel, DossierRow, OverviewRow } from './chapterModel';
-import type { DisputeRow } from './sections/disputes';
-import type { Bundle, Claim, Gap } from '../contract/types';
+import type { Bundle, Claim, ClaimScope, Gap } from '../contract/types';
 
 type OpenEvidence = (claimIds: string[], title: string) => void;
 
 /** The E1 note: company sites are on record, with no factory tied to this part. */
 export const SITES_NOTE = 'Company sites on record. The factory for this part is unconfirmed.';
-
-/** The first few open questions are shown; the rest sit behind a disclosure. */
-export const DOSSIER_QUESTION_PREVIEW = 3;
 
 /** A recorded place or company location, without implying a shipment to the shop. */
 function whereLine(row: DossierRow): string | null {
@@ -129,29 +126,50 @@ function AtAGlance({ bundle, dossier }: { bundle: Bundle; dossier: DossierModel 
                 : 'context record';
         return maker.node.label + ' (' + qualification + ')';
       })
-      .join(', ') || 'Not established for this build';
+      .join(', ') ||
+    (brands.length > 0
+      ? `${brands.join(', ')} (brand on listing)`
+      : 'Not established for this build');
   const coverage = coverageFor(bundle, dossier.node.id);
-  const directMaterials = dossier.materials.filter((material) =>
-    material.scopes.some((scope) => scope === 'published_build' || scope === 'owner_unit'),
+  const isDirectScope = (scope: ClaimScope) =>
+    scope === 'published_build' || scope === 'owner_unit';
+  const directMaterials = dossier.materials.filter(
+    (material) => material.scopes.length > 0 && material.scopes.every(isDirectScope),
   );
   const contextualMaterials = dossier.materials.filter(
-    (material) =>
-      !material.scopes.some((scope) => scope === 'published_build' || scope === 'owner_unit'),
+    (material) => !directMaterials.includes(material),
   );
+  const shortScope = (scope: ClaimScope): string => {
+    if (scope === 'published_build') return 'Published build';
+    if (scope === 'owner_unit') return 'Owner unit';
+    if (scope === 'company_context') return 'Company context';
+    if (scope === 'other_units') return 'Other model';
+    return 'Industry context';
+  };
+  const directGroups = new Map<string, { scopes: ClaimScope[]; names: string[] }>();
+  for (const material of directMaterials) {
+    const key = material.scopes.join('|');
+    const group = directGroups.get(key) ?? { scopes: material.scopes, names: [] };
+    group.names.push(material.node.label);
+    directGroups.set(key, group);
+  }
+  const directText = [...directGroups.values()]
+    .map(
+      (group) =>
+        `${group.names.length === 1 ? group.names[0] : `${group.names.slice(0, -1).join(', ')} and ${group.names[group.names.length - 1]}`} · ${group.scopes.map(shortScope).join(' + ')}`,
+    )
+    .join('; ');
+  const contextualNames = contextualMaterials.map((material) => material.node.label);
   const materialText =
-    directMaterials.length > 0
-      ? directMaterials
-          .map(
-            (material) =>
-              `${material.node.label} (${material.scopes.map((scope) => SCOPE_LABEL[scope]).join('; ')})`,
-          )
-          .join(', ')
+    directText.length > 0
+      ? contextualNames.length > 0
+        ? `${directText}; mixed or contextual records also name ${contextualNames.join(', ')}`
+        : directText
       : contextualMaterials.length > 0
-        ? `Not specified for this build; context sources name ${contextualMaterials.map((material) => material.node.label).join(', ')}`
+        ? `Not confirmed for this build; mixed or contextual records name ${contextualNames.join(', ')}`
         : 'Not established in reviewed sources';
   const facts = [
-    ...(brands.length > 0 ? [['Listed brand', brands.join(', ')] as const] : []),
-    ['Manufacturer', manufacturerText],
+    ['Maker', manufacturerText],
     [
       'Factory',
       coverage.factory === 'Confirmed'
@@ -176,36 +194,34 @@ function AtAGlance({ bundle, dossier }: { bundle: Bundle; dossier: DossierModel 
   );
 }
 
-/** The open questions for one part: the first few, and a disclosure for the rest. */
+/** One useful question stays in the reading path; full questions remain available on request. */
 function PartQuestions({ gaps }: { gaps: readonly Gap[] }): JSX.Element {
-  const [showAll, setShowAll] = useState(false);
   const listId = `questions-${gaps[0]?.id ?? 'none'}`;
-  const shown = showAll ? gaps : gaps.slice(0, DOSSIER_QUESTION_PREVIEW);
   if (gaps.length === 0) {
     return <p className={styles['muted']}>None recorded.</p>;
   }
   return (
     <div className={styles['questions']}>
-      <ul id={listId} className={styles['questionList']}>
-        {shown.map((gap) => (
+      <ul className={styles['questionList']}>
+        {gaps.slice(0, 1).map((gap) => (
           <li key={gap.id} className={styles['question']}>
             <h4 className={styles['questionTitle']}>{gap.title}</h4>
             <p className={styles['questionText']}>{gap.description}</p>
           </li>
         ))}
       </ul>
-      {gaps.length > DOSSIER_QUESTION_PREVIEW && (
-        <button
-          type="button"
-          className={styles['disclosure']}
-          aria-expanded={showAll}
-          aria-controls={listId}
-          onClick={() => {
-            setShowAll((value) => !value);
-          }}
-        >
-          {showAll ? 'Show fewer' : `Show all ${gaps.length} open questions`}
-        </button>
+      {gaps.length > 1 && (
+        <details className={styles['details']}>
+          <summary>All {gaps.length} open questions</summary>
+          <ul id={listId} className={styles['questionList']}>
+            {gaps.slice(1).map((gap) => (
+              <li key={gap.id} className={styles['question']}>
+                <h4 className={styles['questionTitle']}>{gap.title}</h4>
+                <p className={styles['questionText']}>{gap.description}</p>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
     </div>
   );
@@ -228,7 +244,9 @@ function PartDisputes({
     <div className={styles['disputes']}>
       {rows.map((row) => (
         <div key={row.key} className={styles['dispute']}>
-          <p className={styles['disputeStatus']}>{row.status}</p>
+          <p className={styles['disputeStatus']}>
+            {row.comparison === 'same-build' ? row.status : disputeScopeLabel(row)}
+          </p>
           <dl className={styles['disputeList']}>
             {row.cells.map((cell) => {
               const source = cell.publisher ?? 'No source recorded';
@@ -264,6 +282,7 @@ interface PartDossierProps {
   dossier: DossierModel;
   disputes: readonly DisputeRow[];
   onOpenEvidence: OpenEvidence;
+  returnAction?: { label: string; onClick: () => void } | undefined;
   /** Counts the reader's part choices. Each change calls `onShown` once the dossier is in the page. */
   revealRequest?: number;
   /** Called after the dossier is in the page, so a choice made from elsewhere can scroll to it. */
@@ -327,6 +346,7 @@ export function PartDossier({
   dossier,
   disputes,
   onOpenEvidence,
+  returnAction,
   revealRequest = 0,
   onShown,
 }: PartDossierProps): JSX.Element {
@@ -342,6 +362,13 @@ export function PartDossier({
   const banded = useSideBand(dossierRef, mainRef, sideRef);
   const chainEmpty =
     dossier.makers.length === 0 && dossier.sites.length === 0 && dossier.materials.length === 0;
+  const companyRecordCount =
+    dossier.sites.length +
+    dossier.makers.reduce((count, maker) => count + 1 + maker.sites.length, 0);
+  const materialRecordCount = dossier.materials.reduce(
+    (count, material) => count + 1 + material.inputs.length,
+    0,
+  );
   const hasQuestionsOrDisputes = dossier.openQuestions.length > 0 || disputes.length > 0;
 
   return (
@@ -350,118 +377,135 @@ export function PartDossier({
       eyebrow={dossier.hero ? 'Part in depth' : 'Part'}
       title={node.label}
       lede={
-        chainEmpty
+        !dossier.hero && chainEmpty
           ? dossier.leads.length > 0
             ? 'Specification recorded; upstream research not completed.'
             : 'Upstream research not completed for this part.'
           : undefined
       }
       actions={
-        <button
-          type="button"
-          className={styles['open']}
-          aria-label={`All evidence for ${node.label}`}
-          disabled={dossier.claimIds.length === 0}
-          onClick={() => {
-            onOpenEvidence(dossier.claimIds, node.label);
-          }}
-        >
-          All evidence
-        </button>
+        <>
+          {returnAction && (
+            <button type="button" className={styles['open']} onClick={returnAction.onClick}>
+              {returnAction.label}
+            </button>
+          )}
+          <button
+            type="button"
+            className={styles['open']}
+            aria-label={`All evidence for ${node.label}`}
+            disabled={dossier.claimIds.length === 0}
+            onClick={() => {
+              onOpenEvidence(dossier.claimIds, node.label);
+            }}
+          >
+            All evidence
+          </button>
+        </>
       }
     >
       <div ref={dossierRef} className={styles['dossier']} data-band={banded ? 'true' : undefined}>
         <div ref={mainRef} className={styles['main']}>
-          {dossier.hero && <AtAGlance bundle={bundle} dossier={dossier} />}
+          <AtAGlance bundle={bundle} dossier={dossier} />
           {dossier.leads.length > 0 && (
-            <div className={styles['block']}>
-              <Kicker>Key findings</Kicker>
+            <details className={styles['details']}>
+              <summary>Source findings ({dossier.leads.length})</summary>
               <LeadStatements
                 leads={dossier.leads}
                 partLabel={node.label}
                 onOpenEvidence={onOpenEvidence}
               />
-            </div>
+            </details>
           )}
 
           {!chainEmpty && (
             <div className={styles['block']}>
-              <Kicker>Companies and materials on record</Kicker>
-              {dossier.makers.length > 0 && (
-                <ul className={styles['chain']} aria-label={`Companies named for ${node.label}`}>
-                  {dossier.makers.map((maker) => (
-                    <li key={maker.node.id} className={styles['chainItem']}>
-                      <ChainLine
-                        row={maker}
-                        subject={`${maker.node.label}, a company named for the ${node.label}`}
-                        onOpenEvidence={onOpenEvidence}
-                      />
-                      {maker.sites.length > 0 && (
-                        <div className={styles['sites']}>
-                          <p className={styles['siteNote']}>{SITES_NOTE}</p>
+              {(dossier.makers.length > 0 || dossier.sites.length > 0) && (
+                <details className={styles['details']}>
+                  <summary>Company and site records ({companyRecordCount})</summary>
+                  {dossier.makers.length > 0 && (
+                    <ul
+                      className={styles['chain']}
+                      aria-label={`Companies named for ${node.label}`}
+                    >
+                      {dossier.makers.map((maker) => (
+                        <li key={maker.node.id} className={styles['chainItem']}>
+                          <ChainLine
+                            row={maker}
+                            subject={`${maker.node.label}, a company named for the ${node.label}`}
+                            onOpenEvidence={onOpenEvidence}
+                          />
+                          {maker.sites.length > 0 && (
+                            <div className={styles['sites']}>
+                              <p className={styles['siteNote']}>{SITES_NOTE}</p>
+                              <ul
+                                className={styles['siteList']}
+                                aria-label={`Sites of ${maker.node.label}`}
+                              >
+                                {maker.sites.map((site) => (
+                                  <li key={site.node.id} className={styles['siteItem']}>
+                                    <ChainLine
+                                      row={site}
+                                      site
+                                      subject={`${site.node.label}, a site on record for ${maker.node.label}`}
+                                      onOpenEvidence={onOpenEvidence}
+                                    />
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {dossier.sites.length > 0 && (
+                    <ul className={styles['siteList']} aria-label={`Sites named for ${node.label}`}>
+                      {dossier.sites.map((site) => (
+                        <li key={site.node.id} className={styles['siteItem']}>
+                          <ChainLine
+                            row={site}
+                            site
+                            subject={`${site.node.label}, a site on record for the ${node.label}`}
+                            onOpenEvidence={onOpenEvidence}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </details>
+              )}
+              {dossier.materials.length > 0 && (
+                <details className={styles['details']}>
+                  <summary>Material and upstream records ({materialRecordCount})</summary>
+                  <ul className={styles['chain']} aria-label={`Materials of ${node.label}`}>
+                    {dossier.materials.map((material) => (
+                      <li key={material.node.id} className={styles['chainItem']}>
+                        <ChainLine
+                          row={material}
+                          subject={`${material.node.label}, a material of the ${node.label}`}
+                          onOpenEvidence={onOpenEvidence}
+                        />
+                        {material.inputs.length > 0 && (
                           <ul
-                            className={styles['siteList']}
-                            aria-label={`Sites of ${maker.node.label}`}
+                            className={styles['inputList']}
+                            aria-label={`Inputs to ${material.node.label}`}
                           >
-                            {maker.sites.map((site) => (
-                              <li key={site.node.id} className={styles['siteItem']}>
+                            {material.inputs.map((input) => (
+                              <li key={input.node.id} className={styles['inputItem']}>
                                 <ChainLine
-                                  row={site}
-                                  site
-                                  subject={`${site.node.label}, a site on record for ${maker.node.label}`}
+                                  row={input}
+                                  subject={`${input.node.label}, an input to ${material.node.label}`}
                                   onOpenEvidence={onOpenEvidence}
                                 />
                               </li>
                             ))}
                           </ul>
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {dossier.sites.length > 0 && (
-                <ul className={styles['siteList']} aria-label={`Sites named for ${node.label}`}>
-                  {dossier.sites.map((site) => (
-                    <li key={site.node.id} className={styles['siteItem']}>
-                      <ChainLine
-                        row={site}
-                        site
-                        subject={`${site.node.label}, a site on record for the ${node.label}`}
-                        onOpenEvidence={onOpenEvidence}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {dossier.materials.length > 0 && (
-                <ul className={styles['chain']} aria-label={`Materials of ${node.label}`}>
-                  {dossier.materials.map((material) => (
-                    <li key={material.node.id} className={styles['chainItem']}>
-                      <ChainLine
-                        row={material}
-                        subject={`${material.node.label}, a material of the ${node.label}`}
-                        onOpenEvidence={onOpenEvidence}
-                      />
-                      {material.inputs.length > 0 && (
-                        <ul
-                          className={styles['inputList']}
-                          aria-label={`Inputs to ${material.node.label}`}
-                        >
-                          {material.inputs.map((input) => (
-                            <li key={input.node.id} className={styles['inputItem']}>
-                              <ChainLine
-                                row={input}
-                                subject={`${input.node.label}, an input to ${material.node.label}`}
-                                onOpenEvidence={onOpenEvidence}
-                              />
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </li>
-                  ))}
-                </ul>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
               )}
             </div>
           )}
@@ -473,29 +517,42 @@ export function PartDossier({
             className={styles['side']}
             aria-label={`Questions and disputes for ${node.label}`}
           >
-            <div className={styles['block']}>
-              <h3 className={styles['subhead']}>
-                Open questions
-                <span className={styles['count']}>{dossier.openQuestions.length}</span>
-              </h3>
-              <PartQuestions gaps={dossier.openQuestions} />
-            </div>
-            <div className={styles['block']}>
-              <h3 className={styles['subhead']}>Published listing differences</h3>
-              <PartDisputes
-                rows={disputes}
-                partLabel={node.label}
-                onOpenEvidence={onOpenEvidence}
-              />
-            </div>
+            {dossier.openQuestions.length > 0 && (
+              <div className={styles['block']}>
+                <h3 className={styles['subhead']}>
+                  Open questions
+                  <span className={styles['count']}>{dossier.openQuestions.length}</span>
+                </h3>
+                <PartQuestions gaps={dossier.openQuestions} />
+              </div>
+            )}
+            {disputes.length > 0 && (
+              <div className={styles['block']}>
+                <h3 className={styles['subhead']}>
+                  {disputes.every((row) => row.comparison === 'same-build')
+                    ? 'Published listing differences'
+                    : disputes.every((row) => row.comparison === 'other-build')
+                      ? 'Other-unit variants'
+                      : disputes.every((row) => row.comparison === 'context')
+                        ? 'Company and industry context'
+                        : 'Listing differences and build variants'}
+                </h3>
+                <PartDisputes
+                  rows={disputes}
+                  partLabel={node.label}
+                  onOpenEvidence={onOpenEvidence}
+                />
+              </div>
+            )}
           </aside>
         )}
       </div>
 
       {dossier.processes.length > 0 && (
-        <div className={styles['process']}>
+        <details className={`${styles['details']} ${styles['process']}`}>
+          <summary>Manufacturing notes ({dossier.processes.length})</summary>
           <ProcessStrip bundle={bundle} nodeId={node.id} onOpenEvidence={onOpenEvidence} />
-        </div>
+        </details>
       )}
     </Section>
   );
@@ -505,46 +562,34 @@ interface OverviewProps {
   rows: readonly OverviewRow[];
   onSelectNode: (nodeId: string) => void;
   onOpenEvidence: OpenEvidence;
+  returnAction?: { label: string; onClick: () => void } | undefined;
 }
 
 /**
  * The overview, shown while the journey is on a step with no single part: the parts in depth side by side
  * with their brand or manufacturer, candidate sites, material coverage and open questions.
  */
-export function OverviewDossier({
-  rows,
-  onSelectNode,
-  onOpenEvidence,
-}: OverviewProps): JSX.Element {
+export function OverviewDossier({ rows, onSelectNode, returnAction }: OverviewProps): JSX.Element {
   return (
     <Section
       id="dossier"
       eyebrow="Overview"
-      title="The parts in depth, side by side"
-      lede="Compare the parts researched in depth. “Specified” materials are linked to the part by a source; “General context” describes industry practice. A company site alone does not confirm a part’s factory."
+      title="Parts researched in depth"
+      lede="Choose a researched part to open its findings and source trail."
+      actions={
+        returnAction ? (
+          <button type="button" className={styles['open']} onClick={returnAction.onClick}>
+            {returnAction.label}
+          </button>
+        ) : undefined
+      }
     >
       <ul className={styles['overview']}>
         {rows.map((row) => (
           <li key={row.node.id} className={styles['overviewItem']}>
             <h3 className={styles['overviewName']}>{row.node.label}</h3>
-            <dl className={styles['overviewFacts']}>
-              <div>
-                <dt>Brand / manufacturer</dt>
-                <dd>{makerCell(row).text}</dd>
-              </div>
-              <div>
-                <dt>Candidate sites</dt>
-                <dd>{row.sites === 0 ? 'None recorded' : row.sites}</dd>
-              </div>
-              <div>
-                <dt>Material coverage</dt>
-                <dd>{row.materials}</dd>
-              </div>
-              <div>
-                <dt>Open questions</dt>
-                <dd>{row.openQuestions === 0 ? 'None recorded' : row.openQuestions}</dd>
-              </div>
-            </dl>
+            <p className={styles['overviewMaker']}>{makerCell(row).text}</p>
+            <span className={styles['overviewResearch']}>Researched in depth</span>
             <div className={styles['overviewActions']}>
               <button
                 type="button"
@@ -556,15 +601,6 @@ export function OverviewDossier({
               >
                 Explore part
               </button>
-              <EvidenceButton
-                name={`All evidence for ${row.node.label}`}
-                disabled={row.claimIds.length === 0}
-                onClick={() => {
-                  onOpenEvidence(row.claimIds, row.node.label);
-                }}
-              >
-                All evidence
-              </EvidenceButton>
             </div>
           </li>
         ))}

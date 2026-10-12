@@ -1,8 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { firstPartHash, gotoItem } from './helpers';
-
-const COUNTER = /^\d{2} \/ \d{2}$/;
+import { bundleOf, firstItemId, firstPartHash, gotoItem, tracedParts } from './helpers';
 
 /** Presses Tab, or Shift+Tab, until the focused element's text is `label`. Keys only, no focus calls. */
 async function tabTo(
@@ -21,15 +19,21 @@ async function tabTo(
   throw new Error(`could not reach "${label}" with ${key}`);
 }
 
-test('a keyboard-only reader can skip to the journey, step, play, open evidence, close it and come back', async ({
+test('a keyboard-only reader can navigate findings, open evidence, close it and return', async ({
   page,
 }) => {
+  const id = await firstItemId(page);
   await gotoItem(page, await firstPartHash(page));
-  const counter = page.getByRole('region', { name: 'Current step' }).getByText(COUNTER);
+  const firstPart = tracedParts(await bundleOf(page, id))[0];
+  if (firstPart === undefined) test.skip(true, 'the study traces no part');
+  const questionGroup = page.getByRole('group', {
+    name: `${firstPart?.label ?? ''} questions`,
+  });
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  const currentCount = await counter.textContent();
-  const currentIndex = Number((currentCount ?? '').split('/')[0]?.trim());
-  const total = String(Number((currentCount ?? '').split('/')[1]?.trim())).padStart(2, '0');
+  await expect(questionGroup.getByRole('button', { name: 'Maker & factory' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 
   // The skip link is the first stop, and it lands on the controls.
   await page.keyboard.press('Tab');
@@ -38,20 +42,25 @@ test('a keyboard-only reader can skip to the journey, step, play, open evidence,
   await page.keyboard.press('Enter');
   await expect(page.locator('#journey-controls')).toBeFocused();
 
-  // Arrow keys step through the journey from the controls.
-  await expect(counter).toHaveText(currentCount ?? '');
+  // Arrow keys move between the selected part's two reader questions.
   await page.keyboard.press('ArrowRight');
-  await expect(counter).toHaveText(`${String(currentIndex + 1).padStart(2, '0')} / ${total}`);
+  await expect(questionGroup.getByRole('button', { name: 'Materials' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByRole('region', { name: 'Current finding' })).toBeInViewport({
+    ratio: 0.2,
+  });
   await page.keyboard.press('ArrowLeft');
-  await expect(counter).toHaveText(currentCount ?? '');
-
-  // Play with the keyboard, then pause with Space on the same button.
-  await tabTo(page, 'Play');
-  await page.keyboard.press('Enter');
-  const pause = page.getByRole('button', { name: 'Pause' });
-  await expect(pause).toBeFocused();
-  await page.keyboard.press('Space');
-  await expect(page.getByRole('button', { name: 'Play' })).toBeFocused();
+  await expect(questionGroup.getByRole('button', { name: 'Maker & factory' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByRole('region', { name: 'Current finding' })).toBeInViewport({
+    ratio: 0.2,
+  });
+  await expect(page.getByRole('button', { name: 'Play' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Pause' })).toHaveCount(0);
 
   // Open the evidence from the caption, then close it with Escape.
   await tabTo(page, 'View evidence');

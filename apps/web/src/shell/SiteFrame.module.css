@@ -27,8 +27,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-6);
-  min-height: 40px;
-  padding-block: var(--space-2);
+  min-height: var(--site-header-height);
+  padding-block: 3px;
   padding-inline: max(
     var(--page-inset),
     calc((100% - var(--page-measure)) / 2 + var(--page-inset))
@@ -55,75 +55,40 @@
 }
 
 .crumbs {
-  flex: 1 1 auto;
   min-width: 0;
-  font-family: var(--font-mono);
-  font-size: var(--label-size);
-  letter-spacing: var(--label-tracking);
-  text-transform: uppercase;
-}
-
-.crumbs ol {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--color-muted);
-  min-width: 0;
-}
-
-.crumbs li {
-  min-width: 0;
-}
-
-/* The study's own name is the last crumb. It gives way with an ellipsis; its full text stays in the DOM. */
-.crumbs li:last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  flex: 0 1 auto;
-}
-
-.crumbs li + li::before {
-  content: '/';
-  padding: 0 var(--space-2);
-  color: var(--color-accent-text);
+  font: 14px/1.2 var(--font-sans);
 }
 
 .crumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--color-muted);
   text-decoration: none;
 }
 
 .crumbs a:hover {
   color: var(--color-ink);
-  text-decoration: underline;
-  text-decoration-color: var(--color-accent);
-  text-underline-offset: 4px;
 }
 
-.crumbs [aria-current='page'] {
-  color: var(--color-ink);
+.backCompact {
+  display: none;
 }
 
-/* At least 24 px tall, so the link's hit area meets the target size. */
+/* The quiet navigation link retains a full touch target. */
 .method {
   margin-left: auto;
   display: inline-flex;
   align-items: center;
-  min-height: 24px;
-  font-family: var(--font-mono);
-  font-size: var(--label-size);
-  letter-spacing: var(--label-tracking);
-  text-transform: uppercase;
-  color: var(--color-ink);
-  text-decoration: underline;
-  text-decoration-color: var(--color-accent);
-  text-underline-offset: 4px;
+  min-height: 44px;
+  font: 14px/1.2 var(--font-sans);
+  color: var(--color-muted);
+  text-decoration: none;
   white-space: nowrap;
+}
+
+.method:hover {
+  color: var(--color-ink);
 }
 
 .footer {
@@ -140,7 +105,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: start;
-  gap: var(--space-6) var(--space-10);
+  gap: var(--space-6) var(--space-8);
 }
 
 .footerLead {
@@ -213,22 +178,24 @@
 
 @media (max-width: 599px) {
   .header {
-    gap: var(--space-2) var(--space-4);
-    padding-block: var(--space-2);
+    gap: 8px;
     padding-inline: var(--gutter);
   }
 
+  .header .wordmark {
+    font-size: 1.125rem;
+  }
+
+  .backFull {
+    display: none;
+  }
+
+  .backCompact {
+    display: inline;
+  }
+
   .crumbs {
-    order: 3;
-    flex-basis: 100%;
-  }
-
-  .crumbs ol {
-    flex-wrap: nowrap;
-  }
-
-  .method {
-    font-size: 10px;
+    font-size: 13px;
   }
 
   .footerInner {

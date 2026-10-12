@@ -60,12 +60,30 @@ export interface DisputeRow {
   values: number;
   /** The status in words, for example "Three listings, two values". */
   status: string;
+  /** Scope group shown by this row. Variant/context rows retain the current build as a comparator when available. */
+  comparison: 'same-build' | 'other-build' | 'context';
 }
 
 export interface DisputeMatrix {
   columns: DisputeColumn[];
   /** The widest disputes first: most listings, then by part label and predicate. */
   rows: DisputeRow[];
+}
+
+/** Applicability label for a row, including whether the published-build value is present as a comparator. */
+export function disputeScopeLabel(row: Pick<DisputeRow, 'cells' | 'comparison'>): string {
+  const hasBuildValue = row.cells.some(
+    (cell) => cell.claim.scope === 'published_build' || cell.claim.scope === 'owner_unit',
+  );
+  if (row.comparison === 'same-build') return 'Published-build values';
+  if (row.comparison === 'other-build') {
+    return hasBuildValue
+      ? 'Other-unit values, compared with the published build'
+      : 'Other-unit values';
+  }
+  return hasBuildValue
+    ? 'Company or industry context, compared with the published build'
+    : 'Company or industry context';
 }
 
 /** A count in words up to twelve, then in digits. */
@@ -79,6 +97,11 @@ export function statusSentence(listings: number, values: number): string {
   const listingWord = listings === 1 ? 'listing' : 'listings';
   const valueWord = values === 1 ? 'value' : 'values';
   return `${first.charAt(0).toUpperCase()}${first.slice(1)} ${listingWord}, ${countWord(values)} ${valueWord}`;
+}
+
+/** Compare presentation variants without erasing meaningful punctuation such as a model hyphen. */
+function normalizedValue(value: string): string {
+  return value.trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
 /**
@@ -149,8 +172,66 @@ export function disputeMatrix(bundle: Bundle): DisputeMatrix {
   const claimsById = index.claims;
   const byKey = new Map<
     string,
-    { subjectId: string; label?: string; predicate: string; ids: string[] }
+    {
+      subjectId: string;
+      label: string | undefined;
+      predicate: string;
+      ids: string[];
+      comparison: DisputeRow['comparison'];
+    }
   >();
+
+  const add = (
+    baseKey: string,
+    subjectId: string,
+    label: string | undefined,
+    predicate: string,
+    comparison: DisputeRow['comparison'],
+    claims: readonly Claim[],
+  ): void => {
+    if (claims.length === 0) return;
+    const key = `${baseKey}\u0000${comparison}`;
+    const entry: {
+      subjectId: string;
+      label: string | undefined;
+      predicate: string;
+      ids: string[];
+      comparison: DisputeRow['comparison'];
+    } = byKey.get(key) ?? { subjectId, label, predicate, ids: [], comparison };
+    for (const claim of claims) {
+      if (!entry.ids.includes(claim.id)) entry.ids.push(claim.id);
+    }
+    byKey.set(key, entry);
+  };
+
+  const addScopedRows = (
+    baseKey: string,
+    subjectId: string,
+    label: string | undefined,
+    predicate: string,
+    members: readonly Claim[],
+  ): void => {
+    const direct = members.filter(
+      (claim) => claim.scope === 'published_build' || claim.scope === 'owner_unit',
+    );
+    // A single current-build value is a baseline, not a disagreement by itself.
+    const directValues = new Set(direct.map((claim) => normalizedValue(claim.value)));
+    if (directValues.size > 1) {
+      add(baseKey, subjectId, label, predicate, 'same-build', direct);
+    }
+    for (const comparison of ['other-build', 'context'] as const) {
+      const scoped = members.filter((claim) =>
+        comparison === 'other-build'
+          ? claim.scope === 'other_units'
+          : claim.scope === 'company_context' || claim.scope === 'industry_context',
+      );
+      if (scoped.length === 0) continue;
+      // Keep the listed build beside a variant/context value so the latter has a clear comparator,
+      // while preserving the direct-only row separately when it contains a real disagreement.
+      add(baseKey, subjectId, label, predicate, comparison, [...direct, ...scoped]);
+    }
+  };
+
   for (const component of conflictComponents(bundle)) {
     const members = component
       .map((id) => claimsById.get(id))
@@ -161,31 +242,27 @@ export function disputeMatrix(bundle: Bundle): DisputeMatrix {
       // predicate and part, so the disagreement is shown once and not as two one-sided rows.
       const subjects = [...new Set(members.map((claim) => claim.subject_id))];
       const predicates = [...new Set(members.map((claim) => claim.predicate))];
-      byKey.set(
+      addScopedRows(
         `mixed\u0000${members
           .map((claim) => claim.id)
           .sort()
           .join('\u0001')}`,
-        {
-          subjectId: subjects[0] ?? '',
-          label: subjects.map((id) => index.nodes.get(id)?.label ?? id).join(' and '),
-          predicate: predicates.join(' and '),
-          ids: members.map((claim) => claim.id),
-        },
+        subjects[0] ?? '',
+        subjects.map((id) => index.nodes.get(id)?.label ?? id).join(' and '),
+        predicates.join(' and '),
+        members,
       );
       continue;
     }
-    for (const claim of members) {
-      const key = `${claim.subject_id}\u0000${claim.predicate}`;
-      const entry = byKey.get(key) ?? {
-        subjectId: claim.subject_id,
-        predicate: claim.predicate,
-        ids: [],
-      };
-      if (!entry.ids.includes(claim.id)) {
-        entry.ids.push(claim.id);
-      }
-      byKey.set(key, entry);
+    const first = members[0];
+    if (first !== undefined) {
+      addScopedRows(
+        `${first.subject_id}\u0000${first.predicate}`,
+        first.subject_id,
+        undefined,
+        first.predicate,
+        members,
+      );
     }
   }
 
@@ -203,7 +280,7 @@ export function disputeMatrix(bundle: Bundle): DisputeMatrix {
       };
     });
     const listingKeys = new Set(cells.map((cell) => cell.sourceId ?? cell.claim.id));
-    const values = new Set(cells.map((cell) => cell.value.trim().toLowerCase()));
+    const values = new Set(cells.map((cell) => normalizedValue(cell.value)));
     return {
       key,
       subjectId: entry.subjectId,
@@ -212,6 +289,7 @@ export function disputeMatrix(bundle: Bundle): DisputeMatrix {
       cells,
       listings: listingKeys.size,
       values: values.size,
+      comparison: entry.comparison,
     };
   });
 

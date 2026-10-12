@@ -7,130 +7,107 @@ import { testBikeBundle } from '../../test/fixtures/bundle';
 
 import { buildJourney } from './buildJourney';
 import { JourneyControls } from './JourneyControls';
+import { readerDestination, readerDestinationLabel, readerParts } from './readerNavigation';
 import { journeyReducer } from './reducer';
 
 import type { JourneyState } from './reducer';
 
 const steps = buildJourney(testBikeBundle);
-const last = steps.length - 1;
+const parts = readerParts(steps);
+const frame = parts[0];
+if (frame === undefined) throw new Error('No first reader part');
+const nextPart = parts[1];
+if (nextPart === undefined) throw new Error('No second reader part');
+// Capture the narrowed value outside a default-parameter closure; TypeScript does not retain
+// control-flow narrowing for the mutable module binding in that closure.
+const firstMakerIndex = frame.makerIndex;
 
-function renderControls(state: JourneyState = { index: 0, playing: false }) {
+function renderControls(state: JourneyState = { index: firstMakerIndex }) {
   const dispatch = vi.fn();
   const user = userEvent.setup();
   render(<JourneyControls steps={steps} state={state} dispatch={dispatch} />);
   return { dispatch, user };
 }
 
-/** Wires the controls to the real reducer, so the buttons are tested end to end. */
 function LiveControls({ initial }: { initial: JourneyState }) {
   const [state, dispatch] = useReducer(journeyReducer(steps), initial);
   return (
     <>
       <JourneyControls steps={steps} state={state} dispatch={dispatch} />
-      <p>
-        index {state.index} {state.playing ? 'playing' : 'paused'}
-      </p>
+      <p>index {state.index}</p>
     </>
   );
 }
 
 describe('JourneyControls', () => {
-  it('names the previous, play and next buttons', () => {
+  it('offers one part selector and no playback controls', () => {
     renderControls();
-    expect(screen.getByRole('button', { name: 'Previous step' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Play' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Next step' })).toBeEnabled();
+    expect(screen.getByRole('combobox', { name: 'Choose a part' })).toHaveValue(frame.nodeId);
+    expect(screen.queryByRole('button', { name: 'Play' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Pause' })).not.toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Study navigation' })).toHaveTextContent(
+      `Part 1 of ${parts.length}`,
+    );
   });
 
-  it('shows Pause while playing', () => {
-    renderControls({ index: 1, playing: true });
-    expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
-  });
-
-  it('makes each segment name a direct navigation button', () => {
+  it('offers Maker & factory and Materials for the selected part', () => {
     renderControls();
-    const stepper = screen.getByRole('list', { name: 'Steps' });
-    expect(within(stepper).getAllByRole('button').length).toBeGreaterThan(1);
-    expect(within(stepper).getByRole('button', { name: 'Frame' })).toBeInTheDocument();
-  });
-
-  it('shows Maker and Materials as the active part switch', () => {
-    renderControls({ index: 2, playing: false });
-    const view = screen.getByRole('group', { name: 'Frame: view' });
-    expect(within(view).getByRole('button', { name: 'Maker' })).toHaveAttribute(
+    const group = screen.getByRole('group', { name: `${frame.label} questions` });
+    expect(within(group).getByRole('button', { name: 'Maker & factory' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
-    expect(within(view).getByRole('button', { name: 'Materials' })).toHaveAttribute(
+    expect(within(group).getByRole('button', { name: 'Materials' })).toHaveAttribute(
       'aria-pressed',
       'false',
     );
   });
 
-  it('marks the selected part and active beat', () => {
-    renderControls({ index: 3, playing: false });
-    expect(screen.getByRole('button', { name: 'Frame' })).toHaveAttribute('aria-current', 'step');
-    expect(
-      screen.getByRole('group', { name: 'Frame: view' }).querySelector('[aria-pressed="true"]'),
-    ).toHaveTextContent('Materials');
+  it('labels the next action with its destination and skips the explode stop', () => {
+    const target = readerDestination(steps, 0, 1);
+    expect(target).toBe(frame.makerIndex);
+    expect(readerDestinationLabel(steps, target)).toBe(frame.label);
+    renderControls({ index: 0 });
+    expect(screen.getByRole('button', { name: `Next: ${frame.label}` })).toBeEnabled();
   });
 
-  it('dispatches the matching action for each transport button', async () => {
-    const { dispatch, user } = renderControls({ index: 2, playing: false });
-    await user.click(screen.getByRole('button', { name: 'Previous step' }));
-    await user.click(screen.getByRole('button', { name: 'Play' }));
-    await user.click(screen.getByRole('button', { name: 'Next step' }));
+  it('navigates between questions and then to the next part', async () => {
+    const { dispatch, user } = renderControls({ index: frame.makerIndex });
+    await user.click(screen.getByRole('button', { name: `Next: Materials for ${frame.label}` }));
+    expect(dispatch).toHaveBeenCalledWith({ type: 'goto', index: frame.materialsIndex });
+  });
+
+  it('selects a part directly and preserves the overview route', async () => {
+    const { dispatch, user } = renderControls({ index: frame.makerIndex });
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Choose a part' }),
+      nextPart.nodeId,
+    );
+    await user.click(screen.getByRole('button', { name: 'Build overview' }));
     expect(dispatch.mock.calls.map((call: unknown[]) => call[0])).toEqual([
-      { type: 'prev' },
-      { type: 'toggle' },
-      { type: 'next' },
+      { type: 'goto', index: nextPart.makerIndex },
+      { type: 'goto', index: steps.findIndex((step) => step.kind === 'overview') },
     ]);
   });
 
-  it('jumps to the start of a part when its name is pressed', async () => {
-    const { dispatch, user } = renderControls();
-    await user.click(screen.getByRole('button', { name: 'Wheelset' }));
-    expect(dispatch).toHaveBeenCalledWith({ type: 'goto', index: 4 });
+  it('does not offer the redundant Build overview action on the opening orientation', () => {
+    renderControls({ index: 0 });
+    expect(screen.queryByRole('button', { name: 'Build overview' })).not.toBeInTheDocument();
   });
 
-  it('jumps between Maker and Materials for the active part', async () => {
-    const { dispatch, user } = renderControls({ index: 2, playing: false });
-    await user.click(screen.getByRole('button', { name: 'Materials' }));
-    expect(dispatch).toHaveBeenCalledWith({ type: 'goto', index: 3 });
+  it('does not expose skipped orientation steps as mandatory Previous/Next stops', () => {
+    const first = frame.makerIndex;
+    renderControls({ index: first });
+    expect(screen.getByRole('button', { name: 'Previous finding' })).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: `Next: Materials for ${frame.label}` }),
+    ).toBeInTheDocument();
   });
 
-  it('toggles playback once with the space bar on the play button, which is the native activation', async () => {
-    const { dispatch, user } = renderControls();
-    screen.getByRole('button', { name: 'Play' }).focus();
-    await user.keyboard(' ');
-    expect(dispatch.mock.calls.map((call: unknown[]) => call[0])).toEqual([{ type: 'toggle' }]);
-  });
-
-  it('moves through the steps with the real reducer, and Space pauses and plays', async () => {
+  it('moves only after a deliberate navigation click', async () => {
     const user = userEvent.setup();
-    render(<LiveControls initial={{ index: 0, playing: false }} />);
-    await user.click(screen.getByRole('button', { name: 'Next step' }));
-    expect(screen.getByText(/index 1 paused/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Play' }));
-    expect(screen.getByText(/index 1 playing/)).toBeInTheDocument();
-    screen.getByRole('button', { name: 'Pause' }).focus();
-    await user.keyboard(' ');
-    expect(screen.getByText(/index 1 paused/)).toBeInTheDocument();
-    expect(last).toBeGreaterThan(0);
-  });
-
-  it('offers a Choose part control for narrow screens', () => {
-    renderControls({ index: 3, playing: false });
-    const picker = screen.getByRole('combobox', { name: 'Choose a part' });
-    expect(picker).toHaveValue('part-frame');
-  });
-
-  it('jumps to the selected part from the phone picker', async () => {
-    const { dispatch, user } = renderControls();
-    await user.selectOptions(
-      screen.getByRole('combobox', { name: 'Choose a part' }),
-      'part-wheelset',
-    );
-    expect(dispatch).toHaveBeenCalledWith({ type: 'goto', index: 4 });
+    render(<LiveControls initial={{ index: 0 }} />);
+    await user.click(screen.getByRole('button', { name: `Next: ${frame.label}` }));
+    expect(screen.getByText(`index ${frame.makerIndex}`)).toBeInTheDocument();
   });
 });

@@ -31,12 +31,12 @@ describe('eyebrowOf', () => {
 });
 
 describe('Masthead', () => {
-  it('leads with the product, a human question and compact build description', () => {
+  it('leads with one study identity, the product and compact build description', () => {
     render(<Masthead bundle={testKettleBundle} />);
     expect(
       screen.getByRole('heading', { level: 1, name: testKettleBundle.title }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Who made its parts?')).toBeInTheDocument();
+    expect(screen.queryByText('Who made its parts?')).not.toBeInTheDocument();
     expect(screen.getByText(testKettleBundle.subtitle)).toBeInTheDocument();
     expect(screen.queryByText(testKettleBundle.summary ?? '')).not.toBeInTheDocument();
     expect(screen.queryByText('Statements', { selector: 'dt' })).not.toBeInTheDocument();

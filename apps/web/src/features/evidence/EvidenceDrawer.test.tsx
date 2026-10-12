@@ -12,12 +12,13 @@ const FRAME_CHAIN = ['c-frame-spec', 'c-frame-ship', 'c-frame-plant', 'c-materia
 
 function Harness({ initial }: { initial: string[] | null }): JSX.Element {
   const [ids, setIds] = useState<string[] | null>(initial);
+  const openIds = initial ?? FRAME_CHAIN;
   return (
     <>
       <button
         type="button"
         onClick={() => {
-          setIds(FRAME_CHAIN);
+          setIds(openIds);
         }}
       >
         Open frame evidence
@@ -26,6 +27,7 @@ function Harness({ initial }: { initial: string[] | null }): JSX.Element {
       <EvidenceDrawer
         bundle={testBikeBundle}
         claimIds={ids}
+        allClaimIds={FRAME_CHAIN}
         title="Frame"
         onClose={() => {
           setIds(null);
@@ -64,6 +66,46 @@ describe('EvidenceDrawer', () => {
     expect(screen.getByRole('dialog', { name: 'Selected evidence' })).toBeInTheDocument();
   });
 
+  it('opens on the current finding and offers the complete part evidence as a secondary view', async () => {
+    const user = userEvent.setup();
+    render(
+      <EvidenceDrawer
+        bundle={testBikeBundle}
+        claimIds={['c-frame-spec']}
+        allClaimIds={FRAME_CHAIN}
+        title="Frame materials"
+        onClose={vi.fn()}
+      />,
+    );
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(
+      screen.getByText('The Test Bike frame is a 6061 aluminium alloy frame.'),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /All evidence for this part/ }));
+    expect(screen.getAllByRole('article')).toHaveLength(4);
+    expect(screen.getByRole('button', { name: 'Back to this finding' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await user.click(screen.getByRole('button', { name: 'Back to this finding' }));
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+  });
+
+  it('starts focused again when the same request is reopened after viewing all part evidence', async () => {
+    const user = userEvent.setup();
+    render(<Harness initial={['c-frame-spec']} />);
+    const opener = screen.getByRole('button', { name: 'Open frame evidence' });
+    await user.click(screen.getByRole('button', { name: /All evidence for this part/ }));
+    expect(screen.getAllByRole('article')).toHaveLength(FRAME_CHAIN.length);
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await user.click(opener);
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: /All evidence for this part/ })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
   it('offers a contents list for a long selection and moves focus to the chosen finding', async () => {
     const user = userEvent.setup();
     const claims = Array.from({ length: 10 }, (_, index) => makeClaim({ id: `finding-${index}` }));
@@ -97,13 +139,13 @@ describe('EvidenceDrawer', () => {
       />,
     );
     const headings = screen.getAllByRole('heading', { level: 3 });
-    expect(headings.map((heading) => heading.textContent)).toEqual(['Cited 3', 'Context 1']);
+    expect(headings.map((heading) => heading.textContent)).toEqual(['Cited', 'Context']);
     expect(screen.getAllByRole('article')).toHaveLength(4);
 
-    const cited = screen.getByRole('region', { name: 'Cited 3' });
+    const cited = screen.getByRole('region', { name: 'Cited' });
     expect(within(cited).getAllByRole('article')).toHaveLength(3);
-    const probable = screen.getByRole('region', { name: 'Context 1' });
-    expect(within(probable).getByText('Industry-level data')).toBeInTheDocument();
+    const probable = screen.getByRole('region', { name: 'Context' });
+    expect(within(probable).getAllByRole('article')).toHaveLength(1);
   });
 
   it('counts the quotes in each group that could not be checked again, in the group header', () => {
@@ -117,30 +159,33 @@ describe('EvidenceDrawer', () => {
     render(
       <EvidenceDrawer bundle={bundle} claimIds={FRAME_CHAIN} title="Frame" onClose={vi.fn()} />,
     );
-    const cited = screen.getByRole('region', { name: 'Cited 3' });
+    const cited = screen.getByRole('region', { name: 'Cited' });
     expect(within(cited).getByText('3 quotes could not be checked again')).toBeInTheDocument();
     expect(within(cited).getAllByText('Not checked again')).toHaveLength(3);
-    const probable = screen.getByRole('region', { name: 'Context 1' });
+    const probable = screen.getByRole('region', { name: 'Context' });
     expect(within(probable).queryByText(/could not be checked again/)).not.toBeInTheDocument();
   });
 
-  it('says so when a group is empty', () => {
+  it('omits the empty tier group when the selection is cited only', () => {
     render(
       <EvidenceDrawer
         bundle={testBikeBundle}
-        claimIds={['c-material-industry']}
-        title="Aluminium"
+        claimIds={['c-frame-spec']}
+        title="Frame"
         onClose={vi.fn()}
       />,
     );
-    const cited = screen.getByRole('region', { name: 'Cited 0' });
-    expect(within(cited).getByText('None in this selection.')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Cited' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Context' })).not.toBeInTheDocument();
   });
 
   it('shows the empty state for an empty selection', () => {
     render(
       <EvidenceDrawer bundle={testBikeBundle} claimIds={[]} title="Nothing" onClose={vi.fn()} />,
     );
+    expect(screen.getByText('No source establishes this yet.')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Cited' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Context' })).not.toBeInTheDocument();
     expect(screen.getByText('No source establishes this yet.')).toBeInTheDocument();
     expect(screen.queryByRole('article')).not.toBeInTheDocument();
   });
@@ -196,6 +241,39 @@ describe('EvidenceDrawer', () => {
       expect(dialog).toContainElement(document.activeElement as HTMLElement);
     }
   }, 15_000);
+
+  it('skips controls inside closed research details and includes them when opened', async () => {
+    const user = userEvent.setup();
+    render(
+      <EvidenceDrawer
+        bundle={testBikeBundle}
+        claimIds={['c-frame-spec']}
+        allClaimIds={FRAME_CHAIN}
+        onClose={vi.fn()}
+      />,
+    );
+    const close = screen.getByRole('button', { name: 'Close' });
+    const researchDetails = screen.getByText('Research details').closest('details');
+    if (researchDetails === null) throw new Error('research details disclosure missing');
+    const nested = document.createElement('details');
+    const nestedSummary = document.createElement('summary');
+    nestedSummary.textContent = 'Nested disclosure';
+    nested.append(nestedSummary);
+    researchDetails.append(nested);
+    close.focus();
+    await user.tab({ shift: true });
+    // The last visible stop is the finding link; the Copy hash button is inside closed details.
+    expect(screen.getByRole('button', { name: 'Copy link to this finding' })).toHaveFocus();
+    const research = screen.getByText('Research details');
+    await user.click(research);
+    screen.getByRole('button', { name: 'Copy the full record ID' }).focus();
+    await user.tab();
+    expect(nestedSummary).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Copy link to this finding' })).toHaveFocus();
+    await user.tab();
+    expect(close).toHaveFocus();
+  });
 
   it('pulls focus back in when something outside gets focus', async () => {
     const user = userEvent.setup();

@@ -21,7 +21,7 @@ export function eyebrowOf(bundle: Bundle): string {
 }
 
 /**
- * The compact masthead: the eyebrow, title, human question and build description. The journey's
+ * The compact masthead: one study identity, title and build description. The journey's
  * opening caption carries the finding, so the first screen states it once.
  */
 export function Masthead({ bundle }: { bundle: Bundle }): JSX.Element {
@@ -30,7 +30,6 @@ export function Masthead({ bundle }: { bundle: Bundle }): JSX.Element {
       <p className={styles['eyebrow']}>{eyebrowOf(bundle)}</p>
       <div className={styles['head']}>
         <h1 className={styles['title']}>{bundle.title}</h1>
-        <p className={styles['question']}>Who made its parts?</p>
         <p className={styles['subtitle']}>{bundle.subtitle}</p>
       </div>
     </div>

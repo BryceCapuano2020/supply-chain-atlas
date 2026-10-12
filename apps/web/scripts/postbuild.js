@@ -16,6 +16,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { renderShareImages } from './render-share-images.js';
+import { inlineInitialStylesheets } from './inline-stylesheets.js';
 import { pageSet } from './site-pages.js';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -76,7 +77,10 @@ async function main() {
     await renderShareImages({ outDir, entries: catalog });
   }
   const hasShare = (name) => existsSync(join(outDir, 'share', `${name}.png`));
-  const template = readFileSync(join(outDir, 'index.html'), 'utf8');
+  const template = inlineInitialStylesheets(readFileSync(join(outDir, 'index.html'), 'utf8'), {
+    assetRoot: outDir,
+    base,
+  });
 
   // Every page is built in memory first, so a failure writes nothing.
   const files = pageSet({ template, catalog, origin, base, hasShare });

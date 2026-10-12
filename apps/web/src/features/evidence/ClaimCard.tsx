@@ -61,15 +61,6 @@ export function ClaimCard({ bundle, claim, listed, onJump }: ClaimCardProps): JS
       <header className={styles['header']}>
         <TierBadge tier={claim.tier} />
         <span className={styles['applicability']}>Applies to: {SCOPE_LABEL[claim.scope]}</span>
-        <button
-          type="button"
-          className={shared['textButton']}
-          onClick={() => {
-            void copyFindingLink();
-          }}
-        >
-          {linkCopied ? 'Link copied' : 'Copy link to this finding'}
-        </button>
       </header>
 
       <p id={statementId} className={styles['statement']}>
@@ -80,12 +71,10 @@ export function ClaimCard({ bundle, claim, listed, onJump }: ClaimCardProps): JS
         <p className={shared['muted']}>No citation is recorded for this statement.</p>
       ) : (
         <ol className={styles['citations']} aria-label="Citations">
-          {claim.citations.map((citation, position) => (
+          {claim.citations.map((citation) => (
             <CitationItem
-              key={`${citation.snapshot_id}-${position}`}
+              key={`${citation.snapshot_id}-${citation.source_id}`}
               citation={citation}
-              position={position + 1}
-              total={claim.citations.length}
               index={index}
               status={STATUS_LABEL[claim.status]}
             />
@@ -111,25 +100,26 @@ export function ClaimCard({ bundle, claim, listed, onJump }: ClaimCardProps): JS
           onJump={onJump}
         />
       )}
+      <button
+        type="button"
+        className={styles['copyLink']}
+        onClick={() => {
+          void copyFindingLink();
+        }}
+      >
+        {linkCopied ? 'Link copied' : 'Copy link to this finding'}
+      </button>
     </article>
   );
 }
 
 interface CitationItemProps {
   citation: Citation;
-  position: number;
-  total: number;
   index: BundleIndex;
   status: string;
 }
 
-function CitationItem({
-  citation,
-  position,
-  total,
-  index,
-  status,
-}: CitationItemProps): JSX.Element {
+function CitationItem({ citation, index, status }: CitationItemProps): JSX.Element {
   const source = index.sources.get(citation.source_id);
   const snapshot = index.snapshots.get(citation.snapshot_id);
   const captured = snapshot?.retrieved_at ?? source?.retrieved_at;
@@ -137,13 +127,11 @@ function CitationItem({
 
   return (
     <li className={styles['citation']}>
-      {total > 1 && <p className={shared['kicker']}>{`Citation ${position} of ${total}`}</p>}
-
-      <blockquote className={styles['quote']}>{citation.quote}</blockquote>
-
       <p className={styles['sourceLine']}>
         <SourceName source={source} sourceId={citation.source_id} />
       </p>
+
+      <blockquote className={styles['quote']}>{citation.quote}</blockquote>
 
       {unverified && (
         <p className={styles['unverified']}>
@@ -153,7 +141,7 @@ function CitationItem({
       )}
 
       <details className={styles['excerpt']}>
-        <summary className={styles['excerptSummary']}>Capture details</summary>
+        <summary className={styles['excerptSummary']}>Research details</summary>
         <dl className={styles['meta']}>
           <div>
             <dt className={shared['kicker']}>Claim status</dt>
@@ -178,16 +166,12 @@ function CitationItem({
             </dd>
           </div>
         </dl>
-      </details>
-
-      {snapshot !== undefined && (
-        <details className={styles['excerpt']}>
-          <summary className={styles['excerptSummary']}>Read surrounding text</summary>
+        {snapshot !== undefined && (
           <p className={styles['excerptText']}>
             {highlightQuote(snapshot.content, citation.quote)}
           </p>
-        </details>
-      )}
+        )}
+      </details>
     </li>
   );
 }

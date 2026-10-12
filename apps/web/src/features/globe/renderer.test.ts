@@ -6,7 +6,13 @@ import { atlas, type Atlas } from './atlas';
 import { buildGlobeData } from './data';
 import { LabelDom } from './overlay';
 import { readPalette } from './palette';
-import { DETAIL_ATTEMPTS, DETAIL_BACKOFF_MS, DETAIL_FADE_MS, GlobeRenderer } from './renderer';
+import {
+  DETAIL_ATTEMPTS,
+  DETAIL_BACKOFF_MS,
+  DETAIL_FADE_MS,
+  GlobeRenderer,
+  type RendererInput,
+} from './renderer';
 
 /*
  * The renderer on a recording context, with the clock, the frames and the delays in the test's hands. The
@@ -64,6 +70,8 @@ interface Harness {
   renderer: GlobeRenderer;
   context: ReturnType<typeof recordingContext>;
   delays: { ms: number; callback: () => void }[];
+  viewChanges: boolean[];
+  input: RendererInput;
   runFrame(): number;
   advance(ms: number): void;
   frameCount(): number;
@@ -75,6 +83,7 @@ function harness(loadDetail: () => Promise<Atlas>): Harness {
   let nextHandle = 1;
   let frames: ((time: number) => void)[] = [];
   const delays: { ms: number; callback: () => void }[] = [];
+  const viewChanges: boolean[] = [];
   const context = recordingContext();
   const canvas = document.createElement('canvas');
   const inset = document.createElement('canvas');
@@ -98,6 +107,7 @@ function harness(loadDetail: () => Promise<Atlas>): Harness {
       delays.push({ ms, callback });
     },
     onUnlabelled: () => undefined,
+    onViewChanged: (changed) => viewChanges.push(changed),
   });
   renderer.setSize(SIZE);
   const data = buildGlobeData(testBikeBundle, {
@@ -106,7 +116,7 @@ function harness(loadDetail: () => Promise<Atlas>): Harness {
     activeRouteIds: [],
     possibleFromPlaceIds: ['pl-plant'],
   });
-  renderer.setInput({
+  const input: RendererInput = {
     points: data.points,
     arcs: data.arcs,
     focus: { lat: 30, lon: 110, zoom: 4 },
@@ -116,11 +126,14 @@ function harness(loadDetail: () => Promise<Atlas>): Harness {
     reduced: true,
     active: true,
     exit: null,
-  });
+  };
+  renderer.setInput(input);
   return {
     renderer,
     context,
     delays,
+    viewChanges,
+    input,
     runFrame() {
       const pending = frames;
       frames = [];
@@ -158,6 +171,22 @@ afterEach(() => {
 });
 
 describe('GlobeRenderer close countries', () => {
+  it('clears Reset view state when focus or plate size changes', () => {
+    const h = harness(() => Promise.resolve(atlas));
+    h.renderer.pointerDown(200, 200);
+    h.renderer.pointerMove(240, 200);
+    expect(h.viewChanges.at(-1)).toBe(true);
+
+    h.renderer.setInput({ ...h.input, focus: { lat: 20, lon: 50, zoom: 3 } });
+    expect(h.viewChanges.at(-1)).toBe(false);
+    h.renderer.pointerDown(200, 200);
+    h.renderer.pointerMove(240, 200);
+    expect(h.viewChanges.at(-1)).toBe(true);
+
+    h.renderer.setSize({ width: SIZE.width + 20, height: SIZE.height });
+    expect(h.viewChanges.at(-1)).toBe(false);
+  });
+
   it('asks for the 50m countries once while they load, and never on every frame', async () => {
     let resolve: (value: Atlas) => void = () => undefined;
     const loadDetail = vi.fn(() => new Promise<Atlas>((done) => (resolve = done)));

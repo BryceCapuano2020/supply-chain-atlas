@@ -1,53 +1,32 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { buildJourney, glanceFor, JourneyCaption } from '../features/journey';
+import { buildJourney, JourneyCaption } from '../features/journey';
 import { testBikeBundle } from '../test/fixtures/bundle';
 
-describe('the intro and the overview, as a reader sees them', () => {
-  it('renders the overview and the intro with one site count and no retired phrase', () => {
+describe('overview and opening reading states', () => {
+  it('keeps the scope statement without adding evidence counters', () => {
     const steps = buildJourney(testBikeBundle);
     const overview = steps.find((step) => step.kind === 'overview');
-    if (overview === undefined) {
-      throw new Error('no overview step');
-    }
-    const { unmount } = render(
-      <JourneyCaption
-        step={overview}
-        index={steps.indexOf(overview)}
-        total={steps.length}
-        glance={glanceFor(testBikeBundle, overview)}
-        onOpenEvidence={() => undefined}
-      />,
-    );
-    const band = screen.getByRole('region', { name: 'Current step' });
+    if (overview === undefined) throw new Error('no overview step');
+    render(<JourneyCaption step={overview} />);
+    const band = screen.getByRole('region', { name: 'Current finding' });
     expect(band).toHaveTextContent(
       /No candidate site is on record for this fictional test object\./,
     );
-    unmount();
-
-    const intro = steps[0];
-    if (intro === undefined) {
-      throw new Error('no intro step');
-    }
-    render(
-      <JourneyCaption
-        step={intro}
-        index={0}
-        total={steps.length}
-        onOpenEvidence={() => undefined}
-      />,
+    expect(band).not.toHaveTextContent(
+      /\d+ cited|\d+ context|\b(?:one|two|three|four|five|\d+) open questions?/i,
     );
-    const introBand = screen.getByRole('region', { name: 'Current step' });
-    expect(introBand).toHaveTextContent(testBikeBundle.summary ?? '');
-    for (const phrase of [
-      'places we can name',
-      'no source would tell us',
-      'most in',
-      'may come from',
-      'operates',
-    ]) {
-      expect(introBand).not.toHaveTextContent(phrase);
-    }
+  });
+
+  it('opens on the build summary without repeating the product title', () => {
+    const intro = buildJourney(testBikeBundle)[0];
+    if (intro === undefined) throw new Error('no intro step');
+    render(<JourneyCaption step={intro} />);
+    const band = screen.getByRole('region', { name: 'Current finding' });
+    expect(band).toHaveTextContent('Build overview');
+    expect(band).toHaveTextContent(testBikeBundle.summary ?? '');
+    expect(screen.getByRole('heading', { name: 'Build overview' })).toBeInTheDocument();
+    expect(screen.queryByText(testBikeBundle.title)).not.toBeInTheDocument();
   });
 });

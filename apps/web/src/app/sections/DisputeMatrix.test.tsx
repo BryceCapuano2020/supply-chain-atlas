@@ -86,6 +86,7 @@ function renderMatrix(bundle: Bundle, activeNodeId: string | null = null) {
       onOpenEvidence={onOpenEvidence}
     />,
   );
+  fireEvent.click(screen.getByText('Build differences'));
   return { onOpenEvidence, onSelectPart };
 }
 
@@ -98,9 +99,9 @@ describe('DisputeMatrixSection', () => {
 
   it('is one region under one heading, with a captioned table of the parts and the sources', () => {
     renderMatrix(disputedBundle());
-    expect(screen.getByRole('region', { name: 'Published listings differ' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Build differences' })).toBeInTheDocument();
     expect(
-      screen.getByText(/Select a value to see its source and what it applies to/),
+      screen.getByText(/Compare published values with their source and build scope/),
     ).toBeInTheDocument();
     const table = screen.getByRole('table');
     expect(
@@ -126,6 +127,21 @@ describe('DisputeMatrixSection', () => {
     ).toBeInTheDocument();
     // Each part has a source that says nothing about it: the frame lacks the trade desk, the wheelset the brand.
     expect(within(table).getAllByText('Not stated by this source')).toHaveLength(2);
+  });
+
+  it('labels an other-unit row and retains the published baseline for comparison', () => {
+    const bundle = disputedBundle();
+    const claim = bundle.claims.find((item) => item.id === 'rim-b');
+    if (claim === undefined) throw new Error('missing wheelset claim');
+    claim.scope = 'other_units';
+    renderMatrix(bundle);
+    expect(
+      screen.getAllByText('Other-unit values, compared with the published build').length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText("Applies to: This product's published build").length,
+    ).toBeGreaterThan(0);
+    expect(screen.getAllByText('Applies to: About a different model').length).toBeGreaterThan(0);
   });
 
   it('keeps mobile source values in the same order as the desktop columns', () => {

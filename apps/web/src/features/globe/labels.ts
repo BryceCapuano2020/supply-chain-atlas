@@ -154,10 +154,11 @@ export function layoutLabels(
   limb: LabelCircle | null,
   marks: readonly LabelCircle[] = [],
   markClearance: number = MARK_CLEARANCE_PX,
+  exclusions: readonly Rect[] = [],
 ): Map<string, PlacedLabel> {
   const ordered = [...candidates].sort((a, b) => a.priority - b.priority || compareIds(a.id, b.id));
   const placed = new Map<string, PlacedLabel>();
-  const rects: Rect[] = [];
+  const rects: Rect[] = [...exclusions];
   for (const candidate of ordered) {
     const box = { width: candidate.width, height: candidate.height };
     for (const spot of spotsAround(candidate.x, candidate.y, box)) {

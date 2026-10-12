@@ -1,12 +1,19 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
-import { bundleOf, gotoItem, stepperFit, tracedParts } from './helpers';
+import {
+  bundleOf,
+  currentStepId,
+  gotoItem,
+  nextReaderButton,
+  readerControlsFit,
+  tracedParts,
+} from './helpers';
 import { builtCatalogIds, FIXTURE_ITEMS, serveFixtureItems } from './items';
 
 /*
  * The multi-item run. Every item the build made, and the two fictional fixtures, each go through the same checks:
- * the catalog lists it and opens it, its addresses route, its page loads, its stepper fits, and it has no
+ * the catalog lists it and opens it, its addresses route, its page loads, its controls fit, and it has no
  * accessibility violations. Each item's title, parts and step addresses come from its own bundle, so the same
  * checks hold for any item of any kind.
  */
@@ -47,9 +54,7 @@ for (const id of ITEM_IDS) {
       await expect(page.getByRole('alert')).toHaveCount(0);
     });
 
-    test('the page loads with no alert and no console error, and Next moves the journey', async ({
-      page,
-    }) => {
+    test('the page loads without errors and the reader can move to a finding', async ({ page }) => {
       const errors: string[] = [];
       page.on('console', (message) => {
         if (message.type() === 'error') {
@@ -60,18 +65,13 @@ for (const id of ITEM_IDS) {
       await gotoItem(page, '#step=intro', id);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await expect(page.getByRole('alert')).toHaveCount(0);
-      const counter = page
-        .getByRole('region', { name: 'Current step' })
-        .getByText(/^\d{2} \/ \d{2}$/);
-      await expect(counter).toHaveText(/^01 \//);
-      await page.getByRole('button', { name: 'Next step', exact: true }).click();
-      await expect(counter).toHaveText(/^02 \//);
+      const initial = await currentStepId(page);
+      await nextReaderButton(page).click();
+      await expect.poll(() => currentStepId(page)).not.toBe(initial);
       expect(errors).toEqual([]);
     });
 
-    test('the stepper fits its row at 1440, 1280 and 1024 wide, with every name whole', async ({
-      page,
-    }) => {
+    test('the compact reader controls fit at 1440, 1280 and 1024 wide', async ({ page }) => {
       const [first] = tracedParts(await bundleOf(page, id));
       test.skip(first === undefined, 'the item traces no part');
       for (const [width, height] of [
@@ -82,14 +82,11 @@ for (const id of ITEM_IDS) {
         await page.setViewportSize({ width, height });
         await gotoItem(page, `#step=part-${first?.nodeId ?? ''}`, id);
         await expect(page.getByRole('region', { name: 'The stage' })).toBeVisible();
-        const fit = await stepperFit(page);
-        expect(fit.segments, `${width}x${height}`).toBeGreaterThanOrEqual(3);
-        expect(fit.names).toBe(fit.segments);
+        const fit = await readerControlsFit(page);
         expect(fit.scrollWidth, `${width}x${height} scroll width`).toBe(fit.clientWidth);
-        expect(fit.lastRight, `${width}x${height} last segment`).toBeLessThanOrEqual(
-          fit.stageRight,
-        );
-        expect(fit.clipped, `${width}x${height} clipped names`).toEqual([]);
+        expect(fit.outside).toEqual([]);
+        expect(fit.shortTargets).toEqual([]);
+        expect(fit.targets).toBeGreaterThan(0);
       }
     });
 
@@ -100,7 +97,7 @@ for (const id of ITEM_IDS) {
       await expectNoViolations(page, 'the intro');
       test.skip(first === undefined, 'the item traces no part');
       await gotoItem(page, `#step=part-${first?.nodeId ?? ''}`, id);
-      await expect(page.getByRole('region', { name: 'Current step' })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Current finding' })).toBeVisible();
       await expectNoViolations(page, 'a traced part');
     });
   });

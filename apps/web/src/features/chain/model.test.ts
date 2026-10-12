@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { testBikeBundle } from '../../test/fixtures/bundle';
 import { testKettleBundle } from '../../test/fixtures/kettle';
+import { makeClaim } from '../../test/helpers';
 
 import { buildChainModel, limitChain, type ChainNode } from './model';
 
@@ -20,6 +21,78 @@ describe('buildChainModel', () => {
     const materials = model?.root.children ?? [];
     expect(materials.map((node) => node.label)).toEqual(['Nichrome']);
     expect(materials[0]?.children.map((node) => node.label)).toEqual(['Nickel']);
+  });
+
+  it('keeps the full context model by default and offers a reader model limited to product-linked materials and processes', () => {
+    const full = buildChainModel(testKettleBundle, 'heating_element');
+    const reader = buildChainModel(testKettleBundle, 'heating_element', { readerContext: true });
+    expect(walk(full?.root ?? ({} as ChainNode)).map((node) => node.label)).toContain('Nickel');
+    expect(walk(reader?.root ?? ({} as ChainNode)).map((node) => node.label)).not.toContain(
+      'Nickel',
+    );
+    // The product record describes a winding step, but the material composition edge itself is only
+    // supported by industry context. Keep the direct process statement and omit that upstream claim.
+    expect(reader?.root.children).toEqual([]);
+    expect(reader?.root.steps.map((step) => step.title)).toEqual(['Wind the coil']);
+  });
+
+  it('omits a process when its supporting claims mix a product record with company context', () => {
+    const companyClaim = makeClaim({
+      id: 'company-process-context',
+      subject_id: 'heating_element',
+      scope: 'company_context',
+    });
+    const bundle = {
+      ...testKettleBundle,
+      claims: [...testKettleBundle.claims, companyClaim],
+      processes: testKettleBundle.processes.map((step) =>
+        step.id === 'ps-coil' ? { ...step, claim_ids: [...step.claim_ids, companyClaim.id] } : step,
+      ),
+    };
+    expect(buildChainModel(bundle, 'heating_element')?.root.steps).toHaveLength(1);
+    expect(buildChainModel(bundle, 'heating_element', { readerContext: true })?.root.steps).toEqual(
+      [],
+    );
+  });
+
+  it('keeps an owner-unit process when all of its claims apply to that unit', () => {
+    const ownerClaim = makeClaim({
+      id: 'owner-process-record',
+      subject_id: 'heating_element',
+      predicate: 'process_step',
+      scope: 'owner_unit',
+    });
+    const bundle = {
+      ...testKettleBundle,
+      claims: [...testKettleBundle.claims, ownerClaim],
+      processes: testKettleBundle.processes.map((step) =>
+        step.id === 'ps-coil' ? { ...step, claim_ids: [...step.claim_ids, ownerClaim.id] } : step,
+      ),
+    };
+    expect(
+      buildChainModel(bundle, 'heating_element', { readerContext: true })?.root.steps,
+    ).toHaveLength(1);
+  });
+
+  it('uses the direct link as the reader plate tier and evidence, excluding general node context', () => {
+    const bundle = {
+      ...testKettleBundle,
+      edges: testKettleBundle.edges.map((edge) =>
+        edge.id === 'nichrome-into-element' ? { ...edge, claim_ids: ['element-listed'] } : edge,
+      ),
+    };
+    const full = buildChainModel(bundle, 'heating_element');
+    const reader = buildChainModel(bundle, 'heating_element', { readerContext: true });
+    const fullNichrome = walk(full?.root ?? ({} as ChainNode)).find(
+      (node) => node.id === 'nichrome',
+    );
+    const readerNichrome = walk(reader?.root ?? ({} as ChainNode)).find(
+      (node) => node.id === 'nichrome',
+    );
+    expect(fullNichrome?.tier).toBe('probable');
+    expect(fullNichrome?.claimIds).toContain('nichrome-industry');
+    expect(readerNichrome?.tier).toBe('cited');
+    expect(readerNichrome?.claimIds).toEqual(['element-listed']);
   });
 
   it('draws no maker and no company site: the chain is materials only', () => {

@@ -15,6 +15,7 @@ import {
   itemSkeleton,
   jsonForScript,
   pageSet,
+  PREBOOT_CSS,
   PREBOOT_ID,
   publishedItems,
   robotsTxt,
@@ -250,13 +251,17 @@ describe('withPage', () => {
 });
 
 describe('skeletons', () => {
-  it('gives an item its eyebrow, title, question and build description, escaped', () => {
+  it('gives an item its compact identity, matching header and build description, escaped', () => {
     const entry = hostileEntry();
     const html = itemSkeleton(entry, '/');
     expect(html).toContain(`id="${PREBOOT_ID}"`);
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).toContain(`<h1 class="scv-pre-title">${escapeHtml(entry.title)}</h1>`);
-    expect(html).toContain('Who made its parts?');
+    expect(html).toContain('aria-label="Study navigation"');
+    expect(html).toContain('All studies');
+    expect(html).toContain('class="scv-pre-back-compact">Atlas</span>');
+    expect(html).not.toContain('Who made its parts?');
+    expect(html).not.toContain(`${escapeHtml(entry.title)}</li>`);
     expect(html).toContain(escapeHtml(entry.subtitle));
     expect(html).toContain(`Field note 007 · ${entry.category ?? ''}`);
     expect(html).not.toContain('<script');
@@ -305,12 +310,75 @@ describe('skeletons', () => {
     expect(home).toContain('<article class="scv-pre-featured">');
     expect(home).toContain('class="scv-pre-image"');
     expect(item.match(/<h1\b/g)).toHaveLength(1);
-    expect(item).toContain('<figcaption class="scv-pre-object-head">');
+    expect(item).toContain('<details class="scv-pre-contents"><summary>Contents</summary>');
+    expect(item).toContain('<p class="scv-pre-caption-meta"><span>Orientation</span></p>');
+    expect(item).toContain('<h2>Build overview</h2>');
+    expect(item).toContain('<div class="scv-pre-figures" aria-hidden="true">');
+    expect(item).toContain('<figcaption class="scv-pre-figure-head">Object locator</figcaption>');
+    expect(item).toContain('<figcaption class="scv-pre-figure-head">Figure 2</figcaption>');
+    expect(item.indexOf('Object locator')).toBeLessThan(item.indexOf('>Figure 2<'));
     expect(item).toContain('class="scv-pre-object-image"');
     expect(item).toContain('alt=""');
     expect(item).toContain(
       `<p class="scv-pre-finding">${escapeHtml(testBikeEntry.summary ?? testBikeEntry.subtitle)}</p>`,
     );
+  });
+
+  it('preboots the same 52px header and compact back link as the app shell', () => {
+    const html = itemSkeleton(testBikeEntry, '/');
+    expect(PREBOOT_CSS).toContain(
+      '.scv-pre-top{display:flex;align-items:center;gap:8px 24px;min-height:52px;padding:3px',
+    );
+    expect(html).toContain(
+      '<span aria-hidden="true">← </span><span class="scv-pre-back-full">All studies</span>',
+    );
+    expect(html).not.toContain('aria-current="page"');
+  });
+
+  it('reserves the hydrated first-screen geometry and matches the masthead at desktop and phone sizes', () => {
+    const html = itemSkeleton(testBikeEntry, '/');
+    expect(PREBOOT_CSS).toContain(
+      '.scv-pre-title{margin:0;font-family:var(--font-serif);font-size:clamp(48px,4.5vw,64px);font-weight:500;line-height:.98;letter-spacing:-.025em',
+    );
+    expect(PREBOOT_CSS).toContain(
+      '.scv-pre-masthead{display:grid;align-content:start;gap:0;padding:var(--space-4) 0}',
+    );
+    expect(PREBOOT_CSS).toContain(
+      '.scv-pre-first-screen{display:grid;grid-template-rows:auto auto minmax(0,1fr);min-height:calc(100svh - 52px - var(--space-2))}',
+    );
+    expect(PREBOOT_CSS).toContain('.scv-pre-stage-slot{height:100%;min-height:0}');
+    expect(html).toContain('<div class="scv-pre-stage-slot"><section class="scv-pre-stage"');
+    expect(html).not.toContain('class="scv-pre-explore"><section');
+    expect(PREBOOT_CSS).toContain(
+      '.scv-pre-explore{display:inline-flex;align-items:center;width:fit-content;',
+    );
+    expect(PREBOOT_CSS).toContain(
+      '.scv-pre-stage{display:grid;grid-template-rows:auto minmax(240px,1fr) auto;',
+    );
+    expect(PREBOOT_CSS).toContain(
+      '.scv-pre-figures{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);',
+    );
+    expect(PREBOOT_CSS).toContain(
+      '.scv-pre-control-main{display:grid;grid-template-columns:auto minmax(0,1fr);',
+    );
+    expect(PREBOOT_CSS).toContain('.scv-pre-control-transport{grid-column:1/-1}');
+    expect(PREBOOT_CSS).toContain(
+      '.scv-pre-control-main{grid-template-columns:minmax(0,1fr);gap:var(--space-2)}',
+    );
+    expect(html).toContain(
+      '<div class="scv-pre-control-selection"><i class="scv-pre-control-select"></i></div><div class="scv-pre-control-transport"><i></i><i></i></div>',
+    );
+    expect(html).not.toContain('scv-pre-control-tabs');
+    expect(html).not.toContain('Part 1 of');
+    expect(PREBOOT_CSS).toContain('.scv-pre-title{font-size:clamp(36px,9vw,44px)}');
+    expect(PREBOOT_CSS).not.toContain('var(--space-5)');
+    expect(html.indexOf('<h2>Build overview</h2>')).toBeLessThan(
+      html.indexOf('class="scv-pre-figures"'),
+    );
+    expect(html.indexOf('class="scv-pre-figures"')).toBeLessThan(
+      html.indexOf('class="scv-pre-controls"'),
+    );
+    expect(html).not.toContain('onclick=');
   });
 
   it('escapes hostile catalog text and refuses an unsafe illustration path', () => {
@@ -364,6 +432,32 @@ describe('the page set', () => {
     }).find((file) => file.path === 'index.html');
     expect(home?.content).toContain(`<title>${HOME_TITLE}</title>`);
     expect(home?.content).toContain(`<meta name="description" content="${HOME_DESCRIPTION}" />`);
+  });
+
+  it('preloads only the page data needed by each generated route under root and subpath builds', () => {
+    for (const base of ['/', '/atlas/']) {
+      const files = pageSet({
+        template: TEMPLATE,
+        catalog: [testBikeEntry, testKettleEntry],
+        origin: ORIGIN,
+        base,
+      });
+      const home = files.find((file) => file.path === 'index.html')?.content ?? '';
+      const bike = files.find((file) => file.path === 'items/test-bike/index.html')?.content ?? '';
+      const missing = files.find((file) => file.path === '404.html')?.content ?? '';
+      const prefix = base === '/' ? '' : '/atlas';
+      const catalogPreload = `<link rel="preload" href="${prefix}/products/catalog.json" as="fetch" crossorigin />`;
+      const bikePreload = `<link rel="preload" href="${prefix}/products/test-bike/bundle.json" as="fetch" crossorigin />`;
+
+      expect(home.match(/rel="preload"/g)).toHaveLength(1);
+      expect(home).toContain(catalogPreload);
+      expect(home).not.toContain('/bundle.json');
+      expect(bike.match(/rel="preload"/g)).toHaveLength(2);
+      expect(bike).toContain(catalogPreload);
+      expect(bike).toContain(bikePreload);
+      expect(bike).not.toContain('products/test-kettle/bundle.json');
+      expect(missing).not.toContain('rel="preload"');
+    }
   });
 
   it('marks the not-found page noindex, with no canonical link and no item image', () => {

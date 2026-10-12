@@ -1,12 +1,12 @@
 /*
- * The masthead: an eyebrow, product title, question, build description and summary. The first-screen
+ * The masthead: one study identity, product title and build description. The first-screen
  * grid uses this content's actual height before allocating the remaining space to the stage.
  */
 .masthead {
   display: grid;
   gap: 0;
-  padding: var(--space-2) 0 var(--space-6);
-  /* Let real title and question content determine this track; the stage gets the remainder. */
+  padding: var(--space-4) 0 var(--space-4);
+  /* Let the title and description determine this track; the stage gets the remainder. */
   min-height: 0;
   align-content: start;
 }
@@ -33,26 +33,16 @@
   grid-row: 1;
   margin: 0;
   font-family: var(--font-serif);
-  font-size: var(--title-size, clamp(72px, 5vw, 96px));
+  font-size: var(--title-size, clamp(48px, 4.5vw, 64px));
   font-weight: 500;
   line-height: 0.98;
   letter-spacing: -0.025em;
   overflow-wrap: anywhere;
 }
 
-.question {
-  grid-column: 1;
-  grid-row: 2;
-  margin: 0;
-  font-family: var(--font-serif);
-  font-size: 1.5rem;
-  line-height: 1.12;
-  color: var(--color-ink);
-}
-
 .subtitle {
   grid-column: 1;
-  grid-row: 3;
+  grid-row: 2;
   margin: 0;
   max-width: 80ch;
   font-family: var(--font-sans);
@@ -61,32 +51,10 @@
   color: var(--color-muted);
 }
 
-/* The summary: a standfirst in serif, on a measure of about sixty characters, with space above it. */
-.standfirst {
-  grid-column: 1;
-  max-width: 64ch;
-  overflow-wrap: anywhere;
-  margin: var(--space-2) 0 0;
-  font-family: var(--font-serif);
-  font-size: 22px;
-  line-height: 1.36;
-  color: var(--color-ink);
-  text-wrap: pretty;
-}
-
-/* A compact question and scope line let the study figure begin sooner on a phone. */
+/* A compact title and scope line let the finding begin sooner on a phone. */
 @media (max-width: 899px) {
   .title {
-    font-size: clamp(44px, 9vw, 60px);
-  }
-
-  .question {
-    font-size: 1.25rem;
-  }
-
-  .standfirst {
-    font-size: 18px;
-    margin-top: var(--space-3);
+    font-size: clamp(36px, 9vw, 44px);
   }
 
   .masthead {

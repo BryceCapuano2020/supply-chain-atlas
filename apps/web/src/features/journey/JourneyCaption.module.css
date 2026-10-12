@@ -1,217 +1,61 @@
-/*
- * The caption band takes the height its copy and controls need: the stepper across the top, then the
- * step's text on the left and its controls on the right.
- */
 .band {
-  display: grid;
-  grid-template-rows: auto auto;
   min-width: 0;
   box-sizing: border-box;
 }
-
-.stepperSlot {
-  min-width: 0;
-  padding: 4px var(--space-4) 0;
-}
-
 .body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(340px, 0.78fr);
-  gap: 0 var(--space-6);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4) var(--space-6);
   align-items: start;
-  min-width: 0;
-  padding: 8px var(--space-4) 8px;
+  padding: var(--space-4);
 }
-
 .text {
   display: grid;
-  gap: 2px;
+  gap: var(--space-2);
   align-content: start;
   min-width: 0;
 }
-
 .meta {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--space-3);
+  gap: var(--space-2) var(--space-4);
   margin: 0;
-  font-family: var(--font-mono);
-  font-size: var(--label-size);
-  letter-spacing: var(--label-tracking);
-  text-transform: uppercase;
-  line-height: 1.3;
   color: var(--color-muted);
+  font: var(--label-size) var(--font-mono);
+  letter-spacing: var(--label-tracking);
 }
-
-.counter {
-  color: var(--color-ink);
-}
-
-.eyebrow {
-  min-width: 0;
-}
-
 .title {
-  margin: 2px 0 0;
-  font-family: var(--font-serif);
-  font-size: 24px;
-  line-height: 1.1;
+  margin: 0;
+  font: 24px/1.14 var(--font-serif);
   color: var(--color-ink);
   overflow-wrap: anywhere;
 }
-
-.hook {
-  margin: 0;
-  font-family: var(--font-serif);
-  font-size: 28px;
-  line-height: 1.12;
-  color: var(--color-ink);
-}
-
-/* The lead statement: serif, 20 px, at most two lines. */
-/* Never clamped: a statement wraps in full rather than ending in an ellipsis. */
 .lead {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 20px;
-  line-height: 1.25;
+  max-width: 58ch;
+  font: 20px/1.3 var(--font-serif);
   color: var(--color-ink);
 }
-
-/* The second statement: one line of sans text. The evidence holds the rest. */
 .line {
   margin: 0;
-  font-family: var(--font-sans);
-  font-size: 13px;
-  line-height: 1.4;
+  max-width: 70ch;
+  font: 14px/1.45 var(--font-sans);
   color: var(--color-ink);
 }
-
-.tag,
-.probableTag {
-  display: inline-block;
-  margin-right: 6px;
-  font-family: var(--font-mono);
-  font-size: var(--label-size);
-  letter-spacing: var(--label-tracking);
-  text-transform: uppercase;
-  line-height: 1;
-  vertical-align: 1px;
-}
-
-.tag {
-  color: var(--color-accent-text);
-}
-
-.probableTag {
-  color: var(--color-muted);
-}
-
-.contextTag {
-  display: inline-block;
-  margin-right: 6px;
-  font-family: var(--font-mono);
-  font-size: var(--label-size);
-  letter-spacing: var(--label-tracking);
-  text-transform: uppercase;
-  line-height: 1;
-  vertical-align: 1px;
-  color: var(--color-muted);
-}
-
-.status {
-  font-family: var(--font-mono);
-  font-size: var(--label-size);
-  letter-spacing: var(--label-tracking);
-  text-transform: uppercase;
-  color: var(--color-muted);
-}
-
-.note {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: var(--label-size);
-  letter-spacing: var(--label-tracking);
-  text-transform: uppercase;
-  color: var(--color-muted);
-}
-
-.side {
-  display: grid;
-  gap: 6px;
-  align-content: start;
-  min-width: 0;
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-}
-
-.evidence {
-  min-height: 44px;
-  font-family: var(--font-sans);
-  font-size: 13px;
-  color: var(--color-ink);
-  background: var(--color-panel);
-  border: var(--rule);
-  padding: 8px 10px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.evidence:hover:not(:disabled) {
-  border-color: var(--color-ink);
-}
-
-.evidence:disabled {
-  color: var(--color-muted);
-  cursor: not-allowed;
-}
-
-.mix {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: var(--label-size);
-  letter-spacing: var(--label-tracking);
-  text-transform: uppercase;
-  color: var(--color-muted);
-  white-space: nowrap;
-}
-
 @media (max-width: 899px) {
-  .band {
-    height: auto;
-  }
-
   .body {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  /* One column: the controls come first, directly under the figure, and the step's words follow them. */
-  .side {
-    order: -1;
-  }
-
-  .hook {
-    font-size: 24px;
-  }
-
-  .title {
-    font-size: 24px;
-  }
 }
-
 @media (max-width: 599px) {
   .body {
-    padding: var(--space-3);
+    padding: var(--space-4) var(--space-3);
     gap: var(--space-4);
   }
-
-  .mix {
-    white-space: normal;
+  .title {
+    font-size: 22px;
+  }
+  .lead {
+    font-size: 18px;
   }
 }

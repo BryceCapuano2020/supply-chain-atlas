@@ -1,32 +1,110 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-import { firstItemId, walkSteps } from './helpers';
+import {
+  bundleOf,
+  currentStepId,
+  firstItemId,
+  nextReaderButton,
+  tracedParts,
+  walkSteps,
+} from './helpers';
 import { serveFixtureItems } from './items';
 
-const COUNTER = /^\d{2} \/ \d{2}$/;
+async function openSection(page: Page, label: string): Promise<void> {
+  const contents = page.getByText('Contents', { exact: true });
+  if (!(await page.getByRole('navigation', { name: 'Study sections' }).isVisible())) {
+    await contents.click();
+  }
+  await page
+    .getByRole('navigation', { name: 'Study sections' })
+    .getByRole('link', { name: label, exact: true })
+    .click();
+}
 
-test('opening evidence pauses playback and keeps the selected statement stable', async ({
+test('opening evidence keeps the selected reader finding stable, without playback controls', async ({
   page,
 }) => {
-  await page.goto(`items/${await firstItemId(page)}/#step=intro`);
-  const band = page.getByRole('region', { name: 'Current step' });
-  const counter = band.getByText(COUNTER);
-  const evidence = band.getByRole('button', { name: 'View evidence' });
+  const id = await firstItemId(page);
+  await page.goto(`items/${id}/#step=intro`);
+  const stage = page.getByRole('region', { name: 'The stage' });
+  const evidence = stage.getByRole('button', { name: 'View evidence' });
   await expect(evidence).toHaveCount(0);
 
-  for (let attempt = 0; attempt < 8 && (await evidence.count()) === 0; attempt += 1) {
-    await page.getByRole('button', { name: 'Next step', exact: true }).click();
+  for (let attempt = 0; attempt < 100 && (await evidence.count()) === 0; attempt += 1) {
+    const next = nextReaderButton(page);
+    if (!(await next.isEnabled())) break;
+    await next.click();
   }
   await expect(evidence).toBeEnabled();
-  await page.getByRole('button', { name: 'Play' }).click();
+  const heldStep = await currentStepId(page);
   await evidence.click();
 
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
-  const heldStep = await counter.textContent();
   await page.waitForTimeout(4000);
-  await expect(counter).toHaveText(heldStep ?? '');
-  await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
+  await expect.poll(() => currentStepId(page)).toBe(heldStep);
+  await expect(page.getByRole('button', { name: 'Play' })).toHaveCount(0);
+});
+
+test('the reader can move between a part’s two questions and back to its materials finding', async ({
+  page,
+}) => {
+  await serveFixtureItems(page);
+  await page.goto('items/test-bike/#step=explode');
+  const navigation = page.getByRole('group', { name: 'Study navigation' });
+  await expect(page).toHaveURL(/#step=explode$/);
+  await expect(navigation.getByRole('button', { name: 'Previous finding' })).toBeDisabled();
+
+  const [first, second] = tracedParts(await bundleOf(page, 'test-bike'));
+  test.skip(first === undefined || second === undefined, 'the fixture needs two traced parts');
+  const firstNext = navigation.getByRole('button', { name: `Next: ${first?.label ?? ''}` });
+  await firstNext.click();
+  await expect(page).toHaveURL(new RegExp(`#step=part-${first?.nodeId ?? ''}$`));
+  const questions = page.getByRole('group', { name: `${first?.label ?? ''} questions` });
+  const materials = questions.getByRole('button', { name: 'Materials' });
+  test.skip((await materials.count()) === 0, 'the first part has no materials question');
+  await materials.click();
+  await expect(page).toHaveURL(new RegExp(`#step=materials-${first?.nodeId ?? ''}$`));
+  await expect(page.getByRole('region', { name: 'Current finding' })).toBeInViewport({
+    ratio: 0.2,
+  });
+  await expect(
+    navigation.getByRole('button', { name: `Next: ${second?.label ?? ''}` }),
+  ).toBeEnabled();
+  await navigation.getByRole('button', { name: `Next: ${second?.label ?? ''}` }).click();
+  await expect(page).toHaveURL(new RegExp(`#step=part-${second?.nodeId ?? ''}$`));
+  const previous = navigation.getByRole('button', {
+    name: `Previous: Materials for ${first?.label ?? ''}`,
+  });
+  await expect(previous).toBeEnabled();
+  await previous.click();
+  await expect(page).toHaveURL(new RegExp(`#step=materials-${first?.nodeId ?? ''}$`));
+  await expect(page.getByRole('region', { name: 'Current finding' })).toBeInViewport({
+    ratio: 0.2,
+  });
+});
+
+test('Sources and Research method start quiet and open when chosen from navigation', async ({
+  page,
+}) => {
+  await serveFixtureItems(page);
+  await page.goto('items/test-bike/');
+  const sources = page.locator('#sources details');
+  const method = page.locator('#method details');
+  await expect(sources).toBeAttached();
+  await expect(method).toBeAttached();
+  await expect(sources).not.toHaveAttribute('open', '');
+  await expect(method).not.toHaveAttribute('open', '');
+
+  await openSection(page, 'Sources');
+  await expect(sources).toHaveAttribute('open', '');
+  await expect(sources).toContainText('Sources are grouped by role.');
+
+  await page.getByRole('banner').getByRole('link', { name: 'Method', exact: true }).click();
+  await expect(method).toHaveAttribute('open', '');
+  await expect(method).toContainText(
+    'Each statement records its source, exact quote and date checked.',
+  );
 });
 
 test('an untraced part selection survives reload and browser Back/Forward', async ({ page }) => {
@@ -77,9 +155,7 @@ test('a part selected from build differences returns focus to that section', asy
   const returnButton = page.getByRole('button', { name: 'Back to build differences' });
   await expect(returnButton).toBeVisible();
   await returnButton.click();
-  await expect(
-    differences.getByRole('heading', { name: 'Published listings differ' }),
-  ).toBeFocused();
+  await expect(differences.getByRole('heading', { name: 'Build differences' })).toBeFocused();
 });
 
 test('a vertical touch gesture on the map scrolls the page', async ({ page }) => {
@@ -127,7 +203,7 @@ test('returning to filtered parts follows the section after the dossier changes 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`items/${await firstItemId(page)}/#step=part-frame`);
   const parts = page.locator('#parts');
-  await page.getByRole('link', { name: 'Parts', exact: true }).click();
+  await openSection(page, 'Parts');
   await parts.getByRole('searchbox').fill('Fork');
   const fork = parts.getByRole('button', { name: 'Fork', exact: true });
   await expect(fork).toBeInViewport();

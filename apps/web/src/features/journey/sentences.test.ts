@@ -111,7 +111,52 @@ describe('materialsSentence', () => {
         materialProbable: 4,
       }),
     ).toBe(
-      'The published build specifies carbon fiber. The published build records two manufacturing processes; Production of carbon fiber is described in four steps, from industry-level sources.',
+      'The published build specifies carbon fiber. The published build records two manufacturing processes.',
+    );
+  });
+
+  it('keeps the full upstream production count available for the recording', () => {
+    expect(
+      materialsSentence({
+        materials: ['Carbon fiber'],
+        partSteps: 2,
+        partProbable: 0,
+        materialSteps: 4,
+        materialProbable: 4,
+        includeContextualProduction: true,
+      }),
+    ).toBe(
+      'The published build specifies carbon fiber. The published build records two manufacturing processes; production of carbon fiber is described in four steps, from industry-level sources.',
+    );
+  });
+
+  it('attributes owner-unit material claims separately from published-build claims', () => {
+    expect(
+      materialsSentence({
+        materials: [],
+        ownerMaterials: ['Aluminium'],
+        partSteps: 0,
+        partProbable: 0,
+        materialSteps: 0,
+        materialProbable: 0,
+      }),
+    ).toBe(
+      'The owner’s own unit is reported to use aluminium. The reviewed sources do not establish this part’s manufacturing process.',
+    );
+  });
+
+  it('names both applicability scopes when a direct material has evidence for each', () => {
+    expect(
+      materialsSentence({
+        materials: [],
+        sharedMaterials: ['Carbon fiber'],
+        partSteps: 0,
+        partProbable: 0,
+        materialSteps: 0,
+        materialProbable: 0,
+      }),
+    ).toBe(
+      'The published build and the owner’s own unit both specify carbon fiber. The reviewed sources do not establish this part’s manufacturing process.',
     );
   });
 
@@ -125,7 +170,7 @@ describe('materialsSentence', () => {
         materialProbable: 1,
       }),
     ).toBe(
-      'The published build specifies carbon fiber. The reviewed sources do not establish this part’s manufacturing process; Production of carbon fiber is described in three steps, one of them from industry-level sources.',
+      'The published build specifies carbon fiber. The reviewed sources do not establish this part’s manufacturing process.',
     );
   });
 
@@ -178,7 +223,7 @@ describe('materialsSentence', () => {
         materialProbable: 0,
       }),
     ).toBe(
-      'The published build specifies steel and aluminum. The reviewed sources do not establish this part’s manufacturing process; Production of these materials is described in two steps.',
+      'The published build specifies steel and aluminum. The reviewed sources do not establish this part’s manufacturing process.',
     );
   });
 

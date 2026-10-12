@@ -286,9 +286,7 @@ test('the catalog and an item show other fictional objects, with no change to th
   await expect(page.getByRole('region', { name: 'Parts', exact: true })).toContainText(
     'Heating element',
   );
-  await expect(
-    page.getByRole('region', { name: 'Current step' }).getByText(/^\d{2} \/ \d{2}$/),
-  ).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Current finding' })).toBeVisible();
   await expect(page).toHaveTitle('Test Kettle · Field note 098 · Supply Chain Atlas');
   await expect(page.getByRole('alert')).toHaveCount(0);
 

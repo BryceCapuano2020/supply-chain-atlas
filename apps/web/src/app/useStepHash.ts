@@ -15,8 +15,8 @@ interface StepHashInput {
 }
 
 /**
- * Keeps the journey and the URL hash in step. A step named in the hash opens the journey paused on
- * that step, when the page loads. Back, forward and pasted links move the journey too. The hash
+ * Keeps the selected finding and the URL hash in step. A step named in the hash opens that
+ * finding when the page loads. Back, forward and pasted links move the journey too. The hash
  * follows each step, and is written only when it differs, so it never loops.
  */
 export function useStepHash({ stepIds, currentId, dispatch, enabled }: StepHashInput): void {
@@ -31,7 +31,6 @@ export function useStepHash({ stepIds, currentId, dispatch, enabled }: StepHashI
     if (id === null) {
       return;
     }
-    dispatch({ type: 'pause' });
     dispatch({ type: 'goto', index: stepIds.indexOf(id) });
   }, [dispatch, stepIds, enabled]);
 
@@ -44,7 +43,6 @@ export function useStepHash({ stepIds, currentId, dispatch, enabled }: StepHashI
       if (id === null) {
         return;
       }
-      dispatch({ type: 'pause' });
       dispatch({ type: 'goto', index: stepIds.indexOf(id) });
     };
     window.addEventListener('hashchange', onHashChange);
@@ -57,7 +55,7 @@ export function useStepHash({ stepIds, currentId, dispatch, enabled }: StepHashI
     if (!enabled) {
       return;
     }
-    // Section anchors and shared findings belong to the reader, not the playback clock.
+    // Section anchors and shared findings belong to the reader.
     if (window.location.hash !== '' && readStepHash(window.location.hash, stepIds) === null) {
       return;
     }
@@ -73,8 +71,8 @@ export function useStepHash({ stepIds, currentId, dispatch, enabled }: StepHashI
 }
 
 /**
- * A step the reader chose is a history entry, so Back returns to the step before it. Autoplay never calls
- * this: it moves the journey without adding history. Other query and hash state is kept.
+ * A step the reader chose is a history entry, so Back returns to the step before it. Other query
+ * and hash state is kept.
  */
 export function pushStepHash(stepId: string): void {
   const next = stepHash(stepId);

@@ -129,6 +129,11 @@ function illustrationHtml(entry, base, className) {
   return `<img class="${escapeHtml(className)}" src="${escapeHtml(src)}" width="${escapeHtml(width)}" height="${escapeHtml(height)}" alt="" decoding="async" />`;
 }
 
+/** A same-origin fetch preload that the browser can reuse for the app's default credentials. */
+function jsonFetchPreload(path) {
+  return `<link rel="preload" href="${escapeHtml(path)}" as="fetch" crossorigin />`;
+}
+
 function featuredStudyHtml(entry, base) {
   const image = illustrationHtml(entry, base, 'scv-pre-image');
   const note = fieldNoteOf(entry);
@@ -309,23 +314,22 @@ export const PREBOOT_CSS = [
   '#root{display:flex;flex-direction:column;min-height:100vh}',
   '.scv-pre-skip{position:absolute;left:16px;top:8px;z-index:10;padding:8px 12px;background:var(--color-panel,#fbf9f4);border:1px solid var(--color-line,#dcd6cb);font-family:var(--font-mono,monospace);font-size:10px;letter-spacing:.11em;text-transform:uppercase;color:var(--color-ink,#24221e);transform:translateY(-200%)}.scv-pre-skip:focus{transform:none;outline:2px solid var(--color-accent,#b64f2c);outline-offset:2px}',
   `#${PREBOOT_ID}{display:flex;flex-direction:column;flex:1 0 auto;width:100%}`,
-  '.scv-pre-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;min-height:40px;padding:8px max(var(--page-inset),calc((100% - var(--page-measure))/2 + var(--page-inset)));border-bottom:1px solid var(--color-line);background:var(--color-panel)}',
+  '.scv-pre-top{display:flex;align-items:center;gap:8px 24px;min-height:52px;padding:3px max(var(--page-inset),calc((100% - var(--page-measure))/2 + var(--page-inset)));border-bottom:1px solid var(--color-line);background:var(--color-panel)}',
   '.scv-pre-wordmark{font-family:var(--font-serif);font-size:1.25rem;font-weight:500;letter-spacing:.01em;line-height:1.2;white-space:nowrap;color:var(--color-ink);text-decoration:none}',
-  '.scv-pre-crumbs{flex:1 1 auto;min-width:0;font-family:var(--font-mono);font-size:var(--label-size);letter-spacing:var(--label-tracking);text-transform:uppercase;color:var(--color-muted)}',
-  '.scv-pre-crumbs ol{display:flex;flex-wrap:wrap;align-items:baseline;margin:0;padding:0;list-style:none}',
-  '.scv-pre-crumbs li+li::before{content:"/";padding:0 8px;color:var(--color-accent-text)}',
-  '.scv-pre-crumbs a{color:var(--color-muted);text-decoration:none}',
-  '.scv-pre-method{margin-left:auto;display:inline-flex;align-items:center;min-height:24px;font-family:var(--font-mono);font-size:var(--label-size);letter-spacing:var(--label-tracking);text-transform:uppercase;color:var(--color-ink);text-decoration:underline;text-decoration-color:var(--color-accent);text-underline-offset:4px;white-space:nowrap}',
+  '.scv-pre-crumbs{min-width:0;font-family:var(--font-sans);font-size:14px;line-height:1.2}',
+  '.scv-pre-crumbs a{display:inline-flex;align-items:center;min-height:44px;color:var(--color-muted);text-decoration:none}',
+  '.scv-pre-back-compact{display:none}',
+  '.scv-pre-method{margin-left:auto;display:inline-flex;align-items:center;min-height:44px;font-family:var(--font-sans);font-size:14px;line-height:1.2;color:var(--color-muted);text-decoration:none;white-space:nowrap}',
   '.scv-pre-page{flex:1 0 auto;width:100%;max-width:var(--page-measure);margin:0 auto;padding:0 var(--page-inset) var(--space-12)}',
+  '.scv-pre-first-screen{display:grid;grid-template-rows:auto auto minmax(0,1fr);min-height:calc(100svh - 52px - var(--space-2))}.scv-pre-stage-slot{height:100%;min-height:0}',
   '.scv-pre-kicker,.scv-pre-eyebrow,.scv-pre-label{margin:0;font-family:var(--font-mono);font-size:var(--label-size);letter-spacing:var(--label-tracking);line-height:1.2;text-transform:uppercase;color:var(--color-accent-text)}',
   '.scv-pre-eyebrow{color:var(--color-muted)}',
   '.scv-pre-kicker{line-height:1.5}',
-  '.scv-pre-title{margin:0;font-family:var(--font-serif);font-size:clamp(2.5rem,1.5rem + 1.6vw,3rem);font-weight:500;line-height:1;letter-spacing:-.02em;overflow-wrap:anywhere}',
+  '.scv-pre-title{margin:0;font-family:var(--font-serif);font-size:clamp(48px,4.5vw,64px);font-weight:500;line-height:.98;letter-spacing:-.025em;overflow-wrap:anywhere}',
   '.scv-pre-subtitle{margin:0;font-family:var(--font-sans);font-size:14px;line-height:1.4;color:var(--color-muted)}',
   '.scv-pre-statement{margin:0;max-width:34ch;font-family:var(--font-serif);font-size:clamp(1.375rem,1.1rem + .9vw,1.75rem);line-height:1.3}',
-  '.scv-pre-masthead{display:grid;align-content:start;gap:0;padding:var(--space-2) 0 var(--space-6)}',
+  '.scv-pre-masthead{display:grid;align-content:start;gap:0;padding:var(--space-4) 0}',
   '.scv-pre-identity{display:grid;gap:var(--space-2);min-width:0;margin-top:4px}',
-  '.scv-pre-question{margin:0;font-family:var(--font-serif);font-size:1.5rem;line-height:1.12;color:var(--color-ink)}',
   '.scv-pre-home{display:grid;gap:var(--space-2);padding:var(--space-6) 0 var(--space-4)}',
   '.scv-pre-home>.scv-pre-title{font-size:clamp(3rem,2rem + 3vw,4.75rem);line-height:.96;letter-spacing:-.035em}',
   '.scv-pre-home>.scv-pre-statement{max-width:42ch;font-size:clamp(1.0625rem,1rem + .3vw,1.25rem);line-height:1.4}',
@@ -344,16 +348,15 @@ export const PREBOOT_CSS = [
   '.scv-pre-entry-title a{color:var(--color-ink);text-decoration:none}',
   '.scv-pre-entry-summary{margin:0;font-family:var(--font-serif);font-size:clamp(1.0625rem,1rem + .4vw,1.5rem);line-height:1.4}',
   '.scv-pre-explore{display:inline-flex;align-items:center;width:fit-content;min-height:44px;padding:0 12px;border:var(--rule);background:var(--color-panel);font-family:var(--font-mono);font-size:13px;letter-spacing:var(--label-tracking);text-transform:uppercase;color:var(--color-ink);text-decoration:none}',
-  '.scv-pre-object{margin:var(--space-6) 0 0;border:var(--rule);background:var(--color-panel)}',
-  '.scv-pre-object-head{display:flex;align-items:center;gap:var(--space-3);height:30px;padding:0 var(--space-4);border-bottom:var(--rule);font-family:var(--font-serif);font-size:1.0625rem}',
-  '.scv-pre-object-number{font-family:var(--font-mono);font-size:var(--label-size);letter-spacing:var(--label-tracking);text-transform:uppercase;color:var(--color-muted)}',
-  '.scv-pre-object-media{display:grid;place-items:center;min-height:320px;padding:var(--space-4);background:var(--color-paper)}',
-  '.scv-pre-object-image{display:block;width:100%;max-height:65vh;object-fit:contain}',
-  '.scv-pre-finding{margin:0;padding:var(--space-4) 0;border-bottom:var(--rule);font-family:var(--font-serif);font-size:clamp(1.125rem,1rem + .6vw,1.5rem);line-height:1.4}',
+  '.scv-pre-contents{position:relative;z-index:2;margin:0 0 8px;font:14px var(--font-sans)}.scv-pre-contents summary{display:flex;align-items:center;gap:8px;width:fit-content;min-height:44px;cursor:pointer;list-style:none;color:var(--color-muted)}.scv-pre-contents summary::-webkit-details-marker{display:none}.scv-pre-contents summary:after{content:"⌄"}.scv-pre-contents nav{position:absolute;display:grid;min-width:240px;padding:8px 16px;border:var(--rule);background:var(--color-paper);box-shadow:0 8px 24px #00000010}.scv-pre-contents a{display:flex;align-items:center;min-height:44px;color:var(--color-ink);text-decoration:none}',
+  '.scv-pre-stage{display:grid;grid-template-rows:auto minmax(240px,1fr) auto;height:100%;min-height:0;border:var(--rule);background:var(--color-panel)}',
+  '.scv-pre-caption{padding:var(--space-4);border-bottom:var(--rule)}.scv-pre-caption-meta{display:flex;gap:var(--space-4);margin:0 0 var(--space-2);color:var(--color-muted);font:var(--label-size) var(--font-mono);letter-spacing:var(--label-tracking);text-transform:uppercase}.scv-pre-caption h2{margin:0 0 var(--space-2);font:24px/1.14 var(--font-serif)}.scv-pre-finding{max-width:58ch;margin:0;font:20px/1.3 var(--font-serif)}',
+  '.scv-pre-figures{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:0}.scv-pre-figure{display:grid;grid-template-rows:30px minmax(0,1fr);min-width:0;min-height:240px;margin:0;background:var(--color-paper)}.scv-pre-figure+.scv-pre-figure{border-left:var(--rule)}.scv-pre-figure-head{display:flex;align-items:center;gap:var(--space-3);min-width:0;padding:0 var(--space-4);border-bottom:var(--rule);font:1.0625rem/1.2 var(--font-serif)}.scv-pre-figure-media{display:grid;place-items:center;min-height:0;padding:var(--space-4)}.scv-pre-object-image{display:block;width:100%;height:100%;max-height:65vh;object-fit:contain}.scv-pre-map-placeholder{width:100%;height:100%;min-height:180px;background-image:linear-gradient(90deg,transparent 49.8%,var(--color-line) 50%,transparent 50.2%),linear-gradient(transparent 49.8%,var(--color-line) 50%,transparent 50.2%);background-size:48px 48px;opacity:.28}',
+  '.scv-pre-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:var(--space-4);padding:var(--space-3) var(--space-4);border-top:var(--rule)}.scv-pre-control-main{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--space-2);min-width:0}.scv-pre-control-selection,.scv-pre-control-transport{display:flex;align-items:center;gap:var(--space-2) var(--space-3);min-height:44px}.scv-pre-control-select{width:210px;height:44px;border:var(--rule);background:var(--color-paper)}.scv-pre-control-transport{grid-column:1/-1}.scv-pre-control-transport i{display:block;width:88px;height:44px;border-bottom:1px solid var(--color-line)}.scv-pre-control-transport i:last-child{width:144px}.scv-pre-action-placeholder{width:84px;height:44px;border:var(--rule);background:var(--color-paper)}',
   `.scv-pre-item{max-width:var(--page-measure);margin:0 auto;padding:0 var(--page-inset) var(--space-12)}`,
-  '@media (max-width:899px){.scv-pre-masthead{padding-bottom:var(--space-4)}.scv-pre-question{font-size:1.25rem}}',
-  '@media (max-width:719px){.scv-pre-featured{grid-template-columns:minmax(0,1fr);gap:var(--space-3);padding:var(--space-4) 0 var(--space-5)}.scv-pre-media{padding:var(--space-3)}.scv-pre-entry-body{gap:var(--space-2)}.scv-pre-entry-title{font-size:clamp(2rem,8vw,2.5rem)}.scv-pre-entry-summary{font-size:1.0625rem}.scv-pre-object-media{min-height:220px}}',
-  '@media (max-width:599px){.scv-pre-top{gap:8px 16px;padding-inline:var(--page-inset)}.scv-pre-crumbs{order:3;flex-basis:100%}.scv-pre-method{font-size:10px}.scv-pre-home{padding-top:var(--space-6)}.scv-pre-home>.scv-pre-title{font-size:clamp(3rem,2rem + 3vw,4.75rem);white-space:normal}.scv-pre-title{font-size:2.25rem}}',
+  '@media (max-width:899px){.scv-pre-first-screen{min-height:0;grid-template-rows:auto auto auto}.scv-pre-masthead{padding-bottom:var(--space-4)}.scv-pre-stage{height:auto;min-height:0;grid-template-rows:auto auto auto auto}.scv-pre-figures{display:contents}.scv-pre-figure-map{grid-row:2;border-top:var(--rule)}.scv-pre-figure-object{grid-row:3;border-top:var(--rule)}.scv-pre-figure{min-height:0;grid-template-rows:28px auto}.scv-pre-figure-map .scv-pre-figure-media{height:clamp(180px,100vw,520px)}.scv-pre-figure-object .scv-pre-figure-media{height:clamp(144px,36vw,230px)}.scv-pre-controls{grid-template-columns:minmax(0,1fr);padding:var(--space-3)}.scv-pre-control-main{grid-template-columns:minmax(0,1fr);gap:var(--space-2)}.scv-pre-control-selection{flex-wrap:wrap}.scv-pre-control-transport{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.scv-pre-control-transport i{width:auto}.scv-pre-action-placeholder{width:84px}}',
+  '@media (max-width:719px){.scv-pre-featured{grid-template-columns:minmax(0,1fr);gap:var(--space-3);padding:var(--space-4) 0 var(--space-4)}.scv-pre-media{padding:var(--space-3)}.scv-pre-entry-body{gap:var(--space-2)}.scv-pre-entry-title{font-size:clamp(2rem,8vw,2.5rem)}.scv-pre-entry-summary{font-size:1.0625rem}}',
+  '@media (max-width:599px){.scv-pre-top{gap:8px 16px;padding-inline:var(--page-inset)}.scv-pre-back-full{display:none}.scv-pre-back-compact{display:inline}.scv-pre-method{font-size:14px}.scv-pre-home{padding-top:var(--space-6)}.scv-pre-home>.scv-pre-title{font-size:clamp(3rem,2rem + 3vw,4.75rem);white-space:normal}.scv-pre-title{font-size:clamp(36px,9vw,44px)}.scv-pre-caption{padding:var(--space-4) var(--space-3)}.scv-pre-caption h2{font-size:22px}.scv-pre-finding{font-size:18px}}',
 ].join('');
 
 function wordmarkHtml(base) {
@@ -361,8 +364,8 @@ function wordmarkHtml(base) {
 }
 
 /**
- * The skeleton of an item's page: the top bar with its breadcrumb, and the masthead with the eyebrow,
- * the title, question, build description and object's drawing. Its text is the catalog entry's own.
+ * Static first-screen reading frame: preserve the real masthead, opening finding, two-figure plate,
+ * and manual controls before the application hydrates. The map is a neutral placeholder, not data.
  */
 export function itemSkeleton(entry, base) {
   const note = fieldNoteOf(entry);
@@ -372,14 +375,23 @@ export function itemSkeleton(entry, base) {
   const image = illustrationHtml(entry, base, 'scv-pre-object-image');
   return `<div id="${PREBOOT_ID}" class="scv-pre">
 <a class="scv-pre-skip" href="#journey-controls">Skip to the journey controls</a><a class="scv-pre-skip" href="#parts">Skip to the parts table</a>
-<header class="scv-pre-top">${wordmarkHtml(base)}<nav class="scv-pre-crumbs" aria-label="Breadcrumb"><ol><li><a href="${escapeHtml(base)}">Atlas</a></li><li aria-current="page">${escapeHtml(note === null ? entry.title : `${note} · ${entry.title}`)}</li></ol></nav><span class="scv-pre-method">Method</span></header>
+<header class="scv-pre-top">${wordmarkHtml(base)}<nav class="scv-pre-crumbs" aria-label="Study navigation"><a href="${escapeHtml(base)}"><span aria-hidden="true">← </span><span class="scv-pre-back-full">All studies</span><span class="scv-pre-back-compact">Atlas</span></a></nav><span class="scv-pre-method">Method</span></header>
 <main id="main" class="scv-pre-page scv-pre-item">
+<div class="scv-pre-first-screen">
 <header class="scv-pre-masthead">
 <p class="scv-pre-eyebrow">${escapeHtml(eyebrow.length > 0 ? eyebrow.join(' · ') : 'Object study')}</p>
-<div class="scv-pre-identity"><h1 class="scv-pre-title">${escapeHtml(entry.title)}</h1><p class="scv-pre-question">Who made its parts?</p><p class="scv-pre-subtitle">${escapeHtml(entry.subtitle)}</p></div>
+<div class="scv-pre-identity"><h1 class="scv-pre-title">${escapeHtml(entry.title)}</h1><p class="scv-pre-subtitle">${escapeHtml(entry.subtitle)}</p></div>
 </header>
-${image === '' ? '' : `<figure class="scv-pre-object"><figcaption class="scv-pre-object-head"><span class="scv-pre-object-number">Fig. 1</span><span>The object</span></figcaption><div class="scv-pre-object-media">${image}</div></figure>`}
-<p class="scv-pre-finding">${escapeHtml(summaryOf(entry))}</p>
+<details class="scv-pre-contents"><summary>Contents</summary><nav aria-label="Study sections"><a href="#explore">Explore</a><a href="#dossier">Part details</a><a href="#disagreements">Build differences</a><a href="#parts">Parts</a><a href="#sources">Sources</a><a href="#method">Research method and data</a></nav></details>
+<div class="scv-pre-stage-slot"><section class="scv-pre-stage" aria-label="Build overview">
+<div class="scv-pre-caption"><p class="scv-pre-caption-meta"><span>Orientation</span></p><h2>Build overview</h2><p class="scv-pre-finding">${escapeHtml(summaryOf(entry))}</p></div>
+<div class="scv-pre-figures" aria-hidden="true">
+<figure class="scv-pre-figure scv-pre-figure-object"><figcaption class="scv-pre-figure-head">Object locator</figcaption><div class="scv-pre-figure-media">${image}</div></figure>
+<figure class="scv-pre-figure scv-pre-figure-map"><figcaption class="scv-pre-figure-head">Figure 2</figcaption><div class="scv-pre-figure-media"><div class="scv-pre-map-placeholder"></div></div></figure>
+</div>
+<div class="scv-pre-controls" aria-hidden="true"><div class="scv-pre-control-main"><div class="scv-pre-control-selection"><i class="scv-pre-control-select"></i></div><div class="scv-pre-control-transport"><i></i><i></i></div></div><i class="scv-pre-action-placeholder"></i></div>
+</section></div>
+</div>
 </main>
 </div>`;
 }
@@ -435,14 +447,17 @@ export function pageSet({ template, catalog, origin, base, hasShare = () => fals
     path: 'index.html',
     content: withPage(
       template,
-      headTags({
-        title: HOME_TITLE,
-        description: HOME_DESCRIPTION,
-        canonical: homeCanonical,
-        image: shareUrl('catalog'),
-        imageAlt: `${SITE_NAME}: a catalog of object studies`,
-        shareNames,
-      }),
+      [
+        jsonFetchPreload(siteUrl('', base, 'products/catalog.json')),
+        ...headTags({
+          title: HOME_TITLE,
+          description: HOME_DESCRIPTION,
+          canonical: homeCanonical,
+          image: shareUrl('catalog'),
+          imageAlt: `${SITE_NAME}: a catalog of object studies`,
+          shareNames,
+        }),
+      ],
       skeletonFor('home', { catalog: items, base }),
     ),
   });
@@ -455,18 +470,22 @@ export function pageSet({ template, catalog, origin, base, hasShare = () => fals
       path: `items/${entry.id}/index.html`,
       content: withPage(
         template,
-        headTags({
-          title,
-          description: summaryOf(entry),
-          canonical,
-          image: shareUrl(entry.id),
-          imageAlt: note === null ? entry.title : `${note}: ${entry.title}`,
-          shareNames,
-          jsonLd: itemJsonLd(entry, {
+        [
+          jsonFetchPreload(siteUrl('', base, 'products/catalog.json')),
+          jsonFetchPreload(siteUrl('', base, `products/${entry.id}/bundle.json`)),
+          ...headTags({
+            title,
+            description: summaryOf(entry),
             canonical,
-            dataUrl: siteUrl(origin, base, `products/${entry.id}/bundle.json`),
+            image: shareUrl(entry.id),
+            imageAlt: note === null ? entry.title : `${note}: ${entry.title}`,
+            shareNames,
+            jsonLd: itemJsonLd(entry, {
+              canonical,
+              dataUrl: siteUrl(origin, base, `products/${entry.id}/bundle.json`),
+            }),
           }),
-        }),
+        ],
         skeletonFor('item', { entry, base }),
       ),
     });

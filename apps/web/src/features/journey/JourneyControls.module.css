@@ -1,119 +1,25 @@
 .controls {
   display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: var(--space-2);
   min-width: 0;
   outline: none;
 }
 
-.transport {
+.selectionRow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
-}
-
-.button {
-  min-width: 72px;
-  min-height: 44px;
-  padding: 8px 12px;
-  border: var(--rule);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: var(--label-tracking);
-  text-transform: uppercase;
-  line-height: 1.2;
-  color: var(--color-ink);
-  background: transparent;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.button:hover:not(:disabled),
-.segmentName:hover,
-.beat:hover {
-  border-color: var(--color-ink);
-  color: var(--color-ink);
-}
-
-.button:disabled {
+  gap: var(--space-2) var(--space-3);
   color: var(--color-muted);
-  border-color: var(--color-line);
-  cursor: not-allowed;
-}
-
-/* Play is the primary action, held in the same row as Previous and Next. */
-.primary {
-  background: var(--color-ink);
-  border-color: var(--color-ink);
-  color: var(--color-paper);
-}
-
-.primary:hover:not(:disabled) {
-  background: var(--color-accent-text);
-  border-color: var(--color-accent-text);
-  color: var(--color-paper);
-}
-
-.stepperRow {
-  display: grid;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.stepper {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  gap: var(--space-1);
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.segment {
-  display: flex;
-  min-width: 0;
-}
-
-.segmentName {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 8px 10px;
-  border: 1px solid transparent;
-  background: transparent;
-  font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 1.2;
-  color: var(--color-muted);
-  cursor: pointer;
-  text-align: left;
-}
-
-.segment[data-active] .segmentName {
-  border-color: var(--color-line);
-  background: var(--color-paper);
-  color: var(--color-accent-text);
-  font-weight: 600;
-}
-
-.segmentName:focus-visible,
-.beat:focus-visible,
-.partSelect:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-}
-
-.mobilePicker {
-  display: none;
-  min-width: 0;
+  font: 13px var(--font-sans);
 }
 
 .partSelect {
   box-sizing: border-box;
-  width: 100%;
+  min-width: min(100%, 210px);
   min-height: 44px;
-  padding: 8px 34px 8px 12px;
+  padding: 8px 32px 8px 10px;
   border: var(--rule);
   border-radius: 0;
   color: var(--color-ink);
@@ -121,66 +27,133 @@
   font: 14px var(--font-sans);
 }
 
-.beats {
+.partSelect:focus-visible,
+.button:focus-visible,
+.viewButton:focus-visible,
+.quietButton:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.position {
+  font-family: var(--font-mono);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  color: var(--color-muted);
+}
+
+.views,
+.transport {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
 }
 
-.beat {
-  min-width: 104px;
+.views {
+  border-bottom: var(--rule);
+  width: fit-content;
+  align-self: start;
+}
+
+.transport {
+  grid-column: 1 / -1;
+}
+
+.viewButton,
+.button {
   min-height: 44px;
   padding: 8px 12px;
   border: var(--rule);
   color: var(--color-ink);
-  background: var(--color-panel);
-  font-family: var(--font-sans);
-  font-size: 14px;
+  background: transparent;
+  font: 14px var(--font-sans);
   cursor: pointer;
 }
 
-.beat[aria-pressed='true'] {
-  border-color: var(--color-accent);
-  background: var(--color-accent-light);
+.viewButton[aria-pressed='true'] {
+  border-bottom-color: var(--color-accent);
   color: var(--color-accent-text);
   font-weight: 600;
 }
 
-@media (max-width: 719px) {
-  .stepper {
-    display: none;
-  }
+.viewButton {
+  border: 0;
+  border-bottom: 2px solid transparent;
+}
+.button {
+  border: 0;
+  padding-inline: 4px;
+  text-align: left;
+}
+.button + .button {
+  color: var(--color-accent-text);
+}
+.button + .button:disabled {
+  color: var(--color-muted);
+}
 
-  .mobilePicker {
-    display: block;
-  }
+.button:disabled {
+  color: var(--color-muted);
+  border-color: var(--color-line);
+  cursor: default;
+}
 
+.quietButton {
+  min-height: 44px;
+  padding: 8px 4px;
+  border: 0;
+  color: var(--color-muted);
+  background: transparent;
+  font: 13px var(--font-sans);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--color-line);
+  text-underline-offset: 3px;
+}
+
+.button:hover:not(:disabled),
+.viewButton:hover {
+  color: var(--color-accent-text);
+}
+
+@media (max-width: 599px) {
+  .selectionRow {
+    align-items: flex-start;
+  }
+  .partSelect {
+    flex: 1 1 100%;
+  }
   .transport {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .button {
-    width: 100%;
-    min-width: 0;
-    padding-inline: 6px;
-  }
-
-  .beats {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
-  .beat {
-    min-width: 0;
+  .button {
     width: 100%;
+    min-width: 0;
   }
 }
 
-@media (forced-colors: active) {
-  .segment[data-active] .segmentName,
-  .beat[aria-pressed='true'] {
-    outline: 1px solid CanvasText;
-    outline-offset: -2px;
+@media (max-width: 899px) {
+  .controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 900px) {
+  .selectionRow {
+    flex-wrap: nowrap;
+    min-width: max-content;
+  }
+  .partSelect {
+    flex: 0 0 210px;
+    min-width: 210px;
+  }
+  .position {
+    white-space: nowrap;
+  }
+  .views {
+    flex-wrap: nowrap;
+    min-width: max-content;
   }
 }

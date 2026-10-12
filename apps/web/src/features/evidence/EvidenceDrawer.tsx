@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, type JSX } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type JSX } from 'react';
 import { createPortal } from 'react-dom';
 
 import {
@@ -6,7 +6,6 @@ import {
   partitionByTier,
   resolve,
   TIER_LABEL,
-  TIER_NOTE,
   unique,
   unverifiedCitationCount,
   unverifiedCountSentence,
@@ -21,6 +20,8 @@ import type { Bundle, Claim, Tier } from '../../contract/types';
 interface EvidenceDrawerProps {
   bundle: Bundle;
   claimIds: string[] | null;
+  /** Broader current-part evidence, offered as a secondary reader-controlled view. */
+  allClaimIds?: string[] | undefined;
   title?: string | undefined;
   onClose: () => void;
 }
@@ -29,24 +30,76 @@ const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 
 function focusableWithin(root: HTMLElement): HTMLElement[] {
-  return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE));
+  return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((element) => {
+    for (
+      let ancestor: HTMLElement | null = element;
+      ancestor !== null;
+      ancestor = ancestor.parentElement
+    ) {
+      if (
+        ancestor.hidden ||
+        ancestor.hasAttribute('inert') ||
+        ancestor.getAttribute('aria-hidden') === 'true'
+      ) {
+        return false;
+      }
+      if (
+        ancestor.tagName === 'DETAILS' &&
+        !(ancestor as HTMLDetailsElement).open &&
+        !(ancestor.querySelector(':scope > summary')?.contains(element) ?? false)
+      ) {
+        return false;
+      }
+      if (ancestor === root) break;
+    }
+    return true;
+  });
 }
 
 export function EvidenceDrawer({
   bundle,
   claimIds,
+  allClaimIds,
   title,
   onClose,
 }: EvidenceDrawerProps): JSX.Element | null {
-  const open = claimIds !== null;
+  if (claimIds === null) return null;
+  const focusedIds = unique(claimIds);
+  const availableAllIds = unique(allClaimIds ?? []);
+  const requestKey = JSON.stringify([focusedIds, availableAllIds, title]);
+  return (
+    <EvidenceSession
+      key={requestKey}
+      bundle={bundle}
+      claimIds={focusedIds}
+      allClaimIds={availableAllIds}
+      title={title}
+      onClose={onClose}
+    />
+  );
+}
+
+interface EvidenceSessionProps extends Omit<EvidenceDrawerProps, 'claimIds'> {
+  claimIds: string[];
+  allClaimIds: string[];
+}
+
+function EvidenceSession({
+  bundle,
+  claimIds: focusedIds,
+  allClaimIds: availableAllIds,
+  title,
+  onClose,
+}: EvidenceSessionProps): JSX.Element {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const closeRef = useRef(onClose);
+  const [showAll, setShowAll] = useState(false);
+  const displayedIds = showAll && availableAllIds.length > 0 ? availableAllIds : focusedIds;
   const groups = useMemo(
-    () => partitionByTier(resolve(unique(claimIds ?? []), indexBundle(bundle).claims)),
-    [claimIds, bundle],
+    () => partitionByTier(resolve(displayedIds, indexBundle(bundle).claims)),
+    [displayedIds, bundle],
   );
   const allClaims = useMemo(() => [...groups.cited, ...groups.probable], [groups]);
   const listed = useMemo(() => new Set(allClaims.map((claim) => claim.id)), [allClaims]);
@@ -61,13 +114,13 @@ export function EvidenceDrawer({
     target?.focus({ preventScroll: true });
   }, []);
 
-  useEffect(() => {
-    closeRef.current = onClose;
+  const closeDrawer = useCallback(() => {
+    onClose();
   }, [onClose]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (!open || dialog === null) {
+    if (dialog === null) {
       return;
     }
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -88,7 +141,7 @@ export function EvidenceDrawer({
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        closeRef.current();
+        closeDrawer();
         return;
       }
       if (event.key !== 'Tab') {
@@ -129,11 +182,7 @@ export function EvidenceDrawer({
       }
       previous?.focus();
     };
-  }, [open]);
-
-  if (!open) {
-    return null;
-  }
+  }, [closeDrawer]);
 
   const total = groups.cited.length + groups.probable.length;
 
@@ -145,7 +194,7 @@ export function EvidenceDrawer({
         aria-hidden="true"
         data-testid="evidence-backdrop"
         onClick={() => {
-          closeRef.current();
+          closeDrawer();
         }}
       />
       <div
@@ -167,7 +216,7 @@ export function EvidenceDrawer({
             type="button"
             className={styles['close']}
             onClick={() => {
-              closeRef.current();
+              closeDrawer();
             }}
           >
             Close
@@ -175,25 +224,43 @@ export function EvidenceDrawer({
         </div>
 
         <div className={styles['body']}>
+          {availableAllIds.length > 0 && availableAllIds.some((id) => !focusedIds.includes(id)) && (
+            <button
+              type="button"
+              className={styles['allEvidence']}
+              aria-pressed={showAll}
+              onClick={() => {
+                setShowAll((current) => !current);
+              }}
+            >
+              {showAll
+                ? 'Back to this finding'
+                : `All evidence for this part · ${availableAllIds.length}`}
+            </button>
+          )}
           {total === 0 ? (
             <p className={styles['empty']}>No source establishes this yet.</p>
           ) : (
             <>
               {total >= 10 && <EvidenceContents claims={allClaims} onJump={jumpTo} />}
-              <ClaimGroup
-                bundle={bundle}
-                tier="cited"
-                claims={groups.cited}
-                listed={listed}
-                onJump={jumpTo}
-              />
-              <ClaimGroup
-                bundle={bundle}
-                tier="probable"
-                claims={groups.probable}
-                listed={listed}
-                onJump={jumpTo}
-              />
+              {groups.cited.length > 0 && (
+                <ClaimGroup
+                  bundle={bundle}
+                  tier="cited"
+                  claims={groups.cited}
+                  listed={listed}
+                  onJump={jumpTo}
+                />
+              )}
+              {groups.probable.length > 0 && (
+                <ClaimGroup
+                  bundle={bundle}
+                  tier="probable"
+                  claims={groups.probable}
+                  listed={listed}
+                  onJump={jumpTo}
+                />
+              )}
             </>
           )}
         </div>
@@ -247,18 +314,13 @@ function ClaimGroup({ bundle, tier, claims, listed, onJump }: ClaimGroupProps): 
     <section className={styles['group']} aria-labelledby={headingId}>
       <div className={styles['groupHeader']}>
         <h3 id={headingId} className={styles['groupTitle']}>
-          {TIER_LABEL[tier]} <span className={styles['count']}>{claims.length}</span>
+          {TIER_LABEL[tier]}
         </h3>
-        <p className={shared['muted']}>{TIER_NOTE[tier]}</p>
         {unverified > 0 && <p className={shared['muted']}>{unverifiedCountSentence(unverified)}</p>}
       </div>
-      {claims.length === 0 ? (
-        <p className={shared['muted']}>None in this selection.</p>
-      ) : (
-        claims.map((claim) => (
-          <ClaimCard key={claim.id} bundle={bundle} claim={claim} listed={listed} onJump={onJump} />
-        ))
-      )}
+      {claims.map((claim) => (
+        <ClaimCard key={claim.id} bundle={bundle} claim={claim} listed={listed} onJump={onJump} />
+      ))}
     </section>
   );
 }

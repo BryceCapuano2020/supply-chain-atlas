@@ -64,6 +64,7 @@ export function chainLine(bundle: Bundle, nodeId: string): string {
     (item) => item.kind === 'materials' && item.nodeId === nodeId,
   );
   return (
+    step?.recordSummary ??
     step?.body[0] ??
     'The reviewed sources do not establish this part’s materials or manufacturing process.'
   );

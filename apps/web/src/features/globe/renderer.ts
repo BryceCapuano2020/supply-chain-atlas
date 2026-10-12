@@ -67,6 +67,8 @@ export interface RendererInput {
   tween?: GlobeTween | null | undefined;
   /** The recording names every merged place, and no globe fills from the 50m countries. */
   record?: boolean | undefined;
+  /** Space reserved for the study's site-list control, in CSS pixels. Recording has no control. */
+  labelBottomInset?: number | undefined;
 }
 
 export interface GlobeTween {
@@ -91,6 +93,7 @@ export interface RendererOptions {
   /** Runs a callback after a delay. Used only to retry the 50m countries. */
   delay?: ((ms: number, callback: () => void) => void) | undefined;
   onUnlabelled: (count: number) => void;
+  onViewChanged?: ((changed: boolean) => void) | undefined;
 }
 
 interface Press {
@@ -153,6 +156,7 @@ export class GlobeRenderer {
     if (this.input !== null) {
       this.animator.settle(viewForFocus(this.input.focus, size));
     }
+    this.options.onViewChanged?.(false);
     this.request();
   }
 
@@ -185,6 +189,7 @@ export class GlobeRenderer {
           first || input.reduced ? 0 : TRANSITION_MS,
         );
       }
+      this.options.onViewChanged?.(false);
     }
     if (this.clusterSource !== input.points) {
       this.clusterSource = input.points;
@@ -251,6 +256,7 @@ export class GlobeRenderer {
         lon: wrapLon(view.lon - (x - press.lastX) * degPerPx),
         zoom: view.zoom,
       });
+      this.options.onViewChanged?.(this.isViewChanged());
       this.request();
     }
     press.lastX = x;
@@ -277,8 +283,22 @@ export class GlobeRenderer {
     this.press = null;
     if (this.input !== null && this.size !== null) {
       this.animator.settle(viewForFocus(this.input.focus, this.size));
+      this.options.onViewChanged?.(false);
       this.request();
     }
+  }
+
+  /** Whether the settled camera differs from the current selected focus. */
+  private isViewChanged(): boolean {
+    if (this.input === null || this.size === null) return false;
+    const current = this.animator.value(this.options.clock());
+    const target = viewForFocus(this.input.focus, this.size);
+    const longitudeDelta = Math.abs(wrapLon(current.lon - target.lon));
+    return (
+      Math.abs(current.lat - target.lat) > 0.01 ||
+      longitudeDelta > 0.01 ||
+      Math.abs(current.zoom - target.zoom) > 0.01
+    );
   }
 
   dispose(): void {
@@ -521,17 +541,30 @@ export class GlobeRenderer {
         priority: group.priority,
       };
     });
+    const controlInset = Math.max(0, Math.min(size.height, input.labelBottomInset ?? 0));
+    const controlRects: Rect[] =
+      controlInset === 0
+        ? []
+        : [
+            {
+              left: 0,
+              top: size.height - controlInset,
+              right: size.width,
+              bottom: size.height,
+            },
+          ];
     const placed = layoutLabels(
       candidates,
       { width: size.width, height: size.height },
       limb,
       this.markCircles(view, size, input),
       MARK_CLEARANCE_PX,
+      controlRects,
     );
 
     const shown = new Set<string>();
     const leaders = new Set<string>();
-    const avoid: Rect[] = [];
+    const avoid: Rect[] = [...controlRects];
     this.labelHits = [];
     let missing = 0;
     for (const group of groups) {

@@ -47,7 +47,7 @@
 
 .close {
   flex: none;
-  min-height: 36px;
+  min-height: 44px;
   padding: var(--space-1) var(--space-2);
   border: var(--rule);
   border-radius: 0;
@@ -58,6 +58,31 @@
   letter-spacing: var(--label-tracking);
   text-transform: uppercase;
   color: var(--color-ink);
+}
+
+.allEvidence {
+  min-height: 40px;
+  margin-top: var(--space-4);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: color-mix(in srgb, var(--color-ink) 76%, transparent);
+  cursor: pointer;
+  font-size: 14px;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+  text-underline-offset: 3px;
+}
+
+.allEvidence:hover,
+.allEvidence[aria-pressed='true'] {
+  color: var(--color-ink);
+  text-decoration-color: var(--color-accent);
+}
+
+.allEvidence:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
 }
 
 .close:hover {

@@ -33,19 +33,18 @@ describe('PartsTable', () => {
     renderTable();
     expect(screen.getByRole('region', { name: 'Parts' })).toBeInTheDocument();
     const table = screen.getByRole('table');
-    expect(within(table).getByText(/Parts, with the value each listing gives/)).toBeInTheDocument();
+    expect(within(table).getByText('Parts and their listed models')).toBeInTheDocument();
     expect(bodyRows()).toHaveLength(5);
     expect(screen.getByRole('status')).toHaveTextContent('5 of 5 parts');
   });
 
-  it('marks the traced parts and names each maker, or says none is named', () => {
+  it('marks the researched parts and keeps the mobile rows compact', () => {
     renderTable();
     const heating = must(bodyRows()[0], 'row 0');
     expect(within(heating).getByText('in depth')).toBeInTheDocument();
-    expect(within(heating).getByText('Test Element Works')).toBeInTheDocument();
     const lid = must(bodyRows()[2], 'row 2');
     expect(within(lid).queryByText('in depth')).not.toBeInTheDocument();
-    expect(within(lid).getAllByText('Manufacturer not recorded').length).toBeGreaterThan(0);
+    expect(within(lid).queryByText('Factory')).not.toBeInTheDocument();
   });
 
   it('selects a part from its name, and marks the active part for a screen reader', () => {
@@ -56,46 +55,18 @@ describe('PartsTable', () => {
     expect(onSelectPart).toHaveBeenCalledWith('body');
   });
 
-  it("opens a part's evidence from its evidence button", () => {
-    const { onOpenEvidence } = renderTable();
-    fireEvent.click(
-      within(must(bodyRows()[0], 'row 0')).getByRole('button', {
-        name: 'View evidence for Heating element',
-      }),
-    );
-    expect(onOpenEvidence).toHaveBeenCalledTimes(1);
-    expect(onOpenEvidence.mock.calls[0]?.[1]).toBe('Heating element');
-  });
-
-  it('sorts by a column from its header, with aria-sort on the active column', () => {
+  it('keeps filters and sorting in a quiet Refine disclosure', () => {
     renderTable();
-    const table = screen.getByRole('table');
-    const number = within(table).getByRole('columnheader', { name: /No\./ });
-    expect(number).toHaveAttribute('aria-sort', 'ascending');
-    const part = within(table).getByRole('columnheader', { name: /^Part/ });
-    expect(part).toHaveAttribute('aria-sort', 'none');
-
-    fireEvent.click(within(part).getByRole('button', { name: /^Part/ }));
-    expect(part).toHaveAttribute('aria-sort', 'ascending');
-    expect(number).toHaveAttribute('aria-sort', 'none');
+    expect(screen.getByRole('group', { name: 'Show parts' })).not.toBeVisible();
+    fireEvent.click(screen.getByText('Refine'));
+    expect(screen.getByRole('group', { name: 'Show parts' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Sort by')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'label-ascending' } });
     expect(
       bodyRows().map((row) =>
         within(row).getByRole('rowheader').textContent.replace('in depth', '').trim(),
       ),
     ).toEqual(['Body', 'Cord', 'Heating element', 'Lid', 'Switch']);
-
-    fireEvent.click(within(part).getByRole('button', { name: /^Part/ }));
-    expect(part).toHaveAttribute('aria-sort', 'descending');
-  });
-
-  it('sorts open questions most first, then flips it when the column is pressed again', () => {
-    renderTable();
-    const table = screen.getByRole('table');
-    const open = within(table).getByRole('columnheader', { name: /Open questions/ });
-    fireEvent.click(within(open).getByRole('button', { name: /Open questions/ }));
-    expect(open).toHaveAttribute('aria-sort', 'descending');
-    fireEvent.click(within(open).getByRole('button', { name: /Open questions/ }));
-    expect(open).toHaveAttribute('aria-sort', 'ascending');
   });
 
   it('searches every word, case-blind, and says how many parts are shown', () => {
@@ -113,15 +84,16 @@ describe('PartsTable', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
-  it('filters by evidence with pressed chips', () => {
+  it('filters by in-depth research and omits an equivalent factory filter', () => {
     renderTable();
+    fireEvent.click(screen.getByText('Refine'));
     const cited = screen.getByRole('button', { name: 'Examined in depth' });
     expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(cited);
     expect(cited).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'false');
-    fireEvent.click(screen.getByRole('button', { name: 'Factory unconfirmed' }));
-    expect(screen.getByRole('status')).toHaveTextContent(/\d of 5 parts/);
+    expect(screen.queryByRole('button', { name: 'Factory unconfirmed' })).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('2 of 5 parts');
   });
 
   it('gives the same rows as a stacked list for a narrow screen', () => {

@@ -7,8 +7,10 @@
 }
 
 .header {
-  display: grid;
-  gap: var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-4);
 }
 
 .facts {
@@ -154,27 +156,43 @@
   gap: var(--space-2);
 }
 
+.copyLink {
+  justify-self: start;
+  min-height: 32px;
+  padding: var(--space-1) 0;
+  border: 0;
+  background: transparent;
+  color: color-mix(in srgb, var(--color-ink) 75%, transparent);
+  cursor: pointer;
+  font-size: 13px;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+  text-underline-offset: 3px;
+}
+
+.copyLink:hover {
+  color: var(--color-ink);
+  text-decoration-color: var(--color-accent);
+}
+
+.copyLink:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
 .excerpt {
-  border-top: var(--rule);
-  padding-top: var(--space-2);
+  padding-top: var(--space-1);
 }
 
 /* The disclosure reads as a control: a bordered mono label with a plus that turns into a minus. */
 .excerptSummary {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 24px;
-  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
-  border: var(--rule);
-  border-color: var(--color-ink);
+  display: inline-block;
+  min-height: 32px;
+  padding: var(--space-2) 0;
   cursor: pointer;
   list-style: none;
-  font-family: var(--font-mono);
-  font-size: var(--label-size);
-  letter-spacing: var(--label-tracking);
-  text-transform: uppercase;
-  color: var(--color-ink);
+  font-size: 13px;
+  color: color-mix(in srgb, var(--color-ink) 75%, transparent);
 }
 
 .excerptSummary::-webkit-details-marker {
@@ -182,11 +200,11 @@
 }
 
 .excerptSummary::before {
-  content: '+';
+  content: '＋';
   display: inline-block;
   width: 1em;
   text-align: center;
-  font-size: 14px;
+  font-size: 12px;
   line-height: 1;
 }
 
@@ -195,7 +213,7 @@
 }
 
 .excerptSummary:hover {
-  background: var(--color-paper);
+  color: var(--color-ink);
 }
 
 .excerptSummary:focus-visible {

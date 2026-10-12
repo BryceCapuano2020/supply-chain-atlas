@@ -14,7 +14,7 @@ import {
 
 import { supplyChainFor } from '../data';
 import { buildChainModel, chainTiers, ChainDiagram } from '../features/chain';
-import { LegendSwatch } from '../features/evidence';
+import { LegendSwatch, selectFocusedEvidence } from '../features/evidence';
 import {
   buildGlobeData,
   GlobeView,
@@ -24,9 +24,9 @@ import {
 } from '../features/globe';
 import { ExplodedIllustration, type IllustrationHandle } from '../features/illustration';
 import {
-  glanceFor,
   JourneyCaption,
   JourneyControls,
+  readerDestination,
   unknownPlateFor,
   type FigureMode,
   type JourneyAction,
@@ -40,13 +40,12 @@ import { Connectors, type ConnectorTarget } from './Connectors';
 import { SectionBoundary } from './SectionBoundary';
 import styles from './Stage.module.css';
 import { globeFigureName, stageLegend, type StageLegendKind } from './stageCopy';
-import { StageUnknown } from './StageUnknown';
 import { stageView, type StageView } from './stageView';
-import { tourReducer, tourRuns, TOUR_DWELL_MS, type TourAction, type TourState } from './tour';
+import { tourReducer, type TourAction, type TourState } from './tour';
 import { useActivity } from './useActivity';
 
 import type { ConnectorSources } from './useConnectorLayer';
-import type { Bundle } from '../contract/types';
+import type { Bundle, Claim } from '../contract/types';
 
 type StageLegendItem = ReturnType<typeof stageLegend>[number];
 
@@ -59,15 +58,12 @@ interface StageProps {
   dispatch: (action: JourneyAction) => void;
   view: StageView;
   globe: GlobeData;
-  /** Motion of the globe and the flow of its lines: off while the reader has paused the journey. */
-  motion: boolean;
-  /** Pauses the journey when its stage leaves the viewport or the tab is hidden. */
-  onActivityChange?: (active: boolean) => void;
   /** What the polite region announces after a reader's own step change. */
   announcement: string;
   onSelectNode: (nodeId: string) => void;
   onSelectPlace: (placeId: string) => void;
-  onOpenEvidence: (claimIds: string[], title: string) => void;
+  onOpenEvidence: (claimIds: string[], title: string, allClaimIds?: string[]) => void;
+  onShare?: (() => void) | undefined;
   illustrationRef: RefObject<IllustrationHandle>;
   globeRef: RefObject<GlobeHandle>;
   /** Id of the journey controls, so the skip link can land on them. */
@@ -81,7 +77,7 @@ const FADE_MS = 300;
 /** The figure's header: its name changes with what the plate shows. */
 const FIGURE_TITLE: Record<FigureMode, string> = {
   globe: 'Company sites on record',
-  chain: 'Materials and manufacturing evidence',
+  chain: 'Materials linked to this part',
   unknown: 'What remains unconfirmed',
 };
 
@@ -273,7 +269,63 @@ function globeFallback(): JSX.Element {
   );
 }
 
-/** Cluster browsing moves one view at a time; only the journey's Play control starts a tour. */
+/** A compact, data-driven answer for directly published model names. */
+function readerFinding(bundle: Bundle, step: JourneyStep): string | undefined {
+  if (step.kind !== 'part' || step.nodeId === null) return undefined;
+  const model = bundle.claims.find(
+    (claim: Claim) =>
+      step.claimIds.includes(claim.id) &&
+      claim.predicate === 'model' &&
+      claim.scope === 'published_build',
+  );
+  if (!model?.value) return undefined;
+  const factoryUnconfirmed = step.lines.some(
+    (line) =>
+      line.site === true ||
+      /not the plant|no source says which|factory.*unconfirmed/i.test(line.text),
+  );
+  return `${model.value}.${factoryUnconfirmed ? ' Factory unconfirmed.' : ''}`;
+}
+
+/** Evidence opens on the statement that answers this question; the full step remains available secondarily. */
+function readerEvidence(bundle: Bundle, step: JourneyStep): string[] {
+  const claimsById = new Map(bundle.claims.map((claim) => [claim.id, claim]));
+  const makerLinkIds = new Set(
+    bundle.edges
+      .filter((edge) => edge.target === step.nodeId && edge.relationship === 'makes')
+      .flatMap((edge) => edge.claim_ids),
+  );
+  const siteIds = new Set(
+    step.kind === 'part' && step.nodeId !== null
+      ? supplyChainFor(bundle, step.nodeId).sites.map((node) => node.id)
+      : [],
+  );
+  const candidates = step.claimIds.filter((id) => {
+    const claim = claimsById.get(id);
+    if (claim === undefined) return false;
+    if (step.kind === 'part') {
+      const directPartFinding =
+        (claim.scope === 'published_build' || claim.scope === 'owner_unit') &&
+        (makerLinkIds.has(claim.id) ||
+          (claim.subject_id === step.nodeId &&
+            ['model', 'listed_model', 'model_in_published_build', 'manufacturer_named'].includes(
+              claim.predicate,
+            )));
+      const candidateSiteRecord =
+        siteIds.has(claim.subject_id) && claim.predicate === 'production_site';
+      return directPartFinding || candidateSiteRecord;
+    }
+    if (step.kind === 'materials') {
+      return claim.scope === 'published_build' || claim.scope === 'owner_unit';
+    }
+    return true;
+  });
+  return selectFocusedEvidence(bundle, {
+    claimIds: candidates,
+  });
+}
+
+/** Cluster browsing moves one view at a time, at the reader's pace. */
 function TourIndicator({
   index,
   count,
@@ -364,12 +416,11 @@ export function Stage({
   dispatch,
   view,
   globe,
-  motion,
-  onActivityChange,
   announcement,
   onSelectNode,
   onSelectPlace,
   onOpenEvidence,
+  onShare,
   illustrationRef,
   globeRef,
   controlsId,
@@ -378,10 +429,6 @@ export function Stage({
   const figuresRef = useRef<HTMLDivElement>(null);
   const globeBoxRef = useRef<HTMLDivElement>(null);
   const live = useActivity(plateRef);
-  useEffect(() => {
-    onActivityChange?.(live);
-  }, [live, onActivityChange]);
-  const reduced = usePrefersReducedMotion();
   const mode = step.figure;
   const globeMode = mode === 'globe';
   const connectorSources = useMemo<ConnectorSources>(
@@ -394,8 +441,8 @@ export function Stage({
     [illustrationRef, globeRef],
   );
   const exploded = step.kind !== 'intro';
-  const index = steps.indexOf(step);
   const count = globe.tour.length;
+  const focusedEvidence = useMemo(() => readerEvidence(bundle, step), [bundle, step]);
 
   // The part under the pointer on the overview, whose places the leaders join. Keyed by step, so it
   // never outlives the step it was hovered on.
@@ -427,27 +474,12 @@ export function Stage({
     },
     [count, step.id],
   );
-  const runs = tourRuns({ count, playing: state.playing }) && live && !reduced;
   const cluster = count > 0 ? Math.min(tour.index, count - 1) : 0;
   const focus = count > 0 ? (globe.tour[cluster] ?? null) : globe.focus;
 
-  useEffect(() => {
-    if (!runs) {
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      moveTour({ type: 'advance' });
-    }, TOUR_DWELL_MS);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [runs, cluster, moveTour]);
-
   const [unlabelled, setUnlabelled] = useState(0);
   const focusLabel = bundle.nodes.find((node) => node.id === view.focusNodeId)?.label;
-  const glance = useMemo(() => glanceFor(bundle, step), [bundle, step]);
   const labelAll = view.globeView === 'default' && view.nodeIds.length > 0;
-  const nextTitle = steps[index + 1]?.title;
   // The name states the candidate sites of the step, the count the copy uses. It never says "may come from".
   const globeLabel = globeFigureName({
     part: focusLabel ?? null,
@@ -460,7 +492,10 @@ export function Stage({
     [bundle, step, mode],
   );
   const chainModel = useMemo(
-    () => (mode === 'chain' && step.nodeId !== null ? buildChainModel(bundle, step.nodeId) : null),
+    () =>
+      mode === 'chain' && step.nodeId !== null
+        ? buildChainModel(bundle, step.nodeId, { readerContext: true })
+        : null,
     [bundle, mode, step.nodeId],
   );
   // The legend names only the marks this figure draws. The unknown plate draws none, so it has none.
@@ -492,17 +527,19 @@ export function Stage({
       }
       if (event.key === 'ArrowLeft') {
         event.preventDefault();
-        dispatch({ type: 'prev' });
+        const destination = readerDestination(steps, state.index, -1);
+        if (destination !== null) dispatch({ type: 'goto', index: destination });
       } else if (event.key === 'ArrowRight') {
         event.preventDefault();
-        dispatch({ type: 'next' });
+        const destination = readerDestination(steps, state.index, 1);
+        if (destination !== null) dispatch({ type: 'goto', index: destination });
       }
     };
     element.addEventListener('keydown', onKeyDown);
     return () => {
       element.removeEventListener('keydown', onKeyDown);
     };
-  }, [dispatch]);
+  }, [dispatch, state.index, steps]);
 
   const figureBody = (() => {
     if (mode === 'globe') {
@@ -517,7 +554,7 @@ export function Stage({
               exit={globe.exit}
               overview={step.kind === 'overview'}
               labelAll={labelAll}
-              motion={motion}
+              motion={false}
               active={live}
               label={globeLabel}
               className={styles['globe']}
@@ -535,11 +572,9 @@ export function Stage({
               index={cluster}
               count={count}
               onNext={() => {
-                dispatch({ type: 'pause' });
                 moveTour({ type: 'advance' });
               }}
               onPrevious={() => {
-                dispatch({ type: 'pause' });
                 moveTour({ type: 'retreat' });
               }}
             />
@@ -549,52 +584,42 @@ export function Stage({
     }
     if (mode === 'chain' && step.nodeId !== null) {
       return (
-        <Suspense fallback={null}>
-          <ChainDiagram
-            bundle={bundle}
-            nodeId={step.nodeId}
-            onOpenEvidence={onOpenEvidence}
-            className={styles['chain']}
-          />
-        </Suspense>
+        <div className={styles['chainReader']}>
+          <Suspense fallback={null}>
+            <ChainDiagram
+              bundle={bundle}
+              nodeId={step.nodeId}
+              onOpenEvidence={onOpenEvidence}
+              className={styles['chain']}
+              readerContext
+            />
+          </Suspense>
+          <details className={styles['generalContext']}>
+            <summary>General manufacturing context</summary>
+            <Suspense fallback={null}>
+              <ChainDiagram
+                bundle={bundle}
+                nodeId={step.nodeId}
+                onOpenEvidence={onOpenEvidence}
+                className={styles['contextChain']}
+              />
+            </Suspense>
+          </details>
+        </div>
       );
     }
-    return plate === null ? null : (
-      <StageUnknown
-        kicker={plate.kicker}
-        statement={plate.statement}
-        note={plate.note}
-        questions={plate.questions}
-      />
-    );
+    return null;
   })();
 
   const figureKey = mode === 'globe' ? 'globe' : `${mode}:${step.id}`;
 
   return (
-    <section className={styles['plate']} aria-label="The stage" ref={plateRef}>
+    <section className={styles['plate']} aria-label="The stage" ref={plateRef} data-mode={mode}>
       <div className={styles['bandSlot']}>
         <JourneyCaption
           step={step}
-          index={index}
-          total={steps.length}
-          glance={glance}
-          nextTitle={nextTitle}
-          onOpenEvidence={(claimIds) => {
-            onOpenEvidence(claimIds, step.title);
-          }}
-          controls={
-            <JourneyControls
-              id={controlsId}
-              part="transport"
-              steps={steps}
-              state={state}
-              dispatch={dispatch}
-            />
-          }
-          stepper={
-            <JourneyControls steps={steps} state={state} dispatch={dispatch} part="stepper" />
-          }
+          finding={mode === 'unknown' ? plate?.statement : readerFinding(bundle, step)}
+          supportingLines={mode === 'unknown' ? [] : undefined}
         />
       </div>
       <p className={styles['srOnly']} role="status" aria-live="polite">
@@ -602,10 +627,12 @@ export function Stage({
       </p>
 
       <div className={styles['figures']} ref={figuresRef}>
-        <figure className={styles['illustrationFig']}>
+        <figure
+          className={styles['illustrationFig']}
+          data-figure={mode === 'unknown' ? 'unknown' : undefined}
+        >
           <div className={styles['figHead']}>
-            <span className={styles['figNumber']}>Fig. 1</span>
-            <span className={styles['figTitle']}>The object</span>
+            <span className={styles['figTitle']}>Object locator</span>
             {focusLabel !== undefined && <span className={styles['figFocus']}>{focusLabel}</span>}
           </div>
           <div className={styles['illustrationBody']}>
@@ -626,29 +653,30 @@ export function Stage({
           </div>
         </figure>
 
-        <figure className={styles['globeFig']} data-figure={mode}>
-          <div className={styles['figHead']}>
-            <span className={styles['figNumber']}>Fig. 2</span>
-            <span className={styles['figTitle']}>
-              {FIGURE_TITLE[mode]}
-              {mode === 'globe' && siteReportingPeriods(bundle, globe).length > 0
-                ? ` · ${siteReportingPeriods(bundle, globe).join(', ')}`
-                : ''}
-            </span>
-          </div>
-          <div ref={globeBoxRef} className={styles['globeBox']} data-mode={mode}>
-            <CrossFade id={figureKey}>{figureBody}</CrossFade>
-          </div>
-          {/* The footer keeps its height in every mode, so the figure never changes size between steps. */}
-          <div className={styles['legendSlot']}>
-            {legendItems.length > 0 && (
-              <Legend
-                items={legendItems}
-                label={globeMode ? 'How to read the marks' : 'How to read the lines'}
-              />
-            )}
-          </div>
-        </figure>
+        {mode !== 'unknown' && (
+          <figure className={styles['globeFig']} data-figure={mode}>
+            <div className={styles['figHead']}>
+              <span className={styles['figTitle']}>
+                {FIGURE_TITLE[mode]}
+                {mode === 'globe' && siteReportingPeriods(bundle, globe).length > 0
+                  ? ` · ${siteReportingPeriods(bundle, globe).join(', ')}`
+                  : ''}
+              </span>
+            </div>
+            <div ref={globeBoxRef} className={styles['globeBox']} data-mode={mode}>
+              <CrossFade id={figureKey}>{figureBody}</CrossFade>
+            </div>
+            {/* The footer keeps its height in every mode, so the figure never changes size between steps. */}
+            <div className={styles['legendSlot']}>
+              {legendItems.length > 0 && (
+                <Legend
+                  items={legendItems}
+                  label={globeMode ? 'How to read the marks' : 'How to read the lines'}
+                />
+              )}
+            </div>
+          </figure>
+        )}
 
         <Connectors
           key={step.id}
@@ -658,6 +686,28 @@ export function Stage({
           siteCount={siteCount}
           active={live && globeMode}
         />
+      </div>
+
+      <div className={styles['readerActions']}>
+        <JourneyControls id={controlsId} steps={steps} state={state} dispatch={dispatch} />
+        <div className={styles['readerActionLinks']}>
+          {focusedEvidence.length > 0 && (
+            <button
+              type="button"
+              className={styles['readerAction']}
+              onClick={() => {
+                onOpenEvidence(focusedEvidence, step.title, step.claimIds);
+              }}
+            >
+              View evidence
+            </button>
+          )}
+          {onShare !== undefined && (
+            <button type="button" className={styles['readerActionQuiet']} onClick={onShare}>
+              Share view
+            </button>
+          )}
+        </div>
       </div>
     </section>
   );
