@@ -39,7 +39,11 @@ export function JourneyCaption({ step, finding, supportingLines }: JourneyCaptio
             {!isIntro && <span>{step.kind === 'materials' ? 'Materials' : 'Maker & factory'}</span>}
           </p>
           <h2 className={styles['title']}>
-            {step.kind === 'intro' || step.kind === 'overview' ? 'Build overview' : step.title}
+            {step.kind === 'intro'
+              ? 'Explore the parts'
+              : step.kind === 'overview'
+                ? 'Build overview'
+                : step.title}
           </h2>
           {finding !== undefined && <p className={styles['lead']}>{finding}</p>}
           {supportingLines?.map((text) => (

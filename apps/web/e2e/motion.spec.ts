@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { gotoItem } from './helpers';
+import { firstItemId, gotoItem, walkSteps } from './helpers';
 
 /** Resolves once the page has painted `count` animation frames. Condition-based, not a timed sleep. */
 function waitForFrames(page: Page, count: number): Promise<void> {
@@ -33,14 +33,26 @@ test.describe('manual pacing and still figures', () => {
   });
 
   test('the globe remains still by default across ten animation frames', async ({ page }) => {
-    // Software WebGL paints a few frames a second, so this test has its own limit.
     test.setTimeout(60_000);
-    await gotoItem(page, '#step=intro');
+    const id = await firstItemId(page);
+    const steps = await walkSteps(page, id);
+    const finding = steps.find((step) => step.id.startsWith('part-') && step.figure === 'globe');
+    test.skip(finding === undefined, 'the study has no mapped component finding');
+    await gotoItem(page, `#step=${finding?.id ?? 'intro'}`, id);
     const globe = page.locator('canvas').first();
     await expect(globe).toBeVisible();
+    await page.waitForLoadState('networkidle');
     // Ten real animation frames, not a fixed time: a globe that turns would have moved by then.
     await waitForFrames(page, 10);
-    const first = await globe.screenshot();
+    let first = await globe.screenshot();
+    // The detailed country layer can finish a finite crossfade after its request completes.
+    // Wait for that paint to settle, then check that the camera stays still without input.
+    await expect(async () => {
+      await waitForFrames(page, 10);
+      const previous = first;
+      first = await globe.screenshot();
+      expect(first.equals(previous)).toBe(true);
+    }).toPass({ timeout: 5000 });
     await waitForFrames(page, 10);
     const second = await globe.screenshot();
     expect(second.equals(first)).toBe(true);

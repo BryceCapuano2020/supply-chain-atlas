@@ -71,8 +71,8 @@ describe('recordBeats', () => {
       'The evidence identifies components and some materials; the factories remain unconfirmed.',
     );
     expect(closing?.list).toEqual([
-      'Which Shimano plant makes this derailleur?',
       'Which factory built this frame?',
+      'Which Shimano plant makes this derailleur?',
       'Which wheelset does this bike have?',
     ]);
     expect(closing?.deck).toBe('Explore the evidence for each part.');

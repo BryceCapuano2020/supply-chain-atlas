@@ -4,6 +4,10 @@ The study's own changelog, in the form of [Keep a Changelog](https://keepachange
 
 The entries below were written from the git history of `research/xlab-rs7/` and `data/products/xlab-rs7/`, oldest commit last. Each names its commit. Where a commit changed a claim, source or gap, the entry says which file it changed, and the commit message gives the reason.
 
+## 2026-10-12
+
+- **Whole-object introduction.** Replaced the Shimano site-count summary with a description of the road-bike study as a whole. The five-site finding remains with the rear derailleur; no evidence or factory assignment changed. Removed the summary's site-count metadata because the summary no longer states that count.
+
 ## 2026-10-10
 
 - **Publication UI review.** Shortened the summary while retaining the verified five-site count and FY2022 reporting period. Replaced reader-facing “Probable” terminology with explicit company/industry context. Removed the duplicate Sports Basement derailleur-model claim grp-c-sb-rd; the canonical sb-rear_derailleur retains the same published-build evidence. No factory assignment was added.

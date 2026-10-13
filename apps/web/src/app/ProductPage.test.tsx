@@ -14,7 +14,7 @@ describe('stepAnnouncement', () => {
   });
 
   it('announces orientation without exposing the legacy journey count', () => {
-    expect(stepAnnouncement(steps, 0)).toBe('Build overview');
+    expect(stepAnnouncement(steps, 0)).toBe('Explore the parts');
     expect(stepAnnouncement(steps, steps.length - 1)).toBe('Build overview');
   });
 

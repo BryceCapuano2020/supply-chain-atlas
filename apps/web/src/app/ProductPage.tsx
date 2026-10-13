@@ -87,7 +87,11 @@ export function stepAnnouncement(steps: readonly JourneyStep[], index: number): 
   }
   const position = readerPosition(steps, index);
   if (position === null)
-    return step.kind === 'intro' || step.kind === 'overview' ? 'Build overview' : step.title;
+    return step.kind === 'intro'
+      ? 'Explore the parts'
+      : step.kind === 'overview'
+        ? 'Build overview'
+        : step.title;
   const question = step.kind === 'materials' ? 'Materials' : 'Maker and factory';
   return `Part ${position.part} of ${position.total}: ${step.title}, ${question}`;
 }

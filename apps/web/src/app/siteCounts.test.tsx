@@ -24,9 +24,9 @@ describe('overview and opening reading states', () => {
     if (intro === undefined) throw new Error('no intro step');
     render(<JourneyCaption step={intro} />);
     const band = screen.getByRole('region', { name: 'Current finding' });
-    expect(band).toHaveTextContent('Build overview');
+    expect(band).toHaveTextContent('Explore the parts');
     expect(band).toHaveTextContent(testBikeBundle.summary ?? '');
-    expect(screen.getByRole('heading', { name: 'Build overview' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Explore the parts' })).toBeInTheDocument();
     expect(screen.queryByText(testBikeBundle.title)).not.toBeInTheDocument();
   });
 });

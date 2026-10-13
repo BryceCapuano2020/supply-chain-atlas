@@ -312,11 +312,13 @@ describe('skeletons', () => {
     expect(item.match(/<h1\b/g)).toHaveLength(1);
     expect(item).toContain('<details class="scv-pre-contents"><summary>Contents</summary>');
     expect(item).toContain('<p class="scv-pre-caption-meta"><span>Orientation</span></p>');
-    expect(item).toContain('<h2>Build overview</h2>');
+    expect(item).toContain('<h2>Explore the parts</h2>');
     expect(item).toContain('<div class="scv-pre-figures" aria-hidden="true">');
-    expect(item).toContain('<figcaption class="scv-pre-figure-head">Object locator</figcaption>');
-    expect(item).toContain('<figcaption class="scv-pre-figure-head">Figure 2</figcaption>');
-    expect(item.indexOf('Object locator')).toBeLessThan(item.indexOf('>Figure 2<'));
+    expect(item).toContain(
+      '<figure class="scv-pre-figure scv-pre-figure-object" data-figure="object">',
+    );
+    expect(item).toContain('<figcaption class="scv-pre-figure-head">The object</figcaption>');
+    expect(item).not.toContain('scv-pre-map-placeholder');
     expect(item).toContain('class="scv-pre-object-image"');
     expect(item).toContain('alt=""');
     expect(item).toContain(
@@ -356,7 +358,7 @@ describe('skeletons', () => {
       '.scv-pre-stage{display:grid;grid-template-rows:auto minmax(240px,1fr) auto;',
     );
     expect(PREBOOT_CSS).toContain(
-      '.scv-pre-figures{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);',
+      '.scv-pre-figures{display:grid;grid-template-columns:minmax(0,1fr);',
     );
     expect(PREBOOT_CSS).toContain(
       '.scv-pre-control-main{display:grid;grid-template-columns:auto minmax(0,1fr);',
@@ -372,7 +374,7 @@ describe('skeletons', () => {
     expect(html).not.toContain('Part 1 of');
     expect(PREBOOT_CSS).toContain('.scv-pre-title{font-size:clamp(36px,9vw,44px)}');
     expect(PREBOOT_CSS).not.toContain('var(--space-5)');
-    expect(html.indexOf('<h2>Build overview</h2>')).toBeLessThan(
+    expect(html.indexOf('<h2>Explore the parts</h2>')).toBeLessThan(
       html.indexOf('class="scv-pre-figures"'),
     );
     expect(html.indexOf('class="scv-pre-figures"')).toBeLessThan(

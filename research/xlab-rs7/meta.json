@@ -1,14 +1,8 @@
 {
   "number": 1,
   "category": "Road bicycle",
-  "summary": "Shimano lists five company sites in its FY2022 record; the frame and derailleur factories remain unconfirmed.",
-  "summary_facts": {
-    "candidate_sites": {
-      "part": "rear_derailleur",
-      "count": 5
-    }
-  },
-  "revised_at": "2026-10-10T23:36:57Z",
+  "summary": "Explore the makers and materials behind this road bike, one part at a time.",
+  "revised_at": "2026-10-12T19:11:03Z",
   "journey": {
     "explode_title": "Explore the parts behind the bike",
     "overview_title": "Key findings"

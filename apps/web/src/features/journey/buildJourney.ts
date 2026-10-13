@@ -528,18 +528,13 @@ function overviewStep(
  */
 export function buildJourney(bundle: Bundle): JourneyStep[] {
   const index = indexBundle(bundle);
-  const heroes = unique(bundle.hero_node_ids)
-    .flatMap((id) => {
-      const node = index.nodes.get(id);
-      return node ? [node] : [];
-    })
-    .map((node, order) => ({ node, order, sites: candidateSiteCount(bundle, [node.id]) }))
-    .sort((a, b) => b.sites - a.sites || a.order - b.order)
-    .map(({ node }) => node);
+  const heroes = unique(bundle.hero_node_ids).flatMap((id) => {
+    const node = index.nodes.get(id);
+    return node ? [node] : [];
+  });
   const introText =
     completeSentences(bundle.summary ?? '', STANDFIRST_CHARS) ??
-    heroes.flatMap((hero) => leadClaims(bundle, hero.id))[0]?.statement ??
-    `The reviewed sources document ${bundle.title}.`;
+    `Explore the makers and materials behind ${bundle.title}, one part at a time.`;
   const scope = completeSentences(bundle.product_scope, STANDFIRST_CHARS) ?? NO_SOURCE_LINE;
   const explodeTitle = bundle.journey?.explode_title ?? heroes.map((node) => node.label).join(', ');
   const overviewTitle = bundle.journey?.overview_title ?? bundle.title;

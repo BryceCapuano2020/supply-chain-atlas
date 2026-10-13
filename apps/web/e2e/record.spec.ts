@@ -223,16 +223,14 @@ for (const size of SIZES) {
     });
 
     test('fits the preview at compact sizes and keeps controls in reach', async ({ page }) => {
+      const sites = await sitesFrame(page, size.aspect, 800, 1000);
+      test.skip(sites === null, 'no traced part has a candidate site to show');
       for (const viewport of [
         { width: 800, height: 1000 },
         { width: 390, height: 844 },
       ]) {
         await page.setViewportSize(viewport);
-        await page.goto(`/items/${ITEM_ID}/?record=1&aspect=${size.aspect}&t=0`);
-        await page.waitForSelector('[data-record-ready="true"]');
-        const whoStart = await page.locator('main').getAttribute('data-who-start');
-        expect(whoStart).not.toBeNull();
-        await page.goto(`/items/${ITEM_ID}/?record=1&aspect=${size.aspect}&t=${whoStart}`);
+        await page.goto(`/items/${ITEM_ID}/?record=1&aspect=${size.aspect}&t=${sites?.t ?? 0}`);
         await page.waitForSelector('[data-record-ready="true"]');
 
         const geometry = await page.evaluate(() => {

@@ -22,26 +22,19 @@ const meta = JSON.parse(readFileSync(resolve(STUDY, 'meta.json'), 'utf8')) as {
 };
 
 describe('the summary of the study against the page it stands above', () => {
-  const facts = meta.summary_facts?.candidate_sites;
-
-  it('states the candidate-site count the bundle gives its part, and the page states that count', () => {
-    expect(facts).toBeDefined();
-    if (facts === undefined) {
-      throw new Error('meta.json names no summary_facts');
-    }
-    expect(candidateSiteCount(bundle, [facts.part])).toBe(facts.count);
-    const sentence = whoSentenceFor(bundle, facts.part);
-    expect(sentence).toContain(`${siteCountWords(facts.count)} `);
-    expect(sentence).toContain('sites are on record');
+  it('introduces the whole bicycle and the study’s purpose rather than one component’s finding', () => {
+    expect(summary).toMatch(/road bike/);
+    expect(summary).toMatch(/makers and materials/);
+    expect(summary).not.toMatch(/Shimano|FY2022|company sites/);
+    expect(meta.summary_facts).toBeUndefined();
   });
 
-  it('states the verified company-site count and reporting year', () => {
-    if (facts === undefined) {
-      throw new Error('meta.json names no summary_facts');
-    }
-    const phrase = `${siteCountWords(facts.count).toLowerCase()} company sites`;
-    expect(summary.toLowerCase()).toContain(phrase);
-    expect(summary).toContain('FY2022');
+  it('retains the verified site count in the relevant component finding', () => {
+    const count = candidateSiteCount(bundle, ['rear_derailleur']);
+    expect(count).toBe(5);
+    const sentence = whoSentenceFor(bundle, 'rear_derailleur');
+    expect(sentence).toContain(`${siteCountWords(count)} Shimano sites are on record`);
+    expect(sentence).toContain('rear derailleur');
   });
 
   it('keeps the summary to one sentence of at most 160 characters', () => {

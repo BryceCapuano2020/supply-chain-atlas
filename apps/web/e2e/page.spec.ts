@@ -525,7 +525,9 @@ const SPHERE_FLOOR_1920_PX = 500;
 
 test('at 1920 by 1080 the stage grows and the sphere remains substantial', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
-  await gotoItem(page, '#step=intro');
+  const hash = await stepHash(page, 'part-', 'globe');
+  test.skip(hash === null, 'the study has no mapped component finding');
+  await gotoItem(page, hash ?? '#step=intro');
   await settle(page);
   await expect
     .poll(() => sphereDiameter(page), { timeout: 15_000 })
@@ -677,7 +679,7 @@ test('the opening orientation uses a clear eyebrow and a readable standfirst', a
   const hook = band.locator('p').filter({ hasText: bundle.summary ?? '' });
   await expect(hook).toBeVisible();
   await expect(band.locator('p').first()).toHaveText('Orientation');
-  await expect(band.getByRole('heading', { name: 'Build overview' })).toBeVisible();
+  await expect(band.getByRole('heading', { name: 'Explore the parts' })).toBeVisible();
   const size = await hook.evaluate((element) =>
     Number.parseFloat(getComputedStyle(element).fontSize),
   );
@@ -696,7 +698,7 @@ test('every step shows a relevant non-empty supporting figure', async ({ page })
   for (let index = 0; index < 100; index += 1) {
     const figure = plate.locator('figure[data-figure]');
     const mode = await figure.getAttribute('data-figure');
-    expect(['globe', 'chain', 'unknown'], `mode on step ${index + 1}`).toContain(mode);
+    expect(['object', 'globe', 'chain', 'unknown'], `mode on step ${index + 1}`).toContain(mode);
 
     if (mode === 'globe') {
       // The globe's places are listed beside it for screen readers: at least one must be there.

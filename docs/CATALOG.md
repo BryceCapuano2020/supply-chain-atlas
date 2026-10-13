@@ -39,7 +39,7 @@ Do not lead with background, such as a company's subsidiary, its founding date o
 
 ### Writing the summary
 
-The summary is the one line a reader sees before anything else, so write it last, from the claims. Name the object, say the one or two findings that the study can support, and count nothing that is not in the bundle. A count of candidate sites in the summary uses the same number and the same words as the page's sentence for that part (for example "five sites are on record" for "Five Shimano sites are on record"), and `summary_facts` names the part so the merge can check the number against the bundle. Any other number of sites in the summary is refused. Do not claim that a part is good, rare, new or unusual unless a source says it. The first item's summary follows that pattern: the object, one finding (five candidate sites on record for one derailleur's maker), and the question no source answers (which factory made the frame). Each part of it is a claim the bundle holds.
+The summary introduces the whole object and tells readers what they can explore. It appears on the catalog card, study opening and shared-link description, so a finding about one component must not stand in for the entire study. Keep company addresses, site counts and component-specific uncertainty in the relevant part's findings. Describe the actual research scope without implying that every maker or factory is established. If a summary includes a site count, `summary_facts` must name the part so the merge can verify it against the bundle; any unverified count is refused. Do not claim that an object or part is good, rare, new or unusual unless a source says it.
 
 ## The four marks
 

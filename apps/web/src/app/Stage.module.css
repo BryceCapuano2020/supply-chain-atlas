@@ -84,6 +84,14 @@
   min-height: 0;
 }
 
+.figures[data-intro='true'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.figures[data-intro='true'] .illustrationFig {
+  border-right: 0;
+}
+
 .illustrationFig,
 .globeFig {
   display: grid;
@@ -475,6 +483,14 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .plate:has(.figures[data-intro='true']) {
+    grid-template-areas:
+      'band'
+      'art'
+      'controls';
+    grid-template-rows: auto auto auto;
+  }
+
   .figures {
     display: contents;
   }
@@ -487,6 +503,10 @@
 
   .illustrationFig .illustrationBody {
     height: clamp(144px, 36vw, 230px);
+  }
+
+  .figures[data-intro='true'] .illustrationBody {
+    height: clamp(220px, 74vw, 420px);
   }
 
   .bandSlot {

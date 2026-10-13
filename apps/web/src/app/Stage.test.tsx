@@ -341,6 +341,17 @@ describe('Stage integration', () => {
 });
 
 describe('Stage: the primary figure follows the selected question', () => {
+  it('opens on the whole bicycle without the selected part map or connectors', () => {
+    const { container } = renderStage({}, 'intro');
+    expect(container.querySelector('figure[data-figure="object"]')).toBeInTheDocument();
+    expect(container.querySelector('figure[data-figure="globe"]')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('globe-stub')).not.toBeInTheDocument();
+    expect(container.querySelector('svg[aria-hidden="true"]')).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Current finding' })).toHaveTextContent(
+      'Explore the parts',
+    );
+  });
+
   it('shows the globe for a part with located sources, and no chain or plate', () => {
     const { container } = renderStage({}, 'part-frame');
     expect(screen.getByTestId('globe-stub')).toBeInTheDocument();

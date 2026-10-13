@@ -82,7 +82,7 @@ test('a link to a step that does not exist opens the opening orientation without
 }) => {
   await gotoItem(page, '#step=no-such-step');
   await expect(page.getByRole('region', { name: 'Current finding' })).toContainText(
-    'Build overview',
+    'Explore the parts',
   );
   await expect(page.getByRole('button', { name: 'Play' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Pause' })).toHaveCount(0);

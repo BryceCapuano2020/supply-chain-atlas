@@ -24,15 +24,16 @@ describe('buildJourney on the test bike', () => {
     ]);
   });
 
-  it('uses a relevant lead finding when a bundle has no summary, rather than a count standfirst', () => {
+  it('introduces the whole object when a bundle has no summary, rather than one part’s finding', () => {
     const bundle = { ...testBikeBundle, summary: undefined };
     const intro = buildJourney(bundle)[0];
-    const lead = bundle.claims.find((claim) => claim.id === 'c-frame-spec');
-    expect(intro?.lines[0]?.text).toBe(lead?.statement);
+    expect(intro?.lines[0]?.text).toBe(
+      `Explore the makers and materials behind ${bundle.title}, one part at a time.`,
+    );
     expect(intro?.lines[0]?.text).not.toMatch(/\bparts?\b.*\btraced in depth\b/i);
   });
 
-  it('orders traced parts by candidate sites, keeping the editor order for ties', () => {
+  it('keeps the editor’s part order even when a later part has more located sites', () => {
     const reordered = buildJourney({
       ...testBikeBundle,
       hero_node_ids: ['wheelset', 'frame'],
@@ -74,9 +75,9 @@ describe('buildJourney on the test bike', () => {
       ],
     });
     expect(reordered.slice(2, 5).map((step) => step.nodeId)).toEqual([
-      'frame',
-      'frame',
       'wheelset',
+      'frame',
+      'frame',
     ]);
     const tied = buildJourney({ ...testBikeBundle, hero_node_ids: ['wheelset', 'frame'] });
     expect(tied.slice(2, 5).map((step) => step.nodeId)).toEqual(['wheelset', 'frame', 'frame']);

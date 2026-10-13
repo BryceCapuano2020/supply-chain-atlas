@@ -431,6 +431,7 @@ export function Stage({
   const live = useActivity(plateRef);
   const mode = step.figure;
   const globeMode = mode === 'globe';
+  const objectIntro = step.kind === 'intro';
   const connectorSources = useMemo<ConnectorSources>(
     () => ({
       stage: figuresRef,
@@ -626,13 +627,15 @@ export function Stage({
         {announcement}
       </p>
 
-      <div className={styles['figures']} ref={figuresRef}>
+      <div className={styles['figures']} data-intro={objectIntro || undefined} ref={figuresRef}>
         <figure
           className={styles['illustrationFig']}
-          data-figure={mode === 'unknown' ? 'unknown' : undefined}
+          data-figure={objectIntro ? 'object' : mode === 'unknown' ? 'unknown' : undefined}
         >
           <div className={styles['figHead']}>
-            <span className={styles['figTitle']}>Object locator</span>
+            <span className={styles['figTitle']}>
+              {objectIntro ? 'The object' : 'Object locator'}
+            </span>
             {focusLabel !== undefined && <span className={styles['figFocus']}>{focusLabel}</span>}
           </div>
           <div className={styles['illustrationBody']}>
@@ -653,7 +656,7 @@ export function Stage({
           </div>
         </figure>
 
-        {mode !== 'unknown' && (
+        {!objectIntro && mode !== 'unknown' && (
           <figure className={styles['globeFig']} data-figure={mode}>
             <div className={styles['figHead']}>
               <span className={styles['figTitle']}>
@@ -678,14 +681,16 @@ export function Stage({
           </figure>
         )}
 
-        <Connectors
-          key={step.id}
-          sources={connectorSources}
-          originNodeId={globeMode ? leaderView.focusNodeId : null}
-          targets={targets}
-          siteCount={siteCount}
-          active={live && globeMode}
-        />
+        {!objectIntro && (
+          <Connectors
+            key={step.id}
+            sources={connectorSources}
+            originNodeId={globeMode ? leaderView.focusNodeId : null}
+            targets={targets}
+            siteCount={siteCount}
+            active={live && globeMode}
+          />
+        )}
       </div>
 
       <div className={styles['readerActions']}>

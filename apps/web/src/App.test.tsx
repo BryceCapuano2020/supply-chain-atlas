@@ -184,7 +184,7 @@ describe('App', () => {
 
   it('moves directly from the overview to the first part when Next is pressed', async () => {
     const stage = await mountLoaded();
-    expect(captionTitle(stage)).toBe('Build overview');
+    expect(captionTitle(stage)).toBe('Explore the parts');
     fireEvent.click(within(stage).getByRole('button', { name: /^Next:/ }));
     expect(captionTitle(stage)).toBe('Frame');
     expect(within(stage).getAllByText('Part 1 of 2')[0]).toBeInTheDocument();
@@ -273,7 +273,7 @@ describe('App', () => {
 
   it('ignores an unknown step in the hash and starts at the first step', async () => {
     const stage = await mountLoaded(`${ITEM_URL}#step=nope`);
-    expect(captionTitle(stage)).toBe('Build overview');
+    expect(captionTitle(stage)).toBe('Explore the parts');
   });
 
   it('record mode is its own composition: one main with the title, and no site chrome or stage', async () => {
@@ -312,7 +312,7 @@ describe('App', () => {
     stubs.globeThrows = true;
     const intentional = expectIntentionalError('WebGL is unavailable in this test');
     try {
-      window.history.replaceState(null, '', ITEM_URL);
+      window.history.replaceState(null, '', `${ITEM_URL}#step=overview`);
       render(<App />);
       expect(
         await screen.findByRole('heading', { level: 1, name: testBikeBundle.title }),

@@ -41,7 +41,7 @@ describe('JourneyCaption', () => {
   it('keeps the intro legible without repeating the product title as its heading', () => {
     renderAt(0);
     const band = screen.getByRole('region', { name: 'Current finding' });
-    expect(band).toHaveTextContent('Build overview');
+    expect(band).toHaveTextContent('Explore the parts');
     expect(band).toHaveTextContent(testBikeBundle.summary ?? '');
   });
 
