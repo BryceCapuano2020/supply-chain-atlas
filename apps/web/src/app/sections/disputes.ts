@@ -70,20 +70,11 @@ export interface DisputeMatrix {
   rows: DisputeRow[];
 }
 
-/** Applicability label for a row, including whether the published-build value is present as a comparator. */
-export function disputeScopeLabel(row: Pick<DisputeRow, 'cells' | 'comparison'>): string {
-  const hasBuildValue = row.cells.some(
-    (cell) => cell.claim.scope === 'published_build' || cell.claim.scope === 'owner_unit',
-  );
+/** Applicability label for a row. */
+export function disputeScopeLabel(row: Pick<DisputeRow, 'comparison'>): string {
   if (row.comparison === 'same-build') return 'Published-build values';
-  if (row.comparison === 'other-build') {
-    return hasBuildValue
-      ? 'Other-unit values, compared with the published build'
-      : 'Other-unit values';
-  }
-  return hasBuildValue
-    ? 'Company or industry context, compared with the published build'
-    : 'Company or industry context';
+  if (row.comparison === 'other-build') return 'Other-unit values';
+  return 'Company or industry context';
 }
 
 /** A count in words up to twelve, then in digits. */

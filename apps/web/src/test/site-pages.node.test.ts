@@ -1,14 +1,9 @@
-import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
 import { describe, expect, it } from 'vitest';
 
 import {
   escapeHtml,
   headTags,
   HOME_DESCRIPTION,
-  HOME_STATEMENT,
   HOME_TITLE,
   homeSkeleton,
   itemJsonLd,
@@ -40,7 +35,7 @@ const TEMPLATE = `<!doctype html>
     <meta charset="UTF-8" />
     <meta name="description" content="site default" />
     <meta property="og:title" content="site default" />
-    <title>Supply Chain Atlas: a catalog of object studies</title>
+    <title>Supply Chain Atlas</title>
     <link rel="canonical" href="https://old.example/" />
   </head>
   <body>
@@ -293,8 +288,8 @@ describe('skeletons', () => {
     expect(kettle).toBeGreaterThan(0);
     expect(bike).toBe(-1);
     expect(html).toContain('<h1 class="scv-pre-title">Object studies</h1>');
-    expect(html).toContain('The evidence behind everyday objects');
-    expect(html).toContain(HOME_STATEMENT);
+    expect(html).not.toContain('scv-pre-kicker');
+    expect(html).not.toContain('scv-pre-statement');
     expect(html).toContain('src="/atlas/products/test-kettle/illustration.svg"');
     expect(html).not.toContain('Supply Chain Atlas</h1>');
     expect(html).not.toContain('scv-pre-key');
@@ -390,20 +385,9 @@ describe('skeletons', () => {
     };
     const html = homeSkeleton([entry], '/');
     expect(html).toContain(escapeHtml(entry.title));
-    expect(html).toContain(escapeHtml(entry.summary ?? ''));
     expect(html).not.toContain('<script>');
     expect(html).not.toContain('../../evil.svg');
     expect(html).not.toContain('<img');
-  });
-
-  it('uses the statement the app prints, so the two copies cannot drift apart', () => {
-    const source = readFileSync(
-      resolve(dirname(fileURLToPath(import.meta.url)), '../catalog/CatalogPage.tsx'),
-      'utf8',
-    );
-    // The JSX breaks the sentence across lines; the app prints it on one line.
-    const printed = source.replace(/\s+/g, ' ');
-    expect(printed).toContain(HOME_STATEMENT);
   });
 });
 

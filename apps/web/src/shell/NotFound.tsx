@@ -9,13 +9,9 @@ export function NotFound({ base }: { base: string }): JSX.Element {
   return (
     <main id="main" tabIndex={-1} className={styles['page']}>
       <p className={styles['label']}>Not found</p>
-      <h1 className={styles['title']}>This page is not in the atlas.</h1>
-      <p className={styles['detail']}>
-        The address may be mistyped, or the study may have moved. Every study is listed in the
-        catalog.
-      </p>
+      <h1 className={styles['title']}>Page not found</h1>
       <p className={styles['action']}>
-        <InternalLink href={catalogHref(base)}>Back to the catalog</InternalLink>
+        <InternalLink href={catalogHref(base)}>All studies</InternalLink>
       </p>
     </main>
   );

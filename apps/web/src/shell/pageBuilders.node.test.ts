@@ -188,7 +188,7 @@ describe('the skeletons and the date', () => {
     expect(html).toContain('scv-pre-image');
     expect(html).not.toContain('Latest revision');
     expect(html).not.toContain('Parts traced');
-    expect(html).toContain('>Method</span>');
+    expect(html).not.toContain('Method');
   });
 
   it('prints the item skeleton with the method label and the object study fallback', () => {

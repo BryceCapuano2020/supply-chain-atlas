@@ -260,7 +260,7 @@ export default function App(): JSX.Element {
       skips={entry === undefined ? undefined : ITEM_SKIPS}
       item={entry === undefined ? undefined : chromeFor(entry)}
       bare={record}
-      method={!isNotFound}
+      method={entry !== undefined && !isNotFound}
       footer={ready}
     >
       {content}

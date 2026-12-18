@@ -157,9 +157,7 @@ describe('PartDossier', () => {
 
   it('says that nothing upstream is recorded for a part with no chain at all', () => {
     renderDossier(testKettleBundle, 'lid');
-    expect(
-      screen.getByText('Specification recorded; upstream research not completed.'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Specification only')).toBeInTheDocument();
   });
 
   it('shows one useful open question and provides the complete list on request', () => {

@@ -145,10 +145,6 @@ export function SiteFrame({
                 </div>
               </dl>
             )}
-            <p className={styles['colophon']}>
-              Set in Newsreader, DM Sans and DM Mono. The site sets no cookies and loads nothing
-              from third parties.
-            </p>
           </div>
         </footer>
       )}

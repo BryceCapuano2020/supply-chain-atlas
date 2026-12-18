@@ -154,7 +154,7 @@ function PlaceList({ points, arcs, onSelectPoint, variant }: PlaceListProps) {
     >
       <p className={styles['kicker']}>Places</p>
       {points.length === 0 ? (
-        <p className={styles['empty']}>No places are recorded for this step.</p>
+        <p className={styles['empty']}>No places.</p>
       ) : (
         <ol className={styles['places']}>
           {points.map((point) => {

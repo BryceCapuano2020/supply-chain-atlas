@@ -23,8 +23,8 @@ const meta = JSON.parse(readFileSync(resolve(STUDY, 'meta.json'), 'utf8')) as {
 
 describe('the summary of the study against the page it stands above', () => {
   it('introduces the whole bicycle and the study’s purpose rather than one component’s finding', () => {
-    expect(summary).toMatch(/road bike/);
-    expect(summary).toMatch(/makers and materials/);
+    expect(summary).toMatch(/road bicycle/i);
+    expect(summary).toMatch(/\bparts\b/);
     expect(summary).not.toMatch(/Shimano|FY2022|company sites/);
     expect(meta.summary_facts).toBeUndefined();
   });

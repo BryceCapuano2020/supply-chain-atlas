@@ -183,10 +183,10 @@ describe('EvidenceDrawer', () => {
     render(
       <EvidenceDrawer bundle={testBikeBundle} claimIds={[]} title="Nothing" onClose={vi.fn()} />,
     );
-    expect(screen.getByText('No source establishes this yet.')).toBeInTheDocument();
+    expect(screen.getByText('No sources.')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Cited' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Context' })).not.toBeInTheDocument();
-    expect(screen.getByText('No source establishes this yet.')).toBeInTheDocument();
+    expect(screen.getByText('No sources.')).toBeInTheDocument();
     expect(screen.queryByRole('article')).not.toBeInTheDocument();
   });
 
@@ -199,7 +199,7 @@ describe('EvidenceDrawer', () => {
         onClose={vi.fn()}
       />,
     );
-    expect(screen.getByText('No source establishes this yet.')).toBeInTheDocument();
+    expect(screen.getByText('No sources.')).toBeInTheDocument();
   });
 
   it('closes from the close button', async () => {

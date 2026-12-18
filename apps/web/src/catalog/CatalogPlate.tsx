@@ -5,7 +5,7 @@ import { InternalLink } from '../shell/InternalLink';
 import { itemHref } from '../shell/route';
 
 import styles from './CatalogPlate.module.css';
-import { fieldNote, revisedOf, summaryOf, viewBoxOf } from './model';
+import { fieldNote, revisedOf, viewBoxOf } from './model';
 
 import type { CatalogEntry } from '../contract/schema';
 
@@ -34,7 +34,6 @@ export function CatalogPlate({
   headingLevel = 3,
 }: CatalogPlateProps): JSX.Element {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
-  const summaryId = `${id}-summary`;
   const countsId = `${id}-counts`;
   const root = base.endsWith('/') ? base : `${base}/`;
   const [width, height] = viewBoxOf(entry);
@@ -68,14 +67,11 @@ export function CatalogPlate({
             className={styles['link']}
             href={itemHref(base, entry.id)}
             aria-label={`Explore ${entry.title}`}
-            aria-describedby={`${summaryId} ${countsId}`}
+            aria-describedby={countsId}
           >
             {entry.title}
           </InternalLink>
         </Heading>
-        <p id={summaryId} className={styles['summary']}>
-          {summaryOf(entry)}
-        </p>
         {featured && (
           <span className={styles['cta']} aria-hidden="true">
             Explore {entry.title} <span className={styles['arrow']}>→</span>

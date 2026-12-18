@@ -168,10 +168,8 @@ test('an unknown item shows the not-found page with a way back to the catalog', 
   const response = await page.goto('items/no-such-item-here/');
   expect([200, 404]).toContain(response?.status());
 
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'This page is not in the atlas.' }),
-  ).toBeVisible();
-  await page.getByRole('link', { name: 'Back to the catalog' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
+  await page.getByRole('link', { name: 'All studies' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Object studies' })).toBeVisible();
 });
 
@@ -209,9 +207,7 @@ test('the catalog has no accessibility violations', async ({ page }) => {
   expect(results.violations.map((violation) => `${violation.id}: ${violation.help}`)).toEqual([]);
 });
 
-test('the footer states what the site does not do, and every request stays on the site', async ({
-  page,
-}) => {
+test('every request stays on the site and no cookie is set', async ({ page }) => {
   const origin = new URL(test.info().project.use.baseURL ?? 'http://localhost/').origin;
   const hosts = new Set<string>();
   page.on('request', (request) => {
@@ -219,7 +215,6 @@ test('the footer states what the site does not do, and every request stays on th
   });
 
   await gotoItem(page);
-  await expect(page.getByRole('contentinfo')).toContainText('The site sets no cookies');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
   expect([...hosts].filter((host) => host !== origin)).toEqual([]);

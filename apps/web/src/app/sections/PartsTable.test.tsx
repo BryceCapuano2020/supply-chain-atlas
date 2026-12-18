@@ -33,7 +33,7 @@ describe('PartsTable', () => {
     renderTable();
     expect(screen.getByRole('region', { name: 'Parts' })).toBeInTheDocument();
     const table = screen.getByRole('table');
-    expect(within(table).getByText('Parts and their listed models')).toBeInTheDocument();
+    expect(within(table).getByText('Parts', { selector: 'caption' })).toBeInTheDocument();
     expect(bodyRows()).toHaveLength(5);
     expect(screen.getByRole('status')).toHaveTextContent('5 of 5 parts');
   });
@@ -80,7 +80,7 @@ describe('PartsTable', () => {
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search parts' }), {
       target: { value: 'no such part' },
     });
-    expect(screen.getByText('No part matches this search and filter.')).toBeInTheDocument();
+    expect(screen.getByText('No parts match.')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
