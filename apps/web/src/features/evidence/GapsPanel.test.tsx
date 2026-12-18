@@ -48,14 +48,14 @@ describe('GapsPanel', () => {
 
   it('shows the part empty state when a part has no open questions', () => {
     render(<GapsPanel bundle={testBikeBundle} nodeId="frame" />);
-    expect(screen.getByText('No open questions recorded for this part.')).toBeInTheDocument();
+    expect(screen.getByText('No open questions.')).toBeInTheDocument();
     expect(screen.getByText('0 open questions')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 4 })).not.toBeInTheDocument();
   });
 
   it('shows the general empty state when nothing is open at all', () => {
     render(<GapsPanel bundle={makeBundle({ gaps: [] })} />);
-    expect(screen.getByText('No open questions recorded.')).toBeInTheDocument();
+    expect(screen.getByText('No open questions.')).toBeInTheDocument();
     expect(screen.getByText('0 open questions')).toBeInTheDocument();
   });
 
@@ -80,7 +80,6 @@ describe('GapsPanel', () => {
     });
     render(<GapsPanel bundle={bundle} />);
     expect(screen.getByText('1 open question')).toBeInTheDocument();
-    expect(screen.getByText(/total counts each question once/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Across the study/ })).toHaveTextContent('1');
     expect(screen.getByRole('button', { name: /Frame/ })).toHaveTextContent('0');
   });

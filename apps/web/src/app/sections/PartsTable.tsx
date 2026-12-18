@@ -85,13 +85,7 @@ export function PartsTable({ bundle, activeNodeId, onSelectPart }: PartsTablePro
   const searchId = useId();
   const sortId = useId();
   return (
-    <Section
-      id="parts"
-      eyebrow="Index"
-      title="Parts"
-      regionLabel="Parts"
-      lede="Choose a part to read its listed model and research notes."
-    >
+    <Section id="parts" eyebrow="Index" title="Parts" regionLabel="Parts">
       <div className={styles['toolbar']}>
         <div className={styles['search']}>
           <label htmlFor={searchId} className={styles['label']}>
@@ -158,7 +152,7 @@ export function PartsTable({ bundle, activeNodeId, onSelectPart }: PartsTablePro
 
       {visible.length === 0 ? (
         <div className={styles['empty']}>
-          <p>No part matches this search and filter.</p>
+          <p>No parts match.</p>
           <button
             type="button"
             className={styles['chip']}
@@ -174,7 +168,7 @@ export function PartsTable({ bundle, activeNodeId, onSelectPart }: PartsTablePro
         <>
           <div className={styles['wide']}>
             <table className={styles['table']}>
-              <caption className={styles['caption']}>Parts and their listed models</caption>
+              <caption className={styles['caption']}>Parts</caption>
               <thead>
                 <tr>
                   <th scope="col">No.</th>

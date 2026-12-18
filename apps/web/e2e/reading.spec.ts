@@ -98,13 +98,11 @@ test('Sources and Research method start quiet and open when chosen from navigati
 
   await openSection(page, 'Sources');
   await expect(sources).toHaveAttribute('open', '');
-  await expect(sources).toContainText('Sources are grouped by role.');
+  await expect(sources.getByRole('list').first()).toBeVisible();
 
   await page.getByRole('banner').getByRole('link', { name: 'Method', exact: true }).click();
   await expect(method).toHaveAttribute('open', '');
-  await expect(method).toContainText(
-    'Each statement records its source, exact quote and date checked.',
-  );
+  await expect(method).toContainText('Researched');
 });
 
 test('an untraced part selection survives reload and browser Back/Forward', async ({ page }) => {

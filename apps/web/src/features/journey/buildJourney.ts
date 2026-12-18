@@ -532,9 +532,7 @@ export function buildJourney(bundle: Bundle): JourneyStep[] {
     const node = index.nodes.get(id);
     return node ? [node] : [];
   });
-  const introText =
-    completeSentences(bundle.summary ?? '', STANDFIRST_CHARS) ??
-    `Explore the makers and materials behind ${bundle.title}, one part at a time.`;
+  const introText = completeSentences(bundle.summary ?? '', STANDFIRST_CHARS) ?? '';
   const scope = completeSentences(bundle.product_scope, STANDFIRST_CHARS) ?? NO_SOURCE_LINE;
   const explodeTitle = bundle.journey?.explode_title ?? heroes.map((node) => node.label).join(', ');
   const overviewTitle = bundle.journey?.overview_title ?? bundle.title;

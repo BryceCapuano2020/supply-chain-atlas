@@ -138,12 +138,12 @@ export function ChainDiagram({
   }, [model, laid, onReady]);
 
   if (model === null || laid === null) {
-    return <p className={styles['empty']}>No chain is recorded for this part.</p>;
+    return <p className={styles['empty']}>No chain.</p>;
   }
   if (readerContext && model.root.children.length === 0 && model.root.steps.length === 0) {
     return (
       <p className={styles['empty']} role="note">
-        No material specification is recorded for this build.
+        No material specified.
       </p>
     );
   }

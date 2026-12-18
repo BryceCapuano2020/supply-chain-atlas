@@ -93,20 +93,15 @@ function renderMatrix(bundle: Bundle, activeNodeId: string | null = null) {
 describe('DisputeMatrixSection', () => {
   it('says so when no two sources disagree', () => {
     renderMatrix(testBikeBundle);
-    expect(screen.getByText('No differing published values are recorded.')).toBeInTheDocument();
+    expect(screen.getByText('No differences.')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
   it('is one region under one heading, with a captioned table of the parts and the sources', () => {
     renderMatrix(disputedBundle());
     expect(screen.getByRole('region', { name: 'Build differences' })).toBeInTheDocument();
-    expect(
-      screen.getByText(/Compare published values with their source and build scope/),
-    ).toBeInTheDocument();
     const table = screen.getByRole('table');
-    expect(
-      within(table).getByText('Different published values, with their applicability and source'),
-    ).toBeInTheDocument();
+    expect(within(table).getByText('Differences')).toBeInTheDocument();
     expect(within(table).getByRole('columnheader', { name: /Test Shop/ })).toBeInTheDocument();
     expect(within(table).getByRole('rowheader', { name: /Frame/ })).toBeInTheDocument();
     expect(within(table).queryByRole('columnheader', { name: 'Status' })).not.toBeInTheDocument();
@@ -135,9 +130,7 @@ describe('DisputeMatrixSection', () => {
     if (claim === undefined) throw new Error('missing wheelset claim');
     claim.scope = 'other_units';
     renderMatrix(bundle);
-    expect(
-      screen.getAllByText('Other-unit values, compared with the published build').length,
-    ).toBeGreaterThan(0);
+    expect(screen.getAllByText('Other-unit values').length).toBeGreaterThan(0);
     expect(
       screen.getAllByText("Applies to: This product's published build").length,
     ).toBeGreaterThan(0);

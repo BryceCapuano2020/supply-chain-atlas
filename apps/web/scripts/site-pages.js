@@ -7,15 +7,12 @@
  */
 
 export const SITE_NAME = 'Supply Chain Atlas';
-export const HOME_TITLE = 'Supply Chain Atlas: a catalog of object studies';
-export const HOME_DESCRIPTION =
-  'Object studies that trace each part of an everyday object back through the sources that name it.';
+export const HOME_TITLE = 'Supply Chain Atlas';
+export const HOME_DESCRIPTION = 'Object studies: parts, makers and sources.';
 export const SHARE_WIDTH = 1200;
 export const SHARE_HEIGHT = 630;
 export const NOT_FOUND_TITLE = `Not found · ${SITE_NAME}`;
-export const NOT_FOUND_DESCRIPTION = 'This page is not in the atlas.';
-/** The catalog's standfirst, as the app prints it. The e2e suite checks the two copies agree. */
-export const HOME_STATEMENT = 'Follow one object through its makers, materials and evidence.';
+export const NOT_FOUND_DESCRIPTION = 'Page not found.';
 /** The meta tag that lists the share images the build made, so a page reached inside the site can name them. */
 export const SHARE_META_NAME = 'scv-share-images';
 
@@ -154,7 +151,6 @@ function featuredStudyHtml(entry, base) {
 <div class="scv-pre-entry-body">
 <p class="scv-pre-entry-eyebrow">${escapeHtml(eyebrow)}</p>
 <h3 class="scv-pre-entry-title"><a href="${escapeHtml(href)}" aria-label="Explore ${escapeHtml(entry.title)}">${escapeHtml(entry.title)}</a></h3>
-<p class="scv-pre-entry-summary">${escapeHtml(summaryOf(entry))}</p>
 <a class="scv-pre-explore" href="${escapeHtml(href)}">Explore ${escapeHtml(entry.title)} <span aria-hidden="true">→</span></a>
 <p class="scv-pre-entry-counts">${escapeHtml(entry.counts.parts)} parts · ${escapeHtml(entry.counts.sources)} sources · ${escapeHtml(entry.counts.open_questions)} open questions</p>
 ${chipsHtml}
@@ -405,14 +401,12 @@ export function homeSkeleton(catalog, base) {
   const item = first === undefined ? '' : featuredStudyHtml(first, base);
   return `<div id="${PREBOOT_ID}" class="scv-pre">
 <a class="scv-pre-skip" href="#main">Skip to content</a>
-<header class="scv-pre-top">${wordmarkHtml(base)}<span class="scv-pre-method">Method</span></header>
+<header class="scv-pre-top">${wordmarkHtml(base)}</header>
 <main id="main" class="scv-pre-page">
 <header class="scv-pre-home">
-<p class="scv-pre-kicker">The evidence behind everyday objects</p>
 <h1 class="scv-pre-title">Object studies</h1>
-<p class="scv-pre-statement">${escapeHtml(HOME_STATEMENT)}</p>
 </header>
-<section class="scv-pre-studies" aria-label="Studies"><div class="scv-pre-section-head"><h2 class="scv-pre-section-label">Studies</h2><p class="scv-pre-section-count">${items.length} ${items.length === 1 ? 'study' : 'studies'}</p></div>${items.length === 0 ? '<p>No studies have been published yet.</p>' : `<ol class="scv-pre-entries">${item}</ol>`}</section>
+<section class="scv-pre-studies" aria-label="Studies"><div class="scv-pre-section-head"><h2 class="scv-pre-section-label">Studies</h2><p class="scv-pre-section-count">${items.length} ${items.length === 1 ? 'study' : 'studies'}</p></div>${items.length === 0 ? '<p>No studies.</p>' : `<ol class="scv-pre-entries">${item}</ol>`}</section>
 </main>
 </div>`;
 }

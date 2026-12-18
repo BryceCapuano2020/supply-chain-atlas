@@ -4,7 +4,6 @@ import type { CatalogEntry } from '../src/contract/schema';
 export const SITE_NAME: string;
 export const HOME_TITLE: string;
 export const HOME_DESCRIPTION: string;
-export const HOME_STATEMENT: string;
 export const NOT_FOUND_TITLE: string;
 export const NOT_FOUND_DESCRIPTION: string;
 export const SHARE_META_NAME: string;

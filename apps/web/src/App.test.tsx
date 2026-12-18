@@ -335,7 +335,7 @@ describe('App', () => {
       '/items/test-bike/',
     ]);
     expect(screen.queryByRole('navigation', { name: 'Study navigation' })).not.toBeInTheDocument();
-    expect(document.title).toBe('Supply Chain Atlas: a catalog of object studies');
+    expect(document.title).toBe('Supply Chain Atlas');
   });
 
   it('moves an old ?product= address to the item address, keeping the hash', async () => {
@@ -355,9 +355,9 @@ describe('App', () => {
     render(<App />);
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'This page is not in the atlas.' }),
+      await screen.findByRole('heading', { level: 1, name: 'Page not found' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Back to the catalog' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'All studies' })).toHaveAttribute('href', '/');
     expect(document.title).toBe('Not found · Supply Chain Atlas');
   });
 

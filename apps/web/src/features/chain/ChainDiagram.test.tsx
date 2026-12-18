@@ -42,9 +42,7 @@ describe('ChainDiagram', () => {
         readerContext
       />,
     );
-    expect(screen.getByRole('note')).toHaveTextContent(
-      'No material specification is recorded for this build.',
-    );
+    expect(screen.getByRole('note')).toHaveTextContent('No material specified.');
     expect(screen.queryByRole('button', { name: /Nichrome/ })).not.toBeInTheDocument();
 
     rerender(<ChainDiagram bundle={bundle} nodeId="heating_element" onOpenEvidence={vi.fn()} />);
@@ -157,6 +155,6 @@ describe('ChainDiagram', () => {
 
   it('says no chain is recorded for a node the bundle does not hold', () => {
     render(<ChainDiagram bundle={testBikeBundle} nodeId="nope" onOpenEvidence={vi.fn()} />);
-    expect(screen.getByText('No chain is recorded for this part.')).toBeInTheDocument();
+    expect(screen.getByText('No chain.')).toBeInTheDocument();
   });
 });

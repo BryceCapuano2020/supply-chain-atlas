@@ -1,10 +1,10 @@
 {
   "number": 1,
   "category": "Road bicycle",
-  "summary": "Explore the makers and materials behind this road bike, one part at a time.",
+  "summary": "Road bicycle with sixteen parts, four researched in depth.",
   "revised_at": "2026-10-12T19:11:03Z",
   "journey": {
-    "explode_title": "Explore the parts behind the bike",
+    "explode_title": "Parts in depth",
     "overview_title": "Key findings"
   },
   "nodes": {

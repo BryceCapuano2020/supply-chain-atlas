@@ -31,13 +31,9 @@ function MethodView({ bundle, bundleUrl }: MethodProps): JSX.Element {
   );
   return (
     <Disclosure id="method" title="Research method and data">
-      <p className={styles['intro']}>
-        Each statement records its source, exact quote and date checked. Its scope identifies what
-        the evidence applies to.
-      </p>
       <div className={styles['columns']}>
         <div className={styles['reading']}>
-          <p className={styles['kicker']}>How to read the marks</p>
+          <p className={styles['kicker']}>Marks</p>
           <ol className={styles['points']}>
             {LEGEND_ITEMS.map((item) => (
               <li key={item.kind} className={styles['point']}>
@@ -45,7 +41,7 @@ function MethodView({ bundle, bundleUrl }: MethodProps): JSX.Element {
                   <LegendSwatch kind={item.kind} />
                 </span>
                 <span>
-                  <strong className={styles['term']}>{item.term}:</strong> {item.meaning}
+                  <strong className={styles['term']}>{item.term}</strong>
                 </span>
               </li>
             ))}

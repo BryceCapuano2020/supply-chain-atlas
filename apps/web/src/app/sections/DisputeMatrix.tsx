@@ -105,19 +105,13 @@ export function DisputeMatrixSection({
   const { columns, rows } = matrix;
   return (
     <Disclosure id="disagreements" title="Build differences">
-      <p className={styles['intro']}>
-        Compare published values with their source and build scope. Other-unit values and company
-        context are labeled separately.
-      </p>
       {rows.length === 0 ? (
-        <p className={styles['empty']}>No differing published values are recorded.</p>
+        <p className={styles['empty']}>No differences.</p>
       ) : (
         <>
           <div className={styles['wide']}>
             <table className={styles['table']}>
-              <caption className={styles['caption']}>
-                Different published values, with their applicability and source
-              </caption>
+              <caption className={styles['caption']}>Differences</caption>
               <thead>
                 <tr>
                   <th scope="col" className={styles['partHead']}>

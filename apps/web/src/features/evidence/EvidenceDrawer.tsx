@@ -239,7 +239,7 @@ function EvidenceSession({
             </button>
           )}
           {total === 0 ? (
-            <p className={styles['empty']}>No source establishes this yet.</p>
+            <p className={styles['empty']}>No sources.</p>
           ) : (
             <>
               {total >= 10 && <EvidenceContents claims={allClaims} onJump={jumpTo} />}

@@ -27,9 +27,7 @@ describe('buildJourney on the test bike', () => {
   it('introduces the whole object when a bundle has no summary, rather than one part’s finding', () => {
     const bundle = { ...testBikeBundle, summary: undefined };
     const intro = buildJourney(bundle)[0];
-    expect(intro?.lines[0]?.text).toBe(
-      `Explore the makers and materials behind ${bundle.title}, one part at a time.`,
-    );
+    expect(intro?.lines[0]?.text).toBe('');
     expect(intro?.lines[0]?.text).not.toMatch(/\bparts?\b.*\btraced in depth\b/i);
   });
 

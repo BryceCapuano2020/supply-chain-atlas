@@ -7,25 +7,11 @@ import { makeBundle } from '../test/helpers';
 import { Method } from './Method';
 
 describe('Method', () => {
-  it('explains the four marks in one sentence each, in the words of the legend', () => {
+  it('names the marks in the words of the legend', () => {
     render(<Method bundle={testBikeBundle} bundleUrl="/bundle.json" />);
-    expect(screen.getByText('Cited:')).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        /quoted source supports the statement; its scope shows what it applies to\./,
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Context:')).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        /background information or inference; the scope shows what the statement applies to\./,
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Company site:')).toBeInTheDocument();
-    expect(screen.getByText('Possible path:')).toBeInTheDocument();
-    expect(
-      screen.getByText(/not a recorded shipment; drawn to show distance\./),
-    ).toBeInTheDocument();
+    for (const term of ['Cited', 'Context', 'Company site', 'Possible path']) {
+      expect(screen.getByText(term)).toBeInTheDocument();
+    }
   });
 
   it('has the one heading, the facts table and the data download', () => {

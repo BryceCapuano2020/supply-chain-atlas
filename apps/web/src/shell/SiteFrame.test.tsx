@@ -22,12 +22,7 @@ describe('SiteFrame', () => {
     const skip = screen.getByRole('link', { name: 'Skip to content' });
     expect(skip).toHaveAttribute('href', '#main');
     expect(screen.getByRole('banner')).toHaveTextContent('Supply Chain Atlas');
-    expect(screen.getByRole('contentinfo')).toHaveTextContent(
-      'Set in Newsreader, DM Sans and DM Mono.',
-    );
-    expect(screen.getByRole('contentinfo')).toHaveTextContent(
-      'The site sets no cookies and loads nothing from third parties.',
-    );
+    expect(screen.getByRole('contentinfo')).not.toHaveTextContent(/cookies|Newsreader/);
   });
 
   it('offers a quiet catalog return without repeating the study identity', () => {
@@ -159,10 +154,8 @@ describe('SiteFrame', () => {
 describe('NotFound', () => {
   it('says the address names nothing and offers the catalog', () => {
     render(<NotFound base="/atlas-test/" />);
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'This page is not in the atlas.' }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Back to the catalog' })).toHaveAttribute(
+    expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'All studies' })).toHaveAttribute(
       'href',
       '/atlas-test/',
     );

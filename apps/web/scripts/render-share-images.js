@@ -100,7 +100,7 @@ function top(fieldLabel) {
 }
 
 function footer(text) {
-  return `<footer class="foot"><span>${escapeHtml(text)}</span><span>Cited and probable statements, each with its quote</span></footer>`;
+  return `<footer class="foot"><span>${escapeHtml(text)}</span></footer>`;
 }
 
 function count(value) {
@@ -140,11 +140,10 @@ export function catalogHtml(entries) {
     .join('');
   return page(`
 <div class="frame">
-  ${top('Catalog of object studies')}
+  ${top('Object studies')}
   <main class="catalog">
     <h1 class="title catalogTitle">Supply Chain Atlas</h1>
     <div class="catalogRow">
-      <p class="summary">Follow one object through its makers, materials and evidence.</p>
       <ol class="list">${rows}</ol>
     </div>
   </main>

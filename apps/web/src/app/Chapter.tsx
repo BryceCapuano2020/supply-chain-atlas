@@ -15,7 +15,7 @@ import type { Bundle, Claim, ClaimScope, Gap } from '../contract/types';
 type OpenEvidence = (claimIds: string[], title: string) => void;
 
 /** The E1 note: company sites are on record, with no factory tied to this part. */
-export const SITES_NOTE = 'Company sites on record. The factory for this part is unconfirmed.';
+export const SITES_NOTE = 'Company sites on record. Factory unconfirmed.';
 
 /** A recorded place or company location, without implying a shipment to the shop. */
 function whereLine(row: DossierRow): string | null {
@@ -379,8 +379,8 @@ export function PartDossier({
       lede={
         !dossier.hero && chainEmpty
           ? dossier.leads.length > 0
-            ? 'Specification recorded; upstream research not completed.'
-            : 'Upstream research not completed for this part.'
+            ? 'Specification only'
+            : 'Upstream not researched'
           : undefined
       }
       actions={
@@ -575,7 +575,6 @@ export function OverviewDossier({ rows, onSelectNode, returnAction }: OverviewPr
       id="dossier"
       eyebrow="Overview"
       title="Parts researched in depth"
-      lede="Choose a researched part to open its findings and source trail."
       actions={
         returnAction ? (
           <button type="button" className={styles['open']} onClick={returnAction.onClick}>

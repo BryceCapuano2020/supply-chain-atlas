@@ -46,7 +46,7 @@ function syntheticEntries(
 }
 
 describe('CatalogPage, a few studies', () => {
-  it('shows one featured study with an Explore link whose description gives the finding and counts', () => {
+  it('shows one featured study with an Explore link whose description gives the counts', () => {
     renderPage([testBikeEntry]);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Object studies' })).toBeInTheDocument();
@@ -54,7 +54,7 @@ describe('CatalogPage, a few studies', () => {
     expect(link).toHaveAttribute('href', '/items/test-bike/');
     expect(screen.getAllByRole('link', { name: `Explore ${testBikeEntry.title}` })).toHaveLength(1);
     expect(link).toHaveAccessibleDescription(
-      `${summaryOf(testBikeEntry)} ${testBikeEntry.counts.parts} parts · ${testBikeEntry.counts.sources} sources · ${testBikeEntry.counts.open_questions} open questions`,
+      `${testBikeEntry.counts.parts} parts · ${testBikeEntry.counts.sources} sources · ${testBikeEntry.counts.open_questions} open questions`,
     );
     expect(screen.getByText('Field note 099 · Fictional test object')).toBeInTheDocument();
     expect(screen.getByText('Explore Test Bike')).toBeInTheDocument();
@@ -79,9 +79,7 @@ describe('CatalogPage, a few studies', () => {
 
   it('keeps the front-page masthead focused on the featured study', () => {
     renderPage([testBikeEntry, testKettleEntry]);
-    expect(
-      screen.getByText('Follow one object through its makers, materials and evidence.'),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/Follow one object/)).not.toBeInTheDocument();
     expect(screen.queryByText('Latest revision')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Explore Test Bike' })).toBeInTheDocument();
   });
@@ -121,26 +119,15 @@ describe('CatalogPage, a few studies', () => {
     expect(screen.queryByText(/Field note/)).not.toBeInTheDocument();
   });
 
-  it('says so when the catalog is empty, and gives the method on the page', () => {
+  it('says so when the catalog is empty', () => {
     renderPage([]);
-    expect(screen.getByText('No studies have been published yet.')).toBeInTheDocument();
-    fireEvent.click(screen.getByText('About the atlas'));
-    expect(screen.getByRole('heading', { name: 'How the studies are made' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Read the method/ })).not.toBeInTheDocument();
+    expect(screen.getByText('No studies.')).toBeInTheDocument();
   });
 
-  it('puts the legend below the studies, each mark in words', () => {
+  it('carries no explanatory prose', () => {
     renderPage([testBikeEntry]);
-    expect(screen.getByRole('group', { name: 'About the atlas' })).not.toHaveAttribute('open');
-    fireEvent.click(screen.getByText('About the atlas'));
-    const key = screen.getByRole('region', { name: 'How to read a study' });
-    for (const term of ['Cited:', 'Context:', 'Company site:']) {
-      expect(within(key).getByText(term)).toBeInTheDocument();
-    }
-    expect(within(key).queryByText('Possible path:')).not.toBeInTheDocument();
-    const studies = screen.getByRole('heading', { name: 'Studies' });
-    const legend = screen.getByRole('heading', { name: 'How to read a study' });
-    expect(studies.compareDocumentPosition(legend) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText('About the atlas')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'How to read a study' })).not.toBeInTheDocument();
   });
 
   it('shows neither category chips nor search for a short catalog of one category', () => {
@@ -176,7 +163,7 @@ describe('CatalogPage, a few studies', () => {
   it('shows an empty result with a button that clears the filters', () => {
     window.history.replaceState(null, '', '/?q=no-such-word-here');
     renderPage([testBikeEntry, testKettleEntry, ...syntheticEntries(4)]);
-    expect(screen.getByText('No studies match these filters.')).toBeInTheDocument();
+    expect(screen.getByText('No matches.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
     expect(window.location.search).toBe('');
   });

@@ -1,8 +1,5 @@
 import { useId, useMemo, useState, type JSX } from 'react';
 
-import { LEGEND_ITEMS } from '../data';
-import { LegendSwatch } from '../features/evidence';
-import { Disclosure } from '../shell/Disclosure';
 import { updateLocation, useLocationHref } from '../shell/navigation';
 import { catalogHref } from '../shell/route';
 
@@ -31,20 +28,8 @@ interface CatalogPageProps {
   base: string;
 }
 
-/** The method, in plain words. Each sentence is a rule the study pages follow. */
-const METHOD_POINTS: readonly string[] = [
-  'Each study starts from published sources: manufacturers, retailers, government records and industry data.',
-  'For each sourced statement, the study records the exact quote, its location in the source, and the date checked.',
-];
-
-/** Introduce the core evidence marks; route and purchase details belong to the study that uses them. */
-const CATALOG_LEGEND = LEGEND_ITEMS.filter(
-  (item) => item.kind === 'cited' || item.kind === 'probable' || item.kind === 'site',
-);
-
 /**
- * The front page of the atlas: the masthead, the studies with the controls that help at their number, the
- * legend, and the method. The filters and the order are in the address, so a filtered view can be shared,
+ * The front page of the atlas: the masthead and the studies with the controls that help at their number. The filters and the order are in the address, so a filtered view can be shared,
  * and Back returns to the view before.
  */
 export function CatalogPage({ entries, base }: CatalogPageProps): JSX.Element {
@@ -67,7 +52,6 @@ export function CatalogPage({ entries, base }: CatalogPageProps): JSX.Element {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   const path = catalogHref(base);
   const studiesHeading = useId();
-  const keyHeading = useId();
   const change = (next: Partial<CatalogQuery>, mode: 'push' | 'replace') => {
     updateLocation(queryHref(path, search, { ...query, ...next }), mode);
   };
@@ -89,11 +73,7 @@ export function CatalogPage({ entries, base }: CatalogPageProps): JSX.Element {
   return (
     <main id="main" tabIndex={-1} className={styles['page']}>
       <header className={styles['masthead']}>
-        <p className={styles['kicker']}>The evidence behind everyday objects</p>
         <h1 className={styles['title']}>Object studies</h1>
-        <p className={styles['statement']}>
-          Follow one object through its makers, materials and evidence.
-        </p>
       </header>
 
       <section className={styles['studies']} aria-labelledby={studiesHeading}>
@@ -116,10 +96,10 @@ export function CatalogPage({ entries, base }: CatalogPageProps): JSX.Element {
         />
 
         {published.length === 0 ? (
-          <p className={styles['empty']}>No studies have been published yet.</p>
+          <p className={styles['empty']}>No studies.</p>
         ) : visible.length === 0 ? (
           <div className={styles['empty']}>
-            <p>No studies match these filters.</p>
+            <p>No matches.</p>
             <button type="button" className={styles['action']} onClick={clear}>
               Clear filters
             </button>
@@ -140,35 +120,6 @@ export function CatalogPage({ entries, base }: CatalogPageProps): JSX.Element {
           ))
         )}
       </section>
-
-      <Disclosure id="method" title="About the atlas">
-        <section className={styles['key']} aria-labelledby={keyHeading}>
-          <h3 id={keyHeading} className={styles['sectionLabel']}>
-            How to read a study
-          </h3>
-          <ul className={styles['keyList']}>
-            {CATALOG_LEGEND.map((item) => (
-              <li key={item.kind} className={styles['keyItem']}>
-                <LegendSwatch kind={item.kind} />
-                <span>
-                  <strong className={styles['keyTerm']}>{item.term}:</strong> {item.meaning}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className={styles['method']} aria-label="How the studies are made">
-          <div className={styles['methodHead']}>
-            <h3 className={styles['methodTitle']}>How the studies are made</h3>
-          </div>
-          <ol className={styles['methodList']}>
-            {METHOD_POINTS.map((point) => (
-              <li key={point}>{point}</li>
-            ))}
-          </ol>
-        </section>
-      </Disclosure>
     </main>
   );
 }

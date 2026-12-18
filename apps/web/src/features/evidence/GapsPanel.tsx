@@ -125,16 +125,10 @@ function GapsPanelView({ bundle, nodeId, headingLevel = 2 }: GapsPanelProps): JS
 
       {gaps.length === 0 ? (
         <p className={styles['empty']}>
-          {scopeId === null
-            ? 'No open questions recorded.'
-            : 'No open questions recorded for this part.'}
+          {scopeId === null ? 'No open questions.' : 'No open questions.'}
         </p>
       ) : scopeId === null ? (
         <>
-          <p className={styles['description']}>
-            The total counts each question once. Part groups use the same related-question lists as
-            the parts table, so a shared question can appear in more than one group.
-          </p>
           <ul className={styles['groups']}>
             {groups.map((group) => (
               <GroupDisclosure

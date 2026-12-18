@@ -122,7 +122,7 @@ function Group({
         <p className={styles['groupDate']}>
           {group.checkedDateCoverage === 'all'
             ? `Checked ${formatDay(group.checkedDate)}.`
-            : `Most sources checked ${formatDay(group.checkedDate)}; other dates are shown on those entries.`}
+            : `Most checked ${formatDay(group.checkedDate)}.`}
         </p>
       )}
       <ol id={listId} className={styles['list']}>
@@ -162,10 +162,6 @@ export function Bibliography({
   const sourceCount = groups.reduce((count, group) => count + group.entries.length, 0);
   return (
     <Disclosure id="sources" title="Sources" meta={`${sourceCount} sources`}>
-      <p className={styles['intro']}>
-        Sources are grouped by role. Each links to the statements that cite it. A source marked{' '}
-        {UNVERIFIED_TAG} could not be checked again to confirm its quote.
-      </p>
       {groups.map((group) => (
         <Group key={group.role} group={group} onOpenEvidence={onOpenEvidence} />
       ))}
