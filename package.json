@@ -22,7 +22,7 @@
     "format:check": "prettier --check apps/web"
   },
   "devDependencies": {
-    "prettier": "^3.9.10"
+    "prettier": "^3.10.3"
   },
   "packageManager": "npm@11.4.2"
 }
